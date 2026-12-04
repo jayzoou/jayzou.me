@@ -1,13 +1,18 @@
-import { useEffect, useMemo } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
+import { Link } from 'react-router-dom'
 import { createChatTransport, messageSchemas } from '../../lib/ai/client'
+import { normalizeRoute } from '../../lib/pageRoutes'
 import { insightSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import { articleHeadingsContext } from '../articleHeadingsContext'
 import Mindmap from './Mindmap'
 
 const ArticleInsight = ({ articlePath }: { articlePath: string }) => {
   const transport = useMemo(() => createChatTransport('/api/articles/insights', { articlePath }), [articlePath])
   const { messages, sendMessage, stop, status, error, clearError, setMessages } = useChat<PortfolioMessage>({ transport, ...messageSchemas })
+  const { headings } = useContext(articleHeadingsContext)
+  const [showMindmap, setShowMindmap] = useState(false)
   useEffect(() => { void sendMessage({ text: '生成文章导读' }); return () => { void stop() } }, [sendMessage, stop])
   const part = messages.flatMap(message => message.parts).reverse().find(item => item.type === 'data-insight')
   const parsed = part?.type === 'data-insight' ? insightSchema.safeParse(part.data) : null
@@ -18,7 +23,25 @@ const ArticleInsight = ({ articlePath }: { articlePath: string }) => {
     {busy && <p role="status">正在提取要点与章节结构… <button type="button" onClick={() => { void stop() }}>停止导读</button></p>}
     {error && <p role="alert">导读暂时不可用，请确认 API 服务和知识库已准备好。</p>}
     {!busy && !insight && <button type="button" onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</button>}
-    {insight && <><strong>3 个阅读要点</strong><ol>{insight.points.map((point, index) => <li key={index}>{point}</li>)}</ol><Mindmap nodes={insight.nodes} /><p>来源：{insight.sources.map((source, index) => <a key={index} href={`${source.path}${source.anchor ? `#${source.anchor}` : ''}`}>原文片段 {index + 1} </a>)}</p></>}
+    {insight && <>
+      <h2>阅读要点</h2>
+      <ol className="insight-points">{insight.points.map((point, index) => <li key={index}>{point}</li>)}</ol>
+      {insight.sources.length > 0 && <nav className="insight-sources" aria-label="原文章节">
+        <strong>原文章节</strong>
+        <ul>{insight.sources.map((source, index) => {
+          const sameArticle = normalizeRoute(articlePath) === normalizeRoute(source.path)
+          const label = sameArticle ? headings.find(heading => heading.id === source.anchor)?.text || source.title : source.title
+          const fragment = source.anchor ? `#${source.anchor}` : ''
+          return <li key={index}><Link to={sameArticle && fragment ? fragment : `${source.path}${fragment}`}>{label}</Link></li>
+        })}</ul>
+      </nav>}
+      <details className="insight-mindmap" onToggle={event => {
+        if (event.currentTarget.open) setShowMindmap(true)
+      }}>
+        <summary>查看章节脑图</summary>
+        {showMindmap && <Mindmap nodes={insight.nodes} />}
+      </details>
+    </>}
   </div>
 }
 export default ArticleInsight

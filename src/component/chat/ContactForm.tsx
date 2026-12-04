@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiUrl } from '../../lib/ai/client'
-import { contactSchema } from '../../../shared/ai/contracts'
+import { contactSchema, type Profile } from '../../../shared/ai/contracts'
 
-const ContactForm = () => {
+const ContactForm = ({ links }: { links: Profile['links'] }) => {
   const request = useRef<AbortController | null>(null)
   const identity = useRef({ payload: '', key: '' })
   const [status, setStatus] = useState('')
@@ -27,6 +27,9 @@ const ContactForm = () => {
       .finally(() => { if (!controller.signal.aborted) setBusy(false) })
   }}>
     <strong>联系 Jay</strong>
+    {links.length > 0 && <div className="ai-card-links">{links.map(link =>
+      <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} <span aria-hidden="true">↗</span></a>,
+    )}</div>}
     <p>演示表单，内容不会投递。</p>
     <label>姓名<input name="name" required maxLength={80} autoComplete="name" /></label>
     <label>邮箱<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>

@@ -1,15 +1,10 @@
-import { categories, sections, getCategory } from '../content/catalog'
+import { categories, sections, getCategory, type Category } from '../content/catalog'
 
-export type LinkItem = { to: string; label: string }
-
-export const mainLinks: LinkItem[] = sections.map(section => ({
+export const mainLinks = sections.map(section => ({
+  id: section.id,
   to: getCategory(section.defaultCategory).path,
   label: section.label,
 }))
 
-const categoryLinks = (section: 'blog' | 'english'): LinkItem[] => categories
+export const categoryLinks = (section: Category['section']) => categories
   .filter(category => category.section === section && category.navigation)
-  .map(category => ({ to: category.path, label: category.label }))
-
-export const postSmallLinks = categoryLinks('blog')
-export const englishSmallLinks = categoryLinks('english')

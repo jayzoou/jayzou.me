@@ -1,13 +1,13 @@
 import { getCategory } from '../content/catalog'
 import SectionNav from './SectionNav'
-import { mainLinks, postSmallLinks, englishSmallLinks } from '../lib/navLinks'
-import CategoryList from './CategoryList'
+import PageList from './PageList'
 
 const CategoryPage = ({ category }: { category: string }) => {
-  const { section } = getCategory(category)
+  const current = getCategory(category)
   return <>
-    <SectionNav section={section} mainLinks={mainLinks} smallLinks={section === 'blog' ? postSmallLinks : englishSmallLinks} />
-    <CategoryList category={category} />
+    <SectionNav category={current} />
+    <h1 className="category-title">{current.label}</h1>
+    <PageList pages={current.articles} />
   </>
 }
 

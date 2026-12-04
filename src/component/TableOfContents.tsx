@@ -1,34 +1,49 @@
-import { useEffect, useState } from 'react'
+import { useContext, useRef, type KeyboardEvent } from 'react'
+import { articleHeadingsContext, type Heading } from './articleHeadingsContext'
 
-interface Heading { id: string; text: string; level: number }
-
-const TableOfContents = () => {
-  const [headings, setHeadings] = useState<Heading[]>([])
-  const [activeId, setActiveId] = useState('')
-
-  useEffect(() => {
-    // Page modules are loaded before rendering. Heading IDs already exist in the
-    // static HTML; code highlighting no longer mutates the document after hydration.
-    const elements = Array.from(document.querySelectorAll<HTMLElement>('main h1, main h2, main h3'))
-    setHeadings(elements.map(element => ({ id: element.id, text: element.textContent || '', level: Number(element.tagName[1]) })))
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting)
-      if (visible.length) setActiveId(visible[0].target.id)
-    }, { rootMargin: '-80px 0px -80% 0px' })
-    elements.forEach(element => observer.observe(element))
-    return () => observer.disconnect()
-  }, [])
+const TableOfContents = ({ compact = false }: { compact?: boolean }) => {
+  const { headings, activeId } = useContext(articleHeadingsContext)
+  const disclosure = useRef<HTMLDetailsElement>(null)
+  const trigger = useRef<HTMLElement>(null)
+  const activeHeading = headings.find(heading => heading.id === activeId)
+  const activeSection = activeHeading?.parentId || activeId
 
   if (!headings.length) return null
-  return <nav className="toc" aria-label="文章目录">
+
+  const close = () => {
+    if (disclosure.current) disclosure.current.open = false
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !disclosure.current?.open) return
+    close()
+    trigger.current?.focus()
+  }
+  const renderHeading = (heading: Heading) => <li key={heading.id} className={heading.parentId ? 'toc-item toc-subsection' : 'toc-item'}>
+    <a href={`#${heading.id}`} aria-current={activeId === heading.id ? 'location' : undefined}
+      className={activeSection === heading.id ? 'toc-current-section' : undefined}
+      onClick={compact ? close : undefined}>{heading.text}</a>
+  </li>
+  const visible = compact ? headings : headings.filter(heading => !heading.parentId || heading.parentId === activeSection)
+  const links = <ul className="toc-list">{visible.map(renderHeading)}</ul>
+
+  return compact ? <details ref={disclosure} className="toc-compact" onKeyDown={onKeyDown} onToggle={event => {
+    if (!event.currentTarget.open) return
+    const panel = event.currentTarget.querySelector<HTMLElement>('.toc-panel')
+    const current = panel?.querySelector<HTMLElement>('[aria-current="location"]')
+    if (!panel || !current) return
+    const list = panel.getBoundingClientRect()
+    const selected = current.getBoundingClientRect()
+    if (selected.top < list.top || selected.bottom > list.bottom) {
+      panel.scrollTop += selected.top - list.top - (panel.clientHeight - selected.height) / 2
+    }
+  }} onBlur={event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
+  }}>
+    <summary ref={trigger} className="article-action">目录</summary>
+    <nav className="toc-panel" aria-label="文章目录">{links}</nav>
+  </details> : <nav className="toc" aria-label="文章目录">
     <div className="toc-title">目录</div>
-    <ul className="toc-list">{headings.map(heading => <li key={heading.id} className={`toc-item toc-level-${heading.level} ${activeId === heading.id ? 'active' : ''}`}>
-      <a href={`#${heading.id}`} onClick={event => {
-        event.preventDefault()
-        document.getElementById(heading.id)?.scrollIntoView({ behavior: 'smooth' })
-        history.replaceState(history.state, '', `#${heading.id}`)
-      }}>{heading.text}</a>
-    </li>)}</ul>
+    {links}
   </nav>
 }
 

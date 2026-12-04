@@ -6,6 +6,7 @@ export interface Article {
   description: string
   status: 'published' | 'planned' | 'reserved'
   reason?: string
+  headingOffset?: number
 }
 
 export interface Category {
@@ -22,7 +23,7 @@ export const categories: readonly Category[] = [
   {
     "id": "js_core",
     "path": "/posts/js_core",
-    "label": "JS核心",
+    "label": "JS 核心",
     "section": "blog",
     "navigation": true,
     "articles": [
@@ -406,7 +407,8 @@ export const categories: readonly Category[] = [
         "path": "/posts/english/grammar/tenses",
         "title": "时态",
         "description": "英语十六种时态",
-        "status": "published"
+        "status": "published",
+        "headingOffset": 1
       }
     ]
   },
@@ -415,7 +417,7 @@ export const categories: readonly Category[] = [
     "path": "/posts/english",
     "label": "英文阅读",
     "section": "english",
-    "navigation": false,
+    "navigation": true,
     "articles": [
       {
         "path": "/posts/english/document/why-vite",
@@ -428,15 +430,20 @@ export const categories: readonly Category[] = [
 ]
 
 export const sections = [
-  { id: 'blog', label: 'Blog', defaultCategory: 'js_core' },
-  { id: 'english', label: 'English', defaultCategory: 'english/grammar' },
+  { id: 'blog', label: '技术文章', defaultCategory: 'js_core' },
+  { id: 'english', label: '英语学习', defaultCategory: 'english/grammar' },
 ] as const
 
 export const articles = categories.flatMap(category => category.articles)
-const articleByPath = new Map(articles.map(article => [normalizeRoute(article.path), article]))
+const articleByPath = new Map(categories.flatMap(category => category.articles
+  .map(article => [normalizeRoute(article.path), { article, category }] as const)))
+
+export function getArticleEntry(pathname: string) {
+  return articleByPath.get(normalizeRoute(pathname))
+}
 
 export function getArticle(pathname: string): Article | undefined {
-  return articleByPath.get(normalizeRoute(pathname))
+  return getArticleEntry(pathname)?.article
 }
 
 export function getCategory(id: string): Category {
@@ -453,8 +460,8 @@ export const reservedPages = Object.fromEntries(articles
 export const siteMetadata = { name: 'Jay Zou', url: 'https://jayzou.me', description: '个人学习笔记与交互演示' }
 const standalonePages: Record<string, { title: string; description: string }> = {
   '/': { title: 'Jay Zou', description: '与 Jay 的数字助手对话，了解公开简历、查询博客正文与体验交互 Demo。' },
-  '/posts': { title: 'Blog', description: '前端、算法与计算机基础学习笔记' },
-  '/projects': { title: 'Projects', description: 'Jay Zou 的项目与工具' },
+  '/posts': { title: '文章', description: '前端、算法与计算机基础学习笔记' },
+  '/projects': { title: '项目', description: 'Jay Zou 的项目与工具' },
 }
 
 export function getPageMetadata(pathname: string) {

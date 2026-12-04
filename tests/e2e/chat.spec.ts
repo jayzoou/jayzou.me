@@ -59,11 +59,20 @@ test('artifact opens editable code on demand and restores keyboard focus', async
   await expect(open).toBeFocused()
 })
 
-test('article insight renders three points and a scoped diagram', async ({ page }) => {
+test('article insight renders three points and a scoped diagram', async ({ page, isMobile }) => {
   await page.goto('/posts/js_core/closure/')
-  await page.getByRole('button', { name: 'AI 速读 / 生成脑图' }).click()
+  const open = page.getByRole('button', { name: 'AI 导读', exact: true })
+  if (isMobile) {
+    await page.locator('main pre.shiki').first().scrollIntoViewIfNeeded()
+    await expect(open).toBeInViewport()
+  }
+  await open.click()
   const insight = page.getByRole('complementary', { name: '文章 AI 导读' })
   await expect(insight.locator('ol > li')).toHaveCount(3)
+  await expect(insight.locator('ol')).toBeInViewport()
+  await expect(insight.getByRole('navigation', { name: '原文章节' }).getByRole('link').first()).toBeVisible()
+  await expect(page.getByLabel('文章章节脑图')).toHaveCount(0)
+  await insight.getByText('查看章节脑图').click()
   await expect(page.getByLabel('文章章节脑图').locator('svg')).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: '收起导读' }).click()
@@ -96,7 +105,7 @@ test('composer grows for multiline input, sends with Enter and resets focus', as
   await input.fill('介绍一下你的技术背景')
   for (let line = 0; line < 8; line++) await input.press('Shift+Enter')
   await expect.poll(() => input.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight)
-  const welcome = await page.getByText('JAY’S DIGITAL SPACE', { exact: true }).boundingBox()
+  const welcome = await page.getByRole('heading', { name: 'Jay Zou', level: 1 }).boundingBox()
   const composer = await input.boundingBox()
   expect(welcome).not.toBeNull()
   expect(composer).not.toBeNull()

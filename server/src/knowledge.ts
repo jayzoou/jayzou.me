@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { knowledgeSchema, profileSchema } from '../../shared/ai/contracts.js'
-import type { Knowledge, Source } from '../../shared/ai/contracts.js'
+import type { Knowledge, Source, SourceReference } from '../../shared/ai/contracts.js'
 
 export async function loadKnowledge(filename: string, required = false): Promise<Knowledge> {
   try { return knowledgeSchema.parse(JSON.parse(await readFile(filename, 'utf8'))) }
@@ -16,28 +16,61 @@ export async function loadProfile(filename: string) {
   return profileSchema.parse(JSON.parse(await readFile(filename, 'utf8')))
 }
 
-export function articleSource(article: Knowledge['articles'][number], section = article.sections[0]): Source {
-  return { path: article.path, title: article.title, description: article.description, anchor: section?.anchor || '', excerpt: (section?.text || article.description).slice(0, 350) }
+export function articleSource(article: Knowledge['articles'][number], section = article.sections[0], matches: string[] = []): Source {
+  const text = section?.text || article.description
+  const positions = matches.map(term => text.toLowerCase().indexOf(term)).filter(index => index >= 0)
+  const start = positions.length ? Math.max(0, Math.min(...positions) - 45) : 0
+  const end = start + 350
+  return {
+    path: article.path, title: article.title, description: article.description,
+    anchor: section?.anchor || '', heading: section?.heading,
+    excerpt: (start ? '…' : '') + text.slice(start, end).trim() + (text.length > end ? '…' : ''),
+  }
+}
+
+export function resolveSources(knowledge: Knowledge, references: SourceReference[]) {
+  return references.map(({ path, anchor }) => {
+    const article = knowledge.articles.find(item => item.path === path)
+    if (!article) return undefined
+    const section = article.sections.find(item => item.anchor === anchor)
+    return !anchor || section ? articleSource(article, section) : undefined
+  })
+}
+
+const topics = [
+  ['闭包', 'closure'], ['事件循环', 'event loop', 'event_loop'], ['防抖', 'debounce'],
+  ['节流', 'throttle'], ['作用域', 'scope'], ['原型链', 'prototype chain'],
+]
+const queryPhrases = /请(?:帮我|给我)?|帮我|给我|有(?:没有|哪些|什么)|找(?:一|几)篇|推荐|一些|讲讲|解释|介绍|关于|相关(?:的)?|站内|(?:一|几)篇|的(?:文章|博客|笔记)|文章|博客|笔记|是什么|什么意思|怎么|如何|一下|什么|第[一二三四五12345]+(?:篇|条|个)|这篇|刚才|讲了/gu
+
+function matchingTerms(query: string) {
+  let normalized = query.normalize('NFKC').toLowerCase().replace(queryPhrases, ' ')
+  const groups = topics.filter(group => group.some(term => normalized.includes(term)))
+  for (const group of groups) {
+    for (const term of group) normalized = normalized.replaceAll(term, ' ')
+  }
+  const remaining = normalized.match(/[a-z][a-z0-9_+.-]*|[\p{Script=Han}]{2,}/gu) || []
+  // A recognized topic anchors the query. Extra words still influence ranking when present.
+  return { required: groups.length ? groups : remaining.map(term => [term]), terms: [...groups, ...remaining.map(term => [term])] }
 }
 
 export function searchArticles(knowledge: Knowledge, query: string): Source[] {
-  const normalized = query.toLowerCase()
-  const aliases: Record<string, string[]> = { '闭包': ['closure'], '事件循环': ['event loop', 'event_loop'], '防抖': ['debounce'] }
-  const terms = new Set(normalized.match(/[a-z_]+|[\u4e00-\u9fff]{2,}/g) || [])
-  const stop = new Set(['什么', '怎么', '如何', '哪些', '文章', '博客', '相关', '介绍', '一下', '有没有', '有哪些'])
-  for (const run of normalized.match(/[\u4e00-\u9fff]+/g) || []) {
-    for (let size = 2; size <= Math.min(6, run.length); size++) {
-      for (let start = 0; start <= run.length - size; start++) {
-        const term = run.slice(start, start + size)
-        if (!stop.has(term)) terms.add(term)
-      }
-    }
+  const { required, terms } = matchingTerms(query)
+  if (!required.length) return []
+  const score = (value: string) => {
+    const lower = value.toLowerCase()
+    return terms.reduce((total, group) => total + Number(group.some(term => lower.includes(term))), 0)
   }
-  for (const [key, values] of Object.entries(aliases)) if ([key, ...values].some(term => normalized.includes(term))) [key, ...values].forEach(term => terms.add(term))
-  const score = (value: string) => [...terms].reduce((sum, term) => sum + (value.toLowerCase().includes(term) ? term.length : 0), 0)
-  return knowledge.articles.map(article => {
-    const sections = article.sections.map(section => ({ section, score: score(section.heading) * 3 + score(section.text) })).sort((a, b) => b.score - a.score)
-    const titleMatch = normalized.includes(article.title.toLowerCase()) ? 30 : 0
-    return { source: articleSource(article, sections[0]?.section), score: titleMatch + score(article.title) * 5 + score(article.description) * 2 + (sections[0]?.score || 0) }
-  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 5).map(item => item.source)
+  const ranked = knowledge.articles.flatMap(article => {
+    const corpus = [article.title, article.description, ...article.sections.flatMap(section => [section.heading, section.text])].join(' ').toLowerCase()
+    if (!required.every(group => group.some(term => corpus.includes(term)))) return []
+    const sections = article.sections.map(section => ({ section, score: score(section.heading) * 4 + score(section.text) * 2 }))
+      .sort((a, b) => b.score - a.score)
+    return [{
+      source: articleSource(article, sections[0]?.section, required.flat()),
+      score: score(article.title) * 12 + score(article.description) * 5 + (sections[0]?.score || 0),
+    }]
+  }).sort((a, b) => b.score - a.score)
+  const threshold = Math.max(2, (ranked[0]?.score ?? 0) * .125)
+  return ranked.filter(item => item.score >= threshold).slice(0, 3).map(item => item.source)
 }

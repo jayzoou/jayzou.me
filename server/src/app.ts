@@ -4,18 +4,20 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { contactSchema, contractVersion } from '../../shared/ai/contracts.js'
+import { contactSchema, contractVersion, sourceReferenceSchema } from '../../shared/ai/contracts.js'
 import { chatEvents, insightEvents, type MockContext } from './mock.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIService } from './llm.js'
 import type { Config } from './config.js'
 import { articleSource, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
+import { followUpSource, isSiteProjectQuestion } from './chatReference.js'
 
 const textPart = z.object({ type: z.literal('text'), text: z.string().max(8000) })
 const chatRequest = z.object({
   contractVersion: z.literal(contractVersion).default(contractVersion),
   messages: z.array(z.object({ id: z.string().max(200), role: z.enum(['user', 'assistant']), parts: z.array(z.unknown()).max(30) })).min(1).max(40),
+  previousSources: z.array(sourceReferenceSchema).max(5).optional(),
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
 
@@ -40,7 +42,7 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
     if (origin && !isAllowedOrigin(origin, config)) return c.json({ error: { code: 'ORIGIN_DENIED', message: '来源未被允许。', requestId: c.get('requestId') } }, 403)
     await next()
   })
-  app.use('*', cors({ origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract'] }))
+  app.use('*', cors({ origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After'] }))
   app.use('/api/*', bodyLimit({ maxSize: 128 * 1024, onError: c => c.json({ error: { code: 'BODY_TOO_LARGE', message: '请求内容过大。', requestId: c.get('requestId') } }, 413) }))
   app.get('/health', c => c.json({ status: 'ok', mode: config.AI_MODE, contractVersion, knowledgeVersion: context.knowledge.version, articleCount: context.knowledge.articles.length }))
   app.get('/api/articles', c => {
@@ -55,11 +57,14 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
     }).join('\n') })).filter(message => message.content.trim())
     const userMessages = turns.filter(message => message.role === 'user').map(message => message.content)
     const query = z.string().trim().min(1).max(2000).parse(userMessages.at(-1))
-    if (live) {
+    const followUp = followUpSource(context.knowledge, query, request.previousSources ?? [])
+    if (live && !followUp.notice && !isSiteProjectQuestion(query)) {
       if (turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
-      return liveResponse(signal => live.chat(turns, signal), c.req.raw.signal)
+      return liveResponse(signal => live.chat(turns, signal, followUp.source), c.req.raw.signal)
     }
-    return eventResponse(signal => chatEvents(query, context, signal, userMessages.at(-2)), c.req.raw.signal)
+    return eventResponse(signal => chatEvents(query, context, signal, {
+      previousQuery: userMessages.at(-2), ...followUp, simulated: !live,
+    }), c.req.raw.signal)
   })
   app.post('/api/articles/insights', async c => {
     const { articlePath } = insightRequest.parse(await jsonBody(c.req.raw))

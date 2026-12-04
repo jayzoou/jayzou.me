@@ -13,7 +13,7 @@ body {
 }
 a { color: var(--color-muted); font-weight: 500; text-decoration: none; }
 a:hover { color: var(--color-bright); }
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }

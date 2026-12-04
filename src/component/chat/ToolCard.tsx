@@ -4,10 +4,14 @@ import ContactForm from './ContactForm'
 
 const labels = { overview: '公开简介', skills: '技能栈', experience: '工作经历', education: '教育经历', projects: '项目经历' }
 
-const ToolCard = ({ part, onArtifact }: { part: PortfolioMessage['parts'][number]; onArtifact: (artifact: Artifact) => void }) => {
+const ToolCard = ({ part, pending, onArtifact }: {
+  part: PortfolioMessage['parts'][number]; pending: boolean; onArtifact: (artifact: Artifact) => void
+}) => {
   if (!('state' in part) || !part.type.startsWith('tool-')) return null
   if (part.state === 'output-error') return <p role="status">工具执行失败，可以重试回复。</p>
-  if (part.state !== 'output-available' || !('output' in part)) return <p className="chat-muted" role="status">正在准备内容…</p>
+  if (part.state !== 'output-available' || !('output' in part)) {
+    return <p className="chat-muted" role="status">{pending ? '正在准备内容…' : '这张卡片未生成完成。'}</p>
+  }
   switch (part.type) {
     case 'tool-showResumeSection': {
       const result = resumeResultSchema.safeParse(part.output)
@@ -23,9 +27,13 @@ const ToolCard = ({ part, onArtifact }: { part: PortfolioMessage['parts'][number
     case 'tool-recommendArticles': {
       const result = recommendationsSchema.safeParse(part.output)
       if (!result.success) break
+      if (!result.data.articles.length) return null
       return <div className="ai-article-list" aria-label="推荐文章">{result.data.articles.map(article => <article className="ai-card" key={article.path}>
-        <a href={`${article.path}${article.anchor ? `#${article.anchor}` : ''}`}>{article.title} ↗</a>
-        <p>{article.description}</p><blockquote>{article.excerpt}</blockquote>
+        <a href={`${article.path}${article.anchor ? `#${article.anchor}` : ''}`}>{article.title} <span aria-hidden="true">→</span></a>
+        <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
+        {article.excerpt.length > 100
+          ? <details className="ai-source-excerpt"><summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote></details>
+          : article.excerpt && <blockquote>{article.excerpt}</blockquote>}
       </article>)}</div>
     }
     case 'tool-openInteractiveDemo': {
@@ -33,8 +41,11 @@ const ToolCard = ({ part, onArtifact }: { part: PortfolioMessage['parts'][number
       if (!result.success) break
       return <div className="ai-card"><strong>{result.data.title}</strong><p>预设 React 示例 · 可以编辑与运行</p><button type="button" onClick={() => onArtifact(result.data)}>打开 Demo</button></div>
     }
-    case 'tool-sendOfferOrMessage':
-      if (contactFormSchema.safeParse(part.output).success) return <ContactForm />
+    case 'tool-sendOfferOrMessage': {
+      const result = contactFormSchema.safeParse(part.output)
+      if (result.success) return <ContactForm links={result.data.links ?? []} />
+      break
+    }
   }
   return <p role="status">返回内容不符合接口约定，请重试。</p>
 }

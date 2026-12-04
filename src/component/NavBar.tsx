@@ -1,29 +1,52 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
 import { mainLinks } from '../lib/navLinks'
 
 const NavBar = () => {
-  const location = useLocation()
+  const { pathname } = useLocation()
+  const [animateSignature, setAnimateSignature] = useState(false)
+
+  useEffect(() => {
+    if (pathname !== '/') {
+      setAnimateSignature(false)
+      return
+    }
+    try {
+      if (sessionStorage.getItem('jay-signature-seen')) return
+      sessionStorage.setItem('jay-signature-seen', 'true')
+      setAnimateSignature(true)
+    } catch {
+      // The full signature is always visible when browser storage is unavailable.
+    }
+  }, [pathname])
+
   return (
     <header className="site-header">
-      <a
-        href="/"
-        aria-label="Home"
-        className="site-brand"
-      >
+      <Link to="/" aria-label="Jay Zou 首页" className="site-brand">
         <InteractiveCat size={30} className="site-brand-cat" />
-        <span className="sr-only">Jay Zou</span>
-        <HandwrittenName />
-      </a>
-      <nav className='site-nav' aria-label='主导航'>
-        <div className='site-nav-links'>
-          <NavLink to={mainLinks[0].to} className={() => location.pathname.startsWith('/posts') ? 'active' : ''}>Blog</NavLink>
-          <NavLink to="/projects" className={({ isActive }) => isActive ? 'active' : ''}>Projects</NavLink>
-          <a href="https://asklol.com/" target='_blank' rel='noopener noreferrer'>英雄联盟问答</a>
-          <a href="https://pageignore.github.io/letjs/" target='_blank' rel='noopener noreferrer'>letjs</a>
-          <a href="https://github.com/jayzoou" target='_blank'>GitHub</a> 
+        <HandwrittenName animateUnderline={pathname === '/' && animateSignature} />
+      </Link>
+      <nav className="site-nav" aria-label="主导航">
+        <div className="site-nav-links">
+          <Link to={mainLinks[0].to} aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
+          <NavLink to="/projects">项目</NavLink>
+          <details key={pathname} className="site-nav-more" onKeyDown={event => {
+            if (event.key !== 'Escape' || !event.currentTarget.open) return
+            event.currentTarget.open = false
+            event.currentTarget.querySelector('summary')?.focus()
+          }} onBlur={event => {
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+          }}>
+            <summary>更多</summary>
+            <div className="site-nav-menu">
+              <a href="https://asklol.com/" target="_blank" rel="noopener noreferrer">英雄联盟问答 <span aria-hidden="true">↗</span></a>
+              <a href="https://pageignore.github.io/letjs/" target="_blank" rel="noopener noreferrer">letjs <span aria-hidden="true">↗</span></a>
+              <a href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+            </div>
+          </details>
         </div>
       </nav>
     </header>

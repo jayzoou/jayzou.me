@@ -1,47 +1,19 @@
+import ArticleTable from '../../../ArticleTable'
 
+const columns = ['状态/时间', '过去', '现在', '将来', '过去将来']
+const rows = [
+  ['简单(一般)', 'did', 'do/does', 'will do', 'would do'],
+  ['进行', 'was/were doing', 'am/is/are doing', 'will be doing', 'would be doing'],
+  ['完成', 'had done', 'have/has done', 'will have done', 'would have done'],
+  ['完成进行', 'had been doing', 'have/gas been doing', 'will have been doing', 'would have been doing'],
+]
 
-const TensesTable = () => {
-  return (
-    <table className="tenses-table m-auto my-4">
-      <tbody>
-      <tr className="font-bold">
-        <td className="w-20">状态/时间</td>
-        <td className="">过去</td>
-        <td className="">现在</td>
-        <td className="">将来</td>
-        <td className="">过去将来</td>
-      </tr>
-      <tr className="">
-        <td className="w-20">简单(一般)</td>
-        <td className="">did</td>
-        <td className="">do/does</td>
-        <td className="">will do</td>
-        <td className="">would do</td>
-      </tr>
-      <tr className="">
-        <td className="w-20">进行</td>
-        <td className="">was/were doing</td>
-        <td className="">am/is/are doing</td>
-        <td className="">will be doing</td>
-        <td className="">would be doing</td>
-      </tr>
-      <tr className="">
-        <td className="w-20">完成</td>
-        <td className="">had done</td>
-        <td className="">have/has done</td>
-        <td className="">will have done</td>
-        <td className="">would have done</td>
-      </tr>
-      <tr className="">
-        <td className="w-20">完成进行</td>
-        <td className="">had been doing</td>
-        <td className="">have/gas been doing</td>
-        <td className="">will have been doing</td>
-        <td className="">would have been doing</td>
-      </tr>
-      </tbody>
-    </table>
-  )
-}
+const TensesTable = () => <ArticleTable className="tenses-table">
+  <thead><tr>{columns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+  <tbody>{rows.map(([label, ...cells]) => <tr key={label}>
+    <th scope="row">{label}</th>
+    {cells.map(cell => <td key={cell}>{cell}</td>)}
+  </tr>)}</tbody>
+</ArticleTable>
 
 export default TensesTable

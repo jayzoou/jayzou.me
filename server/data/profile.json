@@ -5,5 +5,5 @@
   "experience": [],
   "education": [],
   "projects": [],
-  "links": []
+  "links": [{ "label": "GitHub", "url": "https://github.com/jayzoou" }]
 }

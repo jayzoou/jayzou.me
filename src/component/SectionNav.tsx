@@ -1,39 +1,53 @@
-import { NavLink, useLocation } from 'react-router-dom'
-import { getCategory, sections } from '../content/catalog'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { Category } from '../content/catalog'
+import { categoryLinks, mainLinks } from '../lib/navLinks'
 
-type LinkItem = { to: string; label: string }
+const SectionNav = ({ category }: { category: Category }) => {
+  const rail = useRef<HTMLElement>(null)
+  const current = useRef<HTMLAnchorElement>(null)
+  const [moreBefore, setMoreBefore] = useState(false)
+  const [moreAfter, setMoreAfter] = useState(false)
 
-const SectionNav = ({ mainLinks, smallLinks, section }: { mainLinks: LinkItem[]; smallLinks: LinkItem[]; section: 'blog' | 'english' }) => {
-  const location = useLocation()
-  const matchLen = (to: string) => {
-    const p = location.pathname.replace(/\/$/, '')
-    const t = to.replace(/\/$/, '')
-    if (p === t) return t.length
-    if (p.startsWith(t + '/')) return t.length
-    return 0
-  }
+  useEffect(() => {
+    const nav = rail.current
+    const active = current.current
+    if (!nav || !active) return
 
-  const activeSection = sections.find(item => item.id === section)
-  const activePath = activeSection ? getCategory(activeSection.defaultCategory).path : ''
+    const updateEdges = () => {
+      setMoreBefore(nav.scrollLeft > 1)
+      setMoreAfter(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1)
+    }
+    const revealCurrent = () => {
+      const container = nav.getBoundingClientRect()
+      const item = active.getBoundingClientRect()
+      if (item.left < container.left) nav.scrollLeft -= container.left - item.left
+      if (item.right > container.right) nav.scrollLeft += item.right - container.right
+      updateEdges()
+    }
+    revealCurrent()
+    const observer = new ResizeObserver(revealCurrent)
+    observer.observe(nav)
+    nav.addEventListener('scroll', updateEdges, { passive: true })
+    return () => {
+      observer.disconnect()
+      nav.removeEventListener('scroll', updateEdges)
+    }
+  }, [category.id])
 
-  return (
-    <div className='section-navigation'>
-      <nav className='nav-sub' aria-label='内容栏目'>
-        {mainLinks.map((l) => (
-          <NavLink key={l.to} to={l.to} className={() => (l.to === activePath ? 'active' : '')}>
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
-      <nav className='nav-small' aria-label='文章分类'>
-        {smallLinks.map((l) => (
-          <NavLink key={l.to} to={l.to} className={() => (matchLen(l.to) > 0 ? 'active' : '')}>
-            {l.label}
-          </NavLink>
-        ))}
+  return <div className="section-navigation">
+    <nav className="nav-sub" aria-label="内容栏目">
+      {mainLinks.map(link => <Link key={link.id} to={link.to}
+        aria-current={link.id === category.section ? 'location' : undefined}>{link.label}</Link>)}
+    </nav>
+    <div className="category-rail" data-more-before={moreBefore} data-more-after={moreAfter}>
+      <nav className="nav-small" aria-label="文章分类" ref={rail}>
+        {categoryLinks(category.section).map(item => <Link key={item.id} to={item.path}
+          ref={item.id === category.id ? current : undefined}
+          aria-current={item.id === category.id ? 'page' : undefined}>{item.label}</Link>)}
       </nav>
     </div>
-  )
+  </div>
 }
 
 export default SectionNav

@@ -2,7 +2,14 @@
 .prose > :first-child { margin-top: 0; }
 .prose h1 { color: white; font-size: 2.25rem; line-height: 1.2; font-weight: 800; margin-bottom: 1em; }
 .prose p { margin-block: 1.2rem; }
-.prose :is(h1, h2, h3) { scroll-margin-top: 1rem; }
+.prose :is(h1, h2, h3) { scroll-margin-top: var(--article-anchor-offset, 1rem); }
+.content-with-toc .prose > h1 { margin-block: 0 .75rem; font-size: clamp(1.75rem, 5.5vw, 2.25rem); text-wrap: balance; }
+.prose > h2 { margin: 2rem 0 .65rem; line-height: 1.35; }
+.prose > h3 { margin: 1.4rem 0 .45rem; line-height: 1.4; }
+.prose hr { border: 0; border-top: 1px solid var(--color-border); margin-block: 1.65rem; }
+.prose > :is(p, ul, ol, blockquote) a, .prose .article-table a {
+  color: var(--color-bright); text-decoration: underline; text-decoration-color: var(--color-brand); text-underline-offset: .2em;
+}
 .prose img { height: auto; }
 .prose blockquote {
   margin: var(--space-lg) 0;
@@ -15,7 +22,15 @@
 }
 .prose blockquote p { margin: 0; white-space: pre-line; }
 .prose blockquote footer { margin-top: 0.6rem; font-size: 0.95rem; font-style: normal; color: var(--color-muted); }
-.prose table { width: 100%; border-collapse: collapse; margin-block: var(--space-lg); }
+.article-table { position: relative; min-width: 0; margin-block: 1.5rem var(--space-lg); }
+.table-scroll { overflow-x: auto; }
+.table-scroll-hint {
+  position: absolute; bottom: calc(100% + .2rem); inset-inline-end: 0;
+  font-size: .75rem; line-height: 1.25; color: var(--color-muted);
+}
+.prose table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }
+.prose .tenses-table { min-width: 32rem; }
+.tenses-table th:first-child { white-space: nowrap; }
 .prose :is(th, td) { padding: 0.6rem var(--space-sm); border: 1px solid var(--color-border); text-align: left; vertical-align: top; font-size: 0.95rem; }
 .prose thead th { background: var(--color-surface); font-weight: 700; }
 .prose tbody tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.02); }
@@ -24,6 +39,12 @@
 .prose .katex :is(.mord, .base, .strut, .sizing) { color: inherit; }
 .prose :is(p, li) .katex { display: inline-block; margin-inline: 0.12em; }
 .prose .katex-display { display: block; overflow-x: auto; margin-block: var(--space-md); padding: 0.8rem var(--space-md); background: var(--color-surface); border-left: 3px solid rgba(100, 108, 255, 0.18); border-radius: 8px; }
+.article-pagination { border-top: 1px solid var(--color-border); margin-top: 2.5rem; padding: 1rem 0 1.5rem; }
+.article-neighbors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .65rem; margin-bottom: .75rem; }
+.article-neighbors a { display: grid; gap: .2rem; padding: .75rem; border-radius: 8px; border: 1px solid var(--color-border); }
+.article-neighbors a:hover { background: var(--color-surface); }
+.article-neighbors span, .article-back { font-size: .85rem; }
+.article-neighbors strong { color: var(--color-bright); font-size: .95rem; }
 .obj-wrapper { display: inline-flex; flex-direction: column; align-items: center; gap: 0.08rem; }
 .obj-text { text-decoration: underline; text-underline-offset: 3px; }
 .obj-index { font-size: 0.65rem; line-height: 1; color: var(--color-muted); transform: translateY(-2px); }
@@ -31,6 +52,5 @@ del.md-del { display: inline-block; position: relative; text-decoration: none; c
 del.md-del::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--color-danger); transform: translateY(-50%); pointer-events: none; }
 del.md-del, del.md-del * { color: var(--color-danger) !important; fill: var(--color-danger) !important; }
 @media (max-width: 640px) {
-  .prose table { display: block; overflow-x: auto; }
   .prose :is(th, td) { padding: var(--space-xs) 0.6rem; }
 }

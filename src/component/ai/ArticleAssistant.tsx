@@ -1,11 +1,32 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import TableOfContents from '../TableOfContents'
 
 const ArticleInsight = lazy(() => import('./ArticleInsight'))
-const ArticleAssistant = ({ articlePath }: { articlePath: string }) => {
+const ArticleAssistant = () => {
+  const { pathname } = useLocation()
+  const panelId = useId()
+  const actions = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
-  return <aside className="article-assistant" aria-label="文章 AI 导读">
-    <div className="article-assistant-bar"><span>✦ 读前导览 <small>演示功能</small></span><button type="button" onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 速读 / 生成脑图'}</button></div>
-    {open && <Suspense fallback={<p role="status">正在加载导读工具…</p>}><ArticleInsight articlePath={articlePath} /></Suspense>}
-  </aside>
+
+  useEffect(() => {
+    const element = panel.current
+    if (!open || !element || !actions.current) return
+    if (element.getBoundingClientRect().top < actions.current.getBoundingClientRect().bottom) {
+      element.scrollIntoView({ block: 'start' })
+    }
+  }, [open])
+
+  return <>
+    <div ref={actions} className="article-actions">
+      <TableOfContents compact />
+      <button className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
+        onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</button>
+    </div>
+    <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open}>
+      {open && <Suspense fallback={<p role="status">正在加载导读工具…</p>}><ArticleInsight articlePath={pathname} /></Suspense>}
+    </aside>
+  </>
 }
 export default ArticleAssistant

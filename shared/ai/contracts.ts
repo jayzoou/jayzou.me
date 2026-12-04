@@ -5,13 +5,17 @@ export const contractVersion = '1' as const
 const text = z.string().trim().min(1).max(4000)
 const localPath = z.string().regex(/^\/posts\/[\w/-]+\/$/)
 export const sectionSchema = z.enum(['overview', 'skills', 'experience', 'education', 'projects'])
-export const sourceSchema = z.object({
+export const sourceReferenceSchema = z.object({
   path: localPath,
+  anchor: z.string().regex(/^[\w-]*$/),
+})
+export const sourceSchema = sourceReferenceSchema.extend({
   title: text,
   description: z.string().max(4000),
-  anchor: z.string().regex(/^[\w-]*$/),
+  heading: text.optional(),
   excerpt: z.string().max(1200),
 })
+const publicLinks = z.array(z.object({ label: text, url: z.url().regex(/^https:\/\//) })).max(10)
 export const profileSchema = z.object({
   name: text,
   intro: text,
@@ -19,7 +23,7 @@ export const profileSchema = z.object({
   experience: z.array(text).max(30),
   education: z.array(text).max(20),
   projects: z.array(text).max(30),
-  links: z.array(z.object({ label: text, url: z.url().regex(/^https:\/\//) })).max(10),
+  links: publicLinks,
 })
 export const knowledgeSchema = z.object({
   version: z.string().min(1),
@@ -61,9 +65,10 @@ export const contactSchema = z.object({
 })
 export const resumeResultSchema = z.object({ section: sectionSchema, profile: profileSchema, simulated: z.boolean() })
 export const recommendationsSchema = z.object({ articles: z.array(sourceSchema).max(5), simulated: z.boolean() })
-export const contactFormSchema = z.object({ title: text, simulated: z.literal(true) })
+export const contactFormSchema = z.object({ title: text, simulated: z.literal(true), links: publicLinks.optional() })
 
 export type Source = z.infer<typeof sourceSchema>
+export type SourceReference = z.infer<typeof sourceReferenceSchema>
 export type Profile = z.infer<typeof profileSchema>
 export type Knowledge = z.infer<typeof knowledgeSchema>
 export type Insight = z.infer<typeof insightSchema>

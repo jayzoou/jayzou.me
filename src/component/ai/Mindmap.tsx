@@ -17,11 +17,19 @@ const Mindmap = ({ nodes }: { nodes: Insight['nodes'] }) => {
     void (async () => {
       const { default: mermaid } = await import('mermaid')
       mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
-      if (!cancelled) await mermaid.run({ nodes: [element] })
+      if (cancelled) return
+      await mermaid.run({ nodes: [element] })
+      if (cancelled) return
+      const diagram = element.querySelector('svg')
+      const width = diagram?.viewBox.baseVal.width
+      if (diagram && width) {
+        diagram.style.width = `${Math.ceil(width)}px`
+        diagram.style.maxWidth = 'none'
+      }
     })().catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [source, valid])
   if (!valid || failed) return <p role="status">脑图暂时无法显示，请参考上方要点。</p>
-  return <div className="ai-mindmap" aria-label="文章章节脑图" ref={ref} id={`mindmap-${id}`}>{source}</div>
+  return <div className="ai-mindmap" role="region" aria-label="文章章节脑图" tabIndex={0} ref={ref} id={`mindmap-${id}`}>{source}</div>
 }
 export default Mindmap

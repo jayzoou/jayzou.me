@@ -4,7 +4,8 @@ import type { UIMessageChunk } from 'ai'
 import { articleSource, searchArticles } from './knowledge.js'
 import { debounceDemo } from './demo.js'
 import { contractVersion, insightSchema } from '../../shared/ai/contracts.js'
-import type { Knowledge, Profile, Section } from '../../shared/ai/contracts.js'
+import type { Knowledge, Profile, Section, Source } from '../../shared/ai/contracts.js'
+import { isSiteProjectQuestion } from './chatReference.js'
 
 export interface MockContext { knowledge: Knowledge; profile: Profile; delayMs: number }
 
@@ -36,12 +37,24 @@ function resumeSection(question: string): Section | undefined {
   return undefined
 }
 
-export async function* chatEvents(query: string, context: MockContext, signal: AbortSignal, previousQuery = ''): AsyncGenerator<UIMessageChunk> {
-  yield { type: 'start', messageId: randomUUID(), messageMetadata: { simulated: true, contractVersion } }
+export async function* chatEvents(query: string, context: MockContext, signal: AbortSignal, options: {
+  previousQuery?: string; source?: Source; notice?: string; simulated?: boolean
+} = {}): AsyncGenerator<UIMessageChunk> {
+  const { previousQuery = '', source, notice, simulated = true } = options
+  yield { type: 'start', messageId: randomUUID(), messageMetadata: { simulated, contractVersion } }
   yield { type: 'start-step' }
   const question = /继续|刚才|这篇|它的/.test(query) ? `${previousQuery} ${query}` : query
   const section = resumeSection(question)
-  if (/^(你好|您好|hello|hi)[！!。,.，\s]*$/i.test(question)) {
+  if (notice) {
+    yield* textEvents(notice, context.delayMs, signal)
+  } else if (source) {
+    const sectionLabel = source.heading && source.heading !== source.title ? `的「${source.heading}」一节` : ''
+    yield* textEvents(`你问的是《${source.title}》${sectionLabel}。下面是相关原文，可以打开文章继续阅读。`, context.delayMs, signal)
+    yield* toolEvents('recommendArticles', { query }, { articles: [source], simulated })
+    yield { type: 'source-url', sourceId: source.path + source.anchor, url: source.path + (source.anchor ? `#${source.anchor}` : ''), title: source.title }
+  } else if (isSiteProjectQuestion(query)) {
+    yield* textEvents('站点的公开作品和工具集中在[项目页](/projects/)，可以从那里查看简介和项目链接。', context.delayMs, signal)
+  } else if (/^(你好|您好|hello|hi)[！!。,.，\s]*$/i.test(question)) {
     yield* textEvents('你好，我是 Jay 的数字助手。你可以询问公开简历、查找站内文章，或让我展示一个 React 防抖 Demo。当前为演示模式。', context.delayMs, signal)
   } else if (section) {
     const content = section === 'overview'
@@ -50,14 +63,16 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     yield* textEvents(context.profile.intro + '\n\n' + (content.length ? content.join('\n\n') : '简历中未提及该部分信息，尚未填写。'), context.delayMs, signal)
     yield* toolEvents('showResumeSection', { section }, { section, profile: context.profile, simulated: true })
   } else if (/联系|留言|offer|招聘/i.test(question)) {
-    yield* textEvents('可以在下面留下联系信息。目前为演示模式，提交不会发送通知。', context.delayMs, signal)
-    yield* toolEvents('sendOfferOrMessage', {}, { title: '联系 Jay', simulated: true })
-  } else if (/demo|防抖|沙盒|写.*组件|运行.*代码/i.test(question)) {
+    const hasLinks = context.profile.links.length > 0
+    yield* textEvents(hasLinks ? '下面有 Jay 的公开入口，也可以体验模拟留言。' : 'Jay 暂未公开可直接联系的渠道。你可以体验下面的模拟留言表单。', context.delayMs, signal)
+    yield* toolEvents('sendOfferOrMessage', {}, { title: '联系 Jay', simulated: true, links: context.profile.links })
+  } else if (/demo|防抖|沙盒|写.*组件|运行.*代码/i.test(question) &&
+      (!/文章|博客|笔记|站内/.test(question) || /(?:打开|运行|启动|体验).*(?:demo|沙盒)/i.test(question))) {
     yield* textEvents('这是预设的 React 防抖示例。打开面板后可编辑代码，再点击运行预览。', context.delayMs, signal)
     yield* toolEvents('openInteractiveDemo', { topic: question }, debounceDemo)
   } else {
     const generic = /^(有哪些博客|推荐文章|看看博客|博客文章)[？?！!。\s]*$/.test(question)
-    const found = generic ? context.knowledge.articles.slice(0, 5).map(article => articleSource(article)) : searchArticles(context.knowledge, question)
+    const found = generic ? context.knowledge.articles.slice(0, 3).map(article => articleSource(article)) : searchArticles(context.knowledge, question)
     if (found.length) {
       yield* textEvents('我找到了这些站内文章。下面是匹配到的原文摘录，可以打开来源继续阅读。', context.delayMs, signal)
       yield* toolEvents('recommendArticles', { query: question }, { articles: found, simulated: true })

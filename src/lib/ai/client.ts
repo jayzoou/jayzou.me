@@ -1,7 +1,8 @@
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
 import { artifactSchema, contactFormSchema, contractVersion, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import type { ChatIssue } from './chatSession'
 
 export function apiUrl(path: string) {
   return `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}${path}`
@@ -16,16 +17,65 @@ export const messageSchemas = {
     sendOfferOrMessage: { inputSchema: z.object({}), outputSchema: contactFormSchema },
   },
 }
+
+export class ChatRequestError extends Error {
+  constructor(readonly issue: ChatIssue) { super(issue.kind) }
+}
+
+async function chatFetch(input: RequestInfo | URL, init?: RequestInit) {
+  let response: Response
+  try { response = await fetch(input, init) } catch (error) {
+    if (init?.signal?.aborted) throw error
+    throw new ChatRequestError({ kind: 'offline' })
+  }
+  if (response.ok) return response
+  if (response.status === 429) {
+    const header = response.headers.get('Retry-After')
+    const date = header && /^\d+$/.test(header) ? Date.now() + Number(header) * 1000 : Date.parse(header ?? '')
+    throw new ChatRequestError({ kind: 'limited', retryAt: Number.isFinite(date) && date > Date.now() ? date : undefined })
+  }
+  if (response.status === 408 || response.status === 504) throw new ChatRequestError({ kind: 'timeout' })
+  throw new ChatRequestError({ kind: response.status >= 500 ? 'unavailable' : 'request' })
+}
+
+class PortfolioChatTransport extends DefaultChatTransport<PortfolioMessage> {
+  protected override processResponseStream(stream: ReadableStream<Uint8Array>): ReadableStream<UIMessageChunk> {
+    let finished = false
+    return super.processResponseStream(stream).pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+      transform(chunk, controller) {
+        if (chunk.type === 'error') {
+          const kind = /超时|timeout/i.test(chunk.errorText) ? 'timeout'
+            : /暂时不可用/.test(chunk.errorText) ? 'unavailable' : 'interrupted'
+          throw new ChatRequestError({ kind })
+        }
+        if (chunk.type === 'abort') throw new ChatRequestError({ kind: 'interrupted' })
+        if (chunk.type === 'finish') finished = true
+        controller.enqueue(chunk)
+      },
+      flush() {
+        if (!finished) throw new ChatRequestError({ kind: 'interrupted' })
+      },
+    }))
+  }
+}
+
 export function createChatTransport(api = '/api/chat', body: Record<string, string> = {}) {
-  return new DefaultChatTransport<PortfolioMessage>({
+  return new PortfolioChatTransport({
     api: apiUrl(api), body: { ...body, contractVersion },
+    fetch: chatFetch,
     prepareSendMessagesRequest: ({ messages, id, trigger, messageId, body }) => {
       const recent = messages.slice(-20).flatMap(({ id, role, parts }) => {
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
         return text ? [{ id, role, parts: [{ type: 'text', text }] }] : []
       })
       const start = recent.findIndex(message => message.role === 'user')
-      return { body: { ...body, id, trigger, messageId, messages: recent.slice(Math.max(start, 0)) } }
+      const latestSources = messages.slice().reverse().flatMap(message => message.parts.slice().reverse().flatMap(part => {
+        if (part.type !== 'tool-recommendArticles' || part.state !== 'output-available') return []
+        const parsed = recommendationsSchema.safeParse(part.output)
+        return parsed.success ? [parsed.data.articles] : []
+      })).find(articles => articles.length)
+      const previousSources = latestSources?.map(({ path, anchor }) => ({ path, anchor }))
+      return { body: { ...body, id, trigger, messageId, previousSources, messages: recent.slice(Math.max(start, 0)) } }
     },
   })
 }
