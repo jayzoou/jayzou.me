@@ -26,7 +26,7 @@ async function chatFetch(input: RequestInfo | URL, init?: RequestInit) {
   let response: Response
   try { response = await fetch(input, init) } catch (error) {
     if (init?.signal?.aborted) throw error
-    throw new ChatRequestError({ kind: 'offline' })
+    throw new ChatRequestError({ kind: navigator.onLine ? 'interrupted' : 'offline' })
   }
   if (response.ok) return response
   if (response.status === 429) {

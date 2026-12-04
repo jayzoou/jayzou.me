@@ -51,6 +51,7 @@ export function loadChatSession(): { messages: unknown[]; session: ChatSession }
 }
 
 export function saveChatSession(session: ChatSession, messages: PortfolioMessage[]) {
+  if (session.pending && !messages.some(message => message.id === session.pending)) return
   const turns = chatTurns(messages).slice(-40)
   try {
     while (turns.length) {

@@ -66,7 +66,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 构建在静态生成和补充 head 后运行 `export-knowledge.mjs`。导出端从 catalog 选择 published 文章，再从静态 HTML 的 main 提取正文和 h1–h3 锚点，排除 AI 导读、导航、复制控件与图表源码。内容哈希生成版本，快照通过 Zod 校验后原子替换在 `build/api/server/data/knowledge.json`。生产启动要求快照存在，`/health` 返回版本与文章数。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
 
-`shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件。会话在浏览器中恢复完整消息，发送时只上传有界的文本历史。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
+`shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件。首页在当前标签页保存草稿、待完成问题和最近的完整对话轮次。未收到结束事件的流标记为中断，重试成功后才替换原回复。请求只传输有界的文本历史和上一组来源的路径与锚点，由 API 从已发布快照解析。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
 
 API 默认运行离线 Mock，也支持百炼真实模型。真实简历、文章和导读结果标记为 simulated=false。Demo 和联系表单始终模拟。虚构简历位于服务端测试夹具，运行默认值使用公开简介。公开 live 部署需要网关访问频率限制和模型费用额度，进程内并发上限用于保护单个实例。
 

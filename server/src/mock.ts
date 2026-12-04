@@ -49,7 +49,9 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     yield* textEvents(notice, context.delayMs, signal)
   } else if (source) {
     const sectionLabel = source.heading && source.heading !== source.title ? `的「${source.heading}」一节` : ''
-    yield* textEvents(`你问的是《${source.title}》${sectionLabel}。下面是相关原文，可以打开文章继续阅读。`, context.delayMs, signal)
+    const excerpt = source.excerpt.match(/^.{1,150}?[。！？]/u)?.[0] ?? source.excerpt.slice(0, 150)
+    const quote = excerpt ? `\n\n原文提到：\n\n> ${excerpt}${excerpt.length < source.excerpt.length && !/[。！？]$/.test(excerpt) ? '…' : ''}` : ''
+    yield* textEvents(`你问的是《${source.title}》${sectionLabel}。${quote}`, context.delayMs, signal)
     yield* toolEvents('recommendArticles', { query }, { articles: [source], simulated })
     yield { type: 'source-url', sourceId: source.path + source.anchor, url: source.path + (source.anchor ? `#${source.anchor}` : ''), title: source.title }
   } else if (isSiteProjectQuestion(query)) {
@@ -66,12 +68,12 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     const hasLinks = context.profile.links.length > 0
     yield* textEvents(hasLinks ? '下面有 Jay 的公开入口，也可以体验模拟留言。' : 'Jay 暂未公开可直接联系的渠道。你可以体验下面的模拟留言表单。', context.delayMs, signal)
     yield* toolEvents('sendOfferOrMessage', {}, { title: '联系 Jay', simulated: true, links: context.profile.links })
-  } else if (/demo|防抖|沙盒|写.*组件|运行.*代码/i.test(question) &&
+  } else if (/demo|沙盒|(?:写|做|展示|运行).*防抖|写.*组件|运行.*代码/i.test(question) &&
       (!/文章|博客|笔记|站内/.test(question) || /(?:打开|运行|启动|体验).*(?:demo|沙盒)/i.test(question))) {
     yield* textEvents('这是预设的 React 防抖示例。打开面板后可编辑代码，再点击运行预览。', context.delayMs, signal)
     yield* toolEvents('openInteractiveDemo', { topic: question }, debounceDemo)
   } else {
-    const generic = /^(有哪些博客|推荐文章|看看博客|博客文章)[？?！!。\s]*$/.test(question)
+    const generic = /^(?:请(?:帮我|给我)?|帮我|给我)?(?:推荐(?:几篇|一些)?|有(?:哪些|什么)|看看)?(?:站内)?(?:博客文章|文章|博客|笔记)[？?！!。\s]*$/.test(question)
     const found = generic ? context.knowledge.articles.slice(0, 3).map(article => articleSource(article)) : searchArticles(context.knowledge, question)
     if (found.length) {
       yield* textEvents('我找到了这些站内文章。下面是匹配到的原文摘录，可以打开来源继续阅读。', context.delayMs, signal)

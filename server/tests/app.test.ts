@@ -22,7 +22,7 @@ const app = createApp({ profile, knowledge, delayMs: 0 }, config)
 const json = (data: unknown, headers: Record<string, string> = {}): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 const messages = (query: string): PortfolioMessage[] => [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: query }] }]
 
-async function reply(query: string, api = '/api/chat', body: Record<string, string> = {}, targetApp = app) {
+async function reply(query: string, api = '/api/chat', body: Record<string, unknown> = {}, targetApp = app) {
   const transport = new DefaultChatTransport<PortfolioMessage>({
     api: `http://local${api}`, body,
     fetch: async (input, init) => {
@@ -116,6 +116,26 @@ test('AI SDK consumes fragmented Chinese text and tool lifecycle', async () => {
   assert.equal(part.output.articles[0]?.anchor, 'heading-2')
   assert.match(part.output.articles[0]?.excerpt || '', /闭包封装变量/)
   assert.ok(message.parts.some(part => part.type === 'source-url'))
+})
+test('article lookup rejects generic words and keeps article intent ahead of demo matching', async () => {
+  const empty = await app.request('/api/articles?q=' + encodeURIComponent('有没有关于 Kotlin 协程的文章？'))
+  assert.deepEqual((await empty.json()).articles, [])
+  const answer = await reply('有没有防抖相关的文章？')
+  assert.ok(!answer.parts.some(part => part.type === 'tool-openInteractiveDemo'))
+  assert.ok(answer.parts.some(part => part.type === 'text' && part.text.includes('没有找到')))
+})
+
+test('ordinal follow-ups select a catalog anchor in the original result order', async () => {
+  const result = await reply('第二篇讲了什么？', '/api/chat', { previousSources: [
+    { path: '/posts/unknown/', anchor: 'missing' },
+    { path: '/posts/test/example/', anchor: 'heading-1' },
+  ] })
+  const tool = result.parts.find(part => part.type === 'tool-recommendArticles')
+  assert.ok(tool?.type === 'tool-recommendArticles' && tool.state === 'output-available')
+  assert.equal(tool.output.articles[0]?.anchor, 'heading-1')
+  assert.equal(tool.output.articles[0]?.heading, '例子')
+  const missing = await reply('第二篇讲了什么？')
+  assert.ok(missing.parts.some(part => part.type === 'text' && part.text.includes('找不到你指的那篇')))
 })
 test('missing resume fields stay empty; demo and contact only return UI data', async () => {
   const resume = (await reply('你的技能栈是什么')).parts.find(part => part.type === 'tool-showResumeSection')

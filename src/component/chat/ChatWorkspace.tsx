@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
-import { validateUIMessages } from 'ai'
+import { generateId, validateUIMessages } from 'ai'
 import { siteMetadata } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageSchemas } from '../../lib/ai/client'
 import { chatTurns, emptyChatSession, loadChatSession, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
@@ -45,8 +45,9 @@ const ChatWorkspace = () => {
       if (!current) return
       attempt.current = undefined
       const issue: ChatIssue | undefined = result.isAbort ? { kind: current.stopped ? 'stopped' : 'interrupted' }
-        : current.issue ?? (result.isDisconnect ? { kind: 'offline' }
-          : result.isError || !result.finishReason || ['interrupted', 'length', 'error'].includes(result.finishReason) ? { kind: 'interrupted' } : undefined)
+        : current.issue ?? (result.isDisconnect && !navigator.onLine ? { kind: 'offline' }
+          : result.isError || result.isDisconnect || result.finishReason === 'interrupted' || result.finishReason === 'length' || result.finishReason === 'error'
+            ? { kind: 'interrupted' } : undefined)
       const snapshot = issue && current.previous ? current.previous : result.messages
       if (issue && current.previous) setMessages(snapshot)
       const issues = { ...saved.current.issues }
@@ -74,6 +75,8 @@ const ChatWorkspace = () => {
 
   useEffect(() => {
     let cancelled = false
+    const interruptOnPageHide = () => { void stop() }
+    window.addEventListener('pagehide', interruptOnPageHide)
     void (async () => {
       const stored = loadChatSession()
       let restored: PortfolioMessage[] = []
@@ -83,7 +86,8 @@ const ChatWorkspace = () => {
         // A tool card from an older contract must not erase the questions or text replies.
         const textOnly = stored.messages.flatMap(message => {
           if (!message || typeof message !== 'object' || !('parts' in message) || !Array.isArray(message.parts)) return []
-          return [{ ...message, parts: message.parts.filter(part => part?.type === 'text') }]
+          return [{ ...message, parts: message.parts.filter((part: unknown) =>
+            part && typeof part === 'object' && 'type' in part && part.type === 'text') }]
         })
         try { restored = await validateUIMessages<PortfolioMessage>({ messages: textOnly, ...messageSchemas }) } catch { /* Preserve the draft even if history is damaged. */ }
       }
@@ -92,11 +96,16 @@ const ChatWorkspace = () => {
       updateSession(stored.session)
       setReady(true)
     })()
-    return () => { cancelled = true; attempt.current = undefined; void stop() }
+    return () => {
+      cancelled = true
+      window.removeEventListener('pagehide', interruptOnPageHide)
+      attempt.current = undefined
+      void stop()
+    }
   }, [setMessages, stop, updateSession])
 
   useEffect(() => {
-    if (ready && (!session.pending || displayed.some(message => message.id === session.pending))) saveChatSession(session, displayed)
+    if (ready) saveChatSession(session, displayed)
   }, [displayed, ready, session])
 
   useEffect(() => {
@@ -138,7 +147,7 @@ const ChatWorkspace = () => {
 
   const submit = (text: string) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
-    const question: PortfolioMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text: text.trim() }] }
+    const question: PortfolioMessage = { id: generateId(), role: 'user', parts: [{ type: 'text', text: text.trim() }] }
     attempt.current = { id: question.id }
     preferredSources.current = question.id
     follow.current = true

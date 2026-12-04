@@ -58,8 +58,8 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
     const userMessages = turns.filter(message => message.role === 'user').map(message => message.content)
     const query = z.string().trim().min(1).max(2000).parse(userMessages.at(-1))
     const followUp = followUpSource(context.knowledge, query, request.previousSources ?? [])
+    if (live && turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
     if (live && !followUp.notice && !isSiteProjectQuestion(query)) {
-      if (turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
       return liveResponse(signal => live.chat(turns, signal, followUp.source), c.req.raw.signal)
     }
     return eventResponse(signal => chatEvents(query, context, signal, {

@@ -8,7 +8,7 @@
 - npm：10.9.7 为验证基线，支持不低于该版本的 npm 10；统一使用 npm 与 `package-lock.json`。
 - `.npmrc` 保持 lockfile v2；安装前置脚本与 `check:env` 检查项目环境。
 - ml5 元数据声明 yarn/Node 20，因此不全局启用 `engine-strict`。安装时可能出现其 engine/peer dependency 警告，本站使用其浏览器 API。
-- 首页采用居中欢迎页与底部输入框的对话布局，支持输入框自动增高、Enter 发送、Shift + Enter 换行、停止生成和回到最新消息；新对话后焦点回到输入框。会话只在当前标签页恢复。
+- 首页采用居中欢迎页与底部输入框的对话布局，支持输入框自动增高、Enter 发送、Shift + Enter 换行、停止生成和回到最新消息。草稿、最近的对话和 Demo 编辑在当前标签页恢复，刷新时未完成的回复可以重试。
 - 首页数字助手调用本仓库的 Hono SSE 接口。默认使用离线 Mock，Vite 将 `/api` 代理到 `http://127.0.0.1:8787`。前端和服务端配置示例分别位于 `.env.example` 和 `server/.env.example`。
 - 原图片分类组件、模型适配器和资源保留在源码中，首页不再导入或展示。
 

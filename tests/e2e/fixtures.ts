@@ -42,15 +42,20 @@ const modelModule = `export async function createImageClassifier() {
   }
 }`
 
-export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean }>({
+export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; expectedChatStatus: number | undefined }>({
   mockApi: [process.env.E2E_REAL_API !== '1', { option: true }],
-  browserDiagnostics: [async ({ baseURL, page, mockApi }, use, testInfo) => {
+  expectedChatStatus: [undefined, { option: true }],
+  browserDiagnostics: [async ({ baseURL, page, mockApi, expectedChatStatus }, use, testInfo) => {
     const errors: string[] = []
+    const isChatEndpoint = (url: string) => !!url && new URL(url).pathname === '/api/chat' && new URL(url).origin === baseURL
     page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
     page.on('console', message => {
+      if (expectedChatStatus && isChatEndpoint(message.location().url) &&
+        message.text().startsWith(`Failed to load resource: the server responded with a status of ${expectedChatStatus} (`)) return
       if (message.type() === 'error') errors.push(`console: ${message.text()}`)
     })
     page.on('response', response => {
+      if (response.status() === expectedChatStatus && isChatEndpoint(response.url())) return
       if (new URL(response.url()).origin === 'http://127.0.0.1:4173' && response.status() >= 400) {
         errors.push(`HTTP ${response.status()}: ${response.url()}`)
       }

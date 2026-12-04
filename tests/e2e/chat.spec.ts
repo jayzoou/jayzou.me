@@ -57,6 +57,94 @@ test('artifact opens editable code on demand and restores keyboard focus', async
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(open).toBeFocused()
+  await open.click()
+  await expect(page.getByLabel('React 源码')).toHaveValue(/Hello/)
+  await page.reload()
+  await open.click()
+  await expect(page.getByLabel('React 源码')).toHaveValue(/Hello/)
+  await page.getByRole('button', { name: '恢复示例' }).click()
+  await expect(page.getByLabel('React 源码')).not.toHaveValue(/Hello/)
+})
+
+test('refresh restores a draft and a question interrupted before the first chunk', async ({ page }) => {
+  await home(page)
+  const input = page.getByLabel('向 Jay 的助手提问')
+  await input.fill('刷新之前正在编辑')
+  await page.reload()
+  await expect(input).toHaveValue('刷新之前正在编辑')
+
+  let release: () => void = () => {}
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/chat', async route => {
+    await pending
+    await route.abort().catch(() => {})
+  }, { times: 1 })
+  const sent = page.waitForRequest(request => new URL(request.url()).pathname === '/api/chat')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await sent
+  await expect(page.getByRole('button', { name: '停止生成' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  try { await page.reload() } finally { release() }
+  await expect(page.getByRole('article', { name: '你的消息' })).toHaveText('你刷新之前正在编辑')
+  await expect(page.getByRole('alert')).toContainText('回复中断')
+  await expect(page.getByRole('button', { name: '重试回复' })).toBeEnabled()
+})
+
+test('a long legacy conversation keeps its most recent complete turns after refresh', async ({ page }) => {
+  const storedKey = 'jay-ai-chat-v1'
+  await page.addInitScript(key => {
+    if (sessionStorage.getItem(key)) return
+    const messages = Array.from({ length: 18 }, (_, index) => [
+      { id: `question-${index}`, role: 'user', parts: [{ type: 'text', text: `旧对话问题 ${index + 1}` }] },
+      { id: `reply-${index}`, role: 'assistant', parts: [{ type: 'text', text: `旧对话回复 ${index + 1} ${'内容'.repeat(6500)}` }] },
+    ]).flat()
+    sessionStorage.setItem(key, JSON.stringify({ version: 1, messages }))
+  }, storedKey)
+  await page.goto('/')
+  await expect(page.getByRole('article', { name: '你的消息' }).last()).toContainText('旧对话问题 18')
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key)?.length ?? 0, storedKey)).toBeLessThanOrEqual(200_000)
+  await page.reload()
+  await expect(page.getByRole('article', { name: '你的消息' }).last()).toContainText('旧对话问题 18')
+  await expect(page.getByRole('article', { name: '助手回复' }).last()).toContainText('旧对话回复 18')
+  await expect(page.getByText('旧对话问题 1', { exact: true })).toHaveCount(0)
+})
+
+test.describe('rate-limited chat', () => {
+  test.use({ expectedChatStatus: 429 })
+
+  test('an incomplete stream preserves its text across a failed retry', async ({ page }) => {
+    let call = 0
+    const partial = [
+      { type: 'start', messageId: 'partial-chat-result' },
+      { type: 'text-start', id: 'partial-text' },
+      { type: 'text-delta', id: 'partial-text', delta: '这里是已收到的一半。' },
+      { type: 'tool-input-start', toolCallId: 'partial-tool', toolName: 'recommendArticles' },
+    ]
+    await page.route('**/api/chat', route => {
+      call++
+      if (call === 1) return route.fulfill({
+        headers: { 'x-vercel-ai-ui-message-stream': 'v1' }, contentType: 'text/event-stream',
+        body: partial.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''),
+      })
+      if (call === 2) return route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, contentType: 'application/json', body: '{}' })
+      return route.fallback()
+    })
+    await home(page)
+    await page.getByRole('button', { name: '有哪些关于闭包的文章？', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('回复中断')
+    await expect(page.getByText('这里是已收到的一半。', { exact: true })).toBeVisible()
+    await expect(page.getByText('正在准备内容…', { exact: true })).toHaveCount(0)
+    const retry = page.getByRole('button', { name: '重试回复' })
+    await retry.click()
+    await expect(page.getByRole('alert')).toContainText('请求过多')
+    await expect(retry).toBeDisabled()
+    await expect(page.getByText('这里是已收到的一半。', { exact: true })).toBeVisible()
+    await expect(retry).toBeEnabled()
+    await retry.click()
+    await expect(page.getByRole('link', { name: /^闭包/ }).first()).toBeVisible()
+    await expect(page.getByText('这里是已收到的一半。', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('article', { name: '你的消息' })).toHaveCount(1)
+  })
 })
 
 test('article insight renders three points and a scoped diagram', async ({ page, isMobile }) => {

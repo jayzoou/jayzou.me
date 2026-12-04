@@ -3,7 +3,7 @@ import type { ChatIssue } from '../../lib/ai/chatSession'
 
 const labels: Record<ChatIssue['kind'], string> = {
   stopped: '已停止回复。',
-  interrupted: '回复中断，已保留收到的内容。',
+  interrupted: '回复中断，可以重试。',
   offline: '连接失败，请检查网络后重试。',
   timeout: '回复超时，可以重试。',
   limited: '请求过多，请稍后重试。',
