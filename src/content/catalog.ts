@@ -321,6 +321,21 @@ export const categories: readonly Category[] = [
     ]
   },
   {
+    "id": "ai",
+    "path": "/posts/ai",
+    "label": "AI 应用开发",
+    "section": "blog",
+    "navigation": true,
+    "articles": [
+      {
+        "path": "/posts/ai/llm-sse-streaming-chat",
+        "title": "10 年前端徒手实现 LLM 流式对话：不用任何 AI 框架",
+        "description": "从一次性 JSON 响应到 SSE，手写读取、分帧、渲染与取消链路，再用 nginx 缓冲实验定位公网流式问题。",
+        "status": "published"
+      }
+    ]
+  },
+  {
     "id": "english/grammar",
     "path": "/posts/english/grammar",
     "label": "语法",

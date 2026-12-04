@@ -15,10 +15,10 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Start frontend"
+args = "Start site and API"
 
 [[workflows.workflow]]
-name = "Start frontend"
+name = "Start site and API"
 author = "agent"
 
 [[workflows.workflow.tasks]]

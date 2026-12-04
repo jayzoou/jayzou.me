@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { Artifact } from '../../lib/ai/contracts'
+import type { Artifact } from '../../../shared/ai/contracts'
 
 const SandboxRuntime = lazy(() => import('./SandboxRuntime'))
 class SandboxBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

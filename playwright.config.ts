@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const apiPort = '18787'
+const apiUrl = `http://127.0.0.1:${apiPort}`
+const previewUrl = 'http://127.0.0.1:4173'
+
 export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: Boolean(process.env.CI),
@@ -9,7 +13,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: previewUrl,
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -18,10 +22,24 @@ export default defineConfig({
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: false,
-    timeout: 30_000,
-  },
+  webServer: [
+    {
+      command: 'node build/api/server/src/server.js',
+      url: `${apiUrl}/health`,
+      env: {
+        NODE_ENV: 'production', HOST: '127.0.0.1', PORT: apiPort, AI_MODE: 'mock',
+        ALLOWED_ORIGINS: previewUrl, KNOWLEDGE_FILE: 'build/api/server/data/knowledge.json',
+        PROFILE_FILE: 'build/api/server/data/profile.json',
+      },
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+      url: previewUrl,
+      env: { AI_PROXY_TARGET: apiUrl },
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
 })

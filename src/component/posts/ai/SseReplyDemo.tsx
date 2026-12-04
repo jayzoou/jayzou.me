@@ -1,0 +1,97 @@
+import { useState } from 'react'
+
+const steps = [
+  {
+    bytes: '等待响应体',
+    decoded: '—',
+    pending: '—',
+    events: '—',
+    reply: '',
+  },
+  {
+    bytes: 'data: {"content":"  +  E4',
+    decoded: 'data: {"content":"',
+    pending: '数据行还未结束，解码器保留 E4。',
+    events: '—',
+    reply: '',
+  },
+  {
+    bytes: 'BD A0  +  "}  +  \\r',
+    decoded: '你"}\\r',
+    pending: '已有一条 data 行，等待空行。',
+    events: '—',
+    reply: '',
+  },
+  {
+    bytes: '\\n\\r\\n',
+    decoded: '\\n\\r\\n',
+    pending: '空行到齐，派发并清空事件缓冲。',
+    events: 'data → {"content":"你"}',
+    reply: '你',
+  },
+  {
+    bytes: 'data: {"content":"好"}\\n\\ndata: [DONE]\\n\\n',
+    decoded: 'data: {"content":"好"}\\n\\ndata: [DONE]\\n\\n',
+    pending: '事件缓冲已清空。',
+    events: 'data → {"content":"好"}，随后收到 [DONE]',
+    reply: '你好',
+  },
+  {
+    bytes: '响应体结束（EOF）',
+    decoded: '—',
+    pending: '事件缓冲已清空。',
+    events: '—',
+    reply: '你好',
+  },
+]
+
+const comparison = [
+  { label: '普通 JSON，整段显示', progressive: false },
+  { label: 'SSE，读完再显示', progressive: false },
+  { label: 'SSE，边解析边显示', progressive: true },
+]
+
+export default function SseReplyDemo() {
+  const [stepIndex, setStepIndex] = useState(0)
+  const step = steps[stepIndex]
+  const finished = stepIndex === steps.length - 1
+  const rows = [
+    ['本次字节块', step.bytes],
+    ['解码后的片段', step.decoded],
+    ['解析器缓冲', step.pending],
+    ['派发的事件', step.events],
+  ]
+
+  return <figure
+    className="mx-0 my-6 rounded-lg border border-solid p-4"
+    style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+  >
+    <figcaption className="font-semibold">同一条回复，三种显示方式</figcaption>
+    <p>逐步接收这组固定数据。下方的字节和事件来自 SSE 路径，两种整段显示方式在演示结束时交付同一个结果。</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" disabled={finished} onClick={() => setStepIndex(index => index + 1)}>接收下一步</button>
+      <button type="button" disabled={stepIndex === 0} onClick={() => setStepIndex(0)}>重置演示</button>
+      <span role="status" className="text-sm">
+        {finished ? '响应体已结束' : '步骤 ' + stepIndex + ' / ' + (steps.length - 1)}
+      </span>
+    </div>
+    <table aria-label="三种方式的气泡内容" style={{ display: 'table', tableLayout: 'fixed' }}>
+      <thead><tr><th scope="col">读取方式</th><th scope="col">气泡此刻显示</th></tr></thead>
+      <tbody>{comparison.map(({ label, progressive }) => <tr key={label}>
+        <th scope="row">{label}</th>
+        <td>{(progressive || finished) && step.reply ? step.reply : '等待内容'}</td>
+      </tr>)}</tbody>
+    </table>
+    <details>
+      <summary>查看 SSE 字节、缓冲和事件</summary>
+      <dl className="mb-0">
+        {rows.map(([label, value]) => <div key={label} className="mt-2">
+          <dt className="text-sm font-semibold">{label}</dt>
+          <dd className="ml-0" style={{ overflowWrap: 'anywhere' }}>
+            {label === '本次字节块' || label === '解码后的片段' ? <code>{value}</code> : value}
+          </dd>
+        </div>)}
+      </dl>
+    </details>
+  </figure>
+}

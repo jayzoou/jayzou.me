@@ -1,4 +1,3 @@
-// Generated from jayzou-api/src/contracts.ts. Run export:contracts to update.
 import { z } from 'zod'
 import type { UIMessage } from 'ai'
 

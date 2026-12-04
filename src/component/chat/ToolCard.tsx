@@ -1,5 +1,5 @@
-import type { Artifact, PortfolioMessage } from '../../lib/ai/contracts'
-import { artifactSchema, recommendationsSchema, resumeResultSchema, contactFormSchema } from '../../lib/ai/contracts'
+import type { Artifact, PortfolioMessage } from '../../../shared/ai/contracts'
+import { artifactSchema, recommendationsSchema, resumeResultSchema, contactFormSchema } from '../../../shared/ai/contracts'
 import ContactForm from './ContactForm'
 
 const labels = { overview: '公开简介', skills: '技能栈', experience: '工作经历', education: '教育经历', projects: '项目经历' }

@@ -60,14 +60,14 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`；其唯一的 `pre
 
 `npm run check` 包含类型、校验器测试、构建、内容/静态元数据校验、性能预算和浏览器冒烟。浏览器测试验证静态高亮、单页模块加载、不加载无关重依赖、复制、目录、AI 交互及桌面/手机排版。默认接口替身与真实后端联调分别运行，不将 Mock 视作真实模型验收。
 
-## 独立 AI 后端与内容快照
+## API、共享契约和内容快照
 
-同级 `jayzou-api` 是独立 Git/npm 项目。开发与预览代理 `/api` 到其 8787 端口，静态部署通过 `VITE_API_BASE_URL` 指定地址。公开简历与模型/通知配置属于后端，浏览器不保存服务端密钥。服务使用 Hono + Zod + AI SDK，支持离线 Mock 与百炼真实模型。真实回复、简历/文章工具和导读使用 simulated=false，前端生成契约同时接受两种模式；Demo 与联系投递仍为模拟。
+静态生成与 Hono API 共享根 npm 项目。静态站点输出到 `dist/`，API 用独立的 NodeNext 配置编译到 `build/api/`。API 包包含从根锁文件离线派生的运行依赖、启动入口、默认公开简介和知识快照。两个产物按同一提交发布。Vite 开发和预览将 `/api` 转给 Node，浏览器使用相对 URL，分域部署也可通过 `VITE_API_BASE_URL` 配置。生产与测试按精确来源白名单校验，开发模式另允许回环来源。浏览器构建只导入共享契约，模型配置和密钥由 Node 读取。
 
-代理使用同源相对 URL，浏览器看到前端端口是预期行为；后端接收原始 Origin。development 允许精确回环主机的任意端口，production/test 只接受配置白名单。Vite HMR 使用实际监听端口，不固定为 5000，避免端口占用后出现 API 来源拒绝或热更新连接错误。
+构建在静态生成和补充 head 后运行 `export-knowledge.mjs`。导出端从 catalog 选择 published 文章，再从静态 HTML 的 main 提取正文和 h1–h3 锚点，排除 AI 导读、导航、复制控件与图表源码。内容哈希生成版本，快照通过 Zod 校验后原子替换在 `build/api/server/data/knowledge.json`。生产启动要求快照存在，`/health` 返回版本与文章数。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
 
-构建在静态生成与 head 补充完成后执行 `export-knowledge.mjs`，从 catalog 选择 published 文章，再用已有 parse5 提取 main 中的正文与实际 h1–h3 锚点，排除 AI 导读、导航、复制按钮和图表源码。生成的 `dist/ai/knowledge.json` 由后端导入，不手工维护文章元数据。内容版本由快照哈希确定。开发时内容变化需要重新构建、导入并重启 API，避免把旧快照误当成最新正文。
+`shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件。会话在浏览器中恢复完整消息，发送时只上传有界的文本历史。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
 
-`src/lib/ai/contracts.ts` 由后端 `src/contracts.ts` 生成，契约版本为 1。两个仓库不跨目录导入源码。聊天使用 AI SDK UI Message Stream，按 parts 映射固定工具组件，校验结果后才能展示卡片。历史记录在 Effect 中读取并校验，恢复不会重新执行工具；停止或离开页面会取消请求。
+API 默认运行离线 Mock，也支持百炼真实模型。真实简历、文章和导读结果标记为 simulated=false。Demo 和联系表单始终模拟。虚构简历位于服务端测试夹具，运行默认值使用公开简介。公开 live 部署需要网关访问频率限制和模型费用额度，进程内并发上限用于保护单个实例。
 
 文章静态正文保持现有 MDX 渲染，AI 导读按需加载。动态回复使用 react-markdown 的 AST 渲染，不启用原始 HTML 或客户端高亮器。脑图从校验后的章节树构造，使用独立容器和 strict 安全级别。代码面板先展示预设源码，点击运行后才加载 Sandpack；外部 bundler 的网络成本独立于本地 JS 预算。

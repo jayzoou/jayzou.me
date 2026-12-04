@@ -3,7 +3,7 @@ import { useChat } from '@ai-sdk/react'
 import { validateUIMessages } from 'ai'
 import { z } from 'zod'
 import { createChatTransport, messageSchemas } from '../../lib/ai/client'
-import type { Artifact, PortfolioMessage } from '../../lib/ai/contracts'
+import type { Artifact, PortfolioMessage } from '../../../shared/ai/contracts'
 import ToolCard from './ToolCard'
 import CopyReply from './CopyReply'
 

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { Insight } from '../../lib/ai/contracts'
+import type { Insight } from '../../../shared/ai/contracts'
 
 const Mindmap = ({ nodes }: { nodes: Insight['nodes'] }) => {
   const ref = useRef<HTMLDivElement>(null)

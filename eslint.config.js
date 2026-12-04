@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'build', 'playwright-report', 'test-results'] },
   {
     files: ['scripts/**/*.mjs'],
     ...js.configs.recommended,
@@ -31,7 +31,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['playwright.config.ts', 'tests/**/*.ts'],
+    files: ['playwright.config.ts', 'server/**/*.ts', 'tests/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 )

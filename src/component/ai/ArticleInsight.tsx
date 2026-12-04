@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { createChatTransport, messageSchemas } from '../../lib/ai/client'
-import { insightSchema } from '../../lib/ai/contracts'
-import type { PortfolioMessage } from '../../lib/ai/contracts'
+import { insightSchema } from '../../../shared/ai/contracts'
+import type { PortfolioMessage } from '../../../shared/ai/contracts'
 import Mindmap from './Mindmap'
 
 const ArticleInsight = ({ articlePath }: { articlePath: string }) => {

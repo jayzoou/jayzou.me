@@ -33,6 +33,20 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run the same checks as local development
         run: npm run check
+      - name: Archive the paired release artifacts
+        if: github.event_name != 'pull_request'
+        run: |
+          tar -czf "site-${GITHUB_SHA}.tar.gz" -C dist .
+          tar -czf "api-${GITHUB_SHA}.tar.gz" -C build/api .
+      - name: Upload the paired release artifacts
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ github.sha }}
+          path: |
+            site-${{ github.sha }}.tar.gz
+            api-${{ github.sha }}.tar.gz
+          if-no-files-found: error
       - name: Upload browser diagnostics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

@@ -1,0 +1,37 @@
+import { spawnSync } from 'node:child_process'
+import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+
+const root = new URL('../', import.meta.url)
+const api = new URL('build/api/', root)
+const project = JSON.parse(await readFile(new URL('package.json', root), 'utf8'))
+const runtimeDependencies = ['@ai-sdk/openai-compatible', '@hono/node-server', 'ai', 'hono', 'zod']
+const dependencies = Object.fromEntries(runtimeDependencies.map(name => {
+  if (!project.dependencies[name]) throw new Error(`Missing API dependency in package.json: ${name}`)
+  return [name, project.dependencies[name]]
+}))
+const manifest = {
+  name: project.name,
+  version: project.version,
+  private: true,
+  type: project.type,
+  scripts: { preinstall: project.scripts.preinstall, start: 'node server/src/server.js' },
+  dependencies,
+  engines: project.engines,
+  packageManager: project.packageManager,
+}
+
+await access(new URL('server/data/knowledge.json', api))
+await mkdir(new URL('scripts/', api), { recursive: true })
+await Promise.all([
+  ...['package-lock.json', '.nvmrc', '.npmrc', 'scripts/check-env.mjs']
+    .map(file => copyFile(new URL(file, root), new URL(file, api))),
+  writeFile(new URL('package.json', api), JSON.stringify(manifest, null, 2) + '\n'),
+  copyFile(new URL('server/data/profile.json', root), new URL('server/data/profile.json', api)),
+])
+
+// Let npm prune the root lock to the API graph without installing packages or reaching the registry.
+const lock = spawnSync(process.execPath, [
+  process.env.npm_execpath, 'install', '--package-lock-only', '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
+], { cwd: api, stdio: 'inherit' })
+if (lock.error) throw lock.error
+if (lock.status !== 0) throw new Error('Could not derive the API lock from the root package-lock.json.')

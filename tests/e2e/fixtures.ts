@@ -2,19 +2,19 @@ import { test as base, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createUIMessageStreamResponse, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { knowledgeSchema } from '../../src/lib/ai/contracts'
+import { contractVersion, knowledgeSchema } from '../../shared/ai/contracts'
 
 const requestSchema = z.object({ messages: z.array(z.object({ parts: z.array(z.object({ type: z.string(), text: z.string().optional() }).passthrough()) })).optional(), articlePath: z.string().optional() })
 
-// Contract fixtures exercise UI independently; E2E_REAL_API=1 uses the separate backend.
+// Contract fixtures provide deterministic UI scenarios. The integration tests use the compiled API.
 async function fixtureResponse(pathname: string, body: unknown) {
   if (pathname === '/api/contact') return { contentType: 'application/json', status: 202, body: JSON.stringify({ simulated: true, status: 'simulated', id: 'fixture-contact' }) }
   const input = requestSchema.parse(body)
-  const knowledge = knowledgeSchema.parse(JSON.parse(readFileSync('dist/ai/knowledge.json', 'utf8')))
+  const knowledge = knowledgeSchema.parse(JSON.parse(readFileSync('build/api/server/data/knowledge.json', 'utf8')))
   const article = knowledge.articles.find(item => pathname.endsWith('/insights') ? item.path.replace(/\/$/, '') === input.articlePath?.replace(/\/$/, '') : item.path.includes('/closure/'))
   if (!article) throw new Error('Fixture requires a published article')
   const source = { path: article.path, title: article.title, description: article.description, anchor: article.sections[0]?.anchor || '', excerpt: article.sections[0]?.text.slice(0, 180) || article.description }
-  const events: UIMessageChunk[] = [{ type: 'start', messageId: 'fixture-answer', messageMetadata: { simulated: true, contractVersion: '1' } }]
+  const events: UIMessageChunk[] = [{ type: 'start', messageId: 'fixture-answer', messageMetadata: { simulated: true, contractVersion } }]
   const text = input.messages?.at(-1)?.parts.map(part => part.text || '').join('') || ''
   const tool = (toolName: string, input: unknown, output: unknown) => events.push({ type: 'tool-input-available', toolCallId: 'fixture-tool', toolName, input }, { type: 'tool-output-available', toolCallId: 'fixture-tool', output })
   if (pathname.endsWith('/insights')) {
@@ -42,8 +42,9 @@ const modelModule = `export async function createImageClassifier() {
   }
 }`
 
-export const test = base.extend<{ browserDiagnostics: void }>({
-  browserDiagnostics: [async ({ page }, use, testInfo) => {
+export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean }>({
+  mockApi: [process.env.E2E_REAL_API !== '1', { option: true }],
+  browserDiagnostics: [async ({ baseURL, page, mockApi }, use, testInfo) => {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
     page.on('console', message => {
@@ -55,8 +56,12 @@ export const test = base.extend<{ browserDiagnostics: void }>({
       }
     })
     await page.route(/\/assets\/imageClassifier-[\w-]+\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: modelModule }))
-    if (!process.env.E2E_REAL_API) await page.route('**/api/**', async route => {
-      await route.fulfill(await fixtureResponse(new URL(route.request().url()).pathname, route.request().postDataJSON()))
+    await page.route('**/api/**', async route => {
+      const api = new URL(route.request().url())
+      if (mockApi) return route.fulfill(await fixtureResponse(api.pathname, route.request().postDataJSON()))
+      if (api.origin === baseURL) return route.fallback()
+      errors.push('API integration smoke requires the local preview. Rebuild with an empty VITE_API_BASE_URL.')
+      return route.abort()
     })
     await use()
     if (errors.length) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiUrl } from '../../lib/ai/client'
-import { contactSchema } from '../../lib/ai/contracts'
+import { contactSchema } from '../../../shared/ai/contracts'
 
 const ContactForm = () => {
   const request = useRef<AbortController | null>(null)

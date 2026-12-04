@@ -9,7 +9,7 @@
 - `.npmrc` 保持 lockfile v2；安装前置脚本与 `check:env` 检查项目环境。
 - ml5 元数据声明 yarn/Node 20，因此不全局启用 `engine-strict`。安装时可能出现其 engine/peer dependency 警告，本站使用其浏览器 API。
 - 首页采用居中欢迎页与底部输入框的对话布局，支持输入框自动增高、Enter 发送、Shift + Enter 换行、停止生成和回到最新消息；新对话后焦点回到输入框。会话只在当前标签页恢复。
-- 首页为数字助手，调用同级独立仓库 `jayzou-api` 提供的 SSE 接口（支持 Mock 与百炼真实模型）。Vite 默认代理 `/api` 到 `http://127.0.0.1:8787`，配置示例见 `.env.example`。
+- 首页数字助手调用本仓库的 Hono SSE 接口。默认使用离线 Mock，Vite 将 `/api` 代理到 `http://127.0.0.1:8787`。前端和服务端配置示例分别位于 `.env.example` 和 `server/.env.example`。
 - 原图片分类组件、模型适配器和资源保留在源码中，首页不再导入或展示。
 
 ```sh
@@ -26,21 +26,26 @@ npm run dev
 | 命令 | 用途 |
 | --- | --- |
 | `npm run check:env` | 检查 Node/npm 版本 |
-| `npm run dev` | 启动开发服务器 |
+| `npm run dev` | 启动 Vite 和 API。缺少快照时先构建一次知识库 |
+| `npm run dev:site` / `npm run dev:api` | 单独启动前端或 API |
 | `npm run lint` | 检查代码，warning 也使检查失败 |
 | `npm run typecheck` | 检查源码、构建/测试配置与浏览器测试 |
 | `npm run test:checks` | 验证内容目录、标题 ID 与内容校验器 |
-| `npm run build` | 按路由构建、静态生成、应用页面元数据 |
+| `npm run build` | 生成静态站点、知识快照和独立 API 发布包 |
+| `npm run build:knowledge` | 重新生成静态站点与知识快照 |
+| `npm run start:api` | 在仓库根目录启动构建后的 API |
 | `npm run check:content` | 检查目录、HTML、链接、资源、锚点与元数据 |
 | `npm run check:performance` | 检查共享 JS/CSS 与单页 gzip 预算 |
 | `npm run test:e2e` | 对已构建的站点运行桌面/手机冒烟 |
 | `npm run test:e2e:report` | 查看最近的 Playwright HTML 报告 |
-| `npm run check` | 环境 → lint → 类型 → 校验器测试 → 构建 → 内容 → 性能 → 冒烟 |
+| `npm run test:api` | 运行 API、SSE、模型替身和真实 HTTP 适配器测试 |
+| `npm run test:live` | 对已构建 API 运行真实百炼冒烟，会消耗额度 |
+| `npm run check` | 环境 → lint → 类型 → 校验器和 API 测试 → 构建 → 内容 → 性能 → 冒烟 |
 | `npm run preview` | 在端口 5000 预览 `dist/` |
 
 首次运行冒烟需 `npx playwright install chromium`；Linux CI 使用 `npx playwright install --with-deps chromium`。本机已有 Chrome 时可用 `PLAYWRIGHT_CHANNEL=chrome npm run check`，无需另行下载 Chromium。
 
-测试自动管理 `127.0.0.1:4173` 的生产预览，不复用已有服务。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
+测试自动管理 `127.0.0.1:4173` 的生产预览和 `127.0.0.1:18787` 的 Mock API。本地浏览器检查使用相对 API 路径，构建时保持 `VITE_API_BASE_URL` 为空。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
 
 ## 技术栈与目录
 
@@ -59,13 +64,18 @@ scripts/                   标题插件、静态元数据、内容与性能校�
 src/component/chat/        首页对话、工具卡片和模拟联系表单
 src/component/ai/          文章导读与受控脑图
 src/component/artifact/    按需加载的代码面板与 Sandpack
-src/lib/ai/                API 客户端及从后端生成的接口契约
+src/lib/ai/                浏览器 API 客户端
+shared/ai/                 前端与 API 共用的 v1 契约
+server/src/                Hono API、SSE、Mock 和百炼适配
+server/data/               API 默认公开简介
+server/tests/              API 测试与虚构简历夹具
 vite.config.ts             页面模块策略、MDX 编译、服务与构建配置
 tests/e2e/                 浏览器冒烟与图片模型替身
 .github/workflows/check.yml  PR、main 推送与手动触发的 CI
 docs/architecture.md       架构、维护入口及性能约束
 AGENTS.md                  AI 开发约束与交付要求
-dist/                      构建产物，不提交、不手工修改
+dist/                      静态站点产物
+build/api/                 Node 发布包及知识快照
 ```
 
 服务端 eager 导入页面生成 HTML；浏览器先加载当前页面再 hydration，其余文章按导航加载。高亮和标题 ID 在编译期生成，浏览器仅负责复制与目录交互。详细流程见 [架构说明](./docs/architecture.md)。
@@ -89,44 +99,24 @@ dist/                      构建产物，不提交、不手工修改
 
 AI 知识快照完整正文首次实测为 139.5 KiB gzip，因此单独设置 160 KiB gzip 的初始预算，约保留 15% 增长空间；该快照只用于后端导入，不增加浏览器首屏传输，原有共享 JS/CSS 与单页预算保持不变。内容检查同时核对其文章集合、元数据、内容版本和章节引用。沙盒按需 chunk 及外部编译资源需另外测量，不能用共享入口预算代替。
 
-浏览器测试覆盖导航、深层 URL 刷新、静态高亮与复制、目录、公式、Mermaid、手机布局及按需资源加载，并检查简历卡片、恢复/新对话、文章来源、模拟联系、导读和 Demo 面板。默认使用接口契约替身；`E2E_REAL_API=1` 时直接连接独立后端。原图片识别不再有首页交互入口，未验证真实推理。截图/trace 位于 `test-results/`，HTML 报告位于 `playwright-report/`，均不提交。
+浏览器测试覆盖导航、深层 URL 刷新、静态高亮与复制、目录、公式、Mermaid、手机布局及按需资源加载，并检查简历卡片、恢复/新对话、文章来源、模拟联系、导读和 Demo 面板。常规界面场景使用接口替身，集成场景经 Vite 生产预览连接本仓库编译出的 Mock API。`E2E_REAL_API=1` 也会让普通场景使用本地 API。原图片识别不再有首页交互入口，未验证真实推理。截图/trace 位于 `test-results/`，HTML 报告位于 `playwright-report/`，均不提交。
 
 ## 前后端联调
 
-先在本仓库运行 `npm run build`，生成静态站点和 `dist/ai/knowledge.json`。知识文件只包含已发布文章，从统一目录和静态正文生成，不会把其他文章 React 模块导入首页。
+`npm run dev` 会启动前端和 API。发布文章或调整正文后，运行 `npm run build:knowledge` 并重启 API，即可让检索和导读读取新快照。平时修改前端组件和 API 代码时，两边各自监听源码变化。改动 API 的 `PORT` 后，须同步调整前端 `AI_PROXY_TARGET`。生产构建本地联调使用 `npm run build`，再分别运行 `npm run start:api` 和 `npm run preview`。
 
-在同级后端仓库运行：
+服务端可从 `server/.env` 读取配置。开启百炼时设置 `AI_MODE=live` 和 `BAILIAN_API_KEY`，默认模型为 `qwen-plus`。服务缺少密钥时会启动失败。真实模型检查使用 `npm run build && npm run test:live`，CI 使用 Mock。公开简介默认读取 `server/data/profile.json`，可通过 `PROFILE_FILE` 指定包含可公开信息的 JSON。Demo 使用预设源码，联系表单仅模拟提交。
 
-```sh
-cd ../jayzou-api
-npm ci
-npm run build
-npm run import:knowledge -- ../jayzou.me/dist/ai/knowledge.json
-npm run dev
-```
+开发模式允许精确的本机回环来源使用任意端口。生产和测试仅允许 `ALLOWED_ORIGINS` 列出的来源。请求排查可使用 `X-Request-Id` 和 SSE Content-Type。Sandpack 运行依赖外部编译资源，用户点击运行时才加载。
 
-另一个终端在本仓库运行 `npm run dev`。正文更新后重新构建、导入并重启后端。公开简历维护在后端 `data/profile.json`；初始工作、教育与技能经历为空，页面明确显示尚未配置。
+## 生产部署
 
-默认使用同源代理，因此浏览器 Network 显示的是前端端口 `/api/chat`（例如 `http://localhost:5002/api/chat`），实际由 Vite 转发到 8787。后端 development 模式允许本机回环地址使用不同端口；production/test 仍仅接受精确来源白名单。不要仅根据浏览器显示前端 URL 判断代理未生效。可在响应中检查 `X-Request-Id`、SSE Content-Type 或 `ORIGIN_DENIED` 错误。
+1. **构建同一个提交。** 运行 `npm ci` 和 `npm run check`。GitHub Actions 会在通过检查的分支推送或手动运行后按提交 SHA 上传两个压缩包。CI 的浏览器联调使用默认同源 API 路径。首次沿用独立 API 地址时，在同一提交上使用 `VITE_API_BASE_URL=https://你的API域名 npm run build`，再验收这对实际发布产物；该地址会写入前端构建结果。
+2. **静态托管发布 `dist/`。** 主机应支持目录 `index.html` 和无末尾斜杠 URL 跳转。Node 托管发布同次构建的 `build/api/`，解包后在包根运行 `npm ci --omit=dev` 和 `npm start`。发布包里的锁文件从根锁文件派生，只安装 API 运行依赖。设置 `NODE_ENV=production`、实际站点的 `ALLOWED_ORIGINS`，并按托管环境配置 `HOST` 和 `PORT`。从 `GET /health` 检查模式、协议、知识版本和文章数。运行密钥只通过 Node 托管环境注入。
+3. **验证后切流。** 先以 Mock 验证候选站点、API、文章锚点和停止生成。公开启用 live 前，为聊天和导读设置网关请求频率与模型费用上限。初次上线沿用旧 API 地址。若两个托管需分别切换，先发布静态站点，再切换 API 并立即抽查新增文章。
+4. **单独上线同源代理。** 若生产网关支持流式转发，将 `jayzou.me/api/*` 转到 Node API。保留原始来源，关闭 SSE 缓冲和缓存，确保超时适配模型时限。公网实测首段、完成和客户端断开后，再使用默认相对 API 路径构建前端。两个部署单元按同一个提交保留上一版，回滚时知识快照随 API 恢复。
 
-后端启动后，可以运行 `E2E_REAL_API=1 PLAYWRIGHT_CHANNEL=chrome npm run check` 进行实际 HTTP 联调检查。Playwright 自动管理前端预览，后端由启动它的终端管理。纯静态部署须设置 `VITE_API_BASE_URL` 为后端地址，并在后端允许该站点来源。
-
-后端可通过 AI_MODE=live 接入百炼真实模型，详见 jayzou-api 的 README；默认 Mock 可用于离线联调。正文检索实际读取文章，Demo 使用预设源码，联系表单不发送通知。Sandpack 编辑器仅在点击运行后下载，依赖外部编译资源，其真实编译需要可访问相关网络。流式 AI 代码使用纯文本和复制，静态文章保留编译期高亮。
-
-GitHub Actions 在 PR、main 推送及手动触发时执行同一 `npm run check`，保存诊断产物 7 天。工作流变更须推送后才会在远程运行；将检查设为合并必需项需配置仓库规则。
-
-## 开发与部署
-
-开发前阅读 [AGENTS.md](./AGENTS.md)。保持文章原意与现有 URL；沿用 `src/styles/` 的职责和设计变量，不通过关闭规则、忽略类型或新增 any 掩盖问题。
-
-```sh
-npm run check
-npm run preview
-```
-
-部署 `dist/` 到静态托管服务，当前资源基路径为 `/`。主机须支持目录 index.html 与无末尾斜杠 URL 跳转；本地 preview 已模拟跳转，避免 Vite 的 SPA 回退返回首页。Replit 平台差异见 [replit.md](./replit.md)。
-
-自动化之外，真实模型、未覆盖页面的视觉效果及 Chromium 以外浏览器仍需另外验收。
+真实百炼、生产网关的 SSE 行为、外部 Sandpack 编译和 Chromium 以外的浏览器须按实际部署环境另行验收。
 
 ## License
 
