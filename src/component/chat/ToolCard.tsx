@@ -1,11 +1,12 @@
-import type { Artifact, PortfolioMessage } from '../../../shared/ai/contracts'
+import type { PortfolioMessage } from '../../../shared/ai/contracts'
 import { artifactSchema, recommendationsSchema, resumeResultSchema, contactFormSchema } from '../../../shared/ai/contracts'
 import ContactForm from './ContactForm'
+import OpenDemoButton, { type OpenArtifact } from './OpenDemoButton'
 
 const labels = { overview: '公开简介', skills: '技能栈', experience: '工作经历', education: '教育经历', projects: '项目经历' }
 
 const ToolCard = ({ part, pending, onArtifact }: {
-  part: PortfolioMessage['parts'][number]; pending: boolean; onArtifact: (artifact: Artifact) => void
+  part: PortfolioMessage['parts'][number]; pending: boolean; onArtifact: (artifact: OpenArtifact) => void
 }) => {
   if (!('state' in part) || !part.type.startsWith('tool-')) return null
   if (part.state === 'output-error') return <p role="status">工具执行失败，可以重试回复。</p>
@@ -39,7 +40,8 @@ const ToolCard = ({ part, pending, onArtifact }: {
     case 'tool-openInteractiveDemo': {
       const result = artifactSchema.safeParse(part.output)
       if (!result.success) break
-      return <div className="ai-card"><strong>{result.data.title}</strong><p>预设 React 示例 · 可以编辑与运行</p><button type="button" onClick={() => onArtifact(result.data)}>打开 Demo</button></div>
+      return <div className="ai-card"><strong>{result.data.title}</strong><p>预设 React 示例 · 可以编辑与运行</p>
+        <OpenDemoButton artifact={result.data} onOpen={onArtifact} /></div>
     }
     case 'tool-sendOfferOrMessage': {
       const result = contactFormSchema.safeParse(part.output)

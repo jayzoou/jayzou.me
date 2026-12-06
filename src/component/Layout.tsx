@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
 import NavBar from './NavBar'
@@ -9,16 +9,28 @@ import ArticlePagination from './ArticlePagination'
 import ArticleTable from './ArticleTable'
 import CodeBlock from './CodeBlock'
 import ArticleAssistant from './ai/ArticleAssistant'
+import ArticleReturnLink from './ArticleReturnLink'
+import { normalizeRoute } from '../lib/pageRoutes'
 
-const mdxComponents = { pre: CodeBlock, table: ArticleTable, 'article-tools': ArticleAssistant }
+const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant }
 
 const Layout = () => {
   const { pathname } = useLocation()
+  const navigation = useNavigation()
+  const destination = navigation.location?.pathname
+  const loadingPath = destination && normalizeRoute(destination) !== normalizeRoute(pathname) ? destination : undefined
+  const [slowPath, setSlowPath] = useState<string>()
   const entry = getArticleEntry(pathname)
   const published = entry?.article.status === 'published' ? entry : undefined
   const category = published?.category
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
+
+  useEffect(() => {
+    if (!loadingPath) return
+    const timer = window.setTimeout(() => setSlowPath(loadingPath), 200)
+    return () => { clearTimeout(timer); setSlowPath(undefined) }
+  }, [loadingPath])
 
   useEffect(() => {
     document.getElementById('root')?.setAttribute('data-hydrated', 'true')
@@ -38,7 +50,7 @@ const Layout = () => {
   const content = <div className={category ? 'content-with-toc' : 'content-container'}>
     {category && <TableOfContents />}
     <main className={`page-content ${pageClass}`}>
-      {category && <div className="article-category"><Link to={category.path}>← {category.label}</Link></div>}
+      {category && <div className="article-category"><ArticleReturnLink categoryPath={category.path}>← {category.label}</ArticleReturnLink></div>}
       <MDXProvider components={mdxComponents}><Outlet /></MDXProvider>
       {published && <ArticlePagination {...published} />}
     </main>
@@ -46,6 +58,7 @@ const Layout = () => {
 
   return <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
     <NavBar />
+    <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
     {published ? <ArticleHeadings key={published.article.path}>{content}</ArticleHeadings> : content}
     <ScrollRestoration storageKey="jay-scroll-positions" />
   </div>

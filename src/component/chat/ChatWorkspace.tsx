@@ -1,15 +1,17 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { generateId, validateUIMessages } from 'ai'
+import { Link } from 'react-router-dom'
 import { siteMetadata } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageSchemas } from '../../lib/ai/client'
 import { chatTurns, emptyChatSession, loadChatSession, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
-import type { Artifact, PortfolioMessage } from '../../../shared/ai/contracts'
+import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import { mainLinks } from '../../lib/navLinks'
 import ToolCard from './ToolCard'
+import type { OpenArtifact } from './OpenDemoButton'
 import CopyReply from './CopyReply'
 import ReplyStatus from './ReplyStatus'
 
-const ArtifactPanel = lazy(() => import('../artifact/ArtifactPanel'))
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
 const prompts = [
   { text: '介绍一下你的技术背景', icon: '◈' },
@@ -58,9 +60,12 @@ const ChatWorkspace = () => {
     },
   })
   const [ready, setReady] = useState(false)
-  const [artifact, setArtifact] = useState<Artifact | null>(null)
+  const [artifact, setArtifact] = useState<OpenArtifact | null>(null)
   const [notice, setNotice] = useState('')
   const [resetting, setResetting] = useState(false)
+  const [undo, setUndo] = useState<{ messages: PortfolioMessage[]; session: ChatSession }>()
+  const [animatedQuestion, setAnimatedQuestion] = useState<string>()
+  const mounted = useRef(true)
   const log = useRef<HTMLDivElement>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const [showLatest, setShowLatest] = useState(false)
@@ -72,8 +77,10 @@ const ChatWorkspace = () => {
   const lastQuestionId = turns[turns.length - 1]?.question.id
   const lastReply = displayed.slice().reverse().find(message => message.role === 'assistant')
   const input = session.draft
+  const sendLabel = busy ? '停止生成' : '发送'
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     const interruptOnPageHide = () => { void stop() }
     window.addEventListener('pagehide', interruptOnPageHide)
@@ -98,11 +105,21 @@ const ChatWorkspace = () => {
     })()
     return () => {
       cancelled = true
+      mounted.current = false
       window.removeEventListener('pagehide', interruptOnPageHide)
       attempt.current = undefined
       void stop()
     }
   }, [setMessages, stop, updateSession])
+
+  useEffect(() => {
+    if (!undo) return
+    const timer = window.setTimeout(() => {
+      if (document.activeElement?.classList.contains('chat-undo-button')) textarea.current?.focus()
+      setUndo(undefined)
+    }, 8000)
+    return () => clearTimeout(timer)
+  }, [undo])
 
   useEffect(() => {
     if (ready) saveChatSession(session, displayed)
@@ -145,14 +162,16 @@ const ChatWorkspace = () => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }
 
-  const submit = (text: string) => {
+  const submit = (text: string, focusInput = true) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
     const question: PortfolioMessage = { id: generateId(), role: 'user', parts: [{ type: 'text', text: text.trim() }] }
     attempt.current = { id: question.id }
     preferredSources.current = question.id
     follow.current = true
     setShowLatest(false)
-    textarea.current?.focus()
+    if (focusInput) textarea.current?.focus()
+    if (!displayed.length) setAnimatedQuestion(question.id)
+    setUndo(undefined)
     setNotice('')
     clearError()
     updateSession({ ...saved.current, draft: '', pending: question.id }, [...messages, question])
@@ -171,24 +190,48 @@ const ChatWorkspace = () => {
     updateSession({ ...saved.current, pending: questionId, issues }, messages)
     void regenerate({ messageId: questionId })
   }
+
+  const startNewChat = async () => {
+    const { pending, ...previous } = saved.current
+    const undoSession: ChatSession = pending
+      ? { ...previous, issues: { ...previous.issues, [pending]: { kind: 'stopped' } } }
+      : previous
+    focusAfterReset.current = true
+    setResetting(true)
+    attempt.current = undefined
+    preferredSources.current = undefined
+    try {
+      await stop()
+      if (!mounted.current) return
+      setUndo({ messages: displayed, session: undoSession })
+      setMessages([])
+      setRetrySnapshot(undefined)
+      clearError()
+      setArtifact(null)
+      setNotice('新对话已开始，可撤销')
+      updateSession(emptyChatSession, [])
+      scrollToLatest()
+    } finally {
+      if (mounted.current) setResetting(false)
+    }
+  }
+
+  const restoreChat = () => {
+    if (!undo) return
+    setMessages(undo.messages)
+    updateSession(undo.session, undo.messages)
+    setUndo(undefined)
+    setNotice('已恢复上一段对话')
+    scrollToLatest()
+    textarea.current?.focus({ preventScroll: true })
+  }
+
   return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     {!!displayed.length && <div className="chat-toolbar">
       {lastReply?.metadata?.simulated && <span className="chat-mode">演示模式</span>}
-      <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => {
-        focusAfterReset.current = true
-        setResetting(true)
-        attempt.current = undefined
-        preferredSources.current = undefined
-        void stop().then(() => {
-          setMessages([])
-          setRetrySnapshot(undefined)
-          clearError()
-          setArtifact(null)
-          setNotice('新对话已开始')
-          updateSession(emptyChatSession, [])
-          scrollToLatest()
-        }).finally(() => setResetting(false))
-      }}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话</button>
+      <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
+      </button>
     </div>}
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
@@ -206,7 +249,7 @@ const ChatWorkspace = () => {
           const issue = session.issues[question.id]
           const streaming = session.pending === question.id && !retrySnapshot
           return <div key={question.id} data-chat-turn={question.id}>
-            <article className="chat-message chat-message-user" aria-label="你的消息">
+            <article className="chat-message chat-message-user" data-entering={question.id === animatedQuestion || undefined} aria-label="你的消息">
               <span className="sr-only">你</span>
               {question.parts.map((part, index) => part.type === 'text' && <p className="chat-user-text" key={index}>{part.text}</p>)}
             </article>
@@ -228,23 +271,42 @@ const ChatWorkspace = () => {
       {showLatest && <button className="chat-latest" type="button" aria-label="回到最新消息" onClick={scrollToLatest}>↓</button>}
     </div>
     <div className="chat-input-area">
+      {undo && <div className="chat-undo"><span>已开始新对话</span>
+        <button className="chat-undo-button" type="button" onClick={restoreChat}>撤销</button>
+      </div>}
       <form className="chat-composer" onSubmit={event => { event.preventDefault(); submit(input) }}>
         <label className="sr-only" htmlFor="chat-input">向 Jay 的助手提问</label>
-        <textarea ref={textarea} id="chat-input" value={input} onChange={event => updateSession({ ...saved.current, draft: event.target.value }, displayed)} placeholder="问问 Jay 的助手…" rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint" onKeyDown={event => {
+        <textarea ref={textarea} id="chat-input" value={input} onChange={event => {
+          setUndo(undefined)
+          updateSession({ ...saved.current, draft: event.target.value }, displayed)
+        }} placeholder="问问 Jay 的助手…" rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint" onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); submit(input) }
         }} />
-        <div className="chat-composer-footer"><small id="chat-input-hint">{input.length > 0 ? `${input.length}/2000 · ` : ''}Enter 发送 · Shift + Enter 换行</small>{busy ? <button className="chat-send" type="button" aria-label="停止生成" title="停止生成" onClick={() => { if (attempt.current) attempt.current.stopped = true; void stop() }}><span className="chat-stop-icon" aria-hidden="true" /></button> : <button className="chat-send" type="submit" aria-label="发送" title="发送" disabled={!ready || resetting || !input.trim()}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7" /></svg></button>}</div>
+        <div className="chat-composer-footer">
+          <small id="chat-input-hint">{input.length > 0 ? `${input.length}/2000 · ` : ''}Enter 发送 · Shift + Enter 换行</small>
+          <button className="chat-send" type={busy ? 'button' : 'submit'} aria-label={sendLabel} title={sendLabel}
+            disabled={!busy && (!ready || resetting || !input.trim())} onClick={() => {
+              if (!busy) return
+              if (attempt.current) attempt.current.stopped = true
+              void stop()
+            }}>
+            {busy ? <span className="chat-stop-icon" aria-hidden="true" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7" /></svg>}
+          </button>
+        </div>
       </form>
-      {!displayed.length && <div className="chat-prompts">
-        {prompts.map(({ text, icon }) => <button type="button" disabled={!ready || busy} key={text} onClick={() => submit(text)}>
-          <span aria-hidden="true">{icon}</span>{text}
-        </button>)}
-      </div>}
+      {!displayed.length && <>
+        <div className="chat-prompts">
+          {prompts.map(({ text, icon }) => <button type="button" disabled={!ready || busy} key={text}
+            onClick={() => submit(text, !matchMedia('(pointer: coarse)').matches)}>
+            <span aria-hidden="true">{icon}</span>{text}
+          </button>)}
+        </div>
+        <Link className="chat-browse" to={mainLinks[0].to}>浏览文章 <span aria-hidden="true">→</span></Link>
+      </>}
     </div>
     <span className="sr-only" role="status">{notice}</span>
-    {artifact && <Suspense fallback={<p role="status">正在打开 Demo…</p>}>
-      <ArtifactPanel artifact={artifact} draft={session.demoDraft} onDraftChange={editDemo} onClose={() => setArtifact(null)} />
-    </Suspense>}
+    {artifact && <artifact.Panel artifact={artifact.artifact} trigger={artifact.trigger}
+      draft={session.demoDraft} onDraftChange={editDemo} onClose={() => setArtifact(null)} />}
   </section>
 }
 export default ChatWorkspace

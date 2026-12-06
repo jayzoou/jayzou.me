@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigation } from 'react-router-dom'
 
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
 import { mainLinks } from '../lib/navLinks'
+import { useDetailsDismissal } from '../lib/useDetailsDismissal'
+import { normalizeRoute } from '../lib/pageRoutes'
 
 const NavBar = () => {
   const { pathname } = useLocation()
+  const pending = useNavigation().location?.pathname
+  const more = useDetailsDismissal()
   const [animateSignature, setAnimateSignature] = useState(false)
 
   useEffect(() => {
@@ -31,15 +35,10 @@ const NavBar = () => {
       </Link>
       <nav className="site-nav" aria-label="主导航">
         <div className="site-nav-links">
-          <Link to={mainLinks[0].to} aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
+          <Link to={mainLinks[0].to} data-pending={pending && normalizeRoute(pending) === mainLinks[0].to || undefined}
+            aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
           <NavLink to="/projects">项目</NavLink>
-          <details key={pathname} className="site-nav-more" onKeyDown={event => {
-            if (event.key !== 'Escape' || !event.currentTarget.open) return
-            event.currentTarget.open = false
-            event.currentTarget.querySelector('summary')?.focus()
-          }} onBlur={event => {
-            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-          }}>
+          <details key={pathname} className="site-nav-more" {...more}>
             <summary>更多</summary>
             <div className="site-nav-menu">
               <a href="https://asklol.com/" target="_blank" rel="noopener noreferrer">英雄联盟问答 <span aria-hidden="true">↗</span></a>

@@ -9,6 +9,7 @@
 - `.npmrc` 保持 lockfile v2；安装前置脚本与 `check:env` 检查项目环境。
 - ml5 元数据声明 yarn/Node 20，因此不全局启用 `engine-strict`。安装时可能出现其 engine/peer dependency 警告，本站使用其浏览器 API。
 - 首页采用居中欢迎页与底部输入框的对话布局，支持输入框自动增高、Enter 发送、Shift + Enter 换行、停止生成和回到最新消息。草稿、最近的对话和 Demo 编辑在当前标签页恢复，刷新时未完成的回复可以重试。
+- 欢迎页可以直接浏览文章。新对话开始后有 8 秒可以撤销；开始写新问题后会收起撤销入口。
 - 首页数字助手调用本仓库的 Hono SSE 接口。默认使用离线 Mock，Vite 将 `/api` 代理到 `http://127.0.0.1:8787`。前端和服务端配置示例分别位于 `.env.example` 和 `server/.env.example`。
 - 原图片分类组件、模型适配器和资源保留在源码中，首页不再导入或展示。
 
@@ -93,7 +94,7 @@ build/api/                 Node 发布包及知识快照
 
 内容检查覆盖目录/源文件一致性、重复路由、每个 MDX 的产物、非空正文、重复 ID、内部链接、本地资源、静态锚点、文章入口，以及 title/description/canonical/robots。资源导入与 MDX 语法由构建校验。不访问外站；CSS 内资源与客户端动态生成的链接不在 HTML 校验范围内。
 
-执行上下文是唯一的历史空白占位页，在统一目录中记录 `reserved` 与原因；`scripts/content-policy.mjs` 只是派生导出。写入正文后需要改为 published，不要另建例外名单。
+执行上下文与事件循环的历史空白副本在统一目录中标记为 `reserved`，并注明保留 URL 的原因。`scripts/content-policy.mjs` 只是派生导出。写入正文后需要改为 published。
 
 性能检查计算共享入口及静态依赖的 gzip 字节，预算为 JS 150 KiB、CSS 20 KiB、单个 MDX chunk 250 KiB。当前页面的按需 chunk 不计入共享入口，因此该数字不等同于首屏总传输量或加载耗时。模型、Mermaid 和大型文章仍可能触发大 chunk 提示，其成本由使用时承担。
 

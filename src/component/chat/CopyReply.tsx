@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useClipboardFeedback } from '../../lib/useClipboardFeedback'
 
 const CopyReply = ({ text }: { text: string }) => {
-  const [label, setLabel] = useState('复制回复')
-  const mounted = useRef(true)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearTimeout(timer.current) } }, [])
-  return <button className="copy-reply" type="button" onClick={() => {
-    void navigator.clipboard.writeText(text).then(() => {
-      if (!mounted.current) return
-      setLabel('已复制回复')
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setLabel('复制回复'), 2000)
-    }).catch(() => { if (mounted.current) setLabel('复制失败，请选择文本') })
-  }}>{label}</button>
+  const { state, copy } = useClipboardFeedback()
+  const label = state === 'failed' ? '复制失败，请选择文本' : state === 'copied' ? '✓ 已复制' : '复制回复'
+  return <><button className="copy-reply" type="button" data-copy-state={state}
+    aria-label={label} onClick={() => { void copy(text) }}>{state === 'failed' ? '复制失败' : label}</button>
+    <span role="status" className="sr-only">{state !== 'idle' && label}</span></>
 }
 export default CopyReply

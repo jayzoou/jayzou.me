@@ -4,20 +4,30 @@ import { Link } from 'react-router-dom'
 import { createChatTransport, messageSchemas } from '../../lib/ai/client'
 import { normalizeRoute } from '../../lib/pageRoutes'
 import { insightSchema } from '../../../shared/ai/contracts'
-import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import type { Insight, PortfolioMessage } from '../../../shared/ai/contracts'
 import { articleHeadingsContext } from '../articleHeadingsContext'
 import Mindmap from './Mindmap'
 
-const ArticleInsight = ({ articlePath }: { articlePath: string }) => {
+const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
+  articlePath: string; cachedInsight?: Insight; onComplete: (insight: Insight) => void
+}) => {
   const transport = useMemo(() => createChatTransport('/api/articles/insights', { articlePath }), [articlePath])
   const { messages, sendMessage, stop, status, error, clearError, setMessages } = useChat<PortfolioMessage>({ transport, ...messageSchemas })
   const { headings } = useContext(articleHeadingsContext)
   const [showMindmap, setShowMindmap] = useState(false)
-  useEffect(() => { void sendMessage({ text: '生成文章导读' }); return () => { void stop() } }, [sendMessage, stop])
+  const [needsRequest] = useState(!cachedInsight)
+  useEffect(() => {
+    if (needsRequest) void sendMessage({ text: '生成文章导读' })
+    return () => { void stop() }
+  }, [needsRequest, sendMessage, stop])
   const part = messages.flatMap(message => message.parts).reverse().find(item => item.type === 'data-insight')
-  const parsed = part?.type === 'data-insight' ? insightSchema.safeParse(part.data) : null
-  const insight = parsed?.success ? parsed.data : null
+  const parsed = useMemo(() => part?.type === 'data-insight' ? insightSchema.safeParse(part.data) : null, [part])
+  const result = parsed?.success ? parsed.data : undefined
+  const insight = cachedInsight ?? result
   const busy = status === 'submitted' || status === 'streaming'
+  useEffect(() => {
+    if (!cachedInsight && result && status === 'ready') onComplete(result)
+  }, [cachedInsight, onComplete, result, status])
   return <div className="article-insight">
     <p className="chat-muted">根据文章内容整理的阅读导读，请结合原文核对。</p>
     {busy && <p role="status">正在提取要点与章节结构… <button type="button" onClick={() => { void stop() }}>停止导读</button></p>}

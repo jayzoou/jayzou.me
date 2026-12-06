@@ -16,7 +16,9 @@ export function auditCatalog({ root, categories }) {
     if (!existsSync(path.join(root, `pages${category.path}/Index.mdx`))) errors.push(`catalog: category ${category.id} has no index page`)
     for (const article of category.articles) {
       const route = normalizeRoute(article.path)
-      if (!/^\/posts\/[\w/-]+$/.test(article.path) || articles.has(route)) errors.push(`catalog: invalid or duplicate article path ${article.path}`)
+      const validPath = /^\/posts\/[\w/-]+$/.test(article.path) ||
+        (article.status === 'reserved' && /^\/posts\/[\w/-]+(?: [\w-]+)+$/.test(article.path))
+      if (!validPath || articles.has(route)) errors.push(`catalog: invalid or duplicate article path ${article.path}`)
       if (!article.title?.trim() || !article.description?.trim()) errors.push(`catalog: ${route} needs a title and description`)
       if (!['published', 'planned', 'reserved'].includes(article.status)) errors.push(`catalog: invalid status for ${route}`)
       if (article.status === 'reserved' && !article.reason?.trim()) errors.push(`catalog: reserved page ${route} needs a reason`)

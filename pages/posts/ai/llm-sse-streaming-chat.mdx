@@ -1,5 +1,5 @@
 import SseReplyDemo from '../../../src/component/posts/ai/SseReplyDemo'
-import { MermaidInit } from '../../../src/lib/mermaid'
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 # 徒手实现 LLM 流式对话
 
@@ -7,20 +7,18 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 
 自己写一遍，会发现这几个动作分别要解决不同的问题。**第一段字怎么提前出现？下一次请求怎么带上前文？中途停止时，屏幕上的半段话该不该进入历史？** 我用原生 JavaScript 和 Node.js 接了真实的 DeepSeek API，从一个输入框开始，逐步做出这几种行为。
 
-<MermaidInit />
-
 ## 1. 先让输入框能收到回答
 
 第一版只需要输入框、发送按钮和显示回答的地方。点发送时，浏览器把问题放进一个叫 `messages` 的数组，POST 给自己的 Node 服务。Node 从环境变量读取 API Key，向 DeepSeek 发起另一条请求，再把模型的回答送回页面。
 
 <figure className="mx-0 my-6">
-  <div className="mermaid" style={{ maxWidth: '34rem', margin: '0 auto' }}>{`flowchart TD
+  <ArticleDiagram label="浏览器、Node 和 DeepSeek 的两次请求" style={{maxWidth: '34rem', margin: '0 auto', minBlockSize: '22rem'}}>{`flowchart TD
     accTitle: 浏览器、Node 和 DeepSeek 的两次请求
     B["浏览器"] -->|"发送问题"| N["Node 服务"]
     N -->|"带服务端 Key 请求模型"| M["DeepSeek"]
     M -->|"返回回答"| N
     N -->|"交给页面显示"| B
-  `}</div>
+  `}</ArticleDiagram>
   <figcaption className="text-sm">浏览器请求自己的 Node 服务，Node 再请求模型。</figcaption>
 </figure>
 
@@ -31,13 +29,13 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 浏览器调用 `response.json()` 时，要等响应体收完才能拿到结果。我让 DeepSeek 流式返回，Node 把收到的字节继续往下转发，浏览器从 `response.body` 逐批读取。服务端用 **SSE** 格式组织回答。`data:` 后是事件的数据，空行标记一条事件结束。这个接口需要在同一次请求里 POST 对话并接收流，所以用 `fetch`。原生 `EventSource` 可以用来订阅 GET 接口，例如服务端主动推送的通知。 [WHATWG SSE 标准](https://html.spec.whatwg.org/multipage/server-sent-events.html)
 
 <figure className="mx-0 my-6">
-  <div className="mermaid" style={{ maxWidth: '26rem', margin: '0 auto' }}>{`flowchart TD
+  <ArticleDiagram label="字节怎样变成一段可以显示的正文" style={{maxWidth: '26rem', margin: '0 auto', minBlockSize: '23rem'}}>{`flowchart TD
     accTitle: 字节怎样变成一段可以显示的正文
     A["收到一批字节"] --> B["解码成文字"]
     B --> C["等空行凑齐一条 SSE 事件"]
     C --> D["取出事件里的新增正文"]
     D --> E["追加到助手气泡"]
-  `}</div>
+  `}</ArticleDiagram>
 </figure>
 
 点一下下面的「接收下一步」，看三种显示方式在同一条回复上的区别。示例取自一次真实 DeepSeek 回答，保留它的正文增量，再刻意把字节切在容易出问题的位置。
@@ -64,12 +62,12 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 现在问「我的代号是什么？」。页面上虽然还留着上一轮的气泡，但模型依据的是本次发给它的 `messages`。浏览器需要把第一轮的用户问题和完整答复，连同这次的新问题一起放进请求。 [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)
 
 <figure className="mx-0 my-6">
-  <div className="mermaid" style={{ maxWidth: '30rem', margin: '0 auto' }}>{`flowchart TD
+  <ArticleDiagram label="完整问答与新问题怎样组成请求" style={{maxWidth: '30rem', margin: '0 auto', minBlockSize: '17rem'}}>{`flowchart TD
     accTitle: 之前的完整问答和新问题一起发送
     A["前文：记住我的代号是青梧"] --> C["组成本次 messages"]
     B["新问题：我的代号是什么？"] --> C
     C --> D["模型根据前文回答青梧"]
-  `}</div>
+  `}</ArticleDiagram>
 </figure>
 
 重新生成时，还是拿同一个问题再问一次。为了让它和原先那次处于同样的对话位置，请求只带到这个问题为止。等新回答成功结束，再把旧回答替换掉。
@@ -92,14 +90,14 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 我把两个时刻分开。**有正文就能显示，确认完整结束才存入历史。** DeepSeek 的流以 `[DONE]` 标记结束。这个项目还要求拿到正文，再把用户问题和助手回答成对存入。HTTP 200 说明服务已开始成功响应，读到 EOF 则只说明字节流已经结束。 [DeepSeek 流式结束标记](https://api-docs.deepseek.com/api/create-chat-completion/)
 
 <figure className="mx-0 my-6">
-  <div className="mermaid" style={{ maxWidth: '32rem', margin: '0 auto' }}>{`flowchart TD
+  <ArticleDiagram label="一轮流式回答的三种结局" style={{maxWidth: '32rem', margin: '0 auto', minBlockSize: '27rem'}}>{`flowchart TD
     accTitle: 一轮回答在完成、停止和失败时怎样收尾
     A["等待和接收回复"] -->|"有正文"| B["更新气泡"]
     B -->|"收到 DONE"| C["保存这一轮问答"]
     A -->|"首段前失败"| D["提示原因，恢复输入"]
     B -->|"停止或提前断流"| E["保留片段，标记状态"]
     E --> F["跳过本次历史提交"]
-  `}</div>
+  `}</ArticleDiagram>
 </figure>
 
 如果模型用 `finish_reason: length` 表示触及长度上限，又正常发了 `[DONE]`，页面会提示长度限制。如果 HTTP 200 后连接结束却始终没收到 `[DONE]`，就按中断处理。重新生成时还有一层保护：如果这一轮本来有成功的旧答复，新尝试失败或停止后恢复旧答复，后续继续使用它。
@@ -109,12 +107,12 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 浏览器和 Node 各自持有一条请求。点击停止时，浏览器先取消自己这一轮的 `fetch`。Node 观察到发给浏览器的响应提前关闭，再取消发给 DeepSeek 的那一轮。
 
 <figure className="mx-0 my-6">
-  <div className="mermaid" style={{ maxWidth: '28rem', margin: '0 auto' }}>{`flowchart TD
+  <ArticleDiagram label="停止信号如何传到模型服务" style={{maxWidth: '28rem', margin: '0 auto', minBlockSize: '17rem'}}>{`flowchart TD
     accTitle: 停止信号从页面传到模型服务
     U["用户点停止"] --> B["浏览器取消这一轮请求"]
     B --> N["Node 感知响应提前关闭"]
     N --> M["Node 取消这一轮上游请求"]
-  `}</div>
+  `}</ArticleDiagram>
 </figure>
 
 Node 看的是响应对象 `res`。用户的 POST 请求体可能早就传完了，模型却还在不断往回写。把每轮独立的取消控制器同时交给上游 `fetch`，响应提前关闭时就能用下面这几行收尾。 [Node.js ServerResponse](https://nodejs.org/api/http.html#class-httpserverresponse)

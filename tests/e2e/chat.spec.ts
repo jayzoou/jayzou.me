@@ -64,6 +64,18 @@ test('artifact opens editable code on demand and restores keyboard focus', async
   await expect(page.getByLabel('React 源码')).toHaveValue(/Hello/)
   await page.getByRole('button', { name: '恢复示例' }).click()
   await expect(page.getByLabel('React 源码')).not.toHaveValue(/Hello/)
+  let release: () => void = () => {}
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/assets\/SandboxRuntime-[\w-]+\.js$/, async route => {
+    await pending
+    await route.continue()
+  }, { times: 1 })
+  try {
+    await page.getByRole('button', { name: '运行预览' }).click()
+    await expect(page.getByText('正在启动预览…')).toBeVisible()
+    await page.getByRole('button', { name: '返回源码' }).click()
+    await expect(page.getByLabel('React 源码')).toBeVisible()
+  } finally { release() }
 })
 
 test('refresh restores a draft and a question interrupted before the first chunk', async ({ page }) => {
@@ -148,6 +160,8 @@ test.describe('rate-limited chat', () => {
 })
 
 test('article insight renders three points and a scoped diagram', async ({ page, isMobile }) => {
+  let requests = 0
+  page.on('request', request => { if (new URL(request.url()).pathname === '/api/articles/insights') requests++ })
   await page.goto('/posts/js_core/closure/')
   const open = page.getByRole('button', { name: 'AI 导读', exact: true })
   if (isMobile) {
@@ -157,6 +171,7 @@ test('article insight renders three points and a scoped diagram', async ({ page,
   await open.click()
   const insight = page.getByRole('complementary', { name: '文章 AI 导读' })
   await expect(insight.locator('ol > li')).toHaveCount(3)
+  await expect(insight.getByRole('button', { name: '停止导读' })).toHaveCount(0)
   await expect(insight.locator('ol')).toBeInViewport()
   await expect(insight.getByRole('navigation', { name: '原文章节' }).getByRole('link').first()).toBeVisible()
   await expect(page.getByLabel('文章章节脑图')).toHaveCount(0)
@@ -165,6 +180,27 @@ test('article insight renders three points and a scoped diagram', async ({ page,
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: '收起导读' }).click()
   await expect(insight.locator('ol')).toHaveCount(0)
+  await open.click()
+  await expect(insight.locator('ol > li')).toHaveCount(3)
+  expect(requests).toBe(1)
+})
+
+test('undoing a new chat restores the draft and completed reply', async ({ page, isMobile }) => {
+  let requests = 0
+  page.on('request', request => { if (new URL(request.url()).pathname === '/api/chat') requests++ })
+  await home(page)
+  const input = page.getByLabel('向 Jay 的助手提问')
+  await page.getByRole('button', { name: '介绍一下你的技术背景' }).click()
+  if (isMobile) await expect(input).not.toBeFocused()
+  await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '停止生成' })).toHaveCount(0)
+  await input.fill('这是原来还没发送的草稿')
+  await page.getByRole('button', { name: '新对话', exact: true }).click()
+  await expect(input).toHaveValue('')
+  await page.getByRole('button', { name: '撤销', exact: true }).click()
+  await expect(input).toHaveValue('这是原来还没发送的草稿')
+  await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
+  expect(requests).toBe(1)
 })
 
 test('stop discards a late response and the next conversation remains clean', async ({ page }) => {

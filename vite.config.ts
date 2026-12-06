@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
 import rehypeShiki from '@shikijs/rehype'
 import rehypeHeadings from './scripts/rehype-headings.ts'
+import rehypeArticleTables from './scripts/rehype-article-tables.ts'
 import UnoCSS from "unocss/vite";
 
 // vite-react-static reads this extension from the resolved Vite config.
@@ -62,7 +63,7 @@ const config: StaticSiteConfig = {
       jsxImportSource: "react",
       providerImportSource: "@mdx-js/react",
       remarkPlugins: [remarkGfm, remarkMath],
-      rehypePlugins: [rehypeKatex, [rehypeShiki, { theme: 'github-dark', fallbackLanguage: 'text' }], rehypeHeadings],
+      rehypePlugins: [rehypeKatex, [rehypeShiki, { theme: 'github-dark', fallbackLanguage: 'text' }], rehypeHeadings, rehypeArticleTables],
     }),
   ],
   server: {

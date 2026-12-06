@@ -1,3 +1,4 @@
+import ArticleImage from '../../../src/component/ArticleImage'
 import twoPointersSvg from './assets/two-pointers.svg'
 import slowFastPointersSvg from './assets/slow-fast-pointers.svg'
 import palindromeCheckSvg from './assets/palindrome-check.svg'
@@ -114,7 +115,7 @@ slow  fast
 
 {/* 插图: 对撞指针 - 回文判断 */}
 <div style={{margin: '1rem 0'}}>
-  <img src={palindromeCheckSvg} alt="Two pointers animation" style={{maxWidth: '100%'}} />
+  <ArticleImage src={palindromeCheckSvg} width={1300} height={850} alt="Two pointers animation" style={{maxWidth: '100%'}} />
 </div>
 
 ```typescript
@@ -155,7 +156,7 @@ console.log(isPalindrome("race a car")); // false
 
 {/* 插图: 快慢指针 - 原地去重 */}
 <div style={{margin: '1rem 0'}}>
-  <img src={removeDuplicatesSvg} alt="Two pointers animation" style={{maxWidth: '100%'}} />
+  <ArticleImage src={removeDuplicatesSvg} width={1200} height={900} alt="Two pointers animation" style={{maxWidth: '100%'}} />
 </div>
 
 ```typescript
@@ -195,7 +196,7 @@ console.log(arr.slice(0, len)); // [1, 2, 3, 4, 5]
 
 {/* 插图: 滑动窗口 - 最长不重复子串 */}
 <div style={{margin: '1rem 0'}}>
-  <img src={slidingWindowSvg} alt="Two pointers animation" style={{maxWidth: '100%'}} />
+  <ArticleImage src={slidingWindowSvg} width={1200} height={850} alt="Two pointers animation" style={{maxWidth: '100%'}} />
 </div>
 
 ```typescript
@@ -241,7 +242,7 @@ console.log(lengthOfLongestSubstring("pwwkew"));   // 3 (wke)
 
 {/* 滑动窗口 - 固定大小窗口 */}
 <div style={{margin: '1rem 0'}}>
-  <img src={fixedSizeSvg} alt="Two pointers animation" style={{maxWidth: '100%'}} />
+  <ArticleImage src={fixedSizeSvg} width={1200} height={700} alt="Two pointers animation" style={{maxWidth: '100%'}} />
 </div>
 
 ```typescript

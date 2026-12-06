@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import TableOfContents from '../TableOfContents'
+import type { Insight } from '../../../shared/ai/contracts'
 
 const ArticleInsight = lazy(() => import('./ArticleInsight'))
 const ArticleAssistant = () => {
@@ -8,7 +9,9 @@ const ArticleAssistant = () => {
   const panelId = useId()
   const actions = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [cachedInsight, setCachedInsight] = useState<Insight>()
 
   useEffect(() => {
     const element = panel.current
@@ -21,11 +24,18 @@ const ArticleAssistant = () => {
   return <>
     <div ref={actions} className="article-actions">
       <TableOfContents compact />
-      <button className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
+      <button ref={trigger} className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</button>
     </div>
-    <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open}>
-      {open && <Suspense fallback={<p role="status">正在加载导读工具…</p>}><ArticleInsight articlePath={pathname} /></Suspense>}
+    <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open} onKeyDown={event => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setOpen(false)
+      trigger.current?.focus({ preventScroll: true })
+    }}>
+      {open && <Suspense fallback={<p role="status">正在加载导读工具…</p>}>
+        <ArticleInsight articlePath={pathname} cachedInsight={cachedInsight} onComplete={setCachedInsight} />
+      </Suspense>}
     </aside>
   </>
 }

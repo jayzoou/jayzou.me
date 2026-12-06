@@ -1,5 +1,6 @@
-import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { Children, isValidElement } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
+import { useClipboardFeedback } from '../lib/useClipboardFeedback'
 
 function codeText(children: ReactNode): string {
   return Children.toArray(children).map(child => {
@@ -10,35 +11,15 @@ function codeText(children: ReactNode): string {
 }
 
 const CodeBlock = ({ children, ...props }: ComponentProps<'pre'>) => {
-  const [copied, setCopied] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false; clearTimeout(timer.current) }
-  }, [])
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(codeText(children).replace(/\n$/, ''))
-      if (!mounted.current) return
-      setCopied(true)
-      setFailed(false)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 2000)
-    } catch {
-      if (mounted.current) setFailed(true)
-    }
-  }
-
-  const label = failed ? '复制失败，请选择代码复制' : copied ? '已复制!' : '复制代码'
+  const { state, copy } = useClipboardFeedback()
+  const label = state === 'failed' ? '复制失败，请选择代码复制' : state === 'copied' ? '✓ 已复制' : '复制代码'
   return <div className="code-block">
-    <button type="button" className="code-copy" onClick={copy} aria-label={label} title={label}>
-      {copied ? '✓' : '复制'}
+    <button type="button" className="code-copy" data-copy-state={state}
+      onClick={() => { void copy(codeText(children).replace(/\n$/, '')) }} aria-label={label} title={label}>
+      {state === 'idle' ? '复制' : state === 'copied' ? '✓ 已复制' : '复制失败'}
     </button>
     <pre {...props}>{children}</pre>
-    <span className="sr-only" role="status">{copied ? '代码已复制' : failed ? label : ''}</span>
+    <span className="sr-only" role="status">{state !== 'idle' && label}</span>
   </div>
 }
 

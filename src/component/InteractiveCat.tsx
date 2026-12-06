@@ -59,8 +59,10 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
     if (!svg) return undefined
 
     let raf = 0
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     const onMove = (event: MouseEvent) => {
+      if (reducedMotion.matches) return
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
         const rect = svg.getBoundingClientRect()
@@ -78,9 +80,16 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
     }
 
     window.addEventListener('mousemove', onMove)
+    const resetTransform = () => {
+      if (!reducedMotion.matches) return
+      cancelAnimationFrame(raf)
+      svg.style.transform = ''
+    }
+    reducedMotion.addEventListener('change', resetTransform)
 
     return () => {
       window.removeEventListener('mousemove', onMove)
+      reducedMotion.removeEventListener('change', resetTransform)
       cancelAnimationFrame(raf)
       svg.style.transform = ''
     }

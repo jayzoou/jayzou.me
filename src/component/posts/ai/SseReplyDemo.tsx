@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ArticleTable from '../../ArticleTable'
 
 // The model returned three text deltas: “你好”, “青”, “梧”.
 const steps = [
@@ -83,13 +84,13 @@ export default function SseReplyDemo() {
         {finished ? '响应体已结束' : '步骤 ' + stepIndex + ' / ' + (steps.length - 1)}
       </span>
     </div>
-    <table aria-label="三种方式的气泡内容" style={{ display: 'table', tableLayout: 'fixed' }}>
+    <ArticleTable aria-label="三种方式的气泡内容" style={{ display: 'table', tableLayout: 'fixed' }}>
       <thead><tr><th scope="col">读取方式</th><th scope="col">气泡此刻显示</th></tr></thead>
       <tbody>{comparison.map(({ label, progressive }) => <tr key={label}>
         <th scope="row">{label}</th>
         <td>{(progressive || finished) && step.reply ? step.reply : '等待内容'}</td>
       </tr>)}</tbody>
-    </table>
+    </ArticleTable>
     <details>
       <summary>查看 SSE 字节、缓冲和事件</summary>
       <dl className="mb-0">

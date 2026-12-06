@@ -10,6 +10,7 @@
   --color-brand: #ffbf70;
   --color-border: rgba(255, 255, 255, 0.12);
   --color-surface: rgba(255, 255, 255, 0.04);
+  --color-press: rgba(255, 191, 112, 0.12);
   --color-chat-composer: #303030;
   --color-chat-bubble: #363636;
   --color-danger: #ff4d4f;
@@ -21,4 +22,6 @@
   --radius: 10px;
   --page-width: 1280px;
   --article-width: 65ch;
+  --motion-tap: 100ms;
+  --motion-panel: 160ms;
 }

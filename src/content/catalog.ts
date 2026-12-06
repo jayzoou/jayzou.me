@@ -90,6 +90,13 @@ export const categories: readonly Category[] = [
         "description": "执行上下文与调用栈",
         "status": "reserved",
         "reason": "历史空白占位：执行上下文尚未发布，保留已有 URL"
+      },
+      {
+        "path": "/posts/js_core/event_loop copy",
+        "title": "事件循环副本",
+        "description": "事件循环的历史空白副本",
+        "status": "reserved",
+        "reason": "历史空白副本：保留此前静态构建生成的 URL"
       }
     ]
   },

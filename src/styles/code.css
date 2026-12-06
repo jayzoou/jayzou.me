@@ -14,7 +14,7 @@ pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; li
   top: var(--space-xs);
   right: var(--space-xs);
   z-index: 1;
-  min-width: 2rem;
+  width: 5.25rem;
   min-height: 2rem;
   border: 1px solid var(--color-border);
   border-radius: 6px;
@@ -22,6 +22,13 @@ pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; li
   color: var(--color-bright);
   font-size: 0.75rem;
   opacity: 0;
+  transition: opacity var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out;
 }
-.code-block:hover .code-copy, .code-copy:focus-visible { opacity: 1; }
-@media (hover: none) { .code-copy { opacity: 1; } }
+.code-block:hover .code-copy, .code-copy:focus-visible, .code-copy:not([data-copy-state="idle"]) { opacity: 1; }
+.code-copy:active { background: var(--color-chat-composer); transition-duration: 0ms; }
+.code-copy[data-copy-state="copied"] { color: var(--color-brand); }
+.code-copy[data-copy-state="failed"] { color: var(--color-danger); }
+@media (hover: none), (pointer: coarse) {
+  .code-copy { opacity: 1; min-height: 44px; }
+  .code-block > pre { padding-top: 3.5rem; }
+}

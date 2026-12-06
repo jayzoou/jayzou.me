@@ -1,8 +1,9 @@
+import ArticleImage from '../../../src/component/ArticleImage'
 import e_l_code from './assets/img/e_l_code.png'
 import e_l_flow from './assets/img/e_l_flow.svg'
 import e_l_code_01 from './assets/img/e_l_code_01.png'
 import e_l_code_03 from './assets/img/e_l_code_03.png'
-import { MermaidInit } from '../../../src/lib/mermaid'
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 # 彻底搞懂 JavaScript 事件循环：从银行排队说起
 
@@ -43,7 +44,7 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 ## 3. 深入解析：执行机制与优先级
 
 <div style={{margin: '1rem 0'}}>
-  <img src={e_l_flow} alt="事件循环流程图" style={{maxWidth: '90%'}} />
+  <ArticleImage src={e_l_flow} width={800} height={600} alt="事件循环流程图" style={{maxWidth: '90%'}} />
 </div>
 
 ### 任务分类表
@@ -73,9 +74,7 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 ### 流程图解
 
 
-<MermaidInit />
-
-<div className="mermaid" style={{maxWidth: '320px', fontSize: '0.9rem', margin: '0.75rem auto'}}>{`graph TD
+<ArticleDiagram label="事件循环执行顺序" style={{maxWidth: '320px', fontSize: '0.9rem', margin: '0.75rem auto', minBlockSize: '24rem'}}>{`graph TD
   A[开始] --> B{调用栈是否为空?}
   B -- 否 --> C[执行同步代码]
   C --> B
@@ -84,7 +83,7 @@ import { MermaidInit } from '../../../src/lib/mermaid'
   E --> D
   D -- 是 --> F[尝试 UI 渲染]
   F --> G[从宏任务队列取出一个任务]
-  G --> B`}</div>
+  G --> B`}</ArticleDiagram>
 
 ---
 
@@ -92,7 +91,7 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 
 看看下面这段代码，试着按照“银行办业务”的逻辑推导一下：
 
-<img src={e_l_code} alt="事件循环示例代码" style={{maxWidth: '80%'}} />
+<ArticleImage src={e_l_code} width={1102} height={798} alt="事件循环示例代码" style={{maxWidth: '80%'}} />
 
 **执行结果：**
 1.  `1. 柜员上班`
@@ -113,7 +112,7 @@ import { MermaidInit } from '../../../src/lib/mermaid'
 **解决方案**：利用 `setTimeout` 把大任务拆分成很多个小宏任务，给浏览器留出时间去渲染 UI。
 
 <div style={{margin: '1rem 0'}}>
-  <img src={e_l_code_01} alt="事件循环示例代码片段" style={{maxWidth: '90%'}} />
+  <ArticleImage src={e_l_code_01} width={1166} height={600} alt="事件循环示例代码片段" style={{maxWidth: '90%'}} />
 </div>
 
 ### B. Vue 的 nextTick 原理
@@ -131,7 +130,7 @@ Vue 会把更新 DOM 的操作放进一个**微任务**队列里。
 ### D. 错误的定时器预期
 
 <div style={{margin: '1rem 0'}}>
-  <img src={e_l_code_03} alt="事件循环示例代码片段" style={{maxWidth: '80%'}} />
+  <ArticleImage src={e_l_code_03} width={890} height={500} alt="事件循环示例代码片段" style={{maxWidth: '80%'}} />
 </div>
 ---
 

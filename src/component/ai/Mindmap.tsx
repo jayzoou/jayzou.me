@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Insight } from '../../../shared/ai/contracts'
+import { loadMermaid } from '../../lib/mermaid'
 
 const Mindmap = ({ nodes }: { nodes: Insight['nodes'] }) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -15,8 +16,7 @@ const Mindmap = ({ nodes }: { nodes: Insight['nodes'] }) => {
     const element = ref.current
     if (!valid || !element) return
     void (async () => {
-      const { default: mermaid } = await import('mermaid')
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
+      const mermaid = await loadMermaid()
       if (cancelled) return
       await mermaid.run({ nodes: [element] })
       if (cancelled) return
