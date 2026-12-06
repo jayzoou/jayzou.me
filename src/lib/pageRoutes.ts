@@ -8,5 +8,7 @@ export function pagePathToRoute(filename: string): string {
 }
 
 export function normalizeRoute(pathname: string): string {
-  return pathname.replace(/%20/g, ' ').replace(/\/+$/, '') || '/'
+  let decoded = pathname
+  try { decoded = decodeURIComponent(pathname) } catch { /* Malformed escapes stay literal. */ }
+  return decoded.replace(/\/+$/, '') || '/'
 }

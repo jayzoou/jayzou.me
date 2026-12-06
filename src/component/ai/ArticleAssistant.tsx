@@ -11,7 +11,18 @@ const ArticleAssistant = () => {
   const panel = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [stuck, setStuck] = useState(false)
   const [cachedInsight, setCachedInsight] = useState<Insight>()
+
+  useEffect(() => {
+    const element = actions.current
+    if (!element) return
+    const observer = new IntersectionObserver(([entry]) => {
+      setStuck(entry.boundingClientRect.top <= 0 && entry.intersectionRatio < 1)
+    }, { threshold: [0, 1], rootMargin: '-1px 0px 0px 0px' })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const element = panel.current
@@ -22,7 +33,7 @@ const ArticleAssistant = () => {
   }, [open])
 
   return <>
-    <div ref={actions} className="article-actions">
+    <div ref={actions} className="article-actions" data-stuck={stuck || undefined}>
       <TableOfContents compact />
       <button ref={trigger} className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</button>

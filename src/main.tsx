@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom'
 import { viteReactStatic } from 'vite-react-static'
 import Layout from './component/Layout'
+import { NotFound, RouteError } from './component/RouteFallback'
 import { eagerPages, lazyPages } from 'virtual:pages'
 import { normalizeRoute, pagePathToRoute } from './lib/pageRoutes'
 import 'virtual:uno.css'
@@ -12,7 +13,7 @@ const currentPath = import.meta.env.SSR ? null : normalizeRoute(window.location.
 // SSR loads every page for static generation. The browser loads its current page
 // before hydration; other pages are resolved by the router only when navigating.
 async function loadRoutes(): Promise<RouteObject[]> {
-  return Promise.all(Object.entries(lazyPages).map(async ([filename, load]) => {
+  const routes = await Promise.all(Object.entries(lazyPages).map(async ([filename, load]) => {
     const path = pagePathToRoute(filename)
     if (import.meta.env.SSR || normalizeRoute(path) === currentPath) {
       const { default: Component } = await load()
@@ -20,10 +21,12 @@ async function loadRoutes(): Promise<RouteObject[]> {
     }
     return { path, lazy: async () => ({ Component: (await load()).default }) }
   }))
+  // The catch-all exists only in the browser; static hosts serve their own 404 for unknown URLs.
+  return [...routes, { path: '*', element: <NotFound /> }]
 }
 
 function createApplication(routes: RouteObject[]) {
-  return viteReactStatic({ routes: [{ path: '/', element: <Layout />, children: routes }] })
+  return viteReactStatic({ routes: [{ path: '/', element: <Layout />, errorElement: <RouteError />, children: routes }] })
 }
 
 // The Vite plugin emits eager imports only for SSG, so no async import cycle

@@ -70,7 +70,7 @@ export function createLiveService(context: MockContext, config: Config, fetch?: 
       const tools = makeTools(focus)
       const result = streamText({
         ...settings, abortSignal: signal, messages: history, tools,
-        onError: () => { console.error('Bailian stream failed') },
+        onError: ({ error }) => { console.error('Bailian stream failed:', error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : 'unknown error') },
         stopWhen: stepCountIs(3), toolCallConcurrency: 1,
         prepareStep: ({ stepNumber }) => stepNumber >= 2 ? { toolChoice: 'none' as const } : {},
         system: `你是 Jay 的数字会客厅助手，默认用简洁中文回答。帮助访客了解公开资料、学习博客内容、体验演示或联系 Jay。

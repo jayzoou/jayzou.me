@@ -27,9 +27,15 @@ test('resume cards restore without replaying tools, and new chat finds article s
   const screenshot = testInfo.outputPath('chat.png')
   await page.screenshot({ path: screenshot, fullPage: true })
   await testInfo.attach('chat-preview', { path: screenshot, contentType: 'image/png' })
+  await page.evaluate(() => { document.documentElement.dataset.spaProbe = 'true' })
+  const beforeNavigation = requests
   await source.click()
   await expect(page).toHaveURL(/\/posts\/js_core\/closure\/#heading-/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 闭包')
+  await expect(page.locator('html')).toHaveAttribute('data-spa-probe', 'true')
+  await page.goBack()
+  await expect(page.getByRole('link', { name: /^闭包/ }).first()).toBeVisible()
+  expect(requests).toBe(beforeNavigation)
 })
 
 test('contact requires a user submit and reports simulated delivery', async ({ page }) => {

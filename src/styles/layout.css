@@ -42,9 +42,23 @@
 .site-nav-menu a:hover { background: var(--color-surface); }
 .site-nav-more[open] > .site-nav-menu, .toc-compact[open] > .toc-panel { animation: panel-in var(--motion-panel) ease-out both; }
 .navigation-status { position: fixed; z-index: 6; top: max(.55rem, env(safe-area-inset-top)); left: 50%; translate: -50% 0; pointer-events: none; }
+.reading-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 7;
+  background: var(--color-brand); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none;
+}
+.back-to-top {
+  position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 5;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--color-border); border-radius: 50%;
+  background: var(--color-chat-composer); color: var(--color-bright); box-shadow: 0 2px 8px #0005;
+  animation: fade-in var(--motion-panel) ease-out both;
+}
+.back-to-top:hover { border-color: var(--color-brand); }
+.back-to-top:active { background: var(--color-press); }
 .navigation-status span {
   display: block; padding: .35rem .8rem; color: var(--color-bright); font-size: .85rem;
   border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-chat-composer);
+  animation: fade-in var(--motion-panel) ease-out both;
 }
 .nav-sub { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--color-border); }
 .nav-sub a, .nav-small a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
@@ -63,6 +77,12 @@
 .site-nav-links > a.pending, a[data-pending="true"] { background-color: var(--color-press); }
 .content-container, .content-with-toc { padding-inline: var(--space-md); }
 .page-content { min-width: 0; width: 100%; padding: var(--space-md); }
+.page-content[data-entering] { animation: page-in var(--motion-panel) ease-out both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+.route-fallback { max-width: 48rem; margin-inline: auto; padding: var(--space-xl) var(--space-md); }
+.route-fallback h1 { color: var(--color-bright); font-size: 1.75rem; margin: 0 0 .75rem; }
+.route-fallback p { color: var(--color-muted); }
+.route-fallback a { color: var(--color-brand); }
 .content-container > .page-content { margin-inline: auto; }
 .catalog-content { max-width: 48rem; }
 .content-with-toc { display: flex; justify-content: center; gap: var(--space-xl); align-items: flex-start; }
@@ -71,7 +91,7 @@
 .toc-title { font-size: 0.875rem; font-weight: 600; color: var(--color-muted); margin-bottom: var(--space-sm); }
 .toc-list { list-style: none; padding: 0; margin: 0; }
 .toc-item { margin-block: 0.25rem; }
-.toc-item a { display: block; padding: 0.25rem var(--space-xs); font-size: 0.875rem; border-left: 2px solid transparent; }
+.toc-item a { display: block; padding: 0.25rem var(--space-xs); font-size: 0.875rem; border-left: 2px solid transparent; transition: color var(--motion-tap) ease-out, border-color var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out; }
 .toc-item a:is(:hover, :focus-visible) { background: var(--color-surface); }
 .toc-item a.toc-current-section { color: var(--color-bright); }
 .toc-item a[aria-current="location"] { color: var(--color-brand); border-left-color: var(--color-brand); }
@@ -79,7 +99,7 @@
 .toc-compact { display: none; }
 .article-category { font-size: .875rem; margin-bottom: var(--space-xs); }
 .article-category a:hover { color: var(--color-brand); }
-.article-actions { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-lg); }
+.article-actions { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-lg); transition: box-shadow var(--motion-panel) ease-out; }
 .article-action {
   display: inline-flex; align-items: center; min-height: 44px; padding: .35rem .75rem;
   border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg);
@@ -94,6 +114,7 @@
 .article-search input::placeholder, .article-search-results { color: var(--color-muted); }
 .article-search-results { font-size: .85rem; }
 .page-list ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+.page-list > ul > li { animation: fade-in var(--motion-panel) ease-out both; }
 .page-list li { border-bottom: 1px solid var(--color-border); }
 .article-row {
   display: flex; justify-content: space-between; align-items: center; gap: .75rem;
@@ -164,7 +185,7 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-log.has-messages { flex: 1; padding: 1rem max(1rem, calc((100% - 760px) / 2)); }
 .chat-message { margin-bottom: 2rem; min-width: 0; overflow-wrap: anywhere; }
 .chat-message-user { width: fit-content; max-width: 85%; margin-left: auto; padding: .75rem 1.2rem; background: var(--color-chat-bubble); border-radius: 24px; }
-.chat-message-user[data-entering="true"] { animation: fade-in var(--motion-panel) ease-out both; }
+.chat-message-user, .chat-message-assistant { animation: fade-in var(--motion-panel) ease-out both; }
 .chat-user-text { white-space: pre-wrap; margin: 0; }
 .chat-message-assistant { padding-block: .25rem; line-height: 1.8; }
 .chat-message-assistant .copy-reply {
@@ -204,6 +225,7 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
   position: absolute; bottom: .5rem; right: max(.75rem, calc((100% - 760px) / 2));
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border-radius: 50%; background: var(--color-bg); box-shadow: 0 2px 8px #0005;
+  animation: fade-in var(--motion-panel) ease-out both;
 }
 .chat-thinking { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: .6rem; animation: chat-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes chat-pulse { to { opacity: .3; } }
@@ -247,6 +269,7 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
   .content-with-toc { display: block; --article-anchor-offset: 4rem; }
   .content-with-toc > .page-content { margin-inline: auto; }
   .article-actions { position: sticky; z-index: 2; top: 0; padding-block: .25rem; background: var(--color-bg); }
+  .article-actions[data-stuck] { box-shadow: 0 6px 16px #0006; }
   .toc-compact { display: block; position: relative; }
   .toc-panel {
     position: absolute; top: calc(100% + .35rem); left: 0; width: min(24rem, calc(100vw - 2rem));

@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useNavigation } from 'react-router-dom'
 import type { Category } from '../content/catalog'
 import { categoryLinks, mainLinks } from '../lib/navLinks'
 import { normalizeRoute } from '../lib/pageRoutes'
+import { useScrollEdges } from '../lib/useScrollEdges'
 
 const SectionNav = ({ category }: { category: Category }) => {
   const rail = useRef<HTMLElement>(null)
   const current = useRef<HTMLAnchorElement>(null)
-  const [moreBefore, setMoreBefore] = useState(false)
-  const [moreAfter, setMoreAfter] = useState(false)
+  const { moreBefore, moreAfter } = useScrollEdges(rail)
   const pending = useNavigation().location?.pathname
   const pendingPath = pending && normalizeRoute(pending)
 
@@ -17,25 +17,16 @@ const SectionNav = ({ category }: { category: Category }) => {
     const active = current.current
     if (!nav || !active) return
 
-    const updateEdges = () => {
-      setMoreBefore(nav.scrollLeft > 1)
-      setMoreAfter(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1)
-    }
     const revealCurrent = () => {
       const container = nav.getBoundingClientRect()
       const item = active.getBoundingClientRect()
       if (item.left < container.left) nav.scrollLeft -= container.left - item.left
       if (item.right > container.right) nav.scrollLeft += item.right - container.right
-      updateEdges()
     }
     revealCurrent()
     const observer = new ResizeObserver(revealCurrent)
     observer.observe(nav)
-    nav.addEventListener('scroll', updateEdges, { passive: true })
-    return () => {
-      observer.disconnect()
-      nav.removeEventListener('scroll', updateEdges)
-    }
+    return () => observer.disconnect()
   }, [category.id])
 
   return <div className="section-navigation">

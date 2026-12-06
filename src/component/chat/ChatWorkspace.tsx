@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
-import { generateId, validateUIMessages } from 'ai'
+import { generateId } from 'ai'
 import { Link } from 'react-router-dom'
 import { siteMetadata } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageSchemas } from '../../lib/ai/client'
-import { chatTurns, emptyChatSession, loadChatSession, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
+import { chatTurns, emptyChatSession, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
+import { useChatSession } from '../../lib/ai/useChatSession'
+import { useChatFollow } from '../../lib/ai/useChatFollow'
+import { useChatUndo } from '../../lib/ai/useChatUndo'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
 import { mainLinks } from '../../lib/navLinks'
 import ToolCard from './ToolCard'
@@ -59,17 +62,12 @@ const ChatWorkspace = () => {
       updateSession({ ...saved.current, pending: undefined, issues }, snapshot)
     },
   })
-  const [ready, setReady] = useState(false)
   const [artifact, setArtifact] = useState<OpenArtifact | null>(null)
   const [notice, setNotice] = useState('')
   const [resetting, setResetting] = useState(false)
-  const [undo, setUndo] = useState<{ messages: PortfolioMessage[]; session: ChatSession }>()
-  const [animatedQuestion, setAnimatedQuestion] = useState<string>()
   const mounted = useRef(true)
   const log = useRef<HTMLDivElement>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
-  const [showLatest, setShowLatest] = useState(false)
-  const follow = useRef(true)
   const focusAfterReset = useRef(false)
   const busy = !!session.pending || status === 'submitted' || status === 'streaming'
   const displayed = retrySnapshot ?? messages
@@ -79,68 +77,15 @@ const ChatWorkspace = () => {
   const input = session.draft
   const sendLabel = busy ? '停止生成' : '发送'
 
+  const stopChat = useCallback(() => { void stop() }, [stop])
+  const { ready } = useChatSession({ session, displayed, onRestore: setMessages, onSession: updateSession, onStop: stopChat })
+  const { showLatest, scrollToLatest, resumeFollow, onScroll } = useChatFollow(log, displayed, retrySnapshot, status, preferredSources)
+  const { undo, setUndo } = useChatUndo(textarea)
+
   useEffect(() => {
     mounted.current = true
-    let cancelled = false
-    const interruptOnPageHide = () => { void stop() }
-    window.addEventListener('pagehide', interruptOnPageHide)
-    void (async () => {
-      const stored = loadChatSession()
-      let restored: PortfolioMessage[] = []
-      try {
-        restored = await validateUIMessages<PortfolioMessage>({ messages: stored.messages, ...messageSchemas })
-      } catch {
-        // A tool card from an older contract must not erase the questions or text replies.
-        const textOnly = stored.messages.flatMap(message => {
-          if (!message || typeof message !== 'object' || !('parts' in message) || !Array.isArray(message.parts)) return []
-          return [{ ...message, parts: message.parts.filter((part: unknown) =>
-            part && typeof part === 'object' && 'type' in part && part.type === 'text') }]
-        })
-        try { restored = await validateUIMessages<PortfolioMessage>({ messages: textOnly, ...messageSchemas }) } catch { /* Preserve the draft even if history is damaged. */ }
-      }
-      if (cancelled) return
-      setMessages(restored)
-      updateSession(stored.session)
-      setReady(true)
-    })()
-    return () => {
-      cancelled = true
-      mounted.current = false
-      window.removeEventListener('pagehide', interruptOnPageHide)
-      attempt.current = undefined
-      void stop()
-    }
-  }, [setMessages, stop, updateSession])
-
-  useEffect(() => {
-    if (!undo) return
-    const timer = window.setTimeout(() => {
-      if (document.activeElement?.classList.contains('chat-undo-button')) textarea.current?.focus()
-      setUndo(undefined)
-    }, 8000)
-    return () => clearTimeout(timer)
-  }, [undo])
-
-  useEffect(() => {
-    if (ready) saveChatSession(session, displayed)
-  }, [displayed, ready, session])
-
-  useEffect(() => {
-    const element = log.current
-    if (!element || !follow.current) return
-    const turn = preferredSources.current ? element.querySelector(`[data-chat-turn="${CSS.escape(preferredSources.current)}"]`) : null
-    const sourceList = turn?.querySelector('.ai-article-list')
-    if (sourceList && !retrySnapshot) {
-      preferredSources.current = undefined
-      element.scrollTop += sourceList.getBoundingClientRect().top - element.getBoundingClientRect().top - 12
-      if (element.scrollHeight - element.scrollTop - element.clientHeight >= 80) {
-        follow.current = false
-        setShowLatest(true)
-      }
-      return
-    }
-    element.scrollTop = element.scrollHeight
-  }, [displayed, retrySnapshot, status])
+    return () => { mounted.current = false; attempt.current = undefined }
+  }, [])
 
   useEffect(() => {
     const element = textarea.current
@@ -156,21 +101,13 @@ const ChatWorkspace = () => {
     }
   }, [resetting, messages])
 
-  const scrollToLatest = () => {
-    follow.current = true
-    setShowLatest(false)
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
-  }
-
   const submit = (text: string, focusInput = true) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
     const question: PortfolioMessage = { id: generateId(), role: 'user', parts: [{ type: 'text', text: text.trim() }] }
     attempt.current = { id: question.id }
     preferredSources.current = question.id
-    follow.current = true
-    setShowLatest(false)
+    resumeFollow()
     if (focusInput) textarea.current?.focus()
-    if (!displayed.length) setAnimatedQuestion(question.id)
     setUndo(undefined)
     setNotice('')
     clearError()
@@ -238,18 +175,12 @@ const ChatWorkspace = () => {
         <h1>{siteMetadata.name}</h1>
         <p>前端开发笔记、交互实验和我的 AI 助手。</p>
       </div>}
-      <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={() => {
-        const element = log.current
-        if (element) {
-          follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-          setShowLatest(!follow.current)
-        }
-      }}>
+      <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
         {turns.map(({ question, replies }) => {
           const issue = session.issues[question.id]
           const streaming = session.pending === question.id && !retrySnapshot
           return <div key={question.id} data-chat-turn={question.id}>
-            <article className="chat-message chat-message-user" data-entering={question.id === animatedQuestion || undefined} aria-label="你的消息">
+            <article className="chat-message chat-message-user" aria-label="你的消息">
               <span className="sr-only">你</span>
               {question.parts.map((part, index) => part.type === 'text' && <p className="chat-user-text" key={index}>{part.text}</p>)}
             </article>

@@ -51,9 +51,9 @@ const PageList = ({ category }: { category: Category }) => {
     </form>
     {terms.length > 0 && <p className="article-search-results" role="status">{published.length ? `找到 ${published.length} 篇文章` : '没有匹配的文章，试试其他关键词。'}</p>}
     {published.length > 0 && <ul aria-label="已发布文章">
-      {published.map(page => {
+      {published.map((page, index) => {
         const returning = origin?.articlePath === page.path
-        return <li key={page.path}>
+        return <li key={page.path} style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}>
           <Link to={page.path} className="article-row" ref={returning ? returnRow : undefined}
             data-return-highlight={returning && highlight || undefined} data-pending={pendingPath === page.path || undefined}
             state={{ articleList: { path: category.path, search: location.search, articlePath: page.path } }}>

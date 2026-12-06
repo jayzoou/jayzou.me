@@ -1,59 +1,58 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type InteractiveCatProps = {
   size?: number
   className?: string
 }
 
+const LEX = 22
+const LEY = 32
+const REX = 42
+const REY = 32
+const maxPupilR = 3.2
+const maxRotate = 8
+const maxShift = 1.8
+const centerX = 32
+const centerY = 36
+
+function lookAt(mx: number, my: number) {
+  const ldx = mx - LEX
+  const ldy = my - LEY
+  const ldist = Math.sqrt(ldx * ldx + ldy * ldy)
+  const lc = Math.min(ldist, maxPupilR) / (ldist || 1)
+
+  const rdx = mx - REX
+  const rdy = my - REY
+  const rdist = Math.sqrt(rdx * rdx + rdy * rdy)
+  const rc = Math.min(rdist, maxPupilR) / (rdist || 1)
+
+  const hdx = mx - centerX
+  const hdy = my - centerY
+  const hDist = Math.sqrt(hdx * hdx + hdy * hdy)
+  const factor = Math.min(hDist / 80, 1)
+  const nx = (hdx / (hDist || 1)) * factor * maxShift
+  const ny = (hdy / (hDist || 1)) * factor * maxShift
+
+  const angle = Math.atan2(hdx, -hdy)
+  const rotDeg = factor * maxRotate * Math.sin(angle)
+
+  return {
+    pupils: { lx: LEX + ldx * lc, ly: LEY + ldy * lc, rx: REX + rdx * rc, ry: REY + rdy * rc },
+    faceShift: { x: nx, y: ny },
+    rotDeg,
+  }
+}
+
 const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
   const svgRef = useRef<SVGSVGElement>(null)
+  const leftPupil = useRef<SVGCircleElement>(null)
+  const rightPupil = useRef<SVGCircleElement>(null)
+  const leftShine = useRef<SVGCircleElement>(null)
+  const rightShine = useRef<SVGCircleElement>(null)
+  const face = useRef<SVGGElement>(null)
   const [hovered, setHovered] = useState(false)
-  const [pupils, setPupils] = useState({ lx: 22, ly: 32, rx: 42, ry: 32 })
-  const [faceShift, setFaceShift] = useState({ x: 0, y: 0 })
 
-  const LEX = 22
-  const LEY = 32
-  const REX = 42
-  const REY = 32
-  const maxPupilR = 3.2
-  const maxRotate = 8
-  const maxShift = 1.8
-  const centerX = 32
-  const centerY = 36
-
-  const lookAt = useCallback((mx: number, my: number) => {
-    const ldx = mx - LEX
-    const ldy = my - LEY
-    const ldist = Math.sqrt(ldx * ldx + ldy * ldy)
-    const lc = Math.min(ldist, maxPupilR) / (ldist || 1)
-
-    const rdx = mx - REX
-    const rdy = my - REY
-    const rdist = Math.sqrt(rdx * rdx + rdy * rdy)
-    const rc = Math.min(rdist, maxPupilR) / (rdist || 1)
-
-    const hdx = mx - centerX
-    const hdy = my - centerY
-    const hDist = Math.sqrt(hdx * hdx + hdy * hdy)
-    const factor = Math.min(hDist / 80, 1)
-    const nx = (hdx / (hDist || 1)) * factor * maxShift
-    const ny = (hdy / (hDist || 1)) * factor * maxShift
-
-    const angle = Math.atan2(hdx, -hdy)
-    const rotDeg = factor * maxRotate * Math.sin(angle)
-
-    return {
-      pupils: {
-        lx: LEX + ldx * lc,
-        ly: LEY + ldy * lc,
-        rx: REX + rdx * rc,
-        ry: REY + rdy * rc,
-      },
-      faceShift: { x: nx, y: ny },
-      rotDeg,
-    }
-  }, [])
-
+  // Pointer tracking writes SVG attributes directly; React state would re-render the header at 60fps.
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return undefined
@@ -69,13 +68,18 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
         if (!rect.width) return
 
         const scale = 64 / rect.width
-        const mx = (event.clientX - rect.left) * scale
-        const my = (event.clientY - rect.top) * scale
-        const result = lookAt(mx, my)
+        const result = lookAt((event.clientX - rect.left) * scale, (event.clientY - rect.top) * scale)
 
         svg.style.transform = `rotate(${result.rotDeg.toFixed(2)}deg)`
-        setPupils(result.pupils)
-        setFaceShift(result.faceShift)
+        leftPupil.current?.setAttribute('cx', result.pupils.lx.toFixed(2))
+        leftPupil.current?.setAttribute('cy', result.pupils.ly.toFixed(2))
+        rightPupil.current?.setAttribute('cx', result.pupils.rx.toFixed(2))
+        rightPupil.current?.setAttribute('cy', result.pupils.ry.toFixed(2))
+        leftShine.current?.setAttribute('cx', (result.pupils.lx + 1.5).toFixed(2))
+        leftShine.current?.setAttribute('cy', (result.pupils.ly - 1.5).toFixed(2))
+        rightShine.current?.setAttribute('cx', (result.pupils.rx + 1.5).toFixed(2))
+        rightShine.current?.setAttribute('cy', (result.pupils.ry - 1.5).toFixed(2))
+        face.current?.setAttribute('transform', `translate(${result.faceShift.x.toFixed(2)} ${result.faceShift.y.toFixed(2)})`)
       })
     }
 
@@ -93,14 +97,10 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
       cancelAnimationFrame(raf)
       svg.style.transform = ''
     }
-  }, [lookAt])
+  }, [])
 
   const eyeTransition = 'opacity 0.2s ease'
   const earTransition = 'opacity 0.3s ease'
-  const lShineX = pupils.lx + 1.5
-  const lShineY = pupils.ly - 1.5
-  const rShineX = pupils.rx + 1.5
-  const rShineY = pupils.ry - 1.5
 
   return (
     <svg
@@ -145,17 +145,17 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
       <g style={{ opacity: hovered ? 0 : 1, transition: eyeTransition }}>
         <ellipse cx="22" cy="32" rx="5.5" ry="6" fill="white" />
         <ellipse cx="42" cy="32" rx="5.5" ry="6" fill="white" />
-        <circle cx={pupils.lx} cy={pupils.ly} r="3" fill="#1a1a2e" />
-        <circle cx={pupils.rx} cy={pupils.ry} r="3" fill="#1a1a2e" />
-        <circle cx={lShineX} cy={lShineY} r="1.2" fill="white" opacity="0.9" />
-        <circle cx={rShineX} cy={rShineY} r="1.2" fill="white" opacity="0.9" />
+        <circle ref={leftPupil} cx="22" cy="32" r="3" fill="#1a1a2e" />
+        <circle ref={rightPupil} cx="42" cy="32" r="3" fill="#1a1a2e" />
+        <circle ref={leftShine} cx="23.5" cy="30.5" r="1.2" fill="white" opacity="0.9" />
+        <circle ref={rightShine} cx="43.5" cy="30.5" r="1.2" fill="white" opacity="0.9" />
       </g>
       <g style={{ opacity: hovered ? 1 : 0, transition: eyeTransition }}>
         <path d="M17 33 Q22 27 27 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M37 33 Q42 27 47 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
       </g>
 
-      <g transform={`translate(${faceShift.x.toFixed(2)} ${faceShift.y.toFixed(2)})`}>
+      <g ref={face} transform="translate(0 0)">
         <ellipse cx="32" cy="40" rx="2" ry="1.5" fill="#ff8a80" />
         <path d="M28 42 Q32 46 36 42" stroke="#c97a30" strokeWidth="1.2" fill="none" strokeLinecap="round" />
         <path d="M32 40 L32 42" stroke="#c97a30" strokeWidth="1" strokeLinecap="round" />

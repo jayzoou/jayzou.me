@@ -8,11 +8,12 @@ import ArticleHeadings from './ArticleHeadings'
 import ArticlePagination from './ArticlePagination'
 import ArticleTable from './ArticleTable'
 import CodeBlock from './CodeBlock'
+import { Heading2, Heading3 } from './HeadingAnchor'
 import ArticleAssistant from './ai/ArticleAssistant'
 import ArticleReturnLink from './ArticleReturnLink'
 import { normalizeRoute } from '../lib/pageRoutes'
 
-const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant }
+const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
 const Layout = () => {
   const { pathname } = useLocation()
@@ -25,6 +26,8 @@ const Layout = () => {
   const category = published?.category
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
+  const [transition, setTransition] = useState({ path: pathname, key: 0 })
+  if (transition.path !== pathname) setTransition({ path: pathname, key: transition.key + 1 })
 
   useEffect(() => {
     if (!loadingPath) return
@@ -49,7 +52,7 @@ const Layout = () => {
 
   const content = <div className={category ? 'content-with-toc' : 'content-container'}>
     {category && <TableOfContents />}
-    <main className={`page-content ${pageClass}`}>
+    <main key={transition.key} className={`page-content ${pageClass}`} data-entering={transition.key > 0 || undefined}>
       {category && <div className="article-category"><ArticleReturnLink categoryPath={category.path}>← {category.label}</ArticleReturnLink></div>}
       <MDXProvider components={mdxComponents}><Outlet /></MDXProvider>
       {published && <ArticlePagination {...published} />}
