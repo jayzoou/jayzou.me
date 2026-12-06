@@ -22,10 +22,10 @@ pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; li
   color: var(--color-bright);
   font-size: 0.75rem;
   opacity: 0;
-  transition: opacity var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out;
+  transition: opacity var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out, scale var(--motion-release) var(--ease-spring);
 }
 .code-block:hover .code-copy, .code-copy:focus-visible, .code-copy:not([data-copy-state="idle"]) { opacity: 1; }
-.code-copy:active { background: var(--color-chat-composer); transition-duration: 0ms; }
+.code-copy:active { background: var(--color-chat-composer); scale: var(--press-scale); transition-duration: var(--motion-press); }
 .code-copy[data-copy-state="copied"] { color: var(--color-brand); }
 .code-copy[data-copy-state="failed"] { color: var(--color-danger); }
 @media (hover: none), (pointer: coarse) {

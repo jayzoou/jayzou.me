@@ -53,6 +53,10 @@
 .media-preview-heading button, .diagram-zoom {
   min-height: 44px; padding: .35rem .75rem; border: 1px solid var(--color-border);
   border-radius: 8px; background: var(--color-bg); color: var(--color-bright); font-size: .85rem;
+  transition: scale var(--motion-release) var(--ease-spring), background-color var(--motion-tap) ease-out, border-color var(--motion-tap) ease-out;
+}
+.media-preview-heading button:active, .diagram-zoom:active {
+  background: var(--color-press); scale: var(--press-scale); transition-duration: var(--motion-press);
 }
 .diagram-zoom { justify-self: end; align-self: end; margin-top: .45rem; }
 .media-preview {

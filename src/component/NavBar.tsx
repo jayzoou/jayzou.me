@@ -37,7 +37,7 @@ const NavBar = () => {
         <div className="site-nav-links">
           <Link to={mainLinks[0].to} data-pending={pending && normalizeRoute(pending) === mainLinks[0].to || undefined}
             aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
-          <NavLink to="/projects">项目</NavLink>
+          <NavLink to="/projects" data-pending={pending && normalizeRoute(pending) === '/projects' || undefined}>项目</NavLink>
           <details key={pathname} className="site-nav-more" {...more}>
             <summary>更多</summary>
             <div className="site-nav-menu">

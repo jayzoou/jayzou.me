@@ -52,9 +52,10 @@
   border: 1px solid var(--color-border); border-radius: 50%;
   background: var(--color-chat-composer); color: var(--color-bright); box-shadow: 0 2px 8px #0005;
   animation: fade-in var(--motion-panel) ease-out both;
+  transition: scale var(--motion-release) var(--ease-spring), background-color var(--motion-tap) ease-out, border-color var(--motion-tap) ease-out;
 }
 .back-to-top:hover { border-color: var(--color-brand); }
-.back-to-top:active { background: var(--color-press); }
+.back-to-top:active { background: var(--color-press); scale: var(--press-scale); transition-duration: var(--motion-press); }
 .navigation-status span {
   display: block; padding: .35rem .8rem; color: var(--color-bright); font-size: .85rem;
   border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-chat-composer);
@@ -74,7 +75,8 @@
 .category-rail[data-more-before="true"]::before { left: 0; background: linear-gradient(to right, var(--color-bg), transparent); }
 .category-rail[data-more-after="true"]::after { right: 0; background: linear-gradient(to left, var(--color-bg), transparent); }
 .nav-sub a:focus-visible, .nav-small a:focus-visible { outline-offset: -2px; }
-.site-nav-links > a.pending, a[data-pending="true"] { background-color: var(--color-press); }
+:is(.site-nav-links > a, .site-nav-more > summary, .nav-sub a, .nav-small a)[data-pending="true"] { opacity: .55; }
+a.article-row[data-pending="true"] { background-color: var(--color-press); }
 .content-container, .content-with-toc { padding-inline: var(--space-md); }
 .page-content { min-width: 0; width: 100%; padding: var(--space-md); }
 .page-content[data-entering] { animation: page-in var(--motion-panel) ease-out both; }
@@ -143,12 +145,25 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .project-card p { margin: 0 0 .35rem; font-size: .9rem; text-wrap: balance; }
 .project-card > span { margin-top: auto; color: var(--color-brand); font-size: .85rem; }
 .project-card:hover { border-color: var(--color-muted); }
-:is(.site-nav-links > a, .site-nav-more > summary, .site-nav-menu a, .nav-sub a, .nav-small a, a.article-row, .project-card, .article-action, .chat-workspace button, .article-assistant button, .artifact-dialog button) {
-  transition: background-color var(--motion-tap) ease-out, border-color var(--motion-tap) ease-out, color var(--motion-tap) ease-out;
+:is(.site-nav-links > a, .site-nav-more > summary, .nav-sub a, .nav-small a) {
+  transition: color var(--motion-tap) ease-out, opacity var(--motion-tap) ease-out, scale var(--motion-release) var(--ease-spring);
 }
-:is(.site-nav-links > a, .site-nav-more > summary, .site-nav-menu a, .nav-sub a, .nav-small a, a.article-row, .project-card, .article-action):active {
+:is(.site-nav-links > a, .site-nav-more > summary, .nav-sub a, .nav-small a):active {
+  color: var(--color-brand); scale: var(--press-scale-link); transition-duration: var(--motion-press);
+}
+:is(.site-nav-menu a, a.article-row) {
+  transition: background-color var(--motion-release) ease-out, border-color var(--motion-tap) ease-out, color var(--motion-tap) ease-out;
+}
+:is(.site-nav-menu a, a.article-row):active {
   background-color: var(--color-press); transition-duration: 0ms;
 }
+:is(.project-card, .article-action, .chat-workspace button, .article-assistant button, .artifact-dialog button) {
+  transition: background-color var(--motion-tap) ease-out, border-color var(--motion-tap) ease-out, color var(--motion-tap) ease-out, scale var(--motion-release) var(--ease-spring);
+}
+:is(.project-card, .article-action, .chat-workspace button, .article-assistant button, .artifact-dialog button):active {
+  background-color: var(--color-press); scale: var(--press-scale); transition-duration: var(--motion-press);
+}
+.project-card:active { scale: var(--press-scale-card); }
 @media (hover: hover) and (pointer: fine) {
   .article-row-arrow, .project-card > span > span { display: inline-block; transition: transform var(--motion-tap) ease-out; }
   a.article-row:hover .article-row-arrow, .project-card:hover > span > span { transform: translateX(3px); }
@@ -167,9 +182,6 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-workspace:not(.is-conversation) { overflow-y: auto; padding-block: clamp(1.25rem, 6vh, 4.5rem); }
 .chat-workspace button, .article-assistant button, .artifact-dialog button { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: inherit; padding: .6rem .9rem; cursor: pointer; font: inherit; font-size: .85rem; }
 .chat-workspace button:hover, .article-assistant button:hover { background: #ffffff14; }
-.chat-workspace button:not(:disabled):active, .article-assistant button:not(:disabled):active, .artifact-dialog button:not(:disabled):active {
-  background: var(--color-press); transition-duration: 0ms;
-}
 .chat-workspace button:disabled { opacity: .4; cursor: default; }
 .chat-toolbar, .chat-composer-footer, .artifact-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .chat-toolbar { justify-content: flex-end; padding: .5rem 0 1.25rem; flex-shrink: 0; }
