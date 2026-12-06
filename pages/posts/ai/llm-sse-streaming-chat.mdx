@@ -1,353 +1,143 @@
-import SseReplyDemo from '../../../src/component/posts/ai/SseReplyDemo.tsx'
+import SseReplyDemo from '../../../src/component/posts/ai/SseReplyDemo'
+import { MermaidInit } from '../../../src/lib/mermaid'
 
-# 10 年前端徒手实现 LLM 流式对话：不用任何 AI 框架
+# 徒手实现 LLM 流式对话
 
-打开一个 AI 聊天页面，输入「给我讲个笑话」。过一会儿，助手刚写出开头，你已经能读起来了。平时写前端，我习惯用 `await response.json()` 等数据拿齐，再把页面画出来。聊天里的第一小段是怎么提前跑到屏幕上的？
+我发给聊天助手一句「记住，我的代号是青梧」。它刚写出开头，我已经能读起来了。接着只问「我的代号是什么？」，它还能答出「青梧」。如果我在它写到一半时点停止，已经显示的文字会留下，输入框也能继续用。
 
-我们做一个小网页来看看。准备 Node.js 22 和两个文件就够。先让网页在一秒后收到一句固定回复，再让**同一句话**分几次到达。跑通之后，把固定回复换成真正的模型，最后加上停止和追问。前三步可以直接在本地做。
+自己写一遍，会发现这几个动作分别要解决不同的问题。**第一段字怎么提前出现？下一次请求怎么带上前文？中途停止时，屏幕上的半段话该不该进入历史？** 我用原生 JavaScript 和 Node.js 接了真实的 DeepSeek API，从一个输入框开始，逐步做出这几种行为。
 
-## 第一步　先让网页回一句话
+<MermaidInit />
 
-从最熟悉的接口开始。表单往 `/api/chat` 发一条消息，服务端等一会儿，返回 `{ text: '你好，我收到你的消息了。' }`。这个等待模拟生成回复所花的时间。
+## 1. 先让输入框能收到回答
 
-新建 `server.mjs`。它同时负责打开网页和处理聊天请求，所以浏览器可以直接用相对地址访问接口。
+第一版只需要输入框、发送按钮和显示回答的地方。点发送时，浏览器把问题放进一个叫 `messages` 的数组，POST 给自己的 Node 服务。Node 从环境变量读取 API Key，向 DeepSeek 发起另一条请求，再把模型的回答送回页面。
 
-```js
-import { readFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { json } from 'node:stream/consumers'
-import { setTimeout as delay } from 'node:timers/promises'
+<figure className="mx-0 my-6">
+  <div className="mermaid" style={{ maxWidth: '34rem', margin: '0 auto' }}>{`flowchart TD
+    accTitle: 浏览器、Node 和 DeepSeek 的两次请求
+    B["浏览器"] -->|"发送问题"| N["Node 服务"]
+    N -->|"带服务端 Key 请求模型"| M["DeepSeek"]
+    M -->|"返回回答"| N
+    N -->|"交给页面显示"| B
+  `}</div>
+  <figcaption className="text-sm">浏览器请求自己的 Node 服务，Node 再请求模型。</figcaption>
+</figure>
 
-function sendJson(res, status, data) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(data))
-}
+最初可以等回答收完再显示。这样只需要在一次请求完成后更新页面，容易确认表单、接口和模型已经连通。接下来要改的只有一个时机：**第一段字出现时，页面可以马上接过来。**
 
-async function reply(_messages, res) {
-  await delay(900)
-  if (!res.destroyed) sendJson(res, 200, { text: '你好，我收到你的消息了。' })
-}
+## 2. 让回答还没说完就能显示
 
-createServer(async (req, res) => {
-  try {
-    if (req.method === 'GET' && req.url === '/') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end(await readFile(new URL('./index.html', import.meta.url)))
-      return
-    }
+浏览器调用 `response.json()` 时，要等响应体收完才能拿到结果。我让 DeepSeek 流式返回，Node 把收到的字节继续往下转发，浏览器从 `response.body` 逐批读取。服务端用 **SSE** 格式组织回答。`data:` 后是事件的数据，空行标记一条事件结束。这个接口需要在同一次请求里 POST 对话并接收流，所以用 `fetch`。原生 `EventSource` 可以用来订阅 GET 接口，例如服务端主动推送的通知。 [WHATWG SSE 标准](https://html.spec.whatwg.org/multipage/server-sent-events.html)
 
-    if (req.method === 'POST' && req.url === '/api/chat') {
-      const { messages } = await json(req)
-      if (!Array.isArray(messages) || !messages.at(-1)?.content) {
-        return sendJson(res, 400, { error: '请输入一条消息' })
-      }
-      return await reply(messages, res)
-    }
+<figure className="mx-0 my-6">
+  <div className="mermaid" style={{ maxWidth: '26rem', margin: '0 auto' }}>{`flowchart TD
+    accTitle: 字节怎样变成一段可以显示的正文
+    A["收到一批字节"] --> B["解码成文字"]
+    B --> C["等空行凑齐一条 SSE 事件"]
+    C --> D["取出事件里的新增正文"]
+    D --> E["追加到助手气泡"]
+  `}</div>
+</figure>
 
-    sendJson(res, 404, { error: '找不到这个地址' })
-  } catch (error) {
-    if (res.destroyed) return
-    if (res.headersSent) return res.destroy()
-    sendJson(res, error instanceof SyntaxError ? 400 : 502, { error: error.message })
-  }
-}).listen(3000, '127.0.0.1')
-```
-
-再新建 `index.html`。最熟悉的那行 `response.json()` 就在 `ask()` 里。后面每加一种能力，我们就改相应的那几行。
-
-```html
-<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的第一个流式聊天页</title>
-<div id="chat"></div>
-<form id="form">
-  <input name="message" aria-label="消息" required>
-  <button type="submit">发送</button>
-</form>
-
-<script type="module">
-const form = document.querySelector('#form')
-const chat = document.querySelector('#chat')
-const input = form.elements.message
-const send = form.querySelector('[type="submit"]')
-
-function addLine(text) {
-  const line = document.createElement('p')
-  line.textContent = text
-  chat.append(line)
-  return line
-}
-
-function request(messages, signal) {
-  return fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
-    signal,
-  })
-}
-
-async function ask(messages, onText) {
-  const response = await request(messages)
-  if (!response.ok) throw new Error('HTTP ' + response.status)
-  const { text } = await response.json()
-  onText(text)
-}
-
-form.addEventListener('submit', async event => {
-  event.preventDefault()
-  const content = input.value.trim()
-  if (!content || send.disabled) return
-
-  input.value = ''
-  send.disabled = true
-  addLine('你：' + content)
-  const answer = addLine('助手：')
-
-  try {
-    await ask([{ role: 'user', content }], text => {
-      answer.textContent += text
-    })
-  } catch (error) {
-    answer.textContent += '（' + error.message + '）'
-  } finally {
-    send.disabled = false
-  }
-})
-</script>
-</html>
-```
-
-运行 `node server.mjs`，打开 `http://127.0.0.1:3000`。输入「你好」。你会先看到自己的话，过一会儿看到整句助手回复。下一步只改服务端的 `reply()`，先看看请求本身发生了什么。
-
-## 第二步　把同一句话分三次发出去
-
-把 `server.mjs` 的 `reply()` 换成下面这版。还是一句「你好，我收到你的消息了。」，每 300 毫秒发一段。每次用 `res.write()` 往**同一个 HTTP 响应**写内容，最后才调用 `res.end()`。
-
-```js
-async function reply(_messages, res) {
-  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8' })
-  res.flushHeaders()
-
-  for (const content of ['你好，', '我收到', '你的消息了。']) {
-    await delay(300)
-    if (res.destroyed) return
-    const event = { choices: [{ delta: { content } }] }
-    res.write('data: ' + JSON.stringify(event) + '\n\n')
-  }
-
-  res.end('data: [DONE]\n\n')
-}
-```
-
-重启 Node，开另一个终端试一下。`curl -N` 会关闭 curl 自己的输出缓冲，便于观察每段什么时候出现。 [curl 手册](https://curl.se/docs/manpage.html#--no-buffer)
-
-```sh
-curl -N http://127.0.0.1:3000/api/chat \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"你好"}]}'
-```
-
-你会先看到 `data: ...你好，...`，再看到后面两段。`data:` 告诉我们这一行承载事件内容，空行标记事件结束。这个文本格式叫 **Server-Sent Events，简称 SSE**。这里的 `[DONE]` 是我们和后面要接入的模型接口采用的结束标记。 [WHATWG SSE 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream) · [DeepSeek Chat Completions 文档](https://api-docs.deepseek.com/api/create-chat-completion/)
-
-这时刷新网页再发一条，你会看到解析错误。这很正常：网页还在调用 `response.json()`，现在收到的是几条用空行隔开的事件。回到一开始的问题，**两版发的都是 HTTP POST。区别是原来等完整回复再交付，现在可以沿着同一个响应逐段交付。** 如果改用 `response.text()`，你能读到原始报文，但仍要等整个响应体结束。页面想边收边显示，就要从 `response.body` 一块块读。 [Fetch Standard](https://fetch.spec.whatwg.org/#fetch-api)
+点一下下面的「接收下一步」，看三种显示方式在同一条回复上的区别。示例取自一次真实 DeepSeek 回答，保留它的正文增量，再刻意把字节切在容易出问题的位置。
 
 <SseReplyDemo />
 
-这里用 `fetch` 还有一个实际原因：聊天请求要把 `messages` 放进 POST 的请求体。原生 `EventSource` 适合用 GET 订阅通知，比如一个服务端时钟。需要持续观察任务进度时，也可以用普通 HTTP 定时轮询，每次询问当前状态。这个聊天例子用一条响应流就能交付同一轮里的多次更新。 [EventSource 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-eventsource-interface) · [IETF HTTP 轮询与流式传输说明](https://www.rfc-editor.org/rfc/rfc6202.html#section-2)
+这段实现里有两个地方需要等待。汉字「你」用 UTF-8 编码后是 `E4 BD A0`。如果第一批只收到 `E4`，同一个 `TextDecoder` 会暂存这部分字节，等下一批来了再解出汉字。即使字符已经解出来，也可能只收到半条 `data:`，所以还要把文字留在缓冲里，等事件结束。
 
-## 第三步　让助手气泡边收边长
-
-终端里的每一条 `data:` 看上去整整齐齐，浏览器读到的却是字节块。假如某次读取刚好停在「你」字中间，你要先等剩下的字节才能解出这个字。即使「你」已经解出来，浏览器也可能还没读到事件的空行。
-
-所以这里需要两次「等齐」。`TextDecoderStream` 等齐一个字符的字节，下面的 `readSseData()` 等齐一个事件的内容。展开后把它加进 `index.html` 的 `script` 里。 [WHATWG Encoding Standard](https://encoding.spec.whatwg.org/#interface-textdecoderstream) · [WHATWG SSE 解析规则](https://html.spec.whatwg.org/multipage/server-sent-events.html#interpreting-an-event-stream)
-
-<details>
-<summary>展开 SSE 读取器</summary>
-
-```js
-async function* readSseData(body) {
-  let line = ''
-  let data = []
-  let skipLf = false
-
-  for await (const text of body.pipeThrough(new TextDecoderStream())) {
-    for (const char of text) {
-      if (skipLf) {
-        skipLf = false
-        if (char === '\n') continue
-      }
-      if (char !== '\r' && char !== '\n') {
-        line += char
-        continue
-      }
-
-      skipLf = char === '\r'
-      if (line === '' && data.length) {
-        yield data.join('\n')
-        data = []
-      } else if (line === 'data' || line.startsWith('data:')) {
-        data.push(line.slice(5).replace(/^ /, ''))
-      }
-      line = ''
-    }
-  }
-}
+```text
+每次读到一批字节：
+  让同一个解码器处理这一批，把文字追加到缓冲
+  取走已经由空行结束的事件，其余留给下一批
+  对每条完整事件：
+    先判断它是不是 [DONE]
+    如果有新增正文，把正文追加到当前气泡
 ```
 
-它逐行保存 `data`，遇到空行才交出整条事件。`skipLf` 把 `\r\n` 当作一次换行，即使它们恰好分在两块里。聊天示例只消费 `data`，事件名称、重连时间和事件 ID 是 SSE 可选功能。
+真正写解析器时，还要接住跨批的 `CRLF`，兼容 `LF` 和 `CR` 行尾，并把同一事件的多行 `data:` 用换行合起来。一批数据可能补完上一条事件，同时又送来了几条。验证时，我把同一份实际响应按整块和 1、2、7 字节重切，比较是否得到相同的事件。这样可以单独检查解析器。 [WHATWG SSE 组帧规则](https://html.spec.whatwg.org/multipage/server-sent-events.html#interpreting-an-event-stream)
 
-</details>
+纯文本可以追加到同一个文本节点。支持 Markdown 后，代码围栏和表格可能暂时还没闭合，我就合并同一绘制周期的增量，更新当前气泡。Markdown 解析和高亮用现成的库，生成的 HTML 经过消毒再挂进页面。
 
-接着替换 `ask()`。现在每拿到一条正文增量，就调用一次 `onText()`。第一步里的提交处理已经会把 `onText()` 收到的内容追加到同一个气泡。
+## 3. 让下一次提问带上前文
 
-```js
-async function ask(messages, onText, signal) {
-  const response = await request(messages, signal)
-  if (!response.ok) throw new Error('HTTP ' + response.status)
+现在问「我的代号是什么？」。页面上虽然还留着上一轮的气泡，但模型依据的是本次发给它的 `messages`。浏览器需要把第一轮的用户问题和完整答复，连同这次的新问题一起放进请求。 [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)
 
-  const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
-  if (!response.body || type !== 'text/event-stream') {
-    throw new Error('没有收到 SSE 响应')
-  }
+<figure className="mx-0 my-6">
+  <div className="mermaid" style={{ maxWidth: '30rem', margin: '0 auto' }}>{`flowchart TD
+    accTitle: 之前的完整问答和新问题一起发送
+    A["前文：记住我的代号是青梧"] --> C["组成本次 messages"]
+    B["新问题：我的代号是什么？"] --> C
+    C --> D["模型根据前文回答青梧"]
+  `}</div>
+</figure>
 
-  let answer = ''
-  let completed = false
-  for await (const data of readSseData(response.body)) {
-    if (data === '[DONE]') {
-      completed = true
-      continue
-    }
+重新生成时，还是拿同一个问题再问一次。为了让它和原先那次处于同样的对话位置，请求只带到这个问题为止。等新回答成功结束，再把旧回答替换掉。
 
-    const event = JSON.parse(data)
-    if (event.error) throw new Error('生成失败')
-    const content = event.choices?.[0]?.delta?.content
-    if (typeof content === 'string' && content) {
-      answer += content
-      onText(content)
-    }
-  }
+| 第几次请求 | 用户操作 | 发给模型的消息 | 条数 |
+| --- | --- | --- | ---: |
+| 1 | 告诉助手代号 | 第一轮问题 | 1 |
+| 2 | 问「我的代号是什么？」 | 第一轮问答 + 第二轮问题 | 3 |
+| 3 | 重新生成第二轮 | 第一轮问答 + 第二轮原问题 | 3 |
+| 4 | 请它用代号写一句开场白 | 两轮问答，其中第二轮用新答复 + 本次问题 | 5 |
 
-  if (!completed) throw new Error('回复中途断开')
-  return answer
-}
-```
+有两个不同的检查点。**第 3 次的 Payload 用来确认第一轮有没有被带过去；第 4 次的 Payload 用来确认新回答有没有进历史。** 即使重新生成前后碰巧都答「青梧」，也能从请求内容和条数核对流程。
 
-刷新网页再试一次。同一句话现在会先出现「你好，」，随后补上后半句。把第二步的 `delay(300)` 临时调成 `delay(1500)`，会更容易看清。「等 900 毫秒拿到整句」和「先看到前半句，随后读完整句」用的是同一份内容，差别在于读者何时可以开始读。
+多会话和长对话都在这里解决。每次发请求时就确定回答属于哪个会话，A 生成中切到 B，回复仍写回 A。对话历史越来越长时，页面照样保留完整记录，发请求时另组一份 `messages`，只取最近的完整问答。这份项目代码同时限制轮数和请求体字节数。
 
-## 第四步　把固定回复换成真正的模型
+## 4. 给完成、停止和断流各一个去处
 
-前面的模拟事件采用了 DeepSeek 的 `choices[0].delta.content` 结构，所以浏览器这次可以接着用。改的是 Node：它收到 `messages`，带着服务端的密钥向模型发请求，再把模型的响应体转给浏览器。网页依然只请求 `/api/chat`。 [DeepSeek Chat Completions 文档](https://api-docs.deepseek.com/api/create-chat-completion/)
+假设助手刚写到「青梧是……」，用户点了停止。保留屏幕上的半段话，用户还能知道刚才生成到了哪里。等下一次追问时，只带已经完成的问答，避免让模型把这半句话当作正式答复。
 
-在 `server.mjs` 加上下面两个导入，然后把 `reply()` 换成展开后的版本。
+我把两个时刻分开。**有正文就能显示，确认完整结束才存入历史。** DeepSeek 的流以 `[DONE]` 标记结束。这个项目还要求拿到正文，再把用户问题和助手回答成对存入。HTTP 200 说明服务已开始成功响应，读到 EOF 则只说明字节流已经结束。 [DeepSeek 流式结束标记](https://api-docs.deepseek.com/api/create-chat-completion/)
 
-```js
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
-```
+<figure className="mx-0 my-6">
+  <div className="mermaid" style={{ maxWidth: '32rem', margin: '0 auto' }}>{`flowchart TD
+    accTitle: 一轮回答在完成、停止和失败时怎样收尾
+    A["等待和接收回复"] -->|"有正文"| B["更新气泡"]
+    B -->|"收到 DONE"| C["保存这一轮问答"]
+    A -->|"首段前失败"| D["提示原因，恢复输入"]
+    B -->|"停止或提前断流"| E["保留片段，标记状态"]
+    E --> F["跳过本次历史提交"]
+  `}</div>
+</figure>
 
-<details>
-<summary>展开接入模型的 reply()</summary>
+如果模型用 `finish_reason: length` 表示触及长度上限，又正常发了 `[DONE]`，页面会提示长度限制。如果 HTTP 200 后连接结束却始终没收到 `[DONE]`，就按中断处理。重新生成时还有一层保护：如果这一轮本来有成功的旧答复，新尝试失败或停止后恢复旧答复，后续继续使用它。
 
-```js
-async function reply(messages, res) {
-  const { DEEPSEEK_API_KEY, DEEPSEEK_MODEL } = process.env
-  if (!DEEPSEEK_API_KEY || !DEEPSEEK_MODEL) {
-    return sendJson(res, 500, { error: '请配置 DEEPSEEK_API_KEY 和 DEEPSEEK_MODEL' })
-  }
+## 5. 把停止按钮连到模型
 
-  const controller = new AbortController()
-  const onClose = () => {
-    if (!res.writableFinished) controller.abort()
-  }
-  res.once('close', onClose)
+浏览器和 Node 各自持有一条请求。点击停止时，浏览器先取消自己这一轮的 `fetch`。Node 观察到发给浏览器的响应提前关闭，再取消发给 DeepSeek 的那一轮。
 
-  try {
-    const upstream = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + DEEPSEEK_API_KEY,
-      },
-      body: JSON.stringify({ model: DEEPSEEK_MODEL, messages, stream: true }),
-      signal: controller.signal,
-    })
+<figure className="mx-0 my-6">
+  <div className="mermaid" style={{ maxWidth: '28rem', margin: '0 auto' }}>{`flowchart TD
+    accTitle: 停止信号从页面传到模型服务
+    U["用户点停止"] --> B["浏览器取消这一轮请求"]
+    B --> N["Node 感知响应提前关闭"]
+    N --> M["Node 取消这一轮上游请求"]
+  `}</div>
+</figure>
 
-    if (!upstream.ok || !upstream.body) {
-      await upstream.body?.cancel()
-      return sendJson(res, upstream.ok ? 502 : upstream.status, { error: '模型请求失败' })
-    }
-
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache',
-    })
-    res.flushHeaders()
-    await pipeline(Readable.fromWeb(upstream.body), res, { signal: controller.signal })
-  } catch (error) {
-    if (!controller.signal.aborted) throw error
-  } finally {
-    res.off('close', onClose)
-  }
-}
-```
-
-</details>
-
-在本地 `.env` 写入自己的 `DEEPSEEK_API_KEY` 和账号可用的 `DEEPSEEK_MODEL`，再用 `node --env-file=.env server.mjs` 启动。密钥只给 Node 读取，`.env` 要留在本地。回到网页问一个新问题。看到的动作和第三步一样，文字已经来自模型。
-
-先检查模型接口的 HTTP 状态，再开始给浏览器发 SSE。这样模型拒绝请求时，网页能收到明确的状态码。上游状态正常时，`pipeline` 会一边读模型的响应、一边写给浏览器。 [Node.js pipeline 文档](https://nodejs.org/docs/latest-v22.x/api/stream.html#streampipelinesource-transforms-destination-options)
-
-## 第五步　让用户能打断，也能接着问
-
-先发「记住，我的代号是小熊」，再发「我的代号是什么？」。之前每次调用 `ask()` 都只传一条用户消息。聊天气泡虽然留在页面上，本轮请求里却没有那段对话。解决办法很朴素：把成功完成的一问一答存起来，下次把它们和新问题一起发送。
-
-同时给表单加一个 `<button type="button" id="stop" disabled>停止</button>`。然后把原先的 `submit` 监听器换成下面这段。正在生成时点停止，保留已经看到的文字，下一轮仍然可以从最近一次完整的问答继续。
+Node 看的是响应对象 `res`。用户的 POST 请求体可能早就传完了，模型却还在不断往回写。把每轮独立的取消控制器同时交给上游 `fetch`，响应提前关闭时就能用下面这几行收尾。 [Node.js ServerResponse](https://nodejs.org/api/http.html#class-httpserverresponse)
 
 ```js
-const history = []
-const stop = document.querySelector('#stop')
-let active = null
-
-stop.addEventListener('click', () => active?.abort())
-
-form.addEventListener('submit', async event => {
-  event.preventDefault()
-  const content = input.value.trim()
-  if (!content || active) return
-
-  const user = { role: 'user', content }
-  const controller = new AbortController()
-  active = controller
-  input.value = ''
-  send.disabled = true
-  stop.disabled = false
-  addLine('你：' + content)
-  const line = addLine('助手：')
-
-  try {
-    const answer = await ask([...history, user], text => {
-      line.textContent += text
-    }, controller.signal)
-    history.push(user, { role: 'assistant', content: answer })
-  } catch (error) {
-    line.textContent += controller.signal.aborted
-      ? '（已停止）'
-      : '（' + error.message + '）'
-  } finally {
-    active = null
-    stop.disabled = true
-    send.disabled = false
-  }
+res.once('close', () => {
+  if (!res.writableFinished) upstreamController.abort()
 })
 ```
 
-现在可以做两次验证。先正常聊两轮，看看模型能否根据第一轮回答追问。再让它写一段长文，生成中途点「停止」，确认已出现的文字留在页面里，发送按钮重新可用。第四步已经给 Node 的响应加了 `close` 监听。浏览器提前断开时，这个监听会把取消信号传给上游。这里把**正常完成、主动停止和中途出错**分开，失败或取消的半截回复不会进入下次发送的历史。 [Node.js 响应关闭事件](https://nodejs.org/api/http.html#class-httpserverresponse)
+浏览器也要清理本轮状态。我在进入请求前给当前会话加发送锁，避免连续按 Enter 发出两次请求。结束后统一撤光标、恢复输入。遇到网络断开留下的失败尝试，「重试」会用同一个问题重新发起请求，已经显示的几个字只帮助用户了解上次进行到了哪里。
 
-## 跑起来以后　如果线上又变成整段显示
+## 6. 用几次操作验收这个助手
 
-如果部署后发现本地逐段出现、线上却一口气显示，回到第二步的固定回复。用同样的 `curl -N` 分别请求 Node 本身和 nginx 转发后的地址。直连时分几次出现、经过 nginx 时集中出现，就先检查 SSE 路由的响应缓冲，例如 `proxy_buffering off;`。如果两条路径都能逐段收到，再回到网页检查 `ask()` 的读取方式和气泡更新时间。用固定输出先找出哪一段开始积攒数据，比反复问模型同一道题更容易定位。 [nginx 响应缓冲配置](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)
+| 做一次操作 | 应该看到什么 |
+| --- | --- |
+| 问一句会出现中文和表情的问题 | 气泡逐段增长，跨批到达的字符也能完整显示 |
+| 首段出来就点停止，再发一个新问题 | 已显示片段留在页面，本次没有加入下一条请求的历史 |
+| 完成两轮，再重新生成第二轮 | 重新生成携带第一轮；之后追问带上第二轮的新答复 |
+| A 生成时切到 B，等它结束后再切回 | A 的回答和用量写回 A，B 的历史只包含自己的问答 |
 
-回头看，第一步的网页结构几乎一路用到了最后：一个输入框，一次 POST，一个不断追加文字的气泡。我们先换了服务端交付回复的方式，再让浏览器读懂事件，最后加上模型、取消和历史。以后接入 AI SDK，再用同一个聊天页看看哪些代码可以交给 SDK，哪些行为需要由产品来定。
+我还在浏览器记录了两个时间点。一条真实 `deepseek-flash` 短问答，用了 **430 ms** 才解析到第一段正文，**497 ms** 收到 `[DONE]`，用量是 **19 token**。这是一次短问答的观测。首段从浏览器发请求开始，算到解析出首段正文。要测用户实际看到字的时刻，可以再记一次 DOM 更新。用量取自结束标记前的统计事件；如果中途停止没拿到，就显示未知。 [DeepSeek 流式用量](https://api-docs.deepseek.com/api/create-chat-completion/)
+
+如果加上反向代理后，页面开始整段显示，我会先看直连 Node 时正文是否分批到达，再比经过代理的到达时间，最后查浏览器解析与渲染。在一次本机对照里，Nginx 打开缓冲时仍然分批到达。排查时要以每一跳读到的正文为准。 [Nginx 响应缓冲](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)
+
+回到开头的「青梧」对话：先告诉助手一个代号，追问一次；再让它写一段长文，看到出字后停下来，接着问一个新问题。最后翻开 Network，看看它携带了哪几条消息。这个实验把屏幕上的每个动作，都连回了背后的请求和状态。

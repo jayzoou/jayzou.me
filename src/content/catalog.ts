@@ -21,6 +21,21 @@ export interface Category {
 // Order here is the display order. Content, navigation and validation share this catalog.
 export const categories: readonly Category[] = [
   {
+    "id": "ai",
+    "path": "/posts/ai",
+    "label": "AI 应用开发",
+    "section": "blog",
+    "navigation": true,
+    "articles": [
+      {
+        "path": "/posts/ai/llm-sse-streaming-chat",
+        "title": "徒手实现 LLM 流式对话",
+        "description": "跟着一次真实 DeepSeek 对话，看回答如何逐段显示、如何带上前文，以及停止、断流和重新生成时怎样处理历史。",
+        "status": "published"
+      }
+    ]
+  },
+  {
     "id": "js_core",
     "path": "/posts/js_core",
     "label": "JS 核心",
@@ -318,21 +333,6 @@ export const categories: readonly Category[] = [
         "title": "HTTP",
         "description": "HTTP 协议的原理与应用",
         "status": "planned"
-      }
-    ]
-  },
-  {
-    "id": "ai",
-    "path": "/posts/ai",
-    "label": "AI 应用开发",
-    "section": "blog",
-    "navigation": true,
-    "articles": [
-      {
-        "path": "/posts/ai/llm-sse-streaming-chat",
-        "title": "10 年前端徒手实现 LLM 流式对话：不用任何 AI 框架",
-        "description": "从一次性 JSON 响应到 SSE，手写读取、分帧、渲染与取消链路，再用 nginx 缓冲实验定位公网流式问题。",
-        "status": "published"
       }
     ]
   },

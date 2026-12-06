@@ -6,7 +6,7 @@ const CategoryPage = ({ category }: { category: string }) => {
   const current = getCategory(category)
   return <>
     <SectionNav category={current} />
-    <h1 className="category-title">{current.label}</h1>
+    <h1 className="sr-only">{current.label}</h1>
     <PageList pages={current.articles} />
   </>
 }

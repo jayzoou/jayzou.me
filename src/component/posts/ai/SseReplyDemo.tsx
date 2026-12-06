@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+// The model returned three text deltas: “你好”, “青”, “梧”.
 const steps = [
   {
     bytes: '等待响应体',
@@ -11,37 +12,44 @@ const steps = [
   {
     bytes: 'data: {"content":"  +  E4',
     decoded: 'data: {"content":"',
-    pending: '数据行还未结束，解码器保留 E4。',
+    pending: '「你」还少两个字节，解码器暂存 E4。',
     events: '—',
     reply: '',
   },
   {
-    bytes: 'BD A0  +  "}  +  \\r',
-    decoded: '你"}\\r',
-    pending: '已有一条 data 行，等待空行。',
+    bytes: 'BD A0 E5 A5 BD  +  "}  +  \\r',
+    decoded: '你好"}\\r',
+    pending: '文字已解码。保留末尾 CR，等下一批确认行尾。',
     events: '—',
     reply: '',
   },
   {
     bytes: '\\n\\r\\n',
     decoded: '\\n\\r\\n',
-    pending: '空行到齐，派发并清空事件缓冲。',
-    events: 'data → {"content":"你"}',
-    reply: '你',
+    pending: '空行到齐，可以派发一条完整事件。',
+    events: 'data → {"content":"你好"}',
+    reply: '你好',
   },
   {
-    bytes: 'data: {"content":"好"}\\n\\ndata: [DONE]\\n\\n',
-    decoded: 'data: {"content":"好"}\\n\\ndata: [DONE]\\n\\n',
+    bytes: 'data: {"content":"青"}\\n\\n',
+    decoded: 'data: {"content":"青"}\\n\\n',
     pending: '事件缓冲已清空。',
-    events: 'data → {"content":"好"}，随后收到 [DONE]',
-    reply: '你好',
+    events: 'data → {"content":"青"}',
+    reply: '你好青',
+  },
+  {
+    bytes: 'data: {"content":"梧"}\\n\\ndata: [DONE]\\n\\n',
+    decoded: 'data: {"content":"梧"}\\n\\ndata: [DONE]\\n\\n',
+    pending: '事件缓冲已清空。',
+    events: 'data → {"content":"梧"}，随后收到 [DONE]',
+    reply: '你好青梧',
   },
   {
     bytes: '响应体结束（EOF）',
     decoded: '—',
     pending: '事件缓冲已清空。',
     events: '—',
-    reply: '你好',
+    reply: '你好青梧',
   },
 ]
 
@@ -67,7 +75,7 @@ export default function SseReplyDemo() {
     style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
   >
     <figcaption className="font-semibold">同一条回复，三种显示方式</figcaption>
-    <p>逐步接收这组固定数据。下方的字节和事件来自 SSE 路径，两种整段显示方式在演示结束时交付同一个结果。</p>
+    <p>逐批回放一次真实 DeepSeek 回复「你好青梧」。演示只保留正文和结束事件，省略其他字段，并重新切分字节。</p>
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" disabled={finished} onClick={() => setStepIndex(index => index + 1)}>接收下一步</button>
       <button type="button" disabled={stepIndex === 0} onClick={() => setStepIndex(0)}>重置演示</button>
