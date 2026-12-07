@@ -38,6 +38,12 @@ export const categories: readonly Category[] = [
         "title": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
         "description": "以面试教练项目为例，看 streamText 与 useChat 怎样接管手写 SSE 的协议细节，工具调用、结构化输出和保存回执又怎样把对话带向工程化。",
         "status": "published"
+      },
+      {
+        "path": "/posts/ai/rag-knowledge-base",
+        "title": "从 0 搭一个 RAG 知识库：chunk 实验、混合检索与重排的真实数据",
+        "description": "以本站 45 篇文章为语料，用冻结题集与四阶段快照评估 chunk 尺寸、混合检索与重排：每个改动报命中、名次与代价，没测的不写。",
+        "status": "published"
       }
     ]
   },

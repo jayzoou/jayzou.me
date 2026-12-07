@@ -1,0 +1,1036 @@
+{
+  "ranAt": "2026-12-07T18:03:14.868Z",
+  "corpusVersion": "e3a5432f2896c71957ee",
+  "models": {
+    "embedding": "Xenova/bge-small-zh-v1.5",
+    "rerank": "Xenova/bge-reranker-base",
+    "pooling": "cls",
+    "dtype": "q8"
+  },
+  "overlap": 64,
+  "rrfC": 60,
+  "chunkStats": {
+    "struct": {
+      "chunks": 710,
+      "tokensP50": 116,
+      "tokensMax": 2152,
+      "embedMs": 6781,
+      "embedded": 710
+    },
+    "c256": {
+      "chunks": 773,
+      "tokensP50": 220,
+      "tokensMax": 313,
+      "embedMs": 4109,
+      "embedded": 773
+    },
+    "c512": {
+      "chunks": 390,
+      "tokensP50": 436,
+      "tokensMax": 564,
+      "embedMs": 4192,
+      "embedded": 390
+    },
+    "c1024": {
+      "chunks": 201,
+      "tokensP50": 859,
+      "tokensMax": 1072,
+      "embedMs": 2210,
+      "embedded": 201
+    }
+  },
+  "summary": {
+    "struct-vector": {
+      "hitCount": 6,
+      "hitAt5": 0.375,
+      "mrrAt5": 0.2708,
+      "retrievalP50": 0,
+      "retrievalP95": 0
+    },
+    "c256-vector": {
+      "hitCount": 8,
+      "hitAt5": 0.5,
+      "mrrAt5": 0.3958,
+      "retrievalP50": 0,
+      "retrievalP95": 0
+    },
+    "c512-vector": {
+      "hitCount": 9,
+      "hitAt5": 0.5625,
+      "mrrAt5": 0.3823,
+      "retrievalP50": 0,
+      "retrievalP95": 0
+    },
+    "c1024-vector": {
+      "hitCount": 7,
+      "hitAt5": 0.4375,
+      "mrrAt5": 0.2813,
+      "retrievalP50": 0,
+      "retrievalP95": 0
+    },
+    "c512-hybrid": {
+      "hitCount": 12,
+      "hitAt5": 0.75,
+      "mrrAt5": 0.5677,
+      "retrievalP50": 0,
+      "retrievalP95": 0
+    },
+    "c512-hybrid-rerank": {
+      "hitCount": 16,
+      "hitAt5": 1,
+      "mrrAt5": 0.776,
+      "retrievalP50": 906,
+      "retrievalP95": 1071
+    },
+    "site-rule": {
+      "hitCount": 1,
+      "hitAt5": 0.0625,
+      "mrrAt5": 0.0625,
+      "retrievalP50": 1,
+      "retrievalP95": 1
+    }
+  },
+  "outside": [
+    {
+      "id": "X01",
+      "query": "Kotlin 协程怎么取消",
+      "vectorTop1": 0.6123,
+      "hybridTop1": 0.0325
+    },
+    {
+      "id": "X02",
+      "query": "pgvector 的 HNSW ef_search 参数怎么调",
+      "vectorTop1": 0.6196,
+      "hybridTop1": 0.0313
+    },
+    {
+      "id": "X03",
+      "query": "Rust 所有权和借用检查器是怎么回事",
+      "vectorTop1": 0.5547,
+      "hybridTop1": 0.0164
+    },
+    {
+      "id": "X04",
+      "query": "Redis 持久化 RDB 和 AOF 有什么区别",
+      "vectorTop1": 0.5599,
+      "hybridTop1": 0.0308
+    }
+  ],
+  "rerank": {
+    "p50": 906,
+    "p95": 1071,
+    "calls": 20
+  },
+  "perQuestion": {
+    "struct-vector": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "c256-vector": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "c512-vector": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": 5,
+        "hit": 1,
+        "rr": 0.2
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": 4,
+        "hit": 1,
+        "rr": 0.25
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "c1024-vector": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": 4,
+        "hit": 1,
+        "rr": 0.25
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 4,
+        "hit": 1,
+        "rr": 0.25
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "c512-hybrid": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": 4,
+        "hit": 1,
+        "rr": 0.25
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "c512-hybrid-rerank": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": 4,
+        "hit": 1,
+        "rr": 0.25
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": 3,
+        "hit": 1,
+        "rr": 0.3333333333333333
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": 2,
+        "hit": 1,
+        "rr": 0.5
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ],
+    "site-rule": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "firstRank": 1,
+        "hit": 1,
+        "rr": 1
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "firstRank": null,
+        "hit": 0,
+        "rr": 0
+      },
+      {
+        "id": "X01",
+        "answerable": false
+      },
+      {
+        "id": "X02",
+        "answerable": false
+      },
+      {
+        "id": "X03",
+        "answerable": false
+      },
+      {
+        "id": "X04",
+        "answerable": false
+      }
+    ]
+  }
+}

@@ -229,6 +229,12 @@ test('every diagram on a multi-diagram article renders its own nodes', async ({ 
     await expect(diagrams.nth(i).locator('svg')).toContainText(markers[i])
   }
   await expect(diagrams.nth(1).locator('svg')).not.toContainText('submitted')
+  await openPage(page, '/posts/ai/rag-knowledge-base/')
+  const ragDiagrams = page.locator('main .article-diagram')
+  await expect(ragDiagrams.locator('svg')).toHaveCount(2)
+  await expect(ragDiagrams.first().locator('svg')).toContainText('知识快照：45 篇文章')
+  await expect(ragDiagrams.nth(1).locator('svg')).toContainText('candidates：两路各 top-10')
+  await expect(ragDiagrams.first().locator('svg')).not.toContainText('candidates')
 })
 
 test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context }) => {

@@ -1,0 +1,22 @@
+[
+  { "id": "S01", "kind": "semantic", "split": "new", "answerable": true, "query": "外层函数执行完之后，内层函数为什么还能读到它的变量", "gold": [{ "path": "/posts/js_core/closure/", "quote": "闭包 = 函数 + 它创建时所在的词法作用域的引用。" }] },
+  { "id": "S02", "kind": "semantic", "split": "new", "answerable": true, "query": "在 Promise.then 里写死循环为什么会让页面卡住", "gold": [{ "path": "/posts/js_core/event_loop/", "quote": "如果你在 Promise.then 里又递归调用了自己，微任务队列就永远清不空。" }] },
+  { "id": "S03", "kind": "semantic", "split": "new", "answerable": true, "query": "浏览器在哪一步计算元素的大小和位置", "gold": [{ "path": "/posts/frontend/rendering/", "quote": "Layout（回流/重排） ：计算元素几何信息（大小、位置）" }] },
+  { "id": "S04", "kind": "semantic", "split": "new", "answerable": true, "query": "then 的回调和 setTimeout 的回调谁先执行", "gold": [{ "path": "/posts/js_core/promise/", "quote": "Promise 的回调（ then/catch/finally ）属于 微任务 。" }] },
+  { "id": "S05", "kind": "semantic", "split": "new", "answerable": true, "query": "不用 class 的话 JS 怎么实现继承", "gold": [{ "path": "/posts/js_core/prototype/", "quote": "原型链（Prototype Chain）是 JS 面向对象的“底层规则”。" }] },
+  { "id": "S06", "kind": "semantic", "split": "new", "answerable": true, "query": "Vue 怎么知道数据变了以后该更新哪些组件", "gold": [{ "path": "/posts/vue/reactive/", "quote": "依赖收集（track） ：在“读取数据”时记录“谁用到了它”。" }] },
+  { "id": "T01", "kind": "term", "split": "new", "answerable": true, "query": "DefaultChatTransport 的 prepareSendMessagesRequest 有什么用", "gold": [{ "path": "/posts/ai/llm-sse-to-ai-sdk/", "quote": "export const interviewTransport = new DefaultChatTransport" }] },
+  { "id": "T02", "kind": "term", "split": "new", "answerable": true, "query": "data-session-commit 事件代表什么", "gold": [{ "path": "/posts/ai/llm-sse-to-ai-sdk/", "quote": "看到 data-session-commit 才证明保存也在预算内完成。" }] },
+  { "id": "T03", "kind": "term", "split": "new", "answerable": true, "query": "writableFinished 为 false 说明什么", "gold": [{ "path": "/posts/ai/llm-sse-streaming-chat/", "quote": "writableFinished 只保证本侧响应写完" }] },
+  { "id": "T04", "kind": "term", "split": "new", "answerable": true, "query": "stopWhen 里 stepCountIs 限制的是什么", "gold": [{ "path": "/posts/ai/llm-sse-to-ai-sdk/", "quote": "stepCountIs" }] },
+  { "id": "T05", "kind": "term", "split": "new", "answerable": true, "query": "TextDecoder 的 stream 模式解决什么问题", "gold": [{ "path": "/posts/ai/llm-sse-streaming-chat/", "quote": "同一个 TextDecoder 以 stream 模式暂存这部分字节" }] },
+  { "id": "C01", "kind": "colloquial", "split": "new", "answerable": true, "query": "页面为什么能一段一段出字而不是等全部写完", "gold": [{ "path": "/posts/ai/llm-sse-streaming-chat/", "quote": "浏览器从 response.body 逐批读取" }] },
+  { "id": "C02", "kind": "colloquial", "split": "new", "answerable": true, "query": "怎么让模型记得住前面说过的话", "gold": [{ "path": "/posts/ai/llm-sse-streaming-chat/", "quote": "浏览器需要把第一轮的用户问题和完整答复，连同这次的新问题一起放进请求。" }] },
+  { "id": "C03", "kind": "colloquial", "split": "new", "answerable": true, "query": "点了停止之后屏幕上那半句话去哪了", "gold": [{ "path": "/posts/ai/llm-sse-streaming-chat/", "quote": "保留屏幕上的半段话，用户还能知道刚才生成到了哪里。" }] },
+  { "id": "C04", "kind": "colloquial", "split": "new", "answerable": true, "query": "为什么透传接口接上 useChat 读不出消息", "gold": [{ "path": "/posts/ai/llm-sse-to-ai-sdk/", "quote": "气泡一个字也读不出来" }] },
+  { "id": "C05", "kind": "colloquial", "split": "new", "answerable": true, "query": "看见回答的文字就等于存进数据库了吗", "gold": [{ "path": "/posts/ai/llm-sse-to-ai-sdk/", "quote": "模型最后一个字到达时，这轮回复存进数据库了吗？" }] },
+  { "id": "X01", "kind": "outside", "split": "new", "answerable": false, "query": "Kotlin 协程怎么取消", "gold": [] },
+  { "id": "X02", "kind": "outside", "split": "new", "answerable": false, "query": "pgvector 的 HNSW ef_search 参数怎么调", "gold": [] },
+  { "id": "X03", "kind": "outside", "split": "new", "answerable": false, "query": "Rust 所有权和借用检查器是怎么回事", "gold": [] },
+  { "id": "X04", "kind": "outside", "split": "new", "answerable": false, "query": "Redis 持久化 RDB 和 AOF 有什么区别", "gold": [] }
+]

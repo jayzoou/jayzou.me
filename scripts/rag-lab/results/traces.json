@@ -1,0 +1,7379 @@
+{
+  "struct-vector": {
+    "S01": [
+      {
+        "id": "0f1bec65c561f2b6",
+        "docId": "/posts/js_core/scope/",
+        "heading": "2. 函数作用域 (Function Scope)",
+        "start": 355,
+        "end": 542,
+        "tokens": 79,
+        "score": 0.7105757107389769,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ec6aee203db50dca",
+        "docId": "/posts/js_core/closure/",
+        "heading": "4. 代码实战：最经典的闭包例子（计数器）",
+        "start": 528,
+        "end": 859,
+        "tokens": 155,
+        "score": 0.6852242680999175,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2a63d2fc164ea6a8",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "2.3 嵌套循环",
+        "start": 354,
+        "end": 489,
+        "tokens": 89,
+        "score": 0.6782625809913634,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79661437846bb86a",
+        "docId": "/posts/js_core/scope/",
+        "heading": "结语",
+        "start": 1597,
+        "end": 1720,
+        "tokens": 109,
+        "score": 0.649349853548397,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a46b3b457274dda3",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 194,
+        "tokens": 140,
+        "score": 0.648438271889348,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S02": [
+      {
+        "id": "29a73d9383f12b5c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "A. 解决长任务卡顿",
+        "start": 1037,
+        "end": 1117,
+        "tokens": 63,
+        "score": 0.7402513693510062,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ee37e8050cb48598",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 7291,
+        "end": 9567,
+        "tokens": 1124,
+        "score": 0.652145026762524,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "27ac4827f3fac8a1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "C. 避免微任务死循环",
+        "start": 1247,
+        "end": 1345,
+        "tokens": 86,
+        "score": 0.6466827161004898,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5d68b4d5445dc295",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 110,
+        "tokens": 100,
+        "score": 0.6410071485782181,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b09939c33a6a007b",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "4.2 JS 为什么会“阻塞解析”",
+        "start": 1046,
+        "end": 1138,
+        "tokens": 59,
+        "score": 0.6315041787372975,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S03": [
+      {
+        "id": "17cfe256681c919e",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 545,
+        "end": 628,
+        "tokens": 80,
+        "score": 0.6545894943877842,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d7656d3a5d1fad9d",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "2.1 修改这些 CSS 属性：高概率触发 Layout",
+        "start": 1603,
+        "end": 2175,
+        "tokens": 279,
+        "score": 0.6531337534518779,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "db48730920124c3d",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 103,
+        "tokens": 85,
+        "score": 0.6455445481429923,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "31966a63638b9587",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.2 Layout（回流/重排）",
+        "start": 630,
+        "end": 760,
+        "tokens": 81,
+        "score": 0.6277035338978202,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "4be43f66fafc92d3",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.2 避免布局抖动（CLS）",
+        "start": 1348,
+        "end": 1438,
+        "tokens": 69,
+        "score": 0.6221057072536809,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S04": [
+      {
+        "id": "7cd96dd82a6b13ae",
+        "docId": "/posts/js_core/promise/",
+        "heading": "5. “你会预测顺序吗？”：Promise 与事件循环的关系",
+        "start": 1494,
+        "end": 1806,
+        "tokens": 188,
+        "score": 0.6647664515293071,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "511bf99f96d1a791",
+        "docId": "/posts/js_core/promise/",
+        "heading": "8. 总结：Promise 的“承诺精神”",
+        "start": 2784,
+        "end": 3002,
+        "tokens": 155,
+        "score": 0.6000298616530312,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "de18ef87ebf038dc",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1338,
+        "end": 1492,
+        "tokens": 98,
+        "score": 0.5889517736603359,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "247488052f01490b",
+        "docId": "/posts/js_core/promise/",
+        "heading": "B. 忘了 return ，链就断了",
+        "start": 2496,
+        "end": 2696,
+        "tokens": 102,
+        "score": 0.577634200768417,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3ea9103f5f58d233",
+        "docId": "/posts/js_core/promise/",
+        "heading": "4. 关键机制：链式调用到底在链什么？",
+        "start": 1021,
+        "end": 1336,
+        "tokens": 168,
+        "score": 0.5720564826879272,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S05": [
+      {
+        "id": "d09abd04cfe76c30",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "坑 B：忘了 constructor 或错误替换原型对象",
+        "start": 2129,
+        "end": 2381,
+        "tokens": 101,
+        "score": 0.6681985821930143,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5d4b38a8fb472821",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 120,
+        "tokens": 91,
+        "score": 0.6366161644520829,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e5f2c7614dd5650a",
+        "docId": "/posts/js_core/this/",
+        "heading": "6. 类（class）里最常见的 this 坑：方法被当回调传走",
+        "start": 2022,
+        "end": 2165,
+        "tokens": 55,
+        "score": 0.6327016649810862,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "642325de90ba35d6",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 2094,
+        "tokens": 1023,
+        "score": 0.629063792649314,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "f552f46632a259da",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "总结：原型链就是“向上查找的组织架构”",
+        "start": 2657,
+        "end": 2813,
+        "tokens": 114,
+        "score": 0.6231485749589212,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S06": [
+      {
+        "id": "8196c55e6926bda1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1119,
+        "end": 1245,
+        "tokens": 97,
+        "score": 0.7213530938565144,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "f8997f01158ee9a1",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "4.1 跨组件/跨模块通信（尤其非父子关系）",
+        "start": 1892,
+        "end": 1944,
+        "tokens": 26,
+        "score": 0.7108457660298648,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.6612635608973129,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "008ee2caae8c6ba3",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "简单对比",
+        "start": 179,
+        "end": 652,
+        "tokens": 199,
+        "score": 0.6473311175685776,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "13a2e06be8fbc40e",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一个极简例子看“响应式驱动更新”",
+        "start": 2380,
+        "end": 2685,
+        "tokens": 141,
+        "score": 0.6365181127788196,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T01": [
+      {
+        "id": "b5f6a731a6063608",
+        "docId": "/posts/vue/reactive/",
+        "heading": "7. 小结：Vue2 vs Vue3 的本质差异",
+        "start": 7786,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5601895445254631,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "78a478c05f7029fd",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 74,
+        "tokens": 65,
+        "score": 0.5599216774695135,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "294f209f9cfbf0e0",
+        "docId": "/posts/vue/reactive/",
+        "heading": "3.1 依赖结构： WeakMap -> Map -> Set",
+        "start": 1820,
+        "end": 1917,
+        "tokens": 51,
+        "score": 0.559895796914174,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d16e7950a3dc99fb",
+        "docId": "/posts/design_patterns/decorator/",
+        "heading": "场景 C：组件能力增强（思路一致）",
+        "start": 1441,
+        "end": 1534,
+        "tokens": 70,
+        "score": 0.5561376784588526,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "30dbbc9978dc69ff",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "性能优化建议",
+        "start": 29967,
+        "end": 30059,
+        "tokens": 55,
+        "score": 0.5548883834084509,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T02": [
+      {
+        "id": "b52ac6b7c30cf591",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2096,
+        "end": 3816,
+        "tokens": 994,
+        "score": 0.6152768109752811,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "cb5c56375fd773ee",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9569,
+        "end": 9955,
+        "tokens": 266,
+        "score": 0.6035677540394414,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "be70e350d0f95460",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "3）用最小代码例子说明（手写一个 Pub/Sub）",
+        "start": 520,
+        "end": 1890,
+        "tokens": 616,
+        "score": 0.5906066457079315,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0fafc2d8dcde556f",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2132,
+        "end": 2781,
+        "tokens": 529,
+        "score": 0.5781802265425207,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "000f21f7434bb202",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "2）关键概念：发布-订阅模式到底是什么？",
+        "start": 205,
+        "end": 518,
+        "tokens": 250,
+        "score": 0.5691450375382655,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T03": [
+      {
+        "id": "56ea2cbdefda1083",
+        "docId": "/posts/js_core/type/",
+        "heading": "9.2 有 boolean ：先转数字",
+        "start": 2475,
+        "end": 2532,
+        "tokens": 30,
+        "score": 0.7327115296873536,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9a2887997144c079",
+        "docId": "/posts/js_core/type/",
+        "heading": "4. ToBoolean：哪些值会被当作 false？",
+        "start": 1061,
+        "end": 1214,
+        "tokens": 70,
+        "score": 0.694446109398045,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6e7c3cd581ef7475",
+        "docId": "/posts/js_core/type/",
+        "heading": "9.3 number vs string ：字符串转数字",
+        "start": 2534,
+        "end": 2583,
+        "tokens": 27,
+        "score": 0.6620538196521313,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "cb801d5468a8e771",
+        "docId": "/posts/js_core/type/",
+        "heading": "9.1 最重要的特例： null / undefined",
+        "start": 2375,
+        "end": 2473,
+        "tokens": 48,
+        "score": 0.6558329794947407,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c2c1d4fa2180b854",
+        "docId": "/posts/js_core/type/",
+        "heading": "9.4 有 object ：对象先 ToPrimitive",
+        "start": 2585,
+        "end": 2721,
+        "tokens": 89,
+        "score": 0.6389036943486652,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T04": [
+      {
+        "id": "7fd625621262399b",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3391,
+        "end": 3937,
+        "tokens": 338,
+        "score": 0.6069921776416228,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0f28c11c595c6c6f",
+        "docId": "/posts/js_core/scope/",
+        "heading": "3. 块级作用域 (Block Scope) —— ES6 新增",
+        "start": 544,
+        "end": 682,
+        "tokens": 101,
+        "score": 0.5781315583846777,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "337b124af8155df7",
+        "docId": "/posts/english/grammar/noun-phrase/",
+        "heading": "限定词：规定范围与数量",
+        "start": 1026,
+        "end": 1095,
+        "tokens": 61,
+        "score": 0.5707297431097434,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "39916f50140c6f50",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.4 合成层（Layer）不要滥用",
+        "start": 1478,
+        "end": 1538,
+        "tokens": 52,
+        "score": 0.5554659348926259,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a46b3b457274dda3",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 194,
+        "tokens": 140,
+        "score": 0.5434959142304403,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T05": [
+      {
+        "id": "642325de90ba35d6",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 2094,
+        "tokens": 1023,
+        "score": 0.6901237411471911,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b52ac6b7c30cf591",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2096,
+        "end": 3816,
+        "tokens": 994,
+        "score": 0.6717942133422856,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.6560837106120178,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "187d1bb442ad0a0b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "6. 用几次操作验收这个助手",
+        "start": 3851,
+        "end": 4843,
+        "tokens": 774,
+        "score": 0.6535651629565644,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "dd5a3dd7e7cda6ad",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "1. 先让输入框能收到回答",
+        "start": 235,
+        "end": 514,
+        "tokens": 227,
+        "score": 0.6503191518396311,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C01": [
+      {
+        "id": "3ffa9e18724b929a",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "8. SDK 接管协议，应用保留策略",
+        "start": 9957,
+        "end": 10750,
+        "tokens": 546,
+        "score": 0.6502012705909727,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.633355070648558,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b09939c33a6a007b",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "4.2 JS 为什么会“阻塞解析”",
+        "start": 1046,
+        "end": 1138,
+        "tokens": 59,
+        "score": 0.607798599227163,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00e670413c24d5dc",
+        "docId": "/posts/design_patterns/iterator/",
+        "heading": "场景 C：封装复杂遍历规则（树、图、分页）",
+        "start": 1383,
+        "end": 1454,
+        "tokens": 62,
+        "score": 0.5983517324642305,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c8d43190a14c4da2",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "1）从一个“需求/问题”引入：为什么我需要代理？",
+        "start": 0,
+        "end": 230,
+        "tokens": 219,
+        "score": 0.590740595342028,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C02": [
+      {
+        "id": "dd5a3dd7e7cda6ad",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "1. 先让输入框能收到回答",
+        "start": 235,
+        "end": 514,
+        "tokens": 227,
+        "score": 0.584497040227022,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1e6e05357b7a8c0a",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 3818,
+        "end": 4682,
+        "tokens": 480,
+        "score": 0.5806288979203703,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bb038540d8da4af7",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 4684,
+        "end": 6188,
+        "tokens": 827,
+        "score": 0.5749808990540132,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.5695094617867321,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "02612e23414aa355",
+        "docId": "/posts/english/grammar/basic-sentence-patterns/",
+        "heading": "五大基本句型：先抓“句子主干”，再看附加信息",
+        "start": 0,
+        "end": 179,
+        "tokens": 170,
+        "score": 0.5668564950006539,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C03": [
+      {
+        "id": "8f01bef2308ad65c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 2783,
+        "end": 3299,
+        "tokens": 424,
+        "score": 0.647226177578869,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1c45a6eea6779f1b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3301,
+        "end": 3849,
+        "tokens": 390,
+        "score": 0.6071414110839066,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "61ac7ae6d23f97c3",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例1: 防抖函数优化",
+        "start": 3890,
+        "end": 4615,
+        "tokens": 293,
+        "score": 0.6021677281324082,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.5934819447656816,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "187d1bb442ad0a0b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "6. 用几次操作验收这个助手",
+        "start": 3851,
+        "end": 4843,
+        "tokens": 774,
+        "score": 0.5709633505222591,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C04": [
+      {
+        "id": "b52ac6b7c30cf591",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2096,
+        "end": 3816,
+        "tokens": 994,
+        "score": 0.6223515231895218,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "13119c8a0c51586e",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "常见“触发回流（Layout/Reflow）”的属性/操作清单（工程上够用版）",
+        "start": 1540,
+        "end": 1601,
+        "tokens": 55,
+        "score": 0.6091421031431125,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.5831200998873461,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a4fd982dcaed718d",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.1 减少 Layout（回流）成本",
+        "start": 1224,
+        "end": 1346,
+        "tokens": 80,
+        "score": 0.5815394742131008,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "dd5a3dd7e7cda6ad",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "1. 先让输入框能收到回答",
+        "start": 235,
+        "end": 514,
+        "tokens": 227,
+        "score": 0.5786180007849828,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C05": [
+      {
+        "id": "ee37e8050cb48598",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 7291,
+        "end": 9567,
+        "tokens": 1124,
+        "score": 0.669085901921426,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "cb5c56375fd773ee",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9569,
+        "end": 9955,
+        "tokens": 266,
+        "score": 0.630032157001363,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3ffa9e18724b929a",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "8. SDK 接管协议，应用保留策略",
+        "start": 9957,
+        "end": 10750,
+        "tokens": 546,
+        "score": 0.6298149788941807,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.6239640915764528,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "4e0a0f89bbc962f4",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "BST 的优缺点",
+        "start": 23347,
+        "end": 23449,
+        "tokens": 82,
+        "score": 0.6206919155477684,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X01": [
+      {
+        "id": "1c45a6eea6779f1b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3301,
+        "end": 3849,
+        "tokens": 390,
+        "score": 0.6379508118164626,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "baab9a834a821ecf",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 154,
+        "tokens": 128,
+        "score": 0.6084316027453234,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "642325de90ba35d6",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 2094,
+        "tokens": 1023,
+        "score": 0.5733061927225422,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b52ac6b7c30cf591",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2096,
+        "end": 3816,
+        "tokens": 994,
+        "score": 0.5648812738594494,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "25cb045678cbee26",
+        "docId": "/posts/vue/reactive/",
+        "heading": "3.3 调度器 scheduler：批处理与去重",
+        "start": 3241,
+        "end": 3779,
+        "tokens": 196,
+        "score": 0.5601156565046203,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X02": [
+      {
+        "id": "4756d05c26e7ec9e",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "使用场景选择",
+        "start": 29228,
+        "end": 29355,
+        "tokens": 73,
+        "score": 0.6178408391161367,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c9e8fe8f7ca472cd",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "堆化过程详解",
+        "start": 7469,
+        "end": 7998,
+        "tokens": 325,
+        "score": 0.6127222346449226,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5f76af5f65b0b947",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "插入操作（Insertion）",
+        "start": 960,
+        "end": 2252,
+        "tokens": 630,
+        "score": 0.6124651229902744,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d56ed3c4e3f05471",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "核心要点",
+        "start": 23215,
+        "end": 23345,
+        "tokens": 105,
+        "score": 0.6106753486607521,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "fe09364a144da5af",
+        "docId": "/posts/algorithm/tree/",
+        "heading": "性能优化建议",
+        "start": 22703,
+        "end": 22787,
+        "tokens": 77,
+        "score": 0.6090046065064159,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X03": [
+      {
+        "id": "11a5d79a16ecf50b",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "4.3 保护代理：权限控制 / 登录校验",
+        "start": 1693,
+        "end": 1732,
+        "tokens": 40,
+        "score": 0.5993342348229324,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3b5ddb29dd8e383d",
+        "docId": "/posts/js_core/this/",
+        "heading": "5. DOM 事件里的 this ：你以为是你，其实是元素",
+        "start": 1678,
+        "end": 2020,
+        "tokens": 168,
+        "score": 0.5612420748261578,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e824b06360143055",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "场景2: 快速查找",
+        "start": 302,
+        "end": 601,
+        "tokens": 129,
+        "score": 0.5605377837724952,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1161dffda82f0b34",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "哈希表 vs 其他数据结构",
+        "start": 11149,
+        "end": 11249,
+        "tokens": 73,
+        "score": 0.5529594245540799,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "4e0a0f89bbc962f4",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "BST 的优缺点",
+        "start": 23347,
+        "end": 23449,
+        "tokens": 82,
+        "score": 0.5478701797479687,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X04": [
+      {
+        "id": "d16e7950a3dc99fb",
+        "docId": "/posts/design_patterns/decorator/",
+        "heading": "场景 C：组件能力增强（思路一致）",
+        "start": 1441,
+        "end": 1534,
+        "tokens": 70,
+        "score": 0.566764291931685,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b5f6a731a6063608",
+        "docId": "/posts/vue/reactive/",
+        "heading": "7. 小结：Vue2 vs Vue3 的本质差异",
+        "start": 7786,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5630027075730845,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "447a6d268abdb72c",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "7.2 时间复杂度分类要点",
+        "start": 10264,
+        "end": 10387,
+        "tokens": 111,
+        "score": 0.5626676186781062,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "16fb292cf14d0eb4",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "需求分析",
+        "start": 15897,
+        "end": 15968,
+        "tokens": 47,
+        "score": 0.5622630201352106,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "fe09364a144da5af",
+        "docId": "/posts/algorithm/tree/",
+        "heading": "性能优化建议",
+        "start": 22703,
+        "end": 22787,
+        "tokens": 77,
+        "score": 0.5578597722339925,
+        "rerankScore": null,
+        "origins": null
+      }
+    ]
+  },
+  "c256-vector": {
+    "S01": [
+      {
+        "id": "0b46a7a10188ef87",
+        "docId": "/posts/js_core/closure/",
+        "heading": "3. 闭包到底是什么？一句话说清",
+        "start": 472,
+        "end": 859,
+        "tokens": 206,
+        "score": 0.6768151195316773,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5792d3d1d7ca9090",
+        "docId": "/posts/js_core/closure/",
+        "heading": "4. 代码实战：最经典的闭包例子（计数器）",
+        "start": 771,
+        "end": 1224,
+        "tokens": 267,
+        "score": 0.6744416731484625,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "11e2b1d93b6e5aed",
+        "docId": "/posts/js_core/scope/",
+        "heading": "四、 变量提升 (Hoisting) 与作用域",
+        "start": 1432,
+        "end": 1720,
+        "tokens": 250,
+        "score": 0.6639270142802982,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6d73773dc07db5cd",
+        "docId": "/posts/js_core/scope/",
+        "heading": "2. 函数作用域 (Function Scope)",
+        "start": 377,
+        "end": 682,
+        "tokens": 157,
+        "score": 0.6605202233432903,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2d726033cd1b316a",
+        "docId": "/posts/js_core/scope/",
+        "heading": "一、 什么是作用域？",
+        "start": 229,
+        "end": 542,
+        "tokens": 194,
+        "score": 0.6580956290649955,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S02": [
+      {
+        "id": "d32595ca1a4b4401",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "A. 解决长任务卡顿",
+        "start": 1037,
+        "end": 1427,
+        "tokens": 311,
+        "score": 0.710386121941372,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5836c68b1c9d1775",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7226,
+        "end": 7823,
+        "tokens": 273,
+        "score": 0.6572811301076373,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "702240cf96fc3181",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3158,
+        "end": 3541,
+        "tokens": 277,
+        "score": 0.6374615466388609,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5d68b4d5445dc295",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 110,
+        "tokens": 100,
+        "score": 0.6347655062534076,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "11e2b1d93b6e5aed",
+        "docId": "/posts/js_core/scope/",
+        "heading": "四、 变量提升 (Hoisting) 与作用域",
+        "start": 1432,
+        "end": 1720,
+        "tokens": 250,
+        "score": 0.6174885987238357,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S03": [
+      {
+        "id": "beed07e1ac4964c6",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 382,
+        "tokens": 248,
+        "score": 0.6332875506287532,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "690e4973fbb135a9",
+        "docId": "/posts/algorithm/chain/",
+        "heading": "1. 单向链表",
+        "start": 3315,
+        "end": 3935,
+        "tokens": 245,
+        "score": 0.6271084984447652,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "69e6298cc39dd182",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 628,
+        "end": 975,
+        "tokens": 221,
+        "score": 0.6203660257234604,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2d2d47381ae47fc0",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.4 Composite（合成）",
+        "start": 975,
+        "end": 1346,
+        "tokens": 243,
+        "score": 0.6194228384064612,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "874bc514898f6a9e",
+        "docId": "/posts/algorithm/stack_advanced/",
+        "heading": "原理",
+        "start": 3341,
+        "end": 3855,
+        "tokens": 239,
+        "score": 0.619211888989271,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S04": [
+      {
+        "id": "165765b617f5db1f",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 1825,
+        "tokens": 205,
+        "score": 0.6542752202630653,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "f8e830451d60bc60",
+        "docId": "/posts/js_core/promise/",
+        "heading": "4. 关键机制：链式调用到底在链什么？",
+        "start": 1336,
+        "end": 1492,
+        "tokens": 98,
+        "score": 0.5907033722158138,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2b9bde4a68211182",
+        "docId": "/posts/js_core/promise/",
+        "heading": "3.2 消费 Promise：你负责“送达/失败后怎么处理”",
+        "start": 1019,
+        "end": 1336,
+        "tokens": 168,
+        "score": 0.5834214100824849,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "df4611076faf701e",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 100,
+        "end": 330,
+        "tokens": 188,
+        "score": 0.5830017500704382,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "da62df050a5a4f45",
+        "docId": "/posts/js_core/type/",
+        "heading": "6. ToString：常见输入的字符串转换结果",
+        "start": 1843,
+        "end": 2274,
+        "tokens": 234,
+        "score": 0.5722475967078466,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S05": [
+      {
+        "id": "1a6637ad61266eb1",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "坑 A：把“共享数据”放到原型上，所有实例一起变",
+        "start": 2026,
+        "end": 2655,
+        "tokens": 256,
+        "score": 0.6850700969174501,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ac6453ef6583c111",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 257,
+        "tokens": 213,
+        "score": 0.6560645368252817,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5836c68b1c9d1775",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7226,
+        "end": 7823,
+        "tokens": 273,
+        "score": 0.6355700766108373,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8ed3e5cf22567bb8",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "8. class 只是语法糖：它的继承仍然靠原型链",
+        "start": 2655,
+        "end": 2813,
+        "tokens": 114,
+        "score": 0.6293425817388588,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b535f41cb6cafa27",
+        "docId": "/posts/js_core/promise/",
+        "heading": "C. “Promise 构造器反模式”：能不用 new Promise 就别用",
+        "start": 2698,
+        "end": 3002,
+        "tokens": 201,
+        "score": 0.6238657654843817,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S06": [
+      {
+        "id": "a0b01b6470788203",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "1）声明式：用“描述结果”代替“手写过程”",
+        "start": 122,
+        "end": 652,
+        "tokens": 240,
+        "score": 0.6803251130026766,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.6643255707775078,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8ef5777581781ea3",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "4.1 跨组件/跨模块通信（尤其非父子关系）",
+        "start": 1892,
+        "end": 2259,
+        "tokens": 255,
+        "score": 0.65222217014396,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "301e0eeb10b6b46f",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1866,
+        "end": 2146,
+        "tokens": 236,
+        "score": 0.6404580651050059,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bf7169d3198eb44c",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一句话串起来",
+        "start": 2378,
+        "end": 2685,
+        "tokens": 141,
+        "score": 0.6336195606909982,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T01": [
+      {
+        "id": "1a50966392ed1f0d",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 177,
+        "tokens": 138,
+        "score": 0.5523105836049678,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5497237795128787,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9a3096d1a68689d0",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.1 减少 Layout（回流）成本",
+        "start": 1346,
+        "end": 1601,
+        "tokens": 207,
+        "score": 0.5486668306769151,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ee6cba6f989b9bff",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "1. 为什么需要事件循环？",
+        "start": 325,
+        "end": 611,
+        "tokens": 233,
+        "score": 0.5474353832867842,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9d5e43cb485e1191",
+        "docId": "/posts/algorithm/asymptotic_notation/",
+        "heading": "7.2 渐近记号的类比",
+        "start": 6116,
+        "end": 6425,
+        "tokens": 194,
+        "score": 0.5461737403951327,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T02": [
+      {
+        "id": "b45e0b08b96e4a06",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2085,
+        "end": 2546,
+        "tokens": 246,
+        "score": 0.6095391207974434,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7cae80f1b219e7dd",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8834,
+        "end": 9277,
+        "tokens": 272,
+        "score": 0.6052124811849549,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "52b014eec7924eda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9569,
+        "end": 9972,
+        "tokens": 279,
+        "score": 0.6017560916371468,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8ef5777581781ea3",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "4.1 跨组件/跨模块通信（尤其非父子关系）",
+        "start": 1892,
+        "end": 2259,
+        "tokens": 255,
+        "score": 0.5955452624789539,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7fd33038f9f9e2d3",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2554,
+        "end": 2897,
+        "tokens": 300,
+        "score": 0.5914900421515802,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T03": [
+      {
+        "id": "a5fcc69d3ef0928e",
+        "docId": "/posts/js_core/type/",
+        "heading": "8.1 + ：拼接与加法的分水岭",
+        "start": 2274,
+        "end": 2721,
+        "tokens": 255,
+        "score": 0.6286144469158448,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "4064392e102501ef",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1815,
+        "end": 2130,
+        "tokens": 216,
+        "score": 0.6142206592113847,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0044edc9d16ea21c",
+        "docId": "/posts/js_core/type/",
+        "heading": "2.3 instanceof 的语义",
+        "start": 756,
+        "end": 1214,
+        "tokens": 245,
+        "score": 0.609991697266383,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bb52ad140821fe74",
+        "docId": "/posts/js_core/type/",
+        "heading": "4. ToBoolean：哪些值会被当作 false？",
+        "start": 1214,
+        "end": 1583,
+        "tokens": 163,
+        "score": 0.6074349439679377,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "22c20fa301910fed",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 6585,
+        "end": 6961,
+        "tokens": 202,
+        "score": 0.5989762202216655,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T04": [
+      {
+        "id": "c65c4e2ce5aed8aa",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3859,
+        "end": 4349,
+        "tokens": 289,
+        "score": 0.6375928454200178,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b2ab18728f9b6a74",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3446,
+        "end": 3937,
+        "tokens": 285,
+        "score": 0.6277572411563371,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c65f8ed59040544a",
+        "docId": "/posts/english/grammar/noun-phrase/",
+        "heading": "限定词：规定范围与数量",
+        "start": 1026,
+        "end": 1398,
+        "tokens": 196,
+        "score": 0.5943418224112839,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b0e3f1805e59eb44",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10176,
+        "tokens": 229,
+        "score": 0.5655471018532607,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6d73773dc07db5cd",
+        "docId": "/posts/js_core/scope/",
+        "heading": "2. 函数作用域 (Function Scope)",
+        "start": 377,
+        "end": 682,
+        "tokens": 157,
+        "score": 0.5619276945666617,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T05": [
+      {
+        "id": "097c81e10c322d55",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 651,
+        "end": 1163,
+        "tokens": 248,
+        "score": 0.7154336830514663,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1afe13b431b23eca",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1501,
+        "end": 1866,
+        "tokens": 293,
+        "score": 0.6652375345863313,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.6646572394150048,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5836c68b1c9d1775",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7226,
+        "end": 7823,
+        "tokens": 273,
+        "score": 0.6623777299079385,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b45e0b08b96e4a06",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2085,
+        "end": 2546,
+        "tokens": 246,
+        "score": 0.6572522083190904,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C01": [
+      {
+        "id": "2ba71230294c45de",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "8. SDK 接管协议，应用保留策略",
+        "start": 10432,
+        "end": 10709,
+        "tokens": 240,
+        "score": 0.6358824203982402,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.6345091662380772,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c98de3c3b295177d",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 991,
+        "end": 1322,
+        "tokens": 255,
+        "score": 0.6132742447812245,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e2b337c8f36b8ceb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1266,
+        "end": 1563,
+        "tokens": 231,
+        "score": 0.6097694621132052,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "301e0eeb10b6b46f",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1866,
+        "end": 2146,
+        "tokens": 236,
+        "score": 0.6063855302471545,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C02": [
+      {
+        "id": "02612e23414aa355",
+        "docId": "/posts/english/grammar/basic-sentence-patterns/",
+        "heading": "五大基本句型：先抓“句子主干”，再看附加信息",
+        "start": 0,
+        "end": 179,
+        "tokens": 170,
+        "score": 0.5714862473744928,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7fd33038f9f9e2d3",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2554,
+        "end": 2897,
+        "tokens": 300,
+        "score": 0.5706988912550803,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a19fb20aa413d07e",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 233,
+        "tokens": 204,
+        "score": 0.5703510453479992,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "25cf73686905a7ce",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2297,
+        "end": 2604,
+        "tokens": 256,
+        "score": 0.5680000909495138,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a1f023b57d3c1e7a",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 6961,
+        "end": 7289,
+        "tokens": 232,
+        "score": 0.5557137405406251,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C03": [
+      {
+        "id": "01694aba86da8c57",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 147,
+        "end": 554,
+        "tokens": 313,
+        "score": 0.630802775229556,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7fd33038f9f9e2d3",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2554,
+        "end": 2897,
+        "tokens": 300,
+        "score": 0.620752888965372,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "768a57c64400feb1",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例3: 数据流去重",
+        "start": 6071,
+        "end": 6653,
+        "tokens": 218,
+        "score": 0.5968063508219437,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "702240cf96fc3181",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3158,
+        "end": 3541,
+        "tokens": 277,
+        "score": 0.5962438298032794,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "09c40ed4d6a0bb02",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4140,
+        "tokens": 293,
+        "score": 0.5923148268463836,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C04": [
+      {
+        "id": "14e4fbfd593d68c0",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1163,
+        "end": 1495,
+        "tokens": 242,
+        "score": 0.6738144383094943,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b45e0b08b96e4a06",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2085,
+        "end": 2546,
+        "tokens": 246,
+        "score": 0.6363850741727679,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c7e1dbad5b82b62f",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 655,
+        "end": 991,
+        "tokens": 215,
+        "score": 0.59762889936252,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "79fd824a0b90b1c6",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 203,
+        "tokens": 188,
+        "score": 0.5911437872345299,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b97913ecc43722e2",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2478,
+        "end": 3080,
+        "tokens": 297,
+        "score": 0.5846654237154965,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C05": [
+      {
+        "id": "5836c68b1c9d1775",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7226,
+        "end": 7823,
+        "tokens": 273,
+        "score": 0.6518723433071559,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "dc2c2f0c59c63fa0",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9615,
+        "tokens": 281,
+        "score": 0.6515723016115701,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8100f659bc8a6326",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "空间复杂度",
+        "start": 9565,
+        "end": 9858,
+        "tokens": 209,
+        "score": 0.6473317542976905,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e2b337c8f36b8ceb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1266,
+        "end": 1563,
+        "tokens": 231,
+        "score": 0.6423898309346634,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2ba71230294c45de",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "8. SDK 接管协议，应用保留策略",
+        "start": 10432,
+        "end": 10709,
+        "tokens": 240,
+        "score": 0.6422318745040917,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X01": [
+      {
+        "id": "4625237c4ce610cb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3437,
+        "end": 3849,
+        "tokens": 290,
+        "score": 0.6346452459273229,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bc4660b0a5823812",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "案例3: 区间调度问题",
+        "start": 17127,
+        "end": 17639,
+        "tokens": 195,
+        "score": 0.6009181170476608,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "baab9a834a821ecf",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 154,
+        "tokens": 128,
+        "score": 0.5995997472063385,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "702240cf96fc3181",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3158,
+        "end": 3541,
+        "tokens": 277,
+        "score": 0.5879248642052821,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0a8d199142aed031",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "完整实现",
+        "start": 12999,
+        "end": 13511,
+        "tokens": 240,
+        "score": 0.5872690009150714,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X02": [
+      {
+        "id": "e33508e45e80e538",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例4: 表单验证 - 密码强度检查",
+        "start": 7768,
+        "end": 8038,
+        "tokens": 121,
+        "score": 0.6559882261865051,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6c3cac86aacc8f32",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "插入操作（Insertion）",
+        "start": 1728,
+        "end": 2252,
+        "tokens": 246,
+        "score": 0.6293877860399251,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a61c33573564fc11",
+        "docId": "/posts/vue/reactive/",
+        "heading": "3.2 effect 栈 + cleanup：解决嵌套与“依赖残留”",
+        "start": 2521,
+        "end": 3239,
+        "tokens": 252,
+        "score": 0.6153892908142514,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "82b98f0d99fe23b1",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "核心要点",
+        "start": 29226,
+        "end": 29682,
+        "tokens": 236,
+        "score": 0.6149320364060198,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ca7ba09782138e56",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "2. Set 的实现",
+        "start": 7421,
+        "end": 8077,
+        "tokens": 244,
+        "score": 0.6109124676045634,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X03": [
+      {
+        "id": "bee32f0f5dff40b3",
+        "docId": "/posts/js_core/this/",
+        "heading": "箭头函数的一个误区：不能拿来当方法",
+        "start": 1676,
+        "end": 2165,
+        "tokens": 221,
+        "score": 0.5697419366943084,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "855ae1373ab4bfff",
+        "docId": "/posts/design_patterns/decorator/",
+        "heading": "场景 B：事件处理函数增强",
+        "start": 1363,
+        "end": 1560,
+        "tokens": 127,
+        "score": 0.561508390233053,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3dac2f4609111572",
+        "docId": "/posts/js_core/closure/",
+        "heading": "1. 为什么需要闭包？",
+        "start": 224,
+        "end": 526,
+        "tokens": 274,
+        "score": 0.5587325519642162,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "252a9912c7eea5c7",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "Set vs Array",
+        "start": 2232,
+        "end": 2829,
+        "tokens": 244,
+        "score": 0.5568839528557712,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1909ab9f3c0645dc",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "场景1: 数组去重",
+        "start": 300,
+        "end": 601,
+        "tokens": 129,
+        "score": 0.5525501884648545,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X04": [
+      {
+        "id": "d0ff0e623584bc37",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "7.1 核心要点",
+        "start": 10262,
+        "end": 10387,
+        "tokens": 111,
+        "score": 0.5720895564253927,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "11e2b1d93b6e5aed",
+        "docId": "/posts/js_core/scope/",
+        "heading": "四、 变量提升 (Hoisting) 与作用域",
+        "start": 1432,
+        "end": 1720,
+        "tokens": 250,
+        "score": 0.5570542816164387,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5564263171118135,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9b6838702683bf60",
+        "docId": "/posts/design_patterns/singleton/",
+        "heading": "5）注意事项与坑（务必看）",
+        "start": 2136,
+        "end": 2330,
+        "tokens": 160,
+        "score": 0.5535628389472462,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bde1d87e7e3926b3",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一个直观例子：模板大致会变成 render",
+        "start": 1875,
+        "end": 2010,
+        "tokens": 106,
+        "score": 0.5476236086764311,
+        "rerankScore": null,
+        "origins": null
+      }
+    ]
+  },
+  "c512-vector": {
+    "S01": [
+      {
+        "id": "93a76210796c6608",
+        "docId": "/posts/js_core/scope/",
+        "heading": "三、 作用域链 (Scope Chain)：变量的“寻亲记”",
+        "start": 1219,
+        "end": 1720,
+        "tokens": 392,
+        "score": 0.6936344551276269,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0015a52e6ad3b600",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 682,
+        "tokens": 462,
+        "score": 0.6745316859874377,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5c726c27b4f5ff2e",
+        "docId": "/posts/js_core/closure/",
+        "heading": "3. 闭包到底是什么？一句话说清",
+        "start": 472,
+        "end": 1479,
+        "tokens": 510,
+        "score": 0.6564957513663404,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "080a8132f44fe64b",
+        "docId": "/posts/js_core/scope/",
+        "heading": "3. 块级作用域 (Block Scope) —— ES6 新增",
+        "start": 609,
+        "end": 1241,
+        "tokens": 460,
+        "score": 0.6354279222291368,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "36133061968cd510",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "5.2 特殊情况",
+        "start": 7061,
+        "end": 7715,
+        "tokens": 411,
+        "score": 0.606322550242232,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S02": [
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.6476537655165868,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.6444427517452542,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.642957105854418,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.633889202228437,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.6222170341599951,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S03": [
+      {
+        "id": "67ae3c8a4506a29c",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 628,
+        "tokens": 436,
+        "score": 0.6711604489842717,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "77abeaf45f72c755",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 628,
+        "end": 1346,
+        "tokens": 462,
+        "score": 0.6259017682090069,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5f8d193ffd38117b",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.1 减少 Layout（回流）成本",
+        "start": 1346,
+        "end": 2175,
+        "tokens": 484,
+        "score": 0.6251427478376709,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1c99bb5307bee9e5",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例1: 防抖函数优化",
+        "start": 4615,
+        "end": 5813,
+        "tokens": 391,
+        "score": 0.5910107602671746,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1d02b2c30a11bbc7",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "优先级定义",
+        "start": 8055,
+        "end": 9110,
+        "tokens": 447,
+        "score": 0.5879627061363987,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S04": [
+      {
+        "id": "6fa8abfadda44509",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 2315,
+        "tokens": 478,
+        "score": 0.6365605494437554,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "533cdc5fc1a7f035",
+        "docId": "/posts/js_core/promise/",
+        "heading": "6.4 Promise.any ：谁先成功就用谁（失败会等到都失败）",
+        "start": 2315,
+        "end": 3002,
+        "tokens": 398,
+        "score": 0.5901105220714388,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5709656539107366,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d792e356cd73db06",
+        "docId": "/posts/js_core/this/",
+        "heading": "彻底搞懂 JavaScript this ：从“谁在打电话”说起",
+        "start": 0,
+        "end": 558,
+        "tokens": 394,
+        "score": 0.560388302360839,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "fff25aac1f911275",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 593,
+        "tokens": 450,
+        "score": 0.5584244437429685,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S05": [
+      {
+        "id": "6974522f15d3f80f",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 577,
+        "tokens": 466,
+        "score": 0.6556842226360293,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0e3738746f9c758d",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "坑 B：忘了 constructor 或错误替换原型对象",
+        "start": 2278,
+        "end": 2813,
+        "tokens": 266,
+        "score": 0.6308704139821726,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.6293977781607909,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "68291cb69cde2f91",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "覆盖（shadowing）：我自己有，就不找上级了",
+        "start": 1234,
+        "end": 2381,
+        "tokens": 498,
+        "score": 0.6211134860314718,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e42b8c8cf4b0ad4b",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "start": 0,
+        "end": 395,
+        "tokens": 314,
+        "score": 0.613620773295578,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S06": [
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.6566760936369226,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.6453207210633075,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d4110c964dc43c01",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例2: 虚拟滚动 - 可视区域计算",
+        "start": 5813,
+        "end": 6742,
+        "tokens": 336,
+        "score": 0.6393103939906994,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7db13c421fa77827",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3080,
+        "end": 3816,
+        "tokens": 505,
+        "score": 0.6306215068482619,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bf7169d3198eb44c",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一句话串起来",
+        "start": 2378,
+        "end": 2685,
+        "tokens": 141,
+        "score": 0.6286921382824038,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T01": [
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.5583581760788574,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5445677355016326,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5369778281702617,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "847c5e58bc1a61b8",
+        "docId": "/posts/vue/reactive/",
+        "heading": "2.1 Vue2： Object.defineProperty （getter/setter）",
+        "start": 1312,
+        "end": 1917,
+        "tokens": 378,
+        "score": 0.5300036831631426,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.529761570337888,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T02": [
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.6212433337478512,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d3cec3711a98f26b",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8289,
+        "end": 9277,
+        "tokens": 526,
+        "score": 0.6207800194243118,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.6097593269610317,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.5947938885642383,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b48081afb8d83cf7",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 554,
+        "end": 1322,
+        "tokens": 537,
+        "score": 0.5847545834441681,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T03": [
+      {
+        "id": "fc240ce112e205ef",
+        "docId": "/posts/js_core/type/",
+        "heading": "2.3 instanceof 的语义",
+        "start": 756,
+        "end": 1843,
+        "tokens": 525,
+        "score": 0.6099213107110097,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "edc7bfea824ab809",
+        "docId": "/posts/algorithm/asymptotic_notation/",
+        "heading": "2.2 Big Omega 记号（下界）",
+        "start": 1998,
+        "end": 2781,
+        "tokens": 474,
+        "score": 0.6027859057346818,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d486333dfbc0737c",
+        "docId": "/posts/vue/reactive/",
+        "heading": "4.2 数组的 length 与索引（简化覆盖）",
+        "start": 5709,
+        "end": 6837,
+        "tokens": 482,
+        "score": 0.5941390037954306,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a5d0ca71f9f21f2a",
+        "docId": "/posts/vue/reactive/",
+        "heading": "5.1 为什么需要 ref",
+        "start": 6787,
+        "end": 7784,
+        "tokens": 436,
+        "score": 0.5919787354994742,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1adeb1d4b2aa6067",
+        "docId": "/posts/design_patterns/factory/",
+        "heading": "1）用一个问题/需求引入：对象创建开始失控了",
+        "start": 0,
+        "end": 769,
+        "tokens": 499,
+        "score": 0.5911491035582421,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T04": [
+      {
+        "id": "665b2764b2523687",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3859,
+        "end": 4671,
+        "tokens": 461,
+        "score": 0.6132982644866997,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "853fccac80a1a09d",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性与非限制性关系从句",
+        "start": 3389,
+        "end": 3937,
+        "tokens": 338,
+        "score": 0.6061747022193236,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0015a52e6ad3b600",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 682,
+        "tokens": 462,
+        "score": 0.5591589434603425,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "46e74b7698c55d17",
+        "docId": "/posts/english/grammar/noun-phrase/",
+        "heading": "限定词：规定范围与数量",
+        "start": 1026,
+        "end": 2059,
+        "tokens": 550,
+        "score": 0.5473112227968474,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5461916120814133,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T05": [
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.6829063258596053,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.6713346761613708,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.6700252090950615,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "75e118c4537f0d60",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 5539,
+        "end": 6280,
+        "tokens": 467,
+        "score": 0.6528108043247243,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6cbfae5770333cb7",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "3）简单代码例子：用“缓存代理”避免重复请求",
+        "start": 1608,
+        "end": 2174,
+        "tokens": 495,
+        "score": 0.6470691672707208,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C01": [
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.606217975703097,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.6053413243772744,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.6031971850041545,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.6024798705287021,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.6015825360310638,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C02": [
+      {
+        "id": "5e347457bd4c4fee",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3777,
+        "end": 4695,
+        "tokens": 529,
+        "score": 0.5709200365759604,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.563208934408954,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.5600206921369101,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.5537887666670335,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d5e356726cb00928",
+        "docId": "/posts/english/grammar/basic-sentence-patterns/",
+        "heading": "五大基本句型：先抓“句子主干”，再看附加信息",
+        "start": 0,
+        "end": 779,
+        "tokens": 491,
+        "score": 0.5458468165892242,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C03": [
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.6144006470667693,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.613002147687545,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.5925361096463035,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "d4110c964dc43c01",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例2: 虚拟滚动 - 可视区域计算",
+        "start": 5813,
+        "end": 6742,
+        "tokens": 336,
+        "score": 0.5744295908747453,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.5671100896075597,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C04": [
+      {
+        "id": "b12ed87aae675700",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1255,
+        "end": 2094,
+        "tokens": 533,
+        "score": 0.6627332725772549,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.5968203294282362,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b48081afb8d83cf7",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 554,
+        "end": 1322,
+        "tokens": 537,
+        "score": 0.5817196376498551,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "75e118c4537f0d60",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 5539,
+        "end": 6280,
+        "tokens": 467,
+        "score": 0.5639988998760752,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.5601205429837198,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C05": [
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.654273108389933,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "96b88984d1e2245d",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "时间复杂度",
+        "start": 9563,
+        "end": 10372,
+        "tokens": 399,
+        "score": 0.6408345637035392,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.6373966631123895,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "dc00c69a286c52bb",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "案例4: 词频统计与热词分析",
+        "start": 21246,
+        "end": 22270,
+        "tokens": 348,
+        "score": 0.6303788510824725,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "982c6d591551cd34",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "案例1: LRU 缓存(Map + 双向链表)",
+        "start": 12026,
+        "end": 12843,
+        "tokens": 392,
+        "score": 0.6293650213198118,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X01": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.6123131260425976,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.6042817752260297,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e3ac9dffa1c218e",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "案例3: 区间调度问题",
+        "start": 17127,
+        "end": 18075,
+        "tokens": 386,
+        "score": 0.6015823470693706,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "fff25aac1f911275",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 593,
+        "tokens": 450,
+        "score": 0.5925711296414293,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "10fdb0da7449e237",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "完整实现",
+        "start": 12169,
+        "end": 12999,
+        "tokens": 379,
+        "score": 0.5743783629005046,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X02": [
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.6196305577135104,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ac18269cc1f97ff0",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 7467,
+        "end": 8084,
+        "tokens": 396,
+        "score": 0.607074318860956,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "c114ab94440cdbae",
+        "docId": "/posts/algorithm/chain/",
+        "heading": "题目2: 两数相加 (LeetCode 2)",
+        "start": 24365,
+        "end": 24965,
+        "tokens": 391,
+        "score": 0.6050106686301673,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b991a93a6f8418db",
+        "docId": "/posts/vue/reactive/",
+        "heading": "4.1 迭代依赖： ownKeys + ITERATE_KEY",
+        "start": 4484,
+        "end": 5862,
+        "tokens": 531,
+        "score": 0.60444126336945,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8b05f88c03cc9568",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "最小堆（Min Heap）",
+        "start": 958,
+        "end": 1984,
+        "tokens": 486,
+        "score": 0.6032528292754364,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X03": [
+      {
+        "id": "d2406bfe0a61faec",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "Set vs Array",
+        "start": 2232,
+        "end": 3184,
+        "tokens": 395,
+        "score": 0.5547480361896976,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.5538171938981474,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "e0ff8696f8ff675f",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "时间复杂度",
+        "start": 11085,
+        "end": 12026,
+        "tokens": 444,
+        "score": 0.5392939740488384,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ab3697cdde83cf7b",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "案例5: 数据去重与合并",
+        "start": 26112,
+        "end": 27014,
+        "tokens": 389,
+        "score": 0.5355066800230258,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2c2096ce7695dbf0",
+        "docId": "/posts/vue/reactive/",
+        "heading": "3.1 依赖结构： WeakMap -> Map -> Set",
+        "start": 1820,
+        "end": 3239,
+        "tokens": 486,
+        "score": 0.5337176792467007,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X04": [
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.5598610327832854,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.5556289414911088,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9b6838702683bf60",
+        "docId": "/posts/design_patterns/singleton/",
+        "heading": "5）注意事项与坑（务必看）",
+        "start": 2136,
+        "end": 2330,
+        "tokens": 160,
+        "score": 0.5453125492524502,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5418879108094055,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "46ab6d457f2bec45",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "6. 用几次操作验收这个助手",
+        "start": 4350,
+        "end": 4843,
+        "tokens": 384,
+        "score": 0.5405182048665469,
+        "rerankScore": null,
+        "origins": null
+      }
+    ]
+  },
+  "c1024-vector": {
+    "S01": [
+      {
+        "id": "93a76210796c6608",
+        "docId": "/posts/js_core/scope/",
+        "heading": "三、 作用域链 (Scope Chain)：变量的“寻亲记”",
+        "start": 1219,
+        "end": 1720,
+        "tokens": 392,
+        "score": 0.7003772376952497,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b6c7aabc49823d64",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 1241,
+        "tokens": 865,
+        "score": 0.6646651789115796,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bba2e40f654c7204",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "5.3 独立循环与嵌套循环",
+        "start": 7409,
+        "end": 8233,
+        "tokens": 527,
+        "score": 0.637728144643372,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "566771c79f175280",
+        "docId": "/posts/design_patterns/iterator/",
+        "heading": "场景 D：自定义集合与业务 API 解耦",
+        "start": 1456,
+        "end": 2070,
+        "tokens": 476,
+        "score": 0.5933731770777364,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7d9ab4ab90391160",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "6.4 增长速率的动态特性",
+        "start": 9769,
+        "end": 11050,
+        "tokens": 976,
+        "score": 0.5879953899223513,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S02": [
+      {
+        "id": "d369b3a411762482",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 1245,
+        "tokens": 979,
+        "score": 0.6353876624854896,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.6314228114476538,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ed39db1ebd7452eb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4843,
+        "tokens": 830,
+        "score": 0.6244418893665773,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5f16d414165d916f",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10750,
+        "tokens": 583,
+        "score": 0.6101295960725872,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "996b38d64602a9d2",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "start": 0,
+        "end": 331,
+        "tokens": 268,
+        "score": 0.5974489187713606,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S03": [
+      {
+        "id": "c4cf0ccdf4229311",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 1476,
+        "tokens": 998,
+        "score": 0.6853173967460573,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "80e57ba60826deaa",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.3 降低 Paint 压力",
+        "start": 1440,
+        "end": 2446,
+        "tokens": 547,
+        "score": 0.5889638167577036,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1f939ac539790f5b",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 9515,
+        "end": 11792,
+        "tokens": 918,
+        "score": 0.5794922059030737,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3ee22d180910c70e",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 7467,
+        "end": 9655,
+        "tokens": 1005,
+        "score": 0.5739538125182247,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7ecdb7190df22d55",
+        "docId": "/posts/algorithm/stack_base/",
+        "heading": "一、问题引入",
+        "start": 0,
+        "end": 1181,
+        "tokens": 682,
+        "score": 0.573442860610573,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S04": [
+      {
+        "id": "2f9437f5afe826d0",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 3002,
+        "tokens": 874,
+        "score": 0.6399666431525677,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "57da816d1b7cbff4",
+        "docId": "/posts/js_core/this/",
+        "heading": "箭头函数的一个误区：不能拿来当方法",
+        "start": 1676,
+        "end": 2622,
+        "tokens": 472,
+        "score": 0.5732689032697013,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "acd66f86b53f1df6",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 1492,
+        "tokens": 923,
+        "score": 0.5658049634733352,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5654459079353557,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ef510c0e696272d6",
+        "docId": "/posts/js_core/this/",
+        "heading": "彻底搞懂 JavaScript this ：从“谁在打电话”说起",
+        "start": 0,
+        "end": 1676,
+        "tokens": 955,
+        "score": 0.55048644822031,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S05": [
+      {
+        "id": "8880cc6c73a3e215",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 1616,
+        "tokens": 990,
+        "score": 0.6510536766023507,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1ff4a2f3cbb3da52",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "5. new 到底干了什么？（原型链的“生成入口”）",
+        "start": 1616,
+        "end": 2813,
+        "tokens": 565,
+        "score": 0.6399552370739426,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "3a35dc1a299b63ee",
+        "docId": "/posts/vue/reactive/",
+        "heading": "2.2 Vue3： Proxy + Reflect （运行时拦截）",
+        "start": 1602,
+        "end": 3779,
+        "tokens": 829,
+        "score": 0.6366755925248219,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "70363908be0fdf37",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "start": 304,
+        "end": 2094,
+        "tokens": 1050,
+        "score": 0.6234712807280548,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00b1e952394a59a5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 6107,
+        "end": 8289,
+        "tokens": 1060,
+        "score": 0.6162966201095753,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "S06": [
+      {
+        "id": "b319cbe2886fcb0c",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例2: 虚拟滚动 - 可视区域计算",
+        "start": 5813,
+        "end": 7966,
+        "tokens": 828,
+        "score": 0.6300170234392382,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "49630a21eb7e7772",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 518,
+        "tokens": 436,
+        "score": 0.6197677178901262,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e370bf2e103d16b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 2068,
+        "end": 3299,
+        "tokens": 993,
+        "score": 0.6131034105358417,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.6073220236865928,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "74bbf166204f9415",
+        "docId": "/posts/js_core/type/",
+        "heading": "JavaScript 值与类型",
+        "start": 0,
+        "end": 1843,
+        "tokens": 896,
+        "score": 0.6018552204986566,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T01": [
+      {
+        "id": "d369b3a411762482",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 1245,
+        "tokens": 979,
+        "score": 0.5534909066851713,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5496125187720746,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e370bf2e103d16b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 2068,
+        "end": 3299,
+        "tokens": 993,
+        "score": 0.540609722183997,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "608bf915d8b45570",
+        "docId": "/posts/js_core/closure/",
+        "heading": "彻底搞懂 JavaScript 闭包：从“前台保管柜”说起",
+        "start": 0,
+        "end": 1694,
+        "tokens": 1011,
+        "score": 0.5229171112651018,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "6da1d4025ee8a1ef",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 1643,
+        "tokens": 934,
+        "score": 0.5220834642377703,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T02": [
+      {
+        "id": "5ff4d1be7cd1f649",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3816,
+        "tokens": 1043,
+        "score": 0.6305132271333013,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "fbefa9bd191bab7f",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8289,
+        "end": 9955,
+        "tokens": 981,
+        "score": 0.6150745018501571,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e370bf2e103d16b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 2068,
+        "end": 3299,
+        "tokens": 993,
+        "score": 0.6004316547245966,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "bc17b469270cabaa",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "2）关键概念：发布-订阅模式到底是什么？",
+        "start": 478,
+        "end": 2129,
+        "tokens": 799,
+        "score": 0.5869569081476027,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "49630a21eb7e7772",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 518,
+        "tokens": 436,
+        "score": 0.5802660104653382,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T03": [
+      {
+        "id": "730d77ee0f9db92d",
+        "docId": "/posts/js_core/type/",
+        "heading": "11.2 Symbol 不能被隐式转成字符串/数字",
+        "start": 2990,
+        "end": 4018,
+        "tokens": 561,
+        "score": 0.6096371419558515,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9526526f954a73cd",
+        "docId": "/posts/design_patterns/factory/",
+        "heading": "1）用一个问题/需求引入：对象创建开始失控了",
+        "start": 0,
+        "end": 2042,
+        "tokens": 1019,
+        "score": 0.590826317118084,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "5f16d414165d916f",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10750,
+        "tokens": 583,
+        "score": 0.5888402140210341,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "093b10adf184795d",
+        "docId": "/posts/algorithm/asymptotic_notation/",
+        "heading": "2.1 Big O 记号（上界）",
+        "start": 1154,
+        "end": 2781,
+        "tokens": 970,
+        "score": 0.5827063437803801,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00b1e952394a59a5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 6107,
+        "end": 8289,
+        "tokens": 1060,
+        "score": 0.5797725613483551,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T04": [
+      {
+        "id": "720dc33a35ba0dc7",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3859,
+        "end": 4930,
+        "tokens": 637,
+        "score": 0.6231645533582688,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5522719688112346,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "608bf915d8b45570",
+        "docId": "/posts/js_core/closure/",
+        "heading": "彻底搞懂 JavaScript 闭包：从“前台保管柜”说起",
+        "start": 0,
+        "end": 1694,
+        "tokens": 1011,
+        "score": 0.5364170368559407,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b6c7aabc49823d64",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 1241,
+        "tokens": 865,
+        "score": 0.5341450990970799,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "f35a3a7ddf4a8c80",
+        "docId": "/posts/english/grammar/noun-phrase/",
+        "heading": "限定词的三个位置",
+        "start": 1398,
+        "end": 2784,
+        "tokens": 863,
+        "score": 0.5236222678214114,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T05": [
+      {
+        "id": "5ff4d1be7cd1f649",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3816,
+        "tokens": 1043,
+        "score": 0.6776929547562325,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "70363908be0fdf37",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "start": 304,
+        "end": 2094,
+        "tokens": 1050,
+        "score": 0.666982803138211,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ed39db1ebd7452eb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4843,
+        "tokens": 830,
+        "score": 0.6569583459860389,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00b1e952394a59a5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 6107,
+        "end": 8289,
+        "tokens": 1060,
+        "score": 0.6493575555546214,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0efe9d8b5971ae79",
+        "docId": "/posts/design_patterns/singleton/",
+        "heading": "4）常见应用场景（前端高频）",
+        "start": 1790,
+        "end": 2330,
+        "tokens": 449,
+        "score": 0.6425956644539761,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C01": [
+      {
+        "id": "5f16d414165d916f",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10750,
+        "tokens": 583,
+        "score": 0.6092746314165314,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7c602e88b1f976ef",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 1322,
+        "tokens": 993,
+        "score": 0.5976381896142732,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ed39db1ebd7452eb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4843,
+        "tokens": 830,
+        "score": 0.5965176176288763,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "996b38d64602a9d2",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "start": 0,
+        "end": 331,
+        "tokens": 268,
+        "score": 0.5888993728401333,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "acd66f86b53f1df6",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 1492,
+        "tokens": 923,
+        "score": 0.5687050094339681,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C02": [
+      {
+        "id": "3f788a4a2d738266",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3777,
+        "end": 4682,
+        "tokens": 518,
+        "score": 0.5716354430583765,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00b1e952394a59a5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 6107,
+        "end": 8289,
+        "tokens": 1060,
+        "score": 0.5693113790126485,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7c602e88b1f976ef",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 1322,
+        "tokens": 993,
+        "score": 0.5627014784646239,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e370bf2e103d16b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 2068,
+        "end": 3299,
+        "tokens": 993,
+        "score": 0.5552162784581505,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1e61afa9001c88f8",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 6188,
+        "tokens": 859,
+        "score": 0.5539565416493877,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C03": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.6128695567618931,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "ed39db1ebd7452eb",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4843,
+        "tokens": 830,
+        "score": 0.5839633788913803,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b319cbe2886fcb0c",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例2: 虚拟滚动 - 可视区域计算",
+        "start": 5813,
+        "end": 7966,
+        "tokens": 828,
+        "score": 0.571100564207192,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "9e370bf2e103d16b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 2068,
+        "end": 3299,
+        "tokens": 993,
+        "score": 0.5706807642506085,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a9a89aaebcdd8fc1",
+        "docId": "/posts/algorithm/array/",
+        "heading": "空间复杂度",
+        "start": 3469,
+        "end": 5813,
+        "tokens": 882,
+        "score": 0.5666532616399592,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C04": [
+      {
+        "id": "5ff4d1be7cd1f649",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3816,
+        "tokens": 1043,
+        "score": 0.5929479703101125,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "00b1e952394a59a5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 6107,
+        "end": 8289,
+        "tokens": 1060,
+        "score": 0.5721243296877431,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "b319cbe2886fcb0c",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例2: 虚拟滚动 - 可视区域计算",
+        "start": 5813,
+        "end": 7966,
+        "tokens": 828,
+        "score": 0.5674316405276799,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "49630a21eb7e7772",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 518,
+        "tokens": 436,
+        "score": 0.5531331415427919,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7c602e88b1f976ef",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 1322,
+        "tokens": 993,
+        "score": 0.5472519896992182,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "C05": [
+      {
+        "id": "8100f659bc8a6326",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "空间复杂度",
+        "start": 9565,
+        "end": 9858,
+        "tokens": 209,
+        "score": 0.639031430572256,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "35fec295e07c9061",
+        "docId": "/posts/js_core/type/",
+        "heading": "6. ToString：常见输入的字符串转换结果",
+        "start": 1843,
+        "end": 3070,
+        "tokens": 680,
+        "score": 0.6291468207507966,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7c602e88b1f976ef",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 1322,
+        "tokens": 993,
+        "score": 0.6285573780165377,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "7efcc250c261a1bb",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 11668,
+        "end": 12565,
+        "tokens": 524,
+        "score": 0.6272774802607062,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "93a76210796c6608",
+        "docId": "/posts/js_core/scope/",
+        "heading": "三、 作用域链 (Scope Chain)：变量的“寻亲记”",
+        "start": 1219,
+        "end": 1720,
+        "tokens": 392,
+        "score": 0.6252926001668495,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X01": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.6030575790175436,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.6021269732971246,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "71f00d82a2e479d9",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "案例3: 区间调度问题",
+        "start": 17127,
+        "end": 19828,
+        "tokens": 1005,
+        "score": 0.5925993536464058,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "acd66f86b53f1df6",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 1492,
+        "tokens": 923,
+        "score": 0.5826722155507017,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "2a15de7ad59b5357",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "完整实现",
+        "start": 12999,
+        "end": 15283,
+        "tokens": 985,
+        "score": 0.5713604909415468,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X02": [
+      {
+        "id": "3ee22d180910c70e",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 7467,
+        "end": 9655,
+        "tokens": 1005,
+        "score": 0.6118031050236199,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "1e61afa9001c88f8",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 6188,
+        "tokens": 859,
+        "score": 0.6111075805844823,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "02e56309df10737f",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "最小堆（Min Heap）",
+        "start": 958,
+        "end": 2252,
+        "tokens": 630,
+        "score": 0.6082870152993947,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "4aeaebb3489c5b2c",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "1. 简单哈希表实现",
+        "start": 6395,
+        "end": 8401,
+        "tokens": 803,
+        "score": 0.6055252159332976,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "64f16f8ad299a301",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "4.2 缓存代理：请求结果缓存 / 计算结果缓存",
+        "start": 1648,
+        "end": 2174,
+        "tokens": 460,
+        "score": 0.6034354324360763,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X03": [
+      {
+        "id": "57da816d1b7cbff4",
+        "docId": "/posts/js_core/this/",
+        "heading": "箭头函数的一个误区：不能拿来当方法",
+        "start": 1676,
+        "end": 2622,
+        "tokens": 472,
+        "score": 0.5655215542560423,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "8ec19e47e5f3b501",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "1. 简单哈希表实现",
+        "start": 4171,
+        "end": 6395,
+        "tokens": 952,
+        "score": 0.547105951327193,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "47836bf021e37b32",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "案例5: 数据去重与合并",
+        "start": 26112,
+        "end": 28487,
+        "tokens": 1001,
+        "score": 0.5429883335254047,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "a9a89aaebcdd8fc1",
+        "docId": "/posts/algorithm/array/",
+        "heading": "空间复杂度",
+        "start": 3469,
+        "end": 5813,
+        "tokens": 882,
+        "score": 0.5355978017098302,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "80c4837c8131a478",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "一、问题引入",
+        "start": 0,
+        "end": 2086,
+        "tokens": 1016,
+        "score": 0.5321041531621875,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "X04": [
+      {
+        "id": "d369b3a411762482",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 1245,
+        "tokens": 979,
+        "score": 0.5617811200692147,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.5468226662186737,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "64f16f8ad299a301",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "4.2 缓存代理：请求结果缓存 / 计算结果缓存",
+        "start": 1648,
+        "end": 2174,
+        "tokens": 460,
+        "score": 0.5463291759036876,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "0efe9d8b5971ae79",
+        "docId": "/posts/design_patterns/singleton/",
+        "heading": "4）常见应用场景（前端高频）",
+        "start": 1790,
+        "end": 2330,
+        "tokens": 449,
+        "score": 0.5403429469739492,
+        "rerankScore": null,
+        "origins": null
+      },
+      {
+        "id": "80e57ba60826deaa",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.3 降低 Paint 压力",
+        "start": 1440,
+        "end": 2446,
+        "tokens": 547,
+        "score": 0.5328220556878863,
+        "rerankScore": null,
+        "origins": null
+      }
+    ]
+  },
+  "c512-hybrid": {
+    "S01": [
+      {
+        "id": "93a76210796c6608",
+        "docId": "/posts/js_core/scope/",
+        "heading": "三、 作用域链 (Scope Chain)：变量的“寻亲记”",
+        "start": 1219,
+        "end": 1720,
+        "tokens": 392,
+        "score": 0.032018442622950824,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "0015a52e6ad3b600",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 682,
+        "tokens": 462,
+        "score": 0.03200204813108039,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "080a8132f44fe64b",
+        "docId": "/posts/js_core/scope/",
+        "heading": "3. 块级作用域 (Block Scope) —— ES6 新增",
+        "start": 609,
+        "end": 1241,
+        "tokens": 460,
+        "score": 0.031009615384615385,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5c726c27b4f5ff2e",
+        "docId": "/posts/js_core/closure/",
+        "heading": "3. 闭包到底是什么？一句话说清",
+        "start": 472,
+        "end": 1479,
+        "tokens": 510,
+        "score": 0.03036576949620428,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5862a4bb61175a9c",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "3.3 实例 3：矩阵乘法",
+        "start": 2056,
+        "end": 2580,
+        "tokens": 362,
+        "score": 0.029857397504456328,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "S02": [
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.03252247488101534,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "89d99fd951bccd01",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "场景：",
+        "start": 561,
+        "end": 1245,
+        "tokens": 521,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "533cdc5fc1a7f035",
+        "docId": "/posts/js_core/promise/",
+        "heading": "6.4 Promise.any ：谁先成功就用谁（失败会等到都失败）",
+        "start": 2315,
+        "end": 3002,
+        "tokens": 398,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "S03": [
+      {
+        "id": "67ae3c8a4506a29c",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 628,
+        "tokens": 436,
+        "score": 0.03278688524590164,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "77abeaf45f72c755",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 628,
+        "end": 1346,
+        "tokens": 462,
+        "score": 0.0304147465437788,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5f8d193ffd38117b",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.1 减少 Layout（回流）成本",
+        "start": 1346,
+        "end": 2175,
+        "tokens": 484,
+        "score": 0.03036576949620428,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "74655a5912ca0a01",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 835,
+        "tokens": 467,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "0630305f3ea3dbc6",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "核心要点",
+        "start": 31070,
+        "end": 31516,
+        "tokens": 338,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "S04": [
+      {
+        "id": "6fa8abfadda44509",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 2315,
+        "tokens": 478,
+        "score": 0.032266458495966696,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "533cdc5fc1a7f035",
+        "docId": "/posts/js_core/promise/",
+        "heading": "6.4 Promise.any ：谁先成功就用谁（失败会等到都失败）",
+        "start": 2315,
+        "end": 3002,
+        "tokens": 398,
+        "score": 0.03225806451612903,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.03149801587301587,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "fff25aac1f911275",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 593,
+        "tokens": 450,
+        "score": 0.030536130536130537,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "9c9135085020cc7e",
+        "docId": "/posts/js_core/promise/",
+        "heading": "2. 类比：外卖小票 = Promise 对象",
+        "start": 593,
+        "end": 1492,
+        "tokens": 475,
+        "score": 0.02967032967032967,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "S05": [
+      {
+        "id": "6974522f15d3f80f",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 577,
+        "tokens": 466,
+        "score": 0.03278688524590164,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "0e3738746f9c758d",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "坑 B：忘了 constructor 或错误替换原型对象",
+        "start": 2278,
+        "end": 2813,
+        "tokens": 266,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "1afb10eb8acfbf86",
+        "docId": "/posts/design_patterns/factory/",
+        "heading": "3）简单代码示例：以“消息提示 Toast”举例",
+        "start": 1544,
+        "end": 2370,
+        "tokens": 419,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "419af100d515b454",
+        "docId": "/posts/algorithm/chain/",
+        "heading": "一、问题引入",
+        "start": 0,
+        "end": 944,
+        "tokens": 496,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "S06": [
+      {
+        "id": "bf7169d3198eb44c",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一句话串起来",
+        "start": 2378,
+        "end": 2685,
+        "tokens": 141,
+        "score": 0.03177805800756621,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "49630a21eb7e7772",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 518,
+        "tokens": 436,
+        "score": 0.030536130536130537,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "74655a5912ca0a01",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 835,
+        "tokens": 467,
+        "score": 0.03036576949620428,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T01": [
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.03177805800756621,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "f25aa28aa7080f9f",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "形容词性从句",
+        "start": 0,
+        "end": 613,
+        "tokens": 504,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T02": [
+      {
+        "id": "d3cec3711a98f26b",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8289,
+        "end": 9277,
+        "tokens": 526,
+        "score": 0.03252247488101534,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.031746031746031744,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b48081afb8d83cf7",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 554,
+        "end": 1322,
+        "tokens": 537,
+        "score": 0.03076923076923077,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "529f662dac2cc432",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "2）关键概念：发布-订阅模式到底是什么？",
+        "start": 478,
+        "end": 1180,
+        "tokens": 297,
+        "score": 0.029631255487269532,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T03": [
+      {
+        "id": "eedd8701e99ce9fa",
+        "docId": "/posts/js_core/type/",
+        "heading": "11.2 Symbol 不能被隐式转成字符串/数字",
+        "start": 2990,
+        "end": 3771,
+        "tokens": 413,
+        "score": 0.030303030303030304,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "ba88dccf9490cf56",
+        "docId": "/posts/algorithm/stack_base/",
+        "heading": "3. 经典问题:有效的括号",
+        "start": 3298,
+        "end": 4004,
+        "tokens": 369,
+        "score": 0.029877369007803793,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "fc240ce112e205ef",
+        "docId": "/posts/js_core/type/",
+        "heading": "2.3 instanceof 的语义",
+        "start": 756,
+        "end": 1843,
+        "tokens": 525,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "edc7bfea824ab809",
+        "docId": "/posts/algorithm/asymptotic_notation/",
+        "heading": "2.2 Big Omega 记号（下界）",
+        "start": 1998,
+        "end": 2781,
+        "tokens": 474,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T04": [
+      {
+        "id": "853fccac80a1a09d",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性与非限制性关系从句",
+        "start": 3389,
+        "end": 3937,
+        "tokens": 338,
+        "score": 0.03200204813108039,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "665b2764b2523687",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3859,
+        "end": 4671,
+        "tokens": 461,
+        "score": 0.031544957774465976,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "0015a52e6ad3b600",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 682,
+        "tokens": 462,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T05": [
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "66eab24de6d60b06",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1266,
+        "end": 1943,
+        "tokens": 541,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "fb6f1db8e76d1bd6",
+        "docId": "/posts/design_patterns/decorator/",
+        "heading": "1）用一个需求引入：我只想“加点功能”，不想改原代码",
+        "start": 0,
+        "end": 422,
+        "tokens": 317,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C01": [
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.032018442622950824,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.03200204813108039,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.030776515151515152,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.0304147465437788,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C02": [
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.032266458495966696,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.031054405392392875,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d5e356726cb00928",
+        "docId": "/posts/english/grammar/basic-sentence-patterns/",
+        "heading": "五大基本句型：先抓“句子主干”，再看附加信息",
+        "start": 0,
+        "end": 779,
+        "tokens": 491,
+        "score": 0.030536130536130537,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5e347457bd4c4fee",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3777,
+        "end": 4695,
+        "tokens": 529,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "bee0e4a47236497e",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "与先行词的搭配",
+        "start": 1511,
+        "end": 2730,
+        "tokens": 562,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "C03": [
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.03278688524590164,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.0315136476426799,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.03057889822595705,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "7db13c421fa77827",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3080,
+        "end": 3816,
+        "tokens": 505,
+        "score": 0.0304147465437788,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.02877846790890269,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "C04": [
+      {
+        "id": "b12ed87aae675700",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1255,
+        "end": 2094,
+        "tokens": 533,
+        "score": 0.03278688524590164,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.03225806451612903,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.03036576949620428,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b48081afb8d83cf7",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 554,
+        "end": 1322,
+        "tokens": 537,
+        "score": 0.030158730158730156,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "75e118c4537f0d60",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 5539,
+        "end": 6280,
+        "tokens": 467,
+        "score": 0.015625,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C05": [
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.03278688524590164,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.03200204813108039,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "96b88984d1e2245d",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "时间复杂度",
+        "start": 9563,
+        "end": 10372,
+        "tokens": 399,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "dc00c69a286c52bb",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "案例4: 词频统计与热词分析",
+        "start": 21246,
+        "end": 22270,
+        "tokens": 348,
+        "score": 0.015625,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "X01": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.03252247488101534,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "9e3ac9dffa1c218e",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "案例3: 区间调度问题",
+        "start": 17127,
+        "end": 18075,
+        "tokens": 386,
+        "score": 0.03149801587301587,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.03128054740957967,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "fff25aac1f911275",
+        "docId": "/posts/js_core/promise/",
+        "heading": "彻底搞懂 JavaScript Promise：从“外卖小票”说起",
+        "start": 0,
+        "end": 593,
+        "tokens": 450,
+        "score": 0.031009615384615385,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.029211087420042643,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "X02": [
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.03131881575727918,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "6cbfae5770333cb7",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "3）简单代码例子：用“缓存代理”避免重复请求",
+        "start": 1608,
+        "end": 2174,
+        "tokens": 495,
+        "score": 0.030679156908665108,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "ac18269cc1f97ff0",
+        "docId": "/posts/algorithm/heap/",
+        "heading": "JavaScript 实现",
+        "start": 7467,
+        "end": 8084,
+        "tokens": 396,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "b9e11c94931844cc",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "代理模式的核心价值（前端视角）",
+        "start": 497,
+        "end": 1608,
+        "tokens": 504,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "c114ab94440cdbae",
+        "docId": "/posts/algorithm/chain/",
+        "heading": "题目2: 两数相加 (LeetCode 2)",
+        "start": 24365,
+        "end": 24965,
+        "tokens": 391,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "X03": [
+      {
+        "id": "d2406bfe0a61faec",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "Set vs Array",
+        "start": 2232,
+        "end": 3184,
+        "tokens": 395,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "46ab6d457f2bec45",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "6. 用几次操作验收这个助手",
+        "start": 4350,
+        "end": 4843,
+        "tokens": 384,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "e0ff8696f8ff675f",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "时间复杂度",
+        "start": 11085,
+        "end": 12026,
+        "tokens": 444,
+        "score": 0.015873015873015872,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "X04": [
+      {
+        "id": "b12ed87aae675700",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1255,
+        "end": 2094,
+        "tokens": 533,
+        "score": 0.030798389007344232,
+        "rerankScore": null,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "4bb5ae49ab16c762",
+        "docId": "/posts/english/grammar/element/",
+        "heading": "8）状语：让动作/状态更有画面（修饰动词等）",
+        "start": 2793,
+        "end": 3068,
+        "tokens": 266,
+        "score": 0.01639344262295082,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "54820f6f4a028b45",
+        "docId": "/posts/linear_algebra/introduction/",
+        "heading": "引言",
+        "start": 0,
+        "end": 411,
+        "tokens": 385,
+        "score": 0.016129032258064516,
+        "rerankScore": null,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ]
+  },
+  "c512-hybrid-rerank": {
+    "S01": [
+      {
+        "id": "4b14cce74840f700",
+        "docId": "/posts/js_core/closure/",
+        "heading": "彻底搞懂 JavaScript 闭包：从“前台保管柜”说起",
+        "start": 0,
+        "end": 526,
+        "tokens": 472,
+        "score": 0.016129032258064516,
+        "rerankScore": 1.8612384796142578,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "0015a52e6ad3b600",
+        "docId": "/posts/js_core/scope/",
+        "heading": "【JS 深度系列】第一篇：作用域——变量的“地盘”谁说了算？",
+        "start": 0,
+        "end": 682,
+        "tokens": 462,
+        "score": 0.03200204813108039,
+        "rerankScore": 1.16935133934021,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5c726c27b4f5ff2e",
+        "docId": "/posts/js_core/closure/",
+        "heading": "3. 闭包到底是什么？一句话说清",
+        "start": 472,
+        "end": 1479,
+        "tokens": 510,
+        "score": 0.03036576949620428,
+        "rerankScore": 1.077913522720337,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "93a76210796c6608",
+        "docId": "/posts/js_core/scope/",
+        "heading": "三、 作用域链 (Scope Chain)：变量的“寻亲记”",
+        "start": 1219,
+        "end": 1720,
+        "tokens": 392,
+        "score": 0.032018442622950824,
+        "rerankScore": -0.42964187264442444,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "36133061968cd510",
+        "docId": "/posts/algorithm/frequency_count/",
+        "heading": "5.2 特殊情况",
+        "start": 7061,
+        "end": 7715,
+        "tokens": 411,
+        "score": 0.02967032967032967,
+        "rerankScore": -0.7074501514434814,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "S02": [
+      {
+        "id": "89d99fd951bccd01",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "场景：",
+        "start": 561,
+        "end": 1245,
+        "tokens": 521,
+        "score": 0.01639344262295082,
+        "rerankScore": 4.365407466888428,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "23b0a386606d41c1",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "B. Vue 的 nextTick 原理",
+        "start": 1177,
+        "end": 1583,
+        "tokens": 329,
+        "score": 0.014705882352941176,
+        "rerankScore": 2.777594566345215,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "de54cf2043250b8c",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "彻底搞懂 JavaScript 事件循环：从银行排队说起",
+        "start": 0,
+        "end": 611,
+        "tokens": 506,
+        "score": 0.03252247488101534,
+        "rerankScore": -0.4998764097690582,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "6fa8abfadda44509",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 2315,
+        "tokens": 478,
+        "score": 0.015151515151515152,
+        "rerankScore": -1.8337962627410889,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "533cdc5fc1a7f035",
+        "docId": "/posts/js_core/promise/",
+        "heading": "6.4 Promise.any ：谁先成功就用谁（失败会等到都失败）",
+        "start": 2315,
+        "end": 3002,
+        "tokens": 398,
+        "score": 0.015873015873015872,
+        "rerankScore": -1.978408932685852,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "S03": [
+      {
+        "id": "67ae3c8a4506a29c",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "浏览器渲染机制与流程",
+        "start": 0,
+        "end": 628,
+        "tokens": 436,
+        "score": 0.03278688524590164,
+        "rerankScore": 3.737942695617676,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5f8d193ffd38117b",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "5.1 减少 Layout（回流）成本",
+        "start": 1346,
+        "end": 2175,
+        "tokens": 484,
+        "score": 0.03036576949620428,
+        "rerankScore": -1.4299263954162598,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "59af2c01928b6b2d",
+        "docId": "/posts/algorithm/hash/",
+        "heading": "1. 简单哈希表实现",
+        "start": 6395,
+        "end": 7635,
+        "tokens": 475,
+        "score": 0.014285714285714285,
+        "rerankScore": -1.489741563796997,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "77abeaf45f72c755",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 628,
+        "end": 1346,
+        "tokens": 462,
+        "score": 0.0304147465437788,
+        "rerankScore": -1.5524288415908813,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "1c99bb5307bee9e5",
+        "docId": "/posts/algorithm/array/",
+        "heading": "案例1: 防抖函数优化",
+        "start": 4615,
+        "end": 5813,
+        "tokens": 391,
+        "score": 0.015625,
+        "rerankScore": -1.7896780967712402,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "S04": [
+      {
+        "id": "533cdc5fc1a7f035",
+        "docId": "/posts/js_core/promise/",
+        "heading": "6.4 Promise.any ：谁先成功就用谁（失败会等到都失败）",
+        "start": 2315,
+        "end": 3002,
+        "tokens": 398,
+        "score": 0.03225806451612903,
+        "rerankScore": 3.062422513961792,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "6fa8abfadda44509",
+        "docId": "/posts/js_core/promise/",
+        "heading": "规则速记（非常重要）",
+        "start": 1492,
+        "end": 2315,
+        "tokens": 478,
+        "score": 0.032266458495966696,
+        "rerankScore": 3.015242576599121,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "9c9135085020cc7e",
+        "docId": "/posts/js_core/promise/",
+        "heading": "2. 类比：外卖小票 = Promise 对象",
+        "start": 593,
+        "end": 1492,
+        "tokens": 475,
+        "score": 0.02967032967032967,
+        "rerankScore": 0.34917140007019043,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "a8641b605b0e9ded",
+        "docId": "/posts/js_core/this/",
+        "heading": "4. 箭头函数：它压根没有自己的 this",
+        "start": 1504,
+        "end": 2506,
+        "tokens": 496,
+        "score": 0.029211087420042643,
+        "rerankScore": -0.3112877607345581,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b99e19bcf4992fe3",
+        "docId": "/posts/js_core/type/",
+        "heading": "6. ToString：常见输入的字符串转换结果",
+        "start": 1843,
+        "end": 2721,
+        "tokens": 487,
+        "score": 0.015151515151515152,
+        "rerankScore": -0.8693630695343018,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "S05": [
+      {
+        "id": "6974522f15d3f80f",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "彻底搞懂 JavaScript 原型链：从“找人盖章”说起",
+        "start": 0,
+        "end": 577,
+        "tokens": 466,
+        "score": 0.03278688524590164,
+        "rerankScore": 4.327400207519531,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "a8641b605b0e9ded",
+        "docId": "/posts/js_core/this/",
+        "heading": "4. 箭头函数：它压根没有自己的 this",
+        "start": 1504,
+        "end": 2506,
+        "tokens": 496,
+        "score": 0.015151515151515152,
+        "rerankScore": 0.9098236560821533,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "384c78e2ed0320e5",
+        "docId": "/posts/js_core/this/",
+        "heading": "7. 一眼定位 this 的实用步骤（排查法）",
+        "start": 2427,
+        "end": 2622,
+        "tokens": 135,
+        "score": 0.014492753623188406,
+        "rerankScore": 0.17167288064956665,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "68291cb69cde2f91",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "覆盖（shadowing）：我自己有，就不找上级了",
+        "start": 1234,
+        "end": 2381,
+        "tokens": 498,
+        "score": 0.015625,
+        "rerankScore": -0.13393449783325195,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "0e3738746f9c758d",
+        "docId": "/posts/js_core/prototype/",
+        "heading": "坑 B：忘了 constructor 或错误替换原型对象",
+        "start": 2278,
+        "end": 2813,
+        "tokens": 266,
+        "score": 0.016129032258064516,
+        "rerankScore": -1.4425770044326782,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "S06": [
+      {
+        "id": "89d99fd951bccd01",
+        "docId": "/posts/js_core/event_loop/",
+        "heading": "场景：",
+        "start": 561,
+        "end": 1245,
+        "tokens": 521,
+        "score": 0.014285714285714285,
+        "rerankScore": 3.7763171195983887,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "bf7169d3198eb44c",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "一句话串起来",
+        "start": 2378,
+        "end": 2685,
+        "tokens": 141,
+        "score": 0.03177805800756621,
+        "rerankScore": 2.492105484008789,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "74655a5912ca0a01",
+        "docId": "/posts/vue/design_thinking/",
+        "heading": "从声明式到“编译器 + 渲染器”的整体协作",
+        "start": 0,
+        "end": 835,
+        "tokens": 467,
+        "score": 0.03036576949620428,
+        "rerankScore": 1.4839969873428345,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b9fa4dcd781424fc",
+        "docId": "/posts/vue/reactive/",
+        "heading": "1. 响应式系统的作用",
+        "start": 0,
+        "end": 278,
+        "tokens": 249,
+        "score": 0.014925373134328358,
+        "rerankScore": 0.5971299409866333,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "49630a21eb7e7772",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "1）从问题/需求引入：为什么需要它？",
+        "start": 0,
+        "end": 518,
+        "tokens": 436,
+        "score": 0.030536130536130537,
+        "rerankScore": -0.5612552165985107,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "T01": [
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.03177805800756621,
+        "rerankScore": 5.599478721618652,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.015625,
+        "rerankScore": -4.131877899169922,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "6cbfae5770333cb7",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "3）简单代码例子：用“缓存代理”避免重复请求",
+        "start": 1608,
+        "end": 2174,
+        "tokens": 495,
+        "score": 0.014705882352941176,
+        "rerankScore": -5.365814685821533,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.016129032258064516,
+        "rerankScore": -5.582179546356201,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "14048fa6c9eadc53",
+        "docId": "/posts/english/grammar/element/",
+        "heading": "4）表语：主角是什么/怎么样（主语补语）",
+        "start": 1086,
+        "end": 1474,
+        "tokens": 260,
+        "score": 0.014285714285714285,
+        "rerankScore": -6.127195358276367,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "T02": [
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.016129032258064516,
+        "rerankScore": 1.7081886529922485,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "d3cec3711a98f26b",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8289,
+        "end": 9277,
+        "tokens": 526,
+        "score": 0.03252247488101534,
+        "rerankScore": 1.4939706325531006,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.031746031746031744,
+        "rerankScore": 1.3901164531707764,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b48081afb8d83cf7",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 554,
+        "end": 1322,
+        "tokens": 537,
+        "score": 0.03076923076923077,
+        "rerankScore": -0.39872193336486816,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "3ed11a5b7edac63d",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "4.4 埋点/日志/监控",
+        "start": 2059,
+        "end": 2600,
+        "tokens": 426,
+        "score": 0.014925373134328358,
+        "rerankScore": -1.9430676698684692,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T03": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.01639344262295082,
+        "rerankScore": 2.6836774349212646,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "69bfc1a50c67e2f1",
+        "docId": "/posts/algorithm/tree_binary/",
+        "heading": "9. 完整的 BST 类",
+        "start": 8430,
+        "end": 9563,
+        "tokens": 559,
+        "score": 0.015873015873015872,
+        "rerankScore": -3.4441356658935547,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "eedd8701e99ce9fa",
+        "docId": "/posts/js_core/type/",
+        "heading": "11.2 Symbol 不能被隐式转成字符串/数字",
+        "start": 2990,
+        "end": 3771,
+        "tokens": 413,
+        "score": 0.030303030303030304,
+        "rerankScore": -3.4840681552886963,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "fc240ce112e205ef",
+        "docId": "/posts/js_core/type/",
+        "heading": "2.3 instanceof 的语义",
+        "start": 756,
+        "end": 1843,
+        "tokens": 525,
+        "score": 0.01639344262295082,
+        "rerankScore": -3.7591700553894043,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.014705882352941176,
+        "rerankScore": -3.8370985984802246,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "T04": [
+      {
+        "id": "d46b6d2fb4c44ef5",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "3. 一条流，多种内容",
+        "start": 4646,
+        "end": 5568,
+        "tokens": 498,
+        "score": 0.01639344262295082,
+        "rerankScore": 5.156398296356201,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.016129032258064516,
+        "rerankScore": 3.1424667835235596,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "853fccac80a1a09d",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性与非限制性关系从句",
+        "start": 3389,
+        "end": 3937,
+        "tokens": 338,
+        "score": 0.03200204813108039,
+        "rerankScore": -4.284423828125,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.015151515151515152,
+        "rerankScore": -4.463586330413818,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "665b2764b2523687",
+        "docId": "/posts/english/grammar/adj-clause/",
+        "heading": "限制性关系从句",
+        "start": 3859,
+        "end": 4671,
+        "tokens": 461,
+        "score": 0.031544957774465976,
+        "rerankScore": -4.524016380310059,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "T05": [
+      {
+        "id": "66eab24de6d60b06",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1266,
+        "end": 1943,
+        "tokens": 541,
+        "score": 0.01639344262295082,
+        "rerankScore": 2.960320234298706,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "6cbfae5770333cb7",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "3）简单代码例子：用“缓存代理”避免重复请求",
+        "start": 1608,
+        "end": 2174,
+        "tokens": 495,
+        "score": 0.015384615384615385,
+        "rerankScore": -0.7677167654037476,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.015625,
+        "rerankScore": -1.2841370105743408,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "22097457b109d554",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "1）从一个“需求/问题”引入：为什么我需要代理？",
+        "start": 0,
+        "end": 497,
+        "tokens": 437,
+        "score": 0.014705882352941176,
+        "rerankScore": -1.464961290359497,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "75e118c4537f0d60",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "4. 工具调用：一次请求，两次模型生成",
+        "start": 5539,
+        "end": 6280,
+        "tokens": 467,
+        "score": 0.015625,
+        "rerankScore": -1.4728609323501587,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C01": [
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.032018442622950824,
+        "rerankScore": 0.8790520429611206,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.0304147465437788,
+        "rerankScore": -0.8632127046585083,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "46ab6d457f2bec45",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "6. 用几次操作验收这个助手",
+        "start": 4350,
+        "end": 4843,
+        "tokens": 384,
+        "score": 0.015384615384615385,
+        "rerankScore": -1.1329480409622192,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "53229152b16e3ae9",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "5. 把停止按钮连到模型",
+        "start": 3793,
+        "end": 4414,
+        "tokens": 494,
+        "score": 0.03200204813108039,
+        "rerankScore": -1.372293472290039,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.030776515151515152,
+        "rerankScore": -1.5574613809585571,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      }
+    ],
+    "C02": [
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.031054405392392875,
+        "rerankScore": -0.013694189488887787,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.014705882352941176,
+        "rerankScore": -1.18905770778656,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "7bde837bcf1f0089",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1889,
+        "end": 2568,
+        "tokens": 553,
+        "score": 0.015151515151515152,
+        "rerankScore": -2.2358486652374268,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "5e347457bd4c4fee",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3777,
+        "end": 4695,
+        "tokens": 529,
+        "score": 0.01639344262295082,
+        "rerankScore": -2.506132125854492,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "90d03234683ce594",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2521,
+        "end": 2781,
+        "tokens": 221,
+        "score": 0.015625,
+        "rerankScore": -2.598440170288086,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C03": [
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.015873015873015872,
+        "rerankScore": 4.459069728851318,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "d5b4e00d3d27061b",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "3. 让下一次提问带上前文",
+        "start": 2744,
+        "end": 3299,
+        "tokens": 457,
+        "score": 0.03278688524590164,
+        "rerankScore": 4.020155906677246,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "7db13c421fa77827",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 3080,
+        "end": 3816,
+        "tokens": 505,
+        "score": 0.0304147465437788,
+        "rerankScore": 1.9641069173812866,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.015625,
+        "rerankScore": 0.0912267416715622,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "d3cec3711a98f26b",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 8289,
+        "end": 9277,
+        "tokens": 526,
+        "score": 0.014925373134328358,
+        "rerankScore": -1.5171359777450562,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "C04": [
+      {
+        "id": "b12ed87aae675700",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 1255,
+        "end": 2094,
+        "tokens": 533,
+        "score": 0.03278688524590164,
+        "rerankScore": 4.3511061668396,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "5921c927c107ed47",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 2029,
+        "end": 3080,
+        "tokens": 540,
+        "score": 0.03225806451612903,
+        "rerankScore": 2.2138681411743164,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.03036576949620428,
+        "rerankScore": -0.32088205218315125,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.015384615384615385,
+        "rerankScore": -1.5103347301483154,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.014925373134328358,
+        "rerankScore": -1.9189107418060303,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "C05": [
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.03200204813108039,
+        "rerankScore": 1.7461611032485962,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "8d22d32ca41ed3ea",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "6. 看见文字 ≠ 已保存",
+        "start": 9214,
+        "end": 9972,
+        "tokens": 526,
+        "score": 0.03278688524590164,
+        "rerankScore": -1.9814649820327759,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "e53c1fee1087eeb8",
+        "docId": "/posts/english/grammar/adverb/",
+        "heading": "1) 副词修饰谁？",
+        "start": 0,
+        "end": 692,
+        "tokens": 468,
+        "score": 0.015625,
+        "rerankScore": -2.9217257499694824,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "363faf018d3f5bda",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "7. 上线才知道的事",
+        "start": 9892,
+        "end": 10709,
+        "tokens": 546,
+        "score": 0.015384615384615385,
+        "rerankScore": -3.5481083393096924,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "a8efe5471d0fe52c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "徒手实现 LLM 流式对话",
+        "start": 0,
+        "end": 630,
+        "tokens": 507,
+        "score": 0.014492753623188406,
+        "rerankScore": -3.73165225982666,
+        "origins": [
+          "vector"
+        ]
+      }
+    ],
+    "X01": [
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.03252247488101534,
+        "rerankScore": -1.8846700191497803,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "10fdb0da7449e237",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "完整实现",
+        "start": 12169,
+        "end": 12999,
+        "tokens": 379,
+        "score": 0.015384615384615385,
+        "rerankScore": -2.2618119716644287,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "39edc81fe2ad6a7e",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "1. 服务端：20 行换掉手写代理",
+        "start": 333,
+        "end": 1282,
+        "tokens": 514,
+        "score": 0.029211087420042643,
+        "rerankScore": -2.7712955474853516,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "d17743919b2036df",
+        "docId": "/posts/algorithm/stack_practice/",
+        "heading": "完整实现",
+        "start": 12999,
+        "end": 14023,
+        "tokens": 423,
+        "score": 0.015151515151515152,
+        "rerankScore": -2.8736789226531982,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "529f662dac2cc432",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "2）关键概念：发布-订阅模式到底是什么？",
+        "start": 478,
+        "end": 1180,
+        "tokens": 297,
+        "score": 0.015873015873015872,
+        "rerankScore": -2.913954734802246,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "X02": [
+      {
+        "id": "6cbfae5770333cb7",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "3）简单代码例子：用“缓存代理”避免重复请求",
+        "start": 1608,
+        "end": 2174,
+        "tokens": 495,
+        "score": 0.030679156908665108,
+        "rerankScore": -2.7017745971679688,
+        "origins": [
+          "vector",
+          "lexical"
+        ]
+      },
+      {
+        "id": "b9e11c94931844cc",
+        "docId": "/posts/design_patterns/proxy/",
+        "heading": "代理模式的核心价值（前端视角）",
+        "start": 497,
+        "end": 1608,
+        "tokens": 504,
+        "score": 0.016129032258064516,
+        "rerankScore": -3.057891368865967,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "7eb12e3938577cc7",
+        "docId": "/posts/js_core/this/",
+        "heading": "规则 1： new 调用（ this 指向新对象）",
+        "start": 558,
+        "end": 1504,
+        "tokens": 462,
+        "score": 0.015873015873015872,
+        "rerankScore": -3.250156879425049,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "1adeb1d4b2aa6067",
+        "docId": "/posts/design_patterns/factory/",
+        "heading": "1）用一个问题/需求引入：对象创建开始失控了",
+        "start": 0,
+        "end": 769,
+        "tokens": 499,
+        "score": 0.014492753623188406,
+        "rerankScore": -3.8005495071411133,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "24f216ebc362e32f",
+        "docId": "/posts/design_patterns/adapter/",
+        "heading": "1）通过问题/需求引入概念：接口不一致，但我不想“全改”",
+        "start": 0,
+        "end": 694,
+        "tokens": 508,
+        "score": 0.015151515151515152,
+        "rerankScore": -4.111408233642578,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "X03": [
+      {
+        "id": "66eab24de6d60b06",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "2. 让回答还没说完就能显示",
+        "start": 1266,
+        "end": 1943,
+        "tokens": 541,
+        "score": 0.014285714285714285,
+        "rerankScore": -2.617001533508301,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "5c726c27b4f5ff2e",
+        "docId": "/posts/js_core/closure/",
+        "heading": "3. 闭包到底是什么？一句话说清",
+        "start": 472,
+        "end": 1479,
+        "tokens": 510,
+        "score": 0.014492753623188406,
+        "rerankScore": -4.665637493133545,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "ff661d8824363b5e",
+        "docId": "/posts/design_patterns/decorator/",
+        "heading": "场景 B：事件处理函数增强",
+        "start": 1363,
+        "end": 1888,
+        "tokens": 370,
+        "score": 0.014925373134328358,
+        "rerankScore": -4.7427778244018555,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "384c78e2ed0320e5",
+        "docId": "/posts/js_core/this/",
+        "heading": "7. 一眼定位 this 的实用步骤（排查法）",
+        "start": 2427,
+        "end": 2622,
+        "tokens": 135,
+        "score": 0.014492753623188406,
+        "rerankScore": -4.915417671203613,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "8446a58d9f85f32c",
+        "docId": "/posts/ai/llm-sse-streaming-chat/",
+        "heading": "4. 给完成、停止和断流各一个去处",
+        "start": 3240,
+        "end": 3849,
+        "tokens": 437,
+        "score": 0.015384615384615385,
+        "rerankScore": -5.240327835083008,
+        "origins": [
+          "lexical"
+        ]
+      }
+    ],
+    "X04": [
+      {
+        "id": "108cf5c690c92220",
+        "docId": "/posts/design_patterns/observer/",
+        "heading": "3）用最小代码例子说明（手写一个 Pub/Sub）",
+        "start": 1005,
+        "end": 2129,
+        "tokens": 564,
+        "score": 0.014925373134328358,
+        "rerankScore": -2.6446826457977295,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "8f6fa4aeba028f57",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "5. 流之外：结构化输出",
+        "start": 7148,
+        "end": 8342,
+        "tokens": 505,
+        "score": 0.015384615384615385,
+        "rerankScore": -4.1685967445373535,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "77abeaf45f72c755",
+        "docId": "/posts/frontend/rendering/",
+        "heading": "3.1 Style（样式计算）",
+        "start": 628,
+        "end": 1346,
+        "tokens": 462,
+        "score": 0.014285714285714285,
+        "rerankScore": -4.950243949890137,
+        "origins": [
+          "vector"
+        ]
+      },
+      {
+        "id": "ad7753200387ca22",
+        "docId": "/posts/algorithm/algorithm_analysis/",
+        "heading": "一、算法与程序的区别",
+        "start": 0,
+        "end": 691,
+        "tokens": 504,
+        "score": 0.015625,
+        "rerankScore": -5.5366339683532715,
+        "origins": [
+          "lexical"
+        ]
+      },
+      {
+        "id": "2f151372483e3dd7",
+        "docId": "/posts/vue/reactive/",
+        "heading": "6. computed：懒执行 + 缓存 + 脏标记",
+        "start": 7784,
+        "end": 8040,
+        "tokens": 175,
+        "score": 0.016129032258064516,
+        "rerankScore": -5.586136341094971,
+        "origins": [
+          "vector"
+        ]
+      }
+    ]
+  },
+  "site-rule": {
+    "S01": [],
+    "S02": [],
+    "S03": [],
+    "S04": [],
+    "S05": [],
+    "S06": [],
+    "T01": [
+      {
+        "id": "b52ac6b7c30cf591",
+        "docId": "/posts/ai/llm-sse-to-ai-sdk/",
+        "heading": "2. 前端：解析器不用导入组件",
+        "start": 2096,
+        "end": 3816,
+        "tokens": 994,
+        "score": null,
+        "rerankScore": null,
+        "origins": null
+      }
+    ],
+    "T02": [],
+    "T03": [],
+    "T04": [],
+    "T05": [],
+    "C01": [],
+    "C02": [],
+    "C03": [],
+    "C04": [],
+    "C05": [],
+    "X01": [],
+    "X02": [],
+    "X03": [],
+    "X04": []
+  }
+}

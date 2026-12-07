@@ -46,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
+    "@huggingface/transformers": "3.7.6",
     "@mdx-js/rollup": "^3.1.0",
     "@playwright/test": "^1.65.1",
     "@shikijs/rehype": "3.21.0",

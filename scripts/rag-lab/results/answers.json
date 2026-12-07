@@ -1,0 +1,630 @@
+{
+  "model": "qwen4-max",
+  "manifestBudget": 4000,
+  "summary": {
+    "site-rule": {
+      "correctRefusals": 4,
+      "falseRefusals": 15,
+      "invalidCitationAnswers": 0,
+      "budgetDroppedAnswers": 0
+    },
+    "c512-hybrid-rerank": {
+      "correctRefusals": 4,
+      "falseRefusals": 3,
+      "invalidCitationAnswers": 0,
+      "budgetDroppedAnswers": 8
+    }
+  },
+  "answers": {
+    "site-rule": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "answer": "`prepareSendMessagesRequest` 是 `DefaultChatTransport` 里定制请求的钩子，也就是 transport 作为\"请求出口\"时，应用施加自己策略的第一个位置[1]。\n\n具体作用：\n\n- **改写发往服务端的内容**：它接收 `{ id, messages, trigger, body }`，返回要发送的 body。示例中把 `sessionId`（即 id）、`trigger` 和当前用户消息 `{ id, text }` 合并进 body，请求打到 `api: '/api/chat'`[1]。\n- **只发当前一条用户消息，不发全量历史**：取 `messages.at(-1)`，历史由服务端从数据库重建，带宽更小，也不怕客户端篡改[1]。\n- **只提取 text part**：把 parts 中 `type === 'text'` 的文本拼起来。因为首轮结束后 SDK 的助手消息里会带 `step-start` part，原样回传会被服务端的纯文本校验拒绝，出现\"首轮成功、第二轮 400\"[1]。\n\n此外，`trigger` 会随请求带上（如重新生成时为 `regenerate-message`），服务端据此撤掉尾部助手消息再重跑[1]。",
+        "manifestCount": 1,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "X01",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X02",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X03",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X04",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 0,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      }
+    ],
+    "c512-hybrid-rerank": [
+      {
+        "id": "S01",
+        "answerable": true,
+        "answer": "因为闭包保留的是**函数创建时所在词法作用域的引用**，而不是调用时的环境——函数记住的是它\"出生\"的地方，不是它\"被叫去干活\"的地方[1][3]。\n\n具体来说：\n\n1. **内层函数一直引用着外层变量**。以计数器为例，`createCounter()` 执行完后，按理说内部的 `count` 该\"下班\"，但它返回的那个函数始终在引用 `count`，于是这份变量被\"保管\"下来、持续存在，每次调用还能读到并累加[3]。\n\n2. **只要引用还在，环境就不会被回收**。资料用\"保管柜\"作类比：柜子是函数内部的变量（词法环境），钥匙是引用这些变量的内层函数；你离开前台很久了，只要钥匙还在用，JS 就会保留那份环境，柜子不会消失[1]。反过来，作用域执行完且没有被引用（如闭包这种情况）时，内部变量才可以被垃圾回收[4]。\n\n3. **查找变量靠作用域链**。这种一层套一层的查找关系就是作用域链，内层函数顺着它就能找到外层作用域里的变量；而作用域是代码写下那一刻就画好的静态边界，所以外层函数是否已经执行完并不影响这条查找路径[4]。\n\n顺带一提，这也带来了封装效果：外部拿不到 `count`、`score` 这类私有变量，只能通过你暴露的函数去读取或修改[1][3]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          3,
+          3,
+          1,
+          4,
+          4,
+          1,
+          3
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "S02",
+        "answerable": true,
+        "answer": "**核心原因：微任务队列清不空，事件循环就永远走不到渲染那一步。**\n\n1. `Promise.then` 的回调属于微任务 [4]。事件循环的规则是：同步代码执行完后，要把微任务队列**一次性全部清空**，才轮到下一个宏任务 [1][2]。\n2. 只有当前宏任务和它产生的所有微任务都处理完、JS 引擎空闲下来，UI 渲染才有机会执行 [1]。\n3. 如果在 `then` 里写死循环（或递归地再把自己塞进微任务队列），队列就永远清不空，事件循环被困在微任务阶段，既到不了 UI 渲染，也处理不了点击等事件，浏览器于是完全失去响应 [2]。\n4. 更底层的原因是 JS 执行引擎和 GUI 渲染线程互斥、同一时刻只能有一个工作（单线程）。JS 长时间占着不放，渲染线程只能在旁边等，用户看到的就是页面“卡死”、点什么都没反应 [3]。\n\n**对比与规避思路**：直接写大循环同样会卡死页面，可以把大任务用 `setTimeout` 拆成多个小宏任务，让浏览器在任务间隙有机会渲染 UI [1]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          4,
+          1,
+          2,
+          1,
+          2,
+          3,
+          1
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "S03",
+        "answerable": true,
+        "answer": "在 **Layout（布局，也叫回流/重排）** 这一步计算元素的大小和位置 [1]。\n\n- 渲染流水线大致为：解析 HTML 生成 DOM、解析 CSS 生成 CSSOM → 合成 Render Tree → Layout → Paint → Composite/显示；其中 Layout 负责计算元素的几何信息（尺寸、位置），决定“画在哪” [1]。\n- 具体工作包括计算盒模型的宽高、位置、换行、滚动等；由于可能波及大量节点，其代价通常比 Paint 和 Composite 更重 [4]。\n- 触发时机：凡是改变几何信息的操作（如 width/height、margin/padding、top/left、position、display、font-size、line-height、Flex/Grid 相关属性等）通常都会引发 Layout；读取某些布局信息也可能触发“布局刷新” [2]。\n- 对比记忆：Layout 改“尺寸位置”，Paint 改“像素外观”，Composite 改“层的组合方式”；因此动画优先用 transform/opacity，并批量读写 DOM 以避免强制同步布局 [4]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          1,
+          1,
+          4,
+          2,
+          4
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "S04",
+        "answerable": true,
+        "answer": "**then 的回调先执行。**\n\n- `then/catch/finally` 的回调属于微任务，`setTimeout` 的回调属于宏任务 [2]。\n- 执行顺序是：先跑完同步代码 → 清空微任务队列 → 才轮到宏任务，所以即使 `setTimeout` 延时写 0，也排在 `then` 后面 [2][1]。\n\n例如这段代码 [2]：\n\n```js\nconsole.log('1. 同步开始')\nsetTimeout(() => console.log('4. 定时器（宏任务）'), 0)\nPromise.resolve().then(() => console.log('3. then（微任务）'))\nconsole.log('2. 同步结束')\n```\n\n输出为：同步开始 → 同步结束 → then → 定时器 [2]。\n\n需要注意的前提：这里比较的是 Promise 已经处于 fulfilled/rejected 状态、`then` 回调已可入队的情况。若 `then` 挂在一个由 `setTimeout` 内部才 `resolve` 的 Promise 上（如资料中 1 秒后出结果的例子），那自然要等那个定时器触发后才会执行 `then` [3]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          3
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "S05",
+        "answerable": true,
+        "answer": "不用 class 也能做继承，因为 JS 的继承本质上靠的是原型链：对象自己找不到属性就沿 `[[Prototype]]` 一路向上找，直到 `Object.prototype` 再往上到 `null`[1][5]。\n\n**做法：构造函数 + 原型**\n\n1. 用普通函数当构造函数，实例数据写在函数体里（`this.xxx = ...`），公共方法挂到 `Fn.prototype` 上[4]。\n2. `new Fn()` 时会创建空对象、把它的 `[[Prototype]]` 指向 `Fn.prototype`、用该对象作为 `this` 执行构造函数，最后返回这个对象；所以 `Object.getPrototypeOf(实例) === Fn.prototype`[4]。\n3. 让子类型的原型接到父类型的原型上，形成链：\n\n```js\nfunction Parent() {}\nfunction Child() {}\nChild.prototype = Object.create(Parent.prototype)\nChild.prototype.constructor = Child\n```\n\n这样实例查找方法时就会沿 `Child.prototype -> Parent.prototype -> Object.prototype -> null` 向上走[4][5]。\n\n**两个坑**\n\n- 别写成 `Child.prototype = new Parent()`，这会让 `Child.prototype.constructor` 指向 `Parent`，不符合预期；用上面的 `Object.create` 写法并手动修回 `constructor`[4][5]。\n- 原型上只放方法，不要放数组/对象这类会变的共享数据，否则所有实例共用同一份（一个实例 push，另一个也变）；实例数据要放进构造函数[4][5]。\n\n另外，`a instanceof B` 判断的就是 `B.prototype` 是否出现在 `a` 的原型链上，可用来验证继承关系[4]。\n\n至于如何在子构造函数里调用父构造函数来继承父类的实例属性（如 `Parent.call(this, ...)`），资料中未提及。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          5,
+          4,
+          4,
+          4,
+          5,
+          4,
+          5,
+          4,
+          5,
+          4
+        ],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "S06",
+        "answerable": true,
+        "answer": "Vue 靠**响应式系统的“依赖收集 + 派发更新”** 来定位需要更新的地方，而不是全量比对：\n\n1. **读数据时记账（track）**：某个副作用正在执行时（组件渲染、computed、watch 回调都算副作用），只要它读取了某个数据，就把这个副作用记录进该数据的依赖集合，等于记下“谁用到了它”[4]。\n2. **写数据时通知（trigger）**：数据被修改时，从依赖集合里取出对应的副作用重新执行，或交给调度器处理，所以只有真正依赖这份数据的渲染/计算会被触发[4]。\n3. **调度优化（scheduler）**：多次变更会被合并、去重，并延后到合适时机（如微任务）统一刷新，避免重复渲染[4]。因此改完数据 DOM 不会立刻更新，Vue 把更新放进微任务队列，想拿到更新后的 DOM 要用 `nextTick`[1]。\n4. **触发后的更新链路**：以 `n` 为例，`n` 变化 → 依赖它的 `computed` 重算 → 组件 render 重新执行 → 生成新的 VNode → 渲染器 patch，只更新变化的节点（如文本节点）[2]。渲染器负责把 VNode 变成真实 DOM，组件本身被视为“产生 VNode 的函数/对象”[3]。\n\n整体上这就是声明式的思路：你只声明状态与 UI 的对应关系，“何时更新、更新哪些节点”由框架负责[3]。\n\n至于依赖收集的具体实现方式（如拦截读写的机制、依赖数据结构等），资料中未提及。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          4,
+          4,
+          4,
+          1,
+          2,
+          3,
+          3
+        ],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T01",
+        "answerable": true,
+        "answer": "`prepareSendMessagesRequest` 是 `DefaultChatTransport` 提供的一个钩子，用来在请求发出前自定义要发给服务端的内容。它拿到 `id`、`messages`、`trigger`、`body` 等参数，返回你改写后的请求体，因此 transport 成了「请求的出口」，也是应用实施自身发送策略的第一个位置 [1]。\n\n资料中的具体用法：\n\n- **裁剪历史**：不回传全量消息，只取 `messages.at(-1)`（当前这条用户消息），把它的 `parts` 中 `type === 'text'` 的文本拼成一段字符串 [1]。\n- **补充业务字段**：在返回的 `body` 里保留原有字段，再加上 `sessionId`（来自 `id`）、`trigger`，以及 `user: { id, text }` [1]。\n- **避免脏数据被服务端拒绝**：只提取 text part 是因为首轮结束后 SDK 的助手消息里会带 `step-start` part，原样回传会被服务端的纯文本校验拒绝，表现为「首轮成功、第二轮 400」[1]。\n\n至于该钩子的完整参数列表、其他可选返回值（如自定义 headers、api 地址）等，资料中未提及。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": false,
+        "falseRefusal": true
+      },
+      {
+        "id": "T02",
+        "answerable": true,
+        "answer": "`data-session-commit` 是服务端在流收尾时写入的一条**自定义“落库回执”**，表示这一轮对话已经成功提交进数据库。\n\n要点：\n\n- **写入时机**：在 `createUIMessageStream` 包裹的 `onEnd` 里，先过门槛（未中止、未取消、outcome 为 completed、有非空文本、finishReason 是 stop 或 length），再执行事务落库 `commitHistory`，成功后才 `writer.write` 这条事件 [1]。\n- **内容与性质**：data 里带 `sessionId` 和新的 `revision`，并标记 `transient: true`，即回执本身不进入消息历史 [1]。\n- **客户端用途**：通过 `onData` 接收，用 schema 校验且要求 `revision === 本地 revision + 1`，校验通过才更新本地版本号 [2]。\n- **为什么需要它**：存在“断线发生在提交之后、回执到达之前”的窗口，数据库可能已有新版本而客户端不知道；回执把“确认保存”变成一个可观察的事件，而不是靠猜 [2]。\n- **运维含义**：看到首段文字只说明生成开始，看到 `data-session-commit` 才证明保存也在函数时间预算内完成 [3]。\n\n补充：若落库时乐观锁版本不命中，会抛 `StaleSessionError`，流里返回的是 `stale_chat` 错误而非成功回执 [1][2]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          1,
+          1,
+          2,
+          2,
+          3,
+          1,
+          2
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "T03",
+        "answerable": true,
+        "answer": "`writableFinished` 反映的是本侧（Node 的 ServerResponse）响应有没有写完。它为 false，说明这条响应并没有正常写到结束就关闭了，即响应提前中断 [1]。\n\n资料中的用法正是据此判断：在 `res.once('close', ...)` 里检查 `!res.writableFinished`，若成立就调用 `upstreamController.abort()`，把发给上游（DeepSeek）的那一轮请求也取消掉 [1]。\n\n需要注意它的观察范围有限：它只保证本侧写入是否完成，业务上这一轮是否完整仍要靠 `[DONE]` 判断；浏览器取消的只是这一条 fetch，并不代表底层 TCP 连接断开 [1]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          1,
+          1,
+          1
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "T04",
+        "answerable": true,
+        "answer": "`stopWhen: stepCountIs(n)` 限制的是**生成步数**，而不是工具调用的次数——同一个步骤里可以包含多个工具调用 [1]。\n\n补充两点：\n\n- 在面试教练项目里设为 `stepCountIs(2)`，配合 `prepareStep` 把流程写死：第 0 步强制调用 `getQuestions` 工具，第 1 步禁用工具、只允许基于工具结果出题 [1]。\n- 如果只给一步，就会拿到工具输出，却没有基于该结果生成的正文 [1]。\n- 这是 ai@7.1.1 的写法，旧教程中的 `maxSteps` 已改为 `stopWhen: stepCountIs(n)` [2]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          1,
+          1,
+          2
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "T05",
+        "answerable": true,
+        "answer": "TextDecoder 的 stream 模式解决的是**多字节字符被切分到不同数据块**的问题[1]。\n\n流式读取时，一批字节不一定正好落在字符边界上。比如汉字「你」的 UTF-8 编码是 E4 BD A0，如果这一批只收到 E4，直接解码就会出错或丢字。让同一个解码器以 stream 模式处理每一批，它会把这半截字节暂存下来，等下一批到达后再拼出完整汉字[1]。\n\n配套要点：\n- 每批解出的文字追加到事件缓冲，字符层面的拼接由解码器负责，事件是否完整则由空行判断，两层缓冲各管一层[1]。\n- 响应体结束（EOF）时，用无参的 `decode()` 冲刷解码缓冲里残留的字节[1]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "C01",
+        "answerable": true,
+        "answer": "**核心原因是改掉了“等收完再解析”的读取方式，让数据边生成边往下传：**\n\n1. **不用 `response.json()`**：它必须等整个响应体收完才能拿到结果，所以只能一次性显示[1]。\n2. **让模型流式返回**：DeepSeek 以流式输出，Node 服务把收到的字节继续往下转发，不再攒齐再回传[1]。\n3. **服务端用 SSE 组织回答**，浏览器则从 `response.body` 逐批读取，读到一段就更新一段，于是气泡逐段增长[1][4]。\n4. **时间上确实提前**：一次本机直连 Node 的短问答，430 ms 就解析到第一段正文，而 `[DONE]` 要到 497 ms 才收到——首段远早于整体结束[4]。\n\n**一个常见的破坏因素**：加了反向代理后如果页面变成整段显示，需要按“直连 Node → 回环 Nginx → 浏览器解析与渲染”逐跳排查，以每一跳实际读到的正文为准（Nginx 响应缓冲是排查点之一）[3][4]。\n\n另外，跨批到达的字符需要拼接处理，才能完整显示中文和表情[4]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          1,
+          1,
+          4,
+          4,
+          3,
+          4,
+          4
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "C02",
+        "answerable": true,
+        "answer": "**核心思路：模型本身不记事，靠每次请求把前文重新带上。**页面上留着上一轮气泡没用，模型只看本次发过去的 `messages`，所以要把前面各轮的用户问题和完整答复，连同这次的新问题一起放进请求 [3]。\n\n具体做法：\n\n**1. 维护一个 messages 数组**\n第一版就是把问题放进 `messages` 数组，POST 给自己的 Node 服务，由服务端带 Key 转发给模型 [1]。后来组消息的角色可以从浏览器换成服务端，条数规律不变 [4]。\n\n**2. 只把\"完整结束\"的问答存进历史**\n显示和入库是两个时刻：有正文就先显示，确认完整结束才写入历史 [2]。判定标准是收到 `[DONE]` 且确实拿到了正文，然后把用户问题和助手回答成对存入；HTTP 200 或读到 EOF 都不足以说明这轮完整 [2]。用户中途点停止时，屏幕上的半段话保留给人看，但不进历史，免得模型把它当成正式答复 [2]。思考模式下只收到推理、没有正文的一轮也算未完成，不能写进后续对话 [4]。\n\n**3. 重新生成要回到同一个对话位置**\n请求只带到被重新生成的那个问题为止，不带旧答复；新回答成功结束后再替换旧的 [3]。若新尝试失败或被停止，就恢复原来那条成功答复继续用 [2]。\n\n**4. 长对话做窗口裁剪**\n界面保留",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          3,
+          1,
+          4,
+          2,
+          2,
+          2,
+          4,
+          3,
+          2
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "C03",
+        "answerable": true,
+        "answer": "点停止后，那半句话仍然留在屏幕上，你能看到刚才生成到哪里，输入框也还能继续用 [1][3]。但它不会进入历史：只有确认完整结束（收到 [DONE] 且有正文）的问答才会成对存入，半段话不算正式答复 [2]。\n\n具体表现为：\n\n- 下一次追问只带已完成的问答，模型不会把这半句当成正式回答 [2]。\n- 刷新页面后这半段话就没了，因为本轮未落库 [4]。\n- 在 SDK 版本里，停止后 status 回到 ready，但半段话仍在页面上；是否算完成要看 onFinish 的 isAbort、isDisconnect、finishReason 和有没有正文 [3]。落库版本则由 onEnd 门槛保证停止发生在提交前时，本轮不进入快照 [5]。\n- 如果是重新生成时失败或停止，会恢复上一次成功的旧答复 [2][4]。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [
+          1,
+          3,
+          2,
+          2,
+          4,
+          3,
+          5,
+          2,
+          4
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "C04",
+        "answerable": true,
+        "answer": "因为两边虽然都用 SSE，但**帧里的 JSON 协议不一样**，SSE 只是传输载体，不是协议本身[1]。\n\n- 透传接口把 DeepSeek 的原始字节直接转发给浏览器，内容在 `choices[0].delta.content` 里（choices 契约）[1]。\n- `useChat` 只认 AI SDK 编码后的 UI 事件，比如 `type: \"text-delta\"`（type 契约）[1]。\n\n两条链路都以 `[DONE]` 结束，看起来很像，但字段名对不上，`useChat` 解析不出任何文本，所以气泡一个字也读不出来[1]。另外 `[DONE]` 只代表序列化结束，不代表成功，不能用它判断链路是否正常[1]。\n\n正确做法是让服务端把模型流映射成 UI 事件、再写成 HTTP SSE 交给 `useChat`，前端直接渲染 `message.parts` 里的 text，不再自己解码字节[1][2]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "C05",
+        "answerable": true,
+        "answer": "不等于。看到文字只说明生成已经开始，并不代表这轮回复已经落库[2]。模型输出最后一个字时，是否已存进数据库并没有保证：保存可能失败，断线也可能恰好发生在保存之前[1]。\n\n项目的做法是把持久化挂在流的收尾环节：在 `onEnd` 里先过门槛（中止、取消、非正常结束、空文本都不落库），再事务写入数据库，最后向流里写一条自定义回执 `data-session-commit`[1]。因此只有看到这条回执，才证明保存也在预算内完成[2]。\n\n对应的验收现象是：出字后点停止再刷新，半段话只留在当前页面，刷新后这轮不在历史里（未落库）；完整回答后刷新，历史才还在[4]。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [
+          2,
+          1,
+          1,
+          2,
+          4
+        ],
+        "invalidCitations": [],
+        "refused": false,
+        "correctRefusal": false,
+        "falseRefusal": false
+      },
+      {
+        "id": "X01",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X02",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 4,
+        "droppedByBudget": 1,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X03",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      },
+      {
+        "id": "X04",
+        "answerable": false,
+        "answer": "资料中未提及。",
+        "manifestCount": 5,
+        "droppedByBudget": 0,
+        "citations": [],
+        "invalidCitations": [],
+        "refused": true,
+        "correctRefusal": true,
+        "falseRefusal": false
+      }
+    ]
+  }
+}
