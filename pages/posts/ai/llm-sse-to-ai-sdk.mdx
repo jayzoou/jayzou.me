@@ -1,0 +1,373 @@
+import ProtocolCompareDemo from '../../../src/component/posts/ai/ProtocolCompareDemo'
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
+
+# 从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路
+
+[上一篇](/posts/ai/llm-sse-streaming-chat)我用原生 JavaScript 和 Node.js 接了真实的 DeepSeek：增量解码处理半个汉字，缓冲组帧处理半条事件，停止、历史和重新生成各写一套状态。这条链跑通后，我能解释每一行为什么存在。
+
+这一篇的问题换成：**把它交给真实用户之前，还差什么？** 我在学习计划的后半段做了一个面试教练项目 interview-coach（Next.js + Vercel AI SDK），把同一条对话链路重新走了一遍。结论先放在这里：**SDK 接管协议，应用保留策略。** 解码、组帧、事件编码这些"写对一次就不再变"的事交给 SDK；错误契约、历史裁剪、落库时机这些"每个产品都不一样"的事，仍然要自己决定。
+
+全文按三级台阶展开，每一级都对应项目里的一次真实改造。
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="从徒手到工程化的三级台阶" style={{maxWidth: '36rem', margin: '0 auto', minBlockSize: '17.5rem'}}>{`flowchart TD
+    accTitle: 从徒手到工程化的三级台阶
+    A["协议工程化：streamText + useChat"] --> B["能力工程化：parts、工具、结构化输出"]
+    B --> C["数据工程化：可信历史、回执、上线预算"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">三级台阶：先换协议，再换能力，最后换数据与运维。</figcaption>
+</figure>
+
+## 1. 服务端：20 行换掉手写代理
+
+第一篇的 Node 代理要做五件事：拼上游请求、跨块解码、识别 SSE 事件、从 payload 里找正文、把取消传回上游。换成 AI SDK 后，核心只剩这一段（完整路由在第 6 节还会包一层用于落库，这里先看最小形态）：
+
+```ts
+// app/api/chat/route.ts（节选，ai@7.1.1）
+const messages = await convertToModelMessages(pending) // UI 消息 → 模型消息
+
+const result = streamText({
+  model,                       // createDeepSeek({ apiKey }).chat('deepseek-flash')
+  messages,
+  instructions: INTERVIEWER_INSTRUCTIONS,
+  maxOutputTokens: 512,
+  timeout: 30_000,
+  maxRetries: 0,               // 关掉自动重试，决策留给应用
+  abortSignal: request.signal, // 浏览器断连直达上游
+})
+
+return createUIMessageStreamResponse({
+  stream: toUIMessageStream({
+    stream: result.stream,
+    onError: () => '面试官暂时无法生成答复，请稍后重试。',
+  }),
+})
+```
+
+逐项对照第一篇手写过的事：
+
+| 手写过的事 | 现在由哪层负责 | 应用仍要决定什么 |
+| --- | --- | --- |
+| 拼 URL、Key、模型请求 | DeepSeek provider | 模型、指令、输出预算、密钥配置 |
+| 跨块解码、识别上游 SSE | provider 与 SDK 传输层 | 怎样观测异常，哪些信息能进日志 |
+| 从 payload 找正文和用量 | AI SDK Core 的模型流 | 取哪些事件，是否展示推理或用量 |
+| 编码下游流协议 | UI Message Stream 适配器 | 选纯文本还是 UI 流，错误契约长什么样 |
+| 把取消传入上游并收尾 | 请求信号与 SDK 流处理 | 提供信号、配置超时、在真实环境验证 |
+
+第三列是这张表的重点，后面每一节都会回到它。
+
+有一个容易误会的地方：**SSE 只是载体，不是协议。** 第一篇的透传接口把 DeepSeek 原始字节直接交给浏览器，浏览器解析的是 `choices[0].delta.content`；而 `useChat` 认识的是 SDK 编码的 `type: "text-delta"` 事件。两条链路都用 SSE、都以 `[DONE]` 结束，但把透传接口直接接上 `useChat`，气泡一个字也读不出来。点下面的演示，把两种帧分别喂给模拟的 useChat 看区别。
+
+<ProtocolCompareDemo />
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="一次请求里的两次协议转换" style={{maxWidth: '38rem', margin: '0 auto', minBlockSize: '31.5rem'}}>{`flowchart TD
+    accTitle: 一次请求里的两次协议转换
+    U["浏览器 UIMessage"] -->|"convertToModelMessages"| M["模型消息"]
+    M --> D["DeepSeek 流式返回"]
+    D -->|"toUIMessageStream"| E["UI 事件流"]
+    E -->|"useChat 消费"| P["页面按 parts 渲染"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">入站转换一次，出站转换一次，两条协议各自独立。</figcaption>
+</figure>
+
+错误处理也分了层。流开始前的失败走 HTTP 状态码：坏 JSON 回 400、请求体超限回 413、缺 Key 回 503。流开始后的失败走流内事件：我实测把 Key 改错，上游返回 401，**下游仍是 HTTP 200**，错误以 `type: "error"` 事件出现在流里，随后照样有 `[DONE]`。所以 `[DONE]` 只说明序列化结束，不说明成功。两个 `onError` 各司其职：`streamText` 的回调记服务端日志（请求 ID、错误种类、上游状态码），UI 流的回调生成发给用户的安全文案。
+
+版本提醒：本文基于 `ai@7.1.1`。应用指令参数是 `instructions`（旧教程的 `system`），`result.toUIMessageStreamResponse()` 在 v7 已弃用，改用上面的组合式适配器。拆开写还有一个好处：「把模型流映射成 UI 事件」和「把事件写成 HTTP SSE」是两个可以单独替换的步骤。 [AI SDK 文档](https://ai-sdk.dev/docs/introduction)
+
+## 2. 前端：解析器不用导入组件
+
+第一篇在浏览器里写的解码器、组帧器和追加逻辑，现在一行都不用导入。`useChat` 接管了消费流和管理消息：
+
+```tsx
+const { messages, status, sendMessage, stop, regenerate } = useChat({
+  id: sessionId,
+  messages: initialMessages, // SSR 注入的历史
+  transport: interviewTransport,
+})
+const busy = status === 'submitted' || status === 'streaming'
+```
+
+组件里其实有三份数据，各管各的：`draft` 是还没发出的输入框文字；`messages` 是 SDK 管理的 UI 消息，只用来渲染；transport 从 UI 消息提取内容，组成请求副本发给服务端。渲染时直接读 `message.parts` 里的 text，不再碰字节。
+
+transport 是请求的出口，也是应用保留策略的第一个位置。项目里它不发全量历史，只发当前这一条用户消息：
+
+```ts
+// lib/interview-transport.ts（节选）
+export const interviewTransport = new DefaultChatTransport({
+  api: '/api/chat',
+  prepareSendMessagesRequest({ id, messages, trigger, body }) {
+    const user = messages.at(-1)
+    const text = user.parts.flatMap(p => p.type === 'text' ? [p.text] : []).join('\n')
+    return { body: { ...body, sessionId: id, trigger, user: { id: user.id, text } } }
+  },
+})
+```
+
+只提取 text part 不是洁癖，是踩过坑的：真实首轮结束后，SDK 的助手消息里会带一个 `step-start` part，原样回传会被服务端的纯文本校验拒绝——**首轮成功、第二轮 400**，先查 parts 里夹带了什么。历史由服务端从数据库重建（第 6 节），带宽小，也不怕客户端篡改。
+
+SDK 用 `status` 暴露一轮请求的阶段，但**阶段不等于结局**：点停止后 status 回到 `ready`，半段话还留在屏幕上。这一轮到底算完成、停止还是失败，要看 `onFinish` 给出的 `isAbort`、`isDisconnect`、`finishReason`，再检查有没有正文——和第一篇「有正文就能显示，确认完整结束才存入历史」是同一条规则，只是判断材料从手写标志变成了回调参数。
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="useChat 的 status 状态机" style={{maxWidth: '34rem', margin: '0 auto', minBlockSize: 'min(30.5rem, calc((100vw - 2rem) * 0.843 + 3.7rem))'}}>{`stateDiagram-v2
+    accTitle: useChat 的 status 状态机
+    [*] --> ready
+    ready --> submitted: 发送或重新生成
+    submitted --> streaming: 开始更新消息
+    submitted --> error: 请求或协议失败
+    streaming --> error: 读取或业务流出错
+    streaming --> ready: 完成或停止
+    submitted --> ready: 首段前停止
+    error --> submitted: 重新生成同一轮
+    error --> ready: clearError
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">status 只描述阶段；一轮的结局由 onFinish 的材料判定。</figcaption>
+</figure>
+
+重新生成有个必须自己做的保护：**SDK 会先删掉旧答复再发请求**。不先快照，失败时旧的成功答复就无处恢复：
+
+```ts
+// 伪代码：重新生成前快照，失败时回滚
+const saved = last?.role === 'assistant' ? messages.slice() : null
+await regenerate()
+// 收尾：失败或停止 → setMessages(saved); clearError()
+```
+
+这正是第一篇第 4 节「新尝试失败后恢复旧答复」的行为，现在由一个快照加 `setMessages` 完成。另一个易错点：重新生成要调 `regenerate()`，不要写成 `sendMessage({ text: 上一个问题 })`——后者会多出一条重复的用户气泡。
+
+沿用第一篇的验收方法，打开 Network 数服务端拼给模型的历史条数：第一问 1 条，追问 3 条，重新生成仍是 3 条（请求里 `trigger` 为 `regenerate-message`，服务端撤掉尾部助手消息再重跑），再追问 5 条。**1、3、3、5**，和第一篇的表格完全对上，只是组消息的人从浏览器换成了服务端。
+
+## 3. 一条流，多种内容
+
+手写时代，正文追加到同一个文本节点就完了。真实产品里一条回复可能同时包含推理、正文和工具结果。SDK 把它们统一成 `parts` 数组，渲染按类型分发：
+
+```tsx
+// 按 part 类型分发（伪代码）
+for (const part of message.parts) {
+  if (part.type === 'text') text += part.text
+  if (part.type === 'reasoning') reasoning += part.text
+  if (part.type === 'tool-getQuestions') cards.push(<QuestionTool part={part} />)
+}
+// reasoning → 折叠的「模型推理」；text → 合并后交给 Markdown 渲染
+```
+
+同一段 Markdown 可能分在两个 text part 里，先合并再解析，避免代码围栏被拆开。渲染沿用第一篇的安全边界：禁用原始 HTML、不放行 img。
+
+深度思考是 parts 的第一个受益者。项目里它有两个开关，**是两件事**：
+
+```ts
+// 上游怎么生成：providerOptions 打开模型的思考模式
+providerOptions: { deepseek: { thinking: { type: 'enabled' } } }
+// 页面收到什么：sendReasoning 决定推理事件是否进入 UI 流
+toUIMessageStream({ stream: result.stream, sendReasoning: true })
+```
+
+打开后 SSE 里多出 `reasoning-start` / `reasoning-delta` / `reasoning-end`，前端把推理折叠展示。一个边界情况：思考模式下推理和正文共享输出预算，**只收到推理、没有正文的一轮算未完成**，不能写进后续对话。另外推理内容只是 API 返回的文本，不能据此核验模型内部实际如何计算。
+
+## 4. 工具调用：一次请求，两次模型生成
+
+面试教练要按条件出题。题目存在本地 JSON 题库里，模型不能凭空编——这正是工具调用的场景：用户说「出 3 道 React 中等题」，模型先查题库，再基于结果出题。
+
+工具定义是声明式的，zod schema 同时承担参数校验和给模型的说明：
+
+```ts
+// lib/question-tool.ts（节选）
+export const questionTools = {
+  getQuestions: tool({
+    description: '按主题、难度和数量，从本地前端面试题库检索匹配题目。',
+    inputSchema: questionQuerySchema, // 每个字段带 .describe() 引导模型填参
+    execute({ topic, difficulty, count }) {
+      const questions = questionBank
+        .filter(q => q.topic === topic && q.difficulty === difficulty)
+        .slice(0, count)
+      return { topic, difficulty, requested: count, questions }
+    },
+  }),
+}
+```
+
+多步循环由应用控制。项目不放心模型自由发挥，把两步写死：第 0 步强制调工具，第 1 步禁用工具、只许基于结果出题：
+
+```ts
+tools: questionTools,
+stopWhen: stepCountIs(2),
+prepareStep: ({ stepNumber }) => stepNumber === 0
+  ? { toolChoice: { type: 'tool', toolName: 'getQuestions' } }
+  : { activeTools: [], toolChoice: 'none' },
+```
+
+注意 `stepCountIs(2)` 限的是**生成步数**，不是工具次数——一步里可以包含多个工具调用。只给一步的话，会收到工具输出，却没有基于结果生成的正文。
+
+两次生成发生在同一条 SSE 里，curl 能看到完整事件序列：
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="一条 SSE 里的两次模型生成" style={{maxWidth: '32rem', margin: '0 auto', minBlockSize: '33.5rem'}}>{`flowchart TD
+    accTitle: 一条 SSE 里的两次模型生成
+    Q["用户：出 3 道 React 中等题"] --> S0["第 0 步：强制查题库"]
+    S0 --> T1["tool-input-available"]
+    T1 --> T2["tool-output-available"]
+    T2 --> S1["第 1 步：禁工具，按结果出题"]
+    S1 --> D["text-delta 逐段输出题面"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">工具事件和正文事件走同一条流，toolCallId 前后一致。</figcaption>
+</figure>
+
+前端工具卡片按 `part.state` 四态渲染，结果 schema 与服务器共用同一份 zod：
+
+```tsx
+// 伪代码：工具卡片的四个状态
+if (part.state === 'input-streaming' || part.state === 'input-available') return '正在检索题库…'
+if (part.state === 'output-error') return '题库检索失败，可以重试本轮。'
+if (part.state !== 'output-available') return null
+const parsed = questionResultSchema.safeParse(part.output) // 不合格 → 「数据无法展示」
+```
+
+三个实测细节值得记住。其一，**「合法但没搜到」不等于「参数无效」**：`engineering + hard` 参数合法、返回空数组，卡片提示调整条件；`difficulty: 'expert'` 在 schema 校验就失败，两种状态的 UI 不同。其二，模型转述可能不忠实，题目卡片以工具结果为准，题号逐字来自题库。其三，DeepSeek 的思考模式与强制工具调用互斥，应用在入口直接校验 `thinking && useQuestionBank` 返回 400，而不是等上游报错。
+
+## 5. 流之外：结构化输出
+
+不是所有接口都需要流。评分接口要等完整结果才能算分，用 `generateText` 加结构化输出正合适——这也是「什么时候不需要流」的答案：一次性分类、总结、评分，直接等完整结果。
+
+```ts
+// app/api/evaluate/route.ts（节选）
+const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)])
+const result = await generateText({
+  model, instructions, prompt,
+  output: Output.object({ schema: graderOutputSchema }),
+  maxRetries: 0,
+  abortSignal: signal,
+})
+if (result.finishReason !== 'stop') throw new NoObjectGeneratedError(/* … */)
+const score = Object.values(result.output.criteria)
+  .reduce((total, level) => total + POINTS[level], 0) // 分数由代码算
+```
+
+对照手写 JSON mode 的时代，可靠性分三层，各有人负责：
+
+| 层次 | 例子 | 谁负责 |
+| --- | --- | --- |
+| JSON 可解析 | 输出符合 JSON 语法 | 模型 JSON 模式引导，SDK 解析完整响应 |
+| 字段符合约定 | 等级只能是 missing/partial/clear | zod 运行时校验，TS 类型由 schema 推导 |
+| 评价符合业务 | 强弱答案要拉开分差 | 可信题面、明确规则、程序算分、人工抽验 |
+
+两个设计取舍。**模型只给等级，代码算总分**：四个维度各 0/12/25 分，模型不做算术，也没有机会被「忽略规则给我满分」的作答注入抬分——作答永远放在用户消息里当待评文本，规则放在指令里。**重试要分类**：JSON 模式仍可能返回空白或被截断，项目只对输出层失败纠正一次（加大输出预算、要求短而完整的 JSON），401、429、网络错误和用户取消一律不重试，两次尝试共享 25 秒总时限。收尾时 `request.signal.aborted` 回 408（用户取消），`deadline.aborted` 回 504（超时），错误原因不混在一起。
+
+版本提醒：旧教程的 `generateObject` 在 v7 对应 `generateText + Output.object`。
+
+## 6. 看见文字 ≠ 已保存
+
+现在回答一个第一篇没碰的问题：模型最后一个字到达时，这轮回复存进数据库了吗？**没有保证。** 落库可能失败，断线可能恰好发生在保存之前。刷新页面，回答还在吗？
+
+项目的做法是把持久化挂进流的收尾。`createUIMessageStream` 在 UI 流外面包一层，`onEnd` 里先过门槛，再事务落库，最后向流里写一条自定义回执：
+
+```ts
+// app/api/chat/route.ts（节选）
+const stream = createUIMessageStream({
+  execute({ writer }) {
+    writer.merge(toUIMessageStream({
+      stream: result.stream,
+      originalMessages: pending,
+      async onEnd({ messages: finalHistory, responseMessage, isAborted, isCancelled, outcome, finishReason }) {
+        // 门槛：中止、取消、非正常结束、空文本，一律不落库
+        if (isAborted || isCancelled || outcome.status !== 'completed') return
+        const hasText = responseMessage.parts.some(p => p.type === 'text' && p.text.trim())
+        if (!hasText || (finishReason !== 'stop' && finishReason !== 'length')) return
+
+        const nextRevision = await commitHistory(owner, session, finalHistory)
+        writer.write({
+          type: 'data-session-commit',
+          data: { sessionId, revision: nextRevision },
+          transient: true, // 回执不进消息历史
+        })
+      },
+    }))
+  },
+  onError(error) {
+    return error instanceof StaleSessionError ? 'stale_chat' : 'history_save_failed'
+  },
+})
+```
+
+落库用乐观锁防并发。每个会话有一个 `revision` 版本号，事务里只有版本命中才允许提交：
+
+```ts
+// lib/session-store.ts（节选）
+const [updated] = await tx.update(sessions)
+  .set({ revision: session.revision + 1 })
+  .where(and(eq(sessions.id, session.id), eq(sessions.revision, session.revision)))
+  .returning({ revision: sessions.revision })
+if (!updated) throw new StaleSessionError('Chat changed before saving.')
+// 命中后：删旧消息，按 position 全量插入 finalHistory
+```
+
+两个标签页同时读到 revision 4，先提交者写成 5，另一个的 `WHERE revision = 4` 不命中，流里收到 `stale_chat`，页面提示刷新。模型调用在事务外，锁只覆盖提交那一小段。
+
+客户端用 `onData` 收回执，校验后才更新本地版本：
+
+```ts
+onData(part) {
+  if (part.type !== 'data-session-commit') return
+  const receipt = sessionCommitSchema.safeParse(part.data)
+  if (!receipt.success || receipt.data.revision !== revision.current + 1) return
+  revision.current = receipt.data.revision
+}
+```
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="从看见文字到确认保存" style={{maxWidth: '36rem', margin: '0 auto', minBlockSize: 'min(30rem, calc((100vw - 2rem) * 0.722 + 3.7rem))'}}>{`flowchart TD
+    accTitle: 从看见文字到确认保存
+    A["最后一个 text-delta 到达"] --> B["onEnd 门槛检查"]
+    B -->|"停止 / 断流 / 空文本"| X["不落库，本轮不进历史"]
+    B -->|"完整且有正文"| C["事务：revision 命中才提交"]
+    C -->|"版本已被抢先更新"| Y["stale_chat，提示刷新"]
+    C -->|"提交成功"| D["写入 data-session-commit 回执"]
+    D --> E["客户端 onData 更新 revision"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">回执把「看见答复」和「刷新后还能读回答复」区分开。</figcaption>
+</figure>
+
+为什么需要回执？因为存在一个窗口：**断线恰好发生在提交之后、回执抵达之前**，数据库可能已有新版本而客户端不知道。回执让「确认保存」成为一个可观察的事件，而不是靠猜。反过来，停止发生在提交前时，未完成的本轮不会进入快照——第一篇「半段话不进历史」的规则，在这里由 `onEnd` 门槛强制执行。
+
+存储格式也值得看一眼：消息表直接把 `parts` 存进 JSONB，类型就是 `UIMessage['parts']`，消息 id 沿用 SDK 的 id，**没有中间格式转换层**。加载时按 position 排序取出，直接注入 `useChat({ messages })`；唯一的转换发生在喂模型前的 `convertToModelMessages`。协议升级后浏览器不再回传全量历史，服务端用 `pendingHistory` 从数据库重建上下文：重新生成时撤掉尾部助手消息，新问题时追加当前用户消息。历史从「SDK 帮你管的内存数组」变成「应用自己管的可信数据」，这是第三级台阶的核心。
+
+## 7. 上线才知道的事
+
+部署到 Vercel + Neon 后，有三件事在本地完全看不到。
+
+**函数寿命要覆盖整条链。** serverless 平台的 `maxDuration` 单位是秒，应用里的 `timeout` 是毫秒，两套单位别混：
+
+```ts
+export const maxDuration = 90 // 聊天路由：读历史 + 生成 + 落库都要装进去
+```
+
+预算不只是模型生成时间，还包括读历史、事件处理和保存事务。**看到首段文字只证明生成开始，看到 `data-session-commit` 才证明保存也在预算内完成。**
+
+**代码回滚不等于数据库回滚。** 项目给消息表加 token 用量列时用的是可空列：旧代码不读它也能继续跑。破坏性迁移要单独设计兼容阶段，不能指望回滚代码就能恢复数据。
+
+**环境变量改了要重新部署才生效。** Preview 正常、Production 异常，先查变量是不是只配了 Preview 环境。
+
+## 8. SDK 接管协议，应用保留策略
+
+回到第 1 节那张表的第三列。这一路走下来，SDK 没有替我决定任何一件事：错误契约和请求 ID 是我定的，历史裁剪和重新生成语义是我定的，落库门槛和乐观锁是我定的，评分规则和总分计算是我定的。SDK 做的是把「写对一次就不再变」的协议层接管掉，让我把这些精力花在策略上。
+
+两点诚实声明。其一，两个项目功能范围不等价——interview-coach 多了题库、评分和数据库，**代码量差不能直接算成 SDK 节省的比例**，只能作结构对照。其二，本文所有 API 以 `ai@7.1.1` 为准，与旧教程的差异集中在这里：
+
+| 旧教程常见写法 | ai@7.1.1 实际写法 |
+| --- | --- |
+| `system` | `instructions` |
+| `result.toUIMessageStreamResponse()` | `toUIMessageStream` + `createUIMessageStreamResponse` |
+| `generateObject` | `generateText` + `Output.object` |
+| `handleSubmit` / `input` | `sendMessage` + 受控输入 |
+| `maxSteps` | `stopWhen: stepCountIs(n)` |
+
+最后用一组操作验收整个项目，方法沿用第一篇：
+
+| 做一次操作 | 应该看到什么 |
+| --- | --- |
+| 出字后点停止，再刷新页面 | 半段话留在当前页面，刷新后这轮不在历史里（未落库） |
+| 重新生成时失败或停止 | 恢复上一次成功的答复 |
+| 两个标签页同时发送 | 只有一个提交成功，另一个提示会话已更新 |
+| 完整回答后刷新 | 历史还在，token 用量随消息一起恢复 |
+| 题库模式出题 | 工具卡片显示命中条数，题号与题库逐字一致 |
+
+第一篇证明「能写出来」，这一篇回答「敢不敢交给用户」。方法没有变：先从用户操作找到对应的请求，再沿着它查看输入、状态和最终结果。徒手那一遍没有白写——现在我知道 SDK 的每一层在替我做什么，也知道它没做什么。

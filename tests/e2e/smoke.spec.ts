@@ -212,6 +212,23 @@ test('article images and flowcharts open readable previews and return focus', as
   await expect(flowchart).toBeFocused()
   await openPage(page, '/posts/ai/llm-sse-streaming-chat/')
   await expect(page.locator('main .mermaid svg')).toHaveCount(5)
+  const legacyMarkers = ['浏览器', '收到一批字节', '组成本次 messages', '保存这一轮问答', 'Node 取消这一轮上游请求']
+  const legacyDiagrams = page.locator('main .article-diagram')
+  for (let i = 0; i < legacyMarkers.length; i++) {
+    await expect(legacyDiagrams.nth(i).locator('svg')).toContainText(legacyMarkers[i])
+  }
+  await expect(legacyDiagrams.first().locator('svg')).not.toContainText('收到一批字节')
+})
+
+test('every diagram on a multi-diagram article renders its own nodes', async ({ page }) => {
+  await openPage(page, '/posts/ai/llm-sse-to-ai-sdk/')
+  const diagrams = page.locator('main .article-diagram')
+  await expect(diagrams.locator('svg')).toHaveCount(5)
+  const markers = ['协议工程化', 'convertToModelMessages', 'submitted', 'tool-output-available', 'data-session-commit']
+  for (let i = 0; i < markers.length; i++) {
+    await expect(diagrams.nth(i).locator('svg')).toContainText(markers[i])
+  }
+  await expect(diagrams.nth(1).locator('svg')).not.toContainText('submitted')
 })
 
 test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context }) => {

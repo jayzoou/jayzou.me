@@ -32,6 +32,12 @@ export const categories: readonly Category[] = [
         "title": "徒手实现 LLM 流式对话",
         "description": "跟着一次真实 DeepSeek 对话，看回答如何逐段显示、如何带上前文，以及停止、断流和重新生成时怎样处理历史。",
         "status": "published"
+      },
+      {
+        "path": "/posts/ai/llm-sse-to-ai-sdk",
+        "title": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
+        "description": "以面试教练项目为例，看 streamText 与 useChat 怎样接管手写 SSE 的协议细节，工具调用、结构化输出和保存回执又怎样把对话带向工程化。",
+        "status": "published"
       }
     ]
   },
