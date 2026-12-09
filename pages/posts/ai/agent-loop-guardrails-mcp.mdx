@@ -1,0 +1,160 @@
+import AgentLoopDemo from '../../../src/component/posts/ai/AgentLoopDemo'
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
+
+# 从受控两步到自主循环：Agent 护栏与 MCP server 实战
+
+[第二篇](/posts/ai/llm-sse-to-ai-sdk)里面试教练的工具循环是被牵着走的：`prepareStep` 规定第 0 步必须查题库、第 1 步禁用工具，模型没有决策权。这一篇把缰绳放开——让模型自己决定"还调不调、调哪个"，然后回答一个更硬的问题：**循环什么时候停，谁说了算？** 我在 `scripts/agent-lab/` 里手写了一个 Agent 循环，工具来自我自己写的 MCP server，全部运行记录随仓库提交。贯穿问题沿用系列母题：看见模型在"干活"，不等于程序允许它干完。
+
+## 1. 从受控两步到自主循环
+
+先对齐坐标。第二篇的受控循环和本站助手的半受控循环长这样：
+
+```ts
+// interview-coach：强制两步
+stopWhen: stepCountIs(2),
+prepareStep: ({ stepNumber }) => stepNumber === 0
+  ? { toolChoice: { type: 'tool', toolName: 'getQuestions' } }
+  : { activeTools: [], toolChoice: 'none' }
+// 本站助手：最多三步，第 3 步禁工具
+stopWhen: stepCountIs(3),
+prepareStep: ({ stepNumber }) => stepNumber >= 2 ? { toolChoice: 'none' } : {}
+```
+
+放开缰绳意味着删掉 `prepareStep` 的剧本：模型依据任务与已有结果选择下一步，也可以自己决定结束。Agent 与 workflow 的区别不在调用次数，而在**关键决策权**：
+
+| 观察点 | 固定 workflow | Agent 工具循环 |
+| --- | --- | --- |
+| 下一步谁决定 | 代码规定顺序与分支 | 模型在工具与约束内选择 |
+| 工具失败后 | 走预设重试/降级分支 | 程序分类错误，允许恢复时模型据反馈修正 |
+| 什么时候停 | 流程终点或预设条件 | 模型可结束，但步数/预算/取消由程序强制 |
+
+分工一句话：**模型决定需要寻找哪些信息、如何组织发现；程序决定允许访问哪里、如何记录来源、何时停止、什么报告能够交付。**
+
+## 2. 手写 loop 一遍
+
+手写循环用单步 `generateText`：注册工具说明与输入 schema，**不配 `execute`、不配 `stopWhen`**——执行与停止全部回到程序手里：
+
+```js
+while (true) {
+  if (signal.aborted) return done('cancelled')
+  if (totalTokens >= tokenBudget) return done('token_budget')
+  if (steps >= maxSteps) return done('max_steps')
+  steps++
+  const turn = await callModel({ messages, signal })   // 单步，无自动执行
+  totalTokens += turn.usage.totalTokens               // 用量不可计量则停，不当 0
+  if (turn.toolCalls.length === 0)
+    return turn.text?.trim() ? done('completed', turn.text) : done('no_valid_answer')
+  if (totalTokens >= tokenBudget || steps >= maxSteps) return done(/* 同上 */)
+  messages.push(...turn.assistantMessages)            // 保留调用消息，不只留 text
+  for (const call of turn.toolCalls) { /* 校验、执行、记录 */ }
+  // 结果按 toolCallId 一一对应追加为 tool 消息
+}
+```
+
+两个教程少讲的硬细节。其一，**模型步数 ≠ 工具调用数**：一轮可以请求多个工具。正常链路 R1 实测 3 步模型调用、6 次工具执行、2891 token——把 `maxSteps=10` 读成"最多执行 10 次工具"是错的。其二，回填必须保留 assistant 的调用消息并按 `toolCallId` 配对结果；同一轮查了两个文件，把两个结果挂到第一个 ID 上，下一轮模型就会读错证据。
+
+<AgentLoopDemo />
+
+与 SDK 托管版对照：SDK 替你执行工具、维护消息、驱动多步；手写版把这些拿回来，换来的是每一步都可观察、可注入故障。代价是消息契约、预算记账和取消传播都要自己写对——这正是本篇后面所有护栏存在的原因。
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="手写循环的执行链" style={{maxWidth: '34rem', margin: '0 auto', minBlockSize: '26rem'}}>{`flowchart TD
+    accTitle: 手写循环的执行链
+    A["检查取消、步数、预算"] --> B["调用模型一次"]
+    B --> C{"有工具调用？"}
+    C -->|"没有"| D["有答复则交付；无有效内容标记失败"]
+    C -->|"有"| E["保留 assistant 调用消息"]
+    E --> F["按调用 ID 校验、执行、记录证据"]
+    F --> G["按 toolCallId 追加 tool 结果"]
+    G --> A
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">停止条件在循环顶部与工具启动前各检查一次。</figcaption>
+</figure>
+
+## 3. 护栏三件套与触发演示
+
+| 护栏 | 检查位置 | 命中后 |
+| --- | --- | --- |
+| 最大步数 | 每次调模型前 | 返回 `max_steps`，不再请求模型 |
+| 累计 token 预算 | 请求前查剩余、响应后按 usage 记账 | 达线不再调模型；用量缺失记"不可计量" |
+| 单工具超时 | 每次执行工具时 | 取消信号发给工具，返回 `TOOL_TIMEOUT` |
+| 用户取消 | 调模型前、执行工具前、等待中 | 返回 `cancelled`，不回填错误再请求 |
+
+三条诚实边界，每条都推翻一种常见简化说法。**预算不承诺绝对不超**：输入输出要在响应回来后才能记账，单次调用可能跨过阈值；要证明的是"达线后没有下一次模型调用"。**`Promise.race()` 能结束等待，却不一定停止底层工作**：慢工具用可取消定时器，接 I/O 时把同一个信号传进去。**取消不是普通错误**：不能回灌错误再让模型重试。
+
+触发记录（假模型验证控制流，单次运行）：
+
+| 运行 | 注入 | 终态 | 步数/工具数 |
+| --- | --- | --- | --- |
+| R3 | 假模型每轮都请求工具，maxSteps=1 | `max_steps` | 1 / 0 |
+| R4 | 假模型固定用量 9000，预算 8000 | `token_budget` | 1 / 0 |
+| R5 | 慢工具 2s，工具超时 300ms | `completed`（带缺口） | 2 / 1 |
+| R6 | 运行 100ms 后 abort | `cancelled` | 1 / 1 |
+| R7 | 假模型不报 usage | `usage_unavailable` | 1 / 0 |
+
+R3 的关键行为：护栏命中后**不启动无法回交给模型的新工具**，交付此前已成功取得的数据；没有就直接说没有，不凑内容。
+
+错误回灌自愈用双层测试：假模型证明程序一定会按规则执行，真实模型证明它会利用错误信息。R2 在分发层注入一次 `NOT_FOUND`（`button.tsx` 不存在，错误文本列出可用文件），真实模型下一轮改用 `Button.tsx` 成功读取——**恢复的是真实模型，失败是构造的**，两类记录不混写。
+
+## 4. 证据链与部分交付
+
+工具结果、证据、报告是三样东西。成功结果登记进 evidenceStore（编号 E-1…），消息历史只是工作副本。上下文膨胀时**按完整调用组裁剪，不按消息条数 `slice(-N)`**：单删一条 tool 结果会留下无对应结果的 `toolCallId`，直接破坏协议。裁剪检查点走 `instructions` 通道——AI SDK v7 不允许 messages 里出现 system role，这是我本次真实踩到的 `AI_InvalidPromptError`。
+
+R8 同任务只切换裁剪策略：full 输入 1978 token / 3 步，compact 1226 token / 2 步，均 completed。**差值不能全归因于裁剪**：compact 组提前一步结束，路径不同；这组数字只说明这次运行里裁剪版更省，不证明普适收益。检查点带短原文片段而非仅证据索引——证据索引不是证据本身。
+
+主案例 R9：fixture 仓库的 package.json 是坏 JSON。`analyzePackageJson` 返回 `INVALID_PACKAGE_JSON`（"依赖数量未知，不是零"），`listComponents` 成功。循环把错误回灌，模型最终交付部分报告：3 条 findings 全部引用 E-1（组件清单），5 条 limitations 显式声明依赖数量无证据、扫描范围仅 src/components、文件数不等于组件数。服务端校验三步：结构 → 证据属于本次运行 → 链接由代码生成。**校验能拦住"引用不存在的证据"，拦不住"引用正确证据但把数字写反"**——后者要靠评估另行核对原文，这正是第三篇贯穿问题的延续。
+
+R10 补另一种诚实：55 个组件的 fixture 触发截断（候选上限 50），报告的 limitations 写明"50 是候选数不是总数""编号不连续不能据最大编号推断总量"。另有一个系列衔接坑：json_object 模式不保证字段形状，R9/R10 的首版报告都字段跑偏，靠一次受控纠正重试通过校验（attempts=2）——第二篇评分接口的教训在 Agent 报告上复现。
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="证据链与部分交付" style={{maxWidth: '36rem', margin: '0 auto', minBlockSize: '20rem'}}>{`flowchart TD
+    accTitle: 证据链与部分交付
+    T["工具结果（含错误）"] --> E["成功结果登记证据 E-n"]
+    E --> R["报告草稿：findings + limitations"]
+    R --> V["服务端校验：结构 / 证据归属 / 链接代码生成"]
+    V -->|"通过"| P["交付报告或部分报告"]
+    V -->|"不通过"| X["拒交付，记录问题"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">缺口显式声明，比把未知渲染成"没有"更诚实。</figcaption>
+</figure>
+
+## 5. MCP：把工具标准化插拔化
+
+function calling 解决"模型怎样提出调哪个工具、传什么参数"；MCP 解决"应用怎样发现和调用独立服务提供的工具"。两者串起来用：我的手写循环通过 MCP client 消费自己写的 stdio server `frontend-repo-tools`（`analyzePackageJson` / `listComponents`）。三角色里 Host 决定把哪些工具给模型、要不要人工确认；Client 负责连接与能力协商；Server 只暴露能力——**server 多暴露一个工具，不自动挂给模型**。
+
+server 的安全契约比功能更重要：`--root` 必填，不默认读当前目录或主目录；路径归属按路径段判断而非字符串前缀；拒绝符号链接；不启动 shell、不执行项目脚本。stdio 传输里 **stdout 留给协议，调试日志写 stderr**。"只读"不等于"可以读任意路径"。
+
+验收不用模型：MCP Inspector CLI 直接 `tools/list` 发现两个工具；client 冒烟 8 项全过——依赖摘要、候选跳过 test/stories、坏清单报错误而非零、业务错误后连接仍可用、目录缺失报"不存在"而非"零组件"、55 组件触发截断标记、配置根之外无任意读取。
+
+<figure className="mx-0 my-6">
+  <ArticleDiagram label="MCP 三角色与手写循环的位置" style={{maxWidth: '36rem', margin: '0 auto', minBlockSize: '16rem'}}>{`flowchart TD
+    accTitle: MCP 三角色与手写循环的位置
+    H["Host：手写循环 + 护栏 + 证据登记"] --> C["Client：连接 / 协商 / 白名单映射"]
+    C -->|"stdio"| S["Server：frontend-repo-tools（--root 限定）"]
+  `}</ArticleDiagram>
+  <figcaption className="text-sm">MCP 负责发现与调用；权限、预算与证据仍由应用负责。</figcaption>
+</figure>
+
+## 6. 打包交付与接入
+
+npm 交付四坑：`bin` 指向带 shebang 的可执行入口；`files` 只含产物（本次 pack 清单仅 package.json 与 src/index.mjs）；运行时依赖放 `dependencies`，验收工具不算；`engines` 写实际验证过的版本。验收链：`npm pack` → 干净目录安装 tgz → 用安装版入口重跑冒烟与 Inspector。**安静不是连接成功**：stdio server 直跑时安静等待协议输入，既不算成功也不算卡死；能 `npm run build` 也不等于清单里有可执行入口。
+
+本次**未公开发布**（`published: false` 记录在案）：pack 与干净目录验收完成即达成本地闭环，标题与正文不写"已发布"。接入侧用官方 MCP SDK 自建 client 适配器，把 `analyzePackageJson` 映射为 `repo_analyze_package_json` 等白名单工具名；换工具来源后重跑 R1——护栏、停止条件与证据要求没有被绕开，这才是接入验收的重点，而不是"又接了两个工具"。
+
+## 7. 边界与没做的事
+
+未发布 npm、未部署上线；critic（生成—审查—修订）未跑，不写其收益；Mastra/LangGraph 只给选型判断（工具少、路径短、要先验证回填与终止行为时，额外编排层替我回答不了这些问题），未跑示例不报对比数据。成本口径：逐轮读 SDK usage 汇总，输入/输出分开；本次观察到缓存命中 token（cacheRead）与推理 token 单列，不混进"回答长度"。10 组运行是小样本控制流与案例记录，不是线上成功率。
+
+## 8. 收尾：三条可带走的方法
+
+一，**步数、工具数、token 是三个计数器**，护栏各管各的，终态由程序判定。二，**错误回灌要双层测试**：假模型验控制流，真实模型验恢复，构造的失败与真实的恢复分开记。三，**MCP 标准化的是发现与调用，不是权限**——换工具来源后重跑护栏与证据验收。
+
+复跑入口（记录在 `scripts/agent-lab/results/`）：
+
+| 命令 | 得到什么 |
+| --- | --- |
+| `node scripts/agent-lab/mcp-smoke.mjs` | server 8 项无模型验收 |
+| `node scripts/agent-lab/pack-accept.mjs` | pack / 干净目录 / Inspector 验收 |
+| `node --env-file=.env scripts/agent-lab/run-agent.mjs` | R1–R10 循环运行记录（付费调用） |
+
+模型 `qwen4-max`（百炼 compatible-mode）；MCP SDK 1.29.0；单次运行 2026-12-09。系列回链：[徒手实现 LLM 流式对话](/posts/ai/llm-sse-streaming-chat)、[从徒手 SSE 到 Vercel AI SDK](/posts/ai/llm-sse-to-ai-sdk)、[从 0 搭一个 RAG 知识库](/posts/ai/rag-knowledge-base)。四篇下来母题没变：SDK 与协议接管它们擅长的部分，应用保留策略——以及证明策略生效的记录。

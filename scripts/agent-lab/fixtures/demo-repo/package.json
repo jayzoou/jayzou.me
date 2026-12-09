@@ -1,0 +1,7 @@
+{
+  "name": "demo-repo",
+  "version": "1.0.0",
+  "scripts": { "build": "tsc -b", "test": "vitest run" },
+  "dependencies": { "react": "19.1.2", "react-dom": "19.1.2" },
+  "devDependencies": { "typescript": "5.7.2", "vitest": "3.2.4" }
+}

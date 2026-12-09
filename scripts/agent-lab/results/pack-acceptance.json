@@ -1,0 +1,26 @@
+{
+  "ranAt": "2026-12-09T18:52:58.115Z",
+  "tarball": "frontend-repo-tools-0.1.0.tgz",
+  "packFiles": [
+    "package.json",
+    "src/index.mjs"
+  ],
+  "packContainsOnlySrc": true,
+  "installedVersion": "0.1.0",
+  "installedBin": {
+    "frontend-repo-tools": "./src/index.mjs"
+  },
+  "installedSmoke": {
+    "tools": [
+      "analyzePackageJson",
+      "listComponents"
+    ],
+    "depsCount": 2
+  },
+  "inspector": {
+    "attempted": true,
+    "ok": true,
+    "output": "{\n  \"tools\": [\n    {\n      \"name\": \"analyzePackageJson\",\n      \"description\": \"Read-only analysis of the configured repository root package.json: dependency counts, limited entries and script names. Never runs scripts.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {},\n        \"$schema\": \"http://json-schema.org/draft-07/schema#\"\n      },\n      \"execution\": {\n        \"task"
+  },
+  "published": false
+}

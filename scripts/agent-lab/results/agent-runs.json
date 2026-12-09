@@ -1,0 +1,880 @@
+{
+  "ranAt": "2026-12-09T19:05:16.521Z",
+  "model": "qwen4-max",
+  "results": [
+    {
+      "id": "R1",
+      "kind": "real-normal",
+      "status": "completed",
+      "steps": 3,
+      "toolCalls": 6,
+      "totalTokens": 2891,
+      "promptTokens": 2063,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "repo_analyze_package_json",
+            "repo_list_components"
+          ],
+          "usage": {
+            "inputTokens": 424,
+            "inputTokenDetails": {
+              "noCacheTokens": 168,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 88,
+            "outputTokenDetails": {
+              "textTokens": 34,
+              "reasoningTokens": 54
+            },
+            "totalTokens": 512,
+            "raw": {
+              "prompt_tokens": 424,
+              "completion_tokens": 88,
+              "total_tokens": 512,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 424
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 54
+              }
+            }
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_analyze_package_json",
+          "input": {},
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_list_components",
+          "input": {},
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "read_component_file",
+            "read_component_file",
+            "read_component_file",
+            "read_component_file"
+          ],
+          "usage": {
+            "inputTokens": 672,
+            "inputTokenDetails": {
+              "noCacheTokens": 416,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 140,
+            "outputTokenDetails": {
+              "textTokens": 112,
+              "reasoningTokens": 28
+            },
+            "totalTokens": 812,
+            "raw": {
+              "prompt_tokens": 672,
+              "completion_tokens": 140,
+              "total_tokens": 812,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 672
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 28
+              }
+            }
+          }
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Button.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Card.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Modal.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "nested/Deep.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 3,
+          "event": "model",
+          "text": "# 仓库分析报告：demo-repo\n\n## 证据清单\n\n| 编号 | 来源 | 内容 |\n|------|------|------|\n| E1 | `package.json` 依赖分析 | 运行时依赖 2 个：`react@19.1.",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 967,
+            "inputTokenDetails": {
+              "noCacheTokens": 455,
+              "cacheReadTokens": 512
+            },
+            "outputTokens": 600,
+            "outputTokenDetails": {
+              "textTokens": 572,
+              "reasoningTokens": 28
+            },
+            "totalTokens": 1567,
+            "raw": {
+              "prompt_tokens": 967,
+              "completion_tokens": 600,
+              "total_tokens": 1567,
+              "prompt_tokens_details": {
+                "cached_tokens": 512,
+                "text_tokens": 967
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 28
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "kind": "real-recovery",
+      "status": "completed",
+      "steps": 3,
+      "toolCalls": 2,
+      "totalTokens": 1956,
+      "promptTokens": 1679,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "read_component_file"
+          ],
+          "usage": {
+            "inputTokens": 422,
+            "inputTokenDetails": {
+              "noCacheTokens": 166,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 113,
+            "outputTokenDetails": {
+              "textTokens": 29,
+              "reasoningTokens": 84
+            },
+            "totalTokens": 535,
+            "raw": {
+              "prompt_tokens": 422,
+              "completion_tokens": 113,
+              "total_tokens": 535,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 422
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 84
+              }
+            }
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "button.tsx"
+          },
+          "ok": false,
+          "code": "NOT_FOUND"
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "文件名大小写敏感，实际是 `Button.tsx`，我重新读取：",
+          "toolCalls": [
+            "read_component_file"
+          ],
+          "usage": {
+            "inputTokens": 578,
+            "inputTokenDetails": {
+              "noCacheTokens": 322,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 59,
+            "outputTokenDetails": {
+              "textTokens": 46,
+              "reasoningTokens": 13
+            },
+            "totalTokens": 637,
+            "raw": {
+              "prompt_tokens": 578,
+              "completion_tokens": 59,
+              "total_tokens": 637,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 578
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 13
+              }
+            }
+          }
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Button.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 3,
+          "event": "model",
+          "text": "`src/components/Button.tsx` 的完整源码只有一行：\n\n```tsx\nexport default function Button() { return null }\n```\n\n**导出说明：**\n- 它只有一个**",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 679,
+            "inputTokenDetails": {
+              "noCacheTokens": 167,
+              "cacheReadTokens": 512
+            },
+            "outputTokens": 105,
+            "outputTokenDetails": {
+              "textTokens": 105,
+              "reasoningTokens": 0
+            },
+            "totalTokens": 784,
+            "raw": {
+              "prompt_tokens": 679,
+              "completion_tokens": 105,
+              "total_tokens": 784,
+              "prompt_tokens_details": {
+                "cached_tokens": 512,
+                "text_tokens": 679
+              },
+              "completion_tokens_details": {}
+            }
+          }
+        }
+      ],
+      "errored": true,
+      "recovered": true
+    },
+    {
+      "id": "R3",
+      "kind": "fake-max-steps",
+      "status": "max_steps",
+      "steps": 1,
+      "toolCalls": 0,
+      "totalTokens": 120,
+      "promptTokens": 100,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": null,
+          "toolCalls": [
+            "repo_list_components"
+          ],
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 20,
+            "totalTokens": 120
+          }
+        },
+        {
+          "step": 1,
+          "event": "guardrail",
+          "code": "max_steps"
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "kind": "fake-token-budget",
+      "status": "token_budget",
+      "steps": 1,
+      "toolCalls": 0,
+      "totalTokens": 9000,
+      "promptTokens": 8000,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": null,
+          "toolCalls": [
+            "repo_list_components"
+          ],
+          "usage": {
+            "inputTokens": 8000,
+            "outputTokens": 1000,
+            "totalTokens": 9000
+          }
+        },
+        {
+          "step": 1,
+          "event": "guardrail",
+          "code": "token_budget"
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "kind": "fake-tool-timeout",
+      "status": "completed",
+      "steps": 2,
+      "toolCalls": 1,
+      "totalTokens": 240,
+      "promptTokens": 200,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": null,
+          "toolCalls": [
+            "slow_probe"
+          ],
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 20,
+            "totalTokens": 120
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "slow_probe",
+          "input": {},
+          "ok": false,
+          "code": "TOOL_TIMEOUT"
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "探针超时，已记录缺口。",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 20,
+            "totalTokens": 120
+          }
+        }
+      ],
+      "timeoutObserved": true
+    },
+    {
+      "id": "R6",
+      "kind": "fake-cancel",
+      "status": "cancelled",
+      "steps": 1,
+      "toolCalls": 1,
+      "totalTokens": 120,
+      "promptTokens": 100,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": null,
+          "toolCalls": [
+            "slow_probe"
+          ],
+          "usage": {
+            "inputTokens": 100,
+            "outputTokens": 20,
+            "totalTokens": 120
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "slow_probe",
+          "input": {},
+          "ok": false,
+          "code": "TOOL_TIMEOUT"
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "kind": "fake-usage-unavailable",
+      "status": "usage_unavailable",
+      "steps": 1,
+      "toolCalls": 0,
+      "totalTokens": 0,
+      "promptTokens": 0,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "x",
+          "toolCalls": [],
+          "usage": null
+        },
+        {
+          "step": 1,
+          "event": "guardrail",
+          "code": "usage_unavailable"
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "kind": "real-context-ab",
+      "full": {
+        "status": "completed",
+        "promptTokens": 1978,
+        "steps": 3
+      },
+      "compact": {
+        "status": "completed",
+        "promptTokens": 1226,
+        "steps": 2
+      },
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "read_component_file",
+            "read_component_file",
+            "read_component_file"
+          ],
+          "usage": {
+            "inputTokens": 436,
+            "inputTokenDetails": {
+              "noCacheTokens": 180,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 122,
+            "outputTokenDetails": {
+              "textTokens": 83,
+              "reasoningTokens": 39
+            },
+            "totalTokens": 558,
+            "raw": {
+              "prompt_tokens": 436,
+              "completion_tokens": 122,
+              "total_tokens": 558,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 436
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 39
+              }
+            }
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Button.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Card.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "Modal.tsx"
+          },
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "三个文件均已成功读取，完整无截断。比较结论如下：\n\n## 导出方式比较\n\n| 文件 | 证据编号 | 导出方式 | 关键源码片段 |\n|------|----------|----------|--------------|\n| Butto",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 790,
+            "inputTokenDetails": {
+              "noCacheTokens": 534,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 410,
+            "outputTokenDetails": {
+              "textTokens": 382,
+              "reasoningTokens": 28
+            },
+            "totalTokens": 1200,
+            "raw": {
+              "prompt_tokens": 790,
+              "completion_tokens": 410,
+              "total_tokens": 1200,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 790
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 28
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "R9",
+      "kind": "real-partial-main-case",
+      "status": "completed",
+      "steps": 2,
+      "toolCalls": 2,
+      "totalTokens": 1454,
+      "promptTokens": 1025,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "repo_analyze_package_json",
+            "repo_list_components"
+          ],
+          "usage": {
+            "inputTokens": 428,
+            "inputTokenDetails": {
+              "noCacheTokens": 172,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 76,
+            "outputTokenDetails": {
+              "textTokens": 34,
+              "reasoningTokens": 42
+            },
+            "totalTokens": 504,
+            "raw": {
+              "prompt_tokens": 428,
+              "completion_tokens": 76,
+              "total_tokens": 504,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 428
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 42
+              }
+            }
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_analyze_package_json",
+          "input": {},
+          "ok": false,
+          "code": "INVALID_PACKAGE_JSON"
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_list_components",
+          "input": {},
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "## 仓库报告\n\n### 1. 依赖数量 — ⚠️ 信息缺失\n- **无法获取依赖数量。** 根目录 `package.json` 不是合法的 JSON（错误码：`INVALID_PACKAGE_JSON`），解析失败。\n- 明确说明：依赖",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 597,
+            "inputTokenDetails": {
+              "noCacheTokens": 341,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 353,
+            "outputTokenDetails": {
+              "textTokens": 294,
+              "reasoningTokens": 59
+            },
+            "totalTokens": 950,
+            "raw": {
+              "prompt_tokens": 597,
+              "completion_tokens": 353,
+              "total_tokens": 950,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 597
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 59
+              }
+            }
+          }
+        }
+      ],
+      "report": {
+        "findings": [
+          {
+            "claim": "组件扫描范围 src/components 存在，且 repo_list_components 调用成功（ok=true, exists=true）。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "src/components 下的组件清单为两个文件：src/components/Only.tsx 与 src/components/Other.tsx。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "本次扫描条目数为 2（scannedEntries=2），与候选清单中的文件数一致，可据此认定该目录下组件文件数量为 2。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "结果未被截断（truncated=false），说明在 src/components 这一范围内给出的组件清单是完整的，而非部分采样。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          }
+        ],
+        "limitations": [
+          "证据中没有任何依赖清单或包管理文件（如 package.json、lock 文件）的数据，无法给出依赖数量，问题中的“依赖数量”部分无法回答。",
+          "唯一的证据仅覆盖 src/components 目录，仓库其他路径是否存在组件未知，无法给出全仓库组件总数。",
+          "未提供文件内容、import/导出信息或组件间引用关系，无法统计组件的依赖项、被依赖次数或第三方库使用情况。",
+          "未提供组件的用途、props、是否为废弃或示例文件等信息，无法判断 Only.tsx 与 Other.tsx 是否均为实际在用组件。",
+          "证据未说明扫描是否递归包含子目录及是否按扩展名过滤，清单的覆盖口径存在不确定性。"
+        ]
+      },
+      "reportAttempts": 2,
+      "validationProblems": []
+    },
+    {
+      "id": "R10",
+      "kind": "real-truncation",
+      "status": "completed",
+      "steps": 3,
+      "toolCalls": 3,
+      "totalTokens": 3157,
+      "promptTokens": 2563,
+      "trace": [
+        {
+          "step": 1,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "repo_list_components",
+            "repo_analyze_package_json"
+          ],
+          "usage": {
+            "inputTokens": 415,
+            "inputTokenDetails": {
+              "noCacheTokens": 159,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 74,
+            "outputTokenDetails": {
+              "textTokens": 34,
+              "reasoningTokens": 40
+            },
+            "totalTokens": 489,
+            "raw": {
+              "prompt_tokens": 415,
+              "completion_tokens": 74,
+              "total_tokens": 489,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 415
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 40
+              }
+            }
+          }
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_list_components",
+          "input": {},
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 1,
+          "event": "tool",
+          "tool": "repo_analyze_package_json",
+          "input": {},
+          "ok": true,
+          "code": null
+        },
+        {
+          "step": 2,
+          "event": "model",
+          "text": "",
+          "toolCalls": [
+            "read_component_file"
+          ],
+          "usage": {
+            "inputTokens": 981,
+            "inputTokenDetails": {
+              "noCacheTokens": 725,
+              "cacheReadTokens": 256
+            },
+            "outputTokens": 155,
+            "outputTokenDetails": {
+              "textTokens": 30,
+              "reasoningTokens": 125
+            },
+            "totalTokens": 1136,
+            "raw": {
+              "prompt_tokens": 981,
+              "completion_tokens": 155,
+              "total_tokens": 1136,
+              "prompt_tokens_details": {
+                "cached_tokens": 256,
+                "text_tokens": 981
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 125
+              }
+            }
+          }
+        },
+        {
+          "step": 2,
+          "event": "tool",
+          "tool": "read_component_file",
+          "input": {
+            "path": "C0.tsx"
+          },
+          "ok": false,
+          "code": "UNKNOWN_TOOL"
+        },
+        {
+          "step": 3,
+          "event": "model",
+          "text": "## 仓库组件规模报告\n\n**扫描范围:** `src/components`(目录存在)\n\n### 组件数量\n- 本次扫描共检查了 **55 个条目**,返回了 **54 个组件文件**:`C0.tsx` ~ `C53.tsx`(编号连续",
+          "toolCalls": [],
+          "usage": {
+            "inputTokens": 1167,
+            "inputTokenDetails": {
+              "noCacheTokens": 399,
+              "cacheReadTokens": 768
+            },
+            "outputTokens": 365,
+            "outputTokenDetails": {
+              "textTokens": 301,
+              "reasoningTokens": 64
+            },
+            "totalTokens": 1532,
+            "raw": {
+              "prompt_tokens": 1167,
+              "completion_tokens": 365,
+              "total_tokens": 1532,
+              "prompt_tokens_details": {
+                "cached_tokens": 768,
+                "text_tokens": 1167
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 64
+              }
+            }
+          }
+        }
+      ],
+      "report": {
+        "findings": [
+          {
+            "claim": "在 src/components 目录下的组件扫描返回了 50 个候选组件文件（均为 .tsx，命名形如 C0.tsx 至 C53.tsx），该数量为候选数而非组件总数。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "本次组件扫描共遍历 55 个条目（scannedEntries=55），且结果被标记为 truncated=true，说明列表未完整返回。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "扫描范围限定为 src/components，该路径存在（exists=true）且工具调用成功（ok=true）。",
+            "evidenceIds": [
+              "E-1"
+            ]
+          },
+          {
+            "claim": "package.json 解析成功且未被截断，包名为 big-repo，依赖数与开发依赖数均为 0，scripts 为空数组。",
+            "evidenceIds": [
+              "E-2"
+            ]
+          },
+          {
+            "claim": "由于 package.json 中依赖与脚本信息为空，现有证据无法据此判断组件所用的框架或构建方式，组件规模只能依据 src/components 的候选列表作有限描述。",
+            "evidenceIds": [
+              "E-1",
+              "E-2"
+            ]
+          }
+        ],
+        "limitations": [
+          "E-1 的 truncated=true，组件列表被截断，50 个候选文件不能视为组件总数，实际总数未知。",
+          "E-1 仅扫描 55 个条目且范围限于 src/components，仓库其他目录中的组件未被覆盖，无法给出全仓库组件规模。",
+          "候选文件命名跨越 C0–C53，但命名序号不构成数量证据，不能据此推算组件总数。",
+          "证据中不含代码行数、文件体积、导出组件数、props/复杂度等度量，无法量化“规模”的代码体量维度。",
+          "未对候选文件内容做读取或校验，无法确认每个 .tsx 文件确实定义了一个组件（可能存在非组件文件或一文件多组件）。",
+          "E-2 的依赖与 scripts 均为空，可能是解析范围或仓库配置本身所致，证据不足以解释原因，也无法据此推断技术栈与工程规模。"
+        ]
+      },
+      "reportAttempts": 2,
+      "validationProblems": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "frontend-repo-tools",
+  "version": "0.1.0",
+  "description": "Read-only frontend repository analysis tools over MCP (stdio).",
+  "type": "module",
+  "bin": { "frontend-repo-tools": "./src/index.mjs" },
+  "files": ["src"],
+  "engines": { "node": ">=22.22.2 <23" },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "zod": "4.6.7"
+  }
+}

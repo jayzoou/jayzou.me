@@ -1,0 +1,93 @@
+{
+  "ranAt": "2026-12-09T18:52:00.582Z",
+  "serverEntry": "/Users/jay/i/jayzou.me/scripts/agent-lab/mcp-server/src/index.mjs",
+  "records": [
+    {
+      "name": "discover two tools without model",
+      "pass": true,
+      "detail": [
+        "analyzePackageJson",
+        "listComponents"
+      ]
+    },
+    {
+      "name": "dependency summary",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "name": "demo-repo",
+        "depsCount": 2,
+        "devDepsCount": 2,
+        "deps": {
+          "react": "19.1.2",
+          "react-dom": "19.1.2"
+        },
+        "devDeps": {
+          "typescript": "5.7.2",
+          "vitest": "3.2.4"
+        },
+        "scripts": [
+          "build",
+          "test"
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "component candidates skip tests/stories",
+      "pass": true,
+      "detail": [
+        "src/components/Button.tsx",
+        "src/components/Card.tsx",
+        "src/components/Modal.tsx",
+        "src/components/nested/Deep.tsx"
+      ]
+    },
+    {
+      "name": "invalid manifest is error not zero",
+      "pass": true,
+      "detail": {
+        "ok": false,
+        "code": "INVALID_PACKAGE_JSON",
+        "message": "root package.json is not valid JSON; dependency counts are unknown, not zero"
+      }
+    },
+    {
+      "name": "connection usable after business error",
+      "pass": true,
+      "detail": [
+        "src/components/Only.tsx",
+        "src/components/Other.tsx"
+      ]
+    },
+    {
+      "name": "missing directory reported not zero components",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "scope": "src/components",
+        "exists": false,
+        "candidates": [],
+        "scannedEntries": 0,
+        "truncated": false
+      }
+    },
+    {
+      "name": "scan truncation flagged",
+      "pass": true,
+      "detail": {
+        "candidates": 50,
+        "scanned": 55
+      }
+    },
+    {
+      "name": "no arbitrary read outside configured root",
+      "pass": true,
+      "detail": {
+        "ok": false,
+        "code": "PACKAGE_JSON_NOT_FOUND",
+        "message": "root package.json missing or outside root"
+      }
+    }
+  ]
+}

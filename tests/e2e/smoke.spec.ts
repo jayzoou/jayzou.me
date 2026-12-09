@@ -235,6 +235,13 @@ test('every diagram on a multi-diagram article renders its own nodes', async ({ 
   await expect(ragDiagrams.first().locator('svg')).toContainText('知识快照：45 篇文章')
   await expect(ragDiagrams.nth(1).locator('svg')).toContainText('candidates：两路各 top-10')
   await expect(ragDiagrams.first().locator('svg')).not.toContainText('candidates')
+  await openPage(page, '/posts/ai/agent-loop-guardrails-mcp/')
+  const agentDiagrams = page.locator('main .article-diagram')
+  await expect(agentDiagrams.locator('svg')).toHaveCount(3)
+  await expect(agentDiagrams.first().locator('svg')).toContainText('检查取消、步数、预算')
+  await expect(agentDiagrams.nth(1).locator('svg')).toContainText('工具结果（含错误）')
+  await expect(agentDiagrams.nth(2).locator('svg')).toContainText('Host：手写循环')
+  await expect(agentDiagrams.first().locator('svg')).not.toContainText('证据链')
 })
 
 test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context }) => {

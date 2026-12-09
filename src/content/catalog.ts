@@ -44,6 +44,12 @@ export const categories: readonly Category[] = [
         "title": "从 0 搭一个 RAG 知识库：chunk 实验、混合检索与重排的真实数据",
         "description": "以本站 45 篇文章为语料，用冻结题集与四阶段快照评估 chunk 尺寸、混合检索与重排：每个改动报命中、名次与代价，没测的不写。",
         "status": "published"
+      },
+      {
+        "path": "/posts/ai/agent-loop-guardrails-mcp",
+        "title": "从受控两步到自主循环：Agent 护栏与 MCP server 实战",
+        "description": "手写 Agent 循环拆开 SDK 黑盒：护栏三件套的触发记录、按调用组裁剪的 token 对照、证据不足时的部分交付，以及一个通过 Inspector 与干净目录验收的 MCP server。",
+        "status": "published"
       }
     ]
   },

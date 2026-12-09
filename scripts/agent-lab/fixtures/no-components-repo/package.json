@@ -1,0 +1,1 @@
+{ "name": "no-components-repo", "scripts": { "build": "vite build" } }

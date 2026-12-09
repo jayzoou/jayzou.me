@@ -164,3 +164,5 @@ baseline 的拒答「完美」是个陷阱：它几乎什么都拒答，语料�
 | `RECHECK=1 node scripts/rag-lab/answer.mjs` | 从已存回答重算引用指标，不调 API |
 
 语料版本 `e3a5432f2896c71957ee`；embedding `Xenova/bge-small-zh-v1.5`（cls、q8）；重排 `Xenova/bge-reranker-base`（q8）；生成 `qwen4-max`。引用让用户核对一条回答，评估记录让开发者解释这条回答是怎么来的——前者是产品功能，后者是工程纪律。系列回链：[徒手实现 LLM 流式对话](/posts/ai/llm-sse-streaming-chat)、[从徒手 SSE 到 Vercel AI SDK](/posts/ai/llm-sse-to-ai-sdk)。
+
+下一篇[《从受控两步到自主循环：Agent 护栏与 MCP server 实战》](/posts/ai/agent-loop-guardrails-mcp)再放一次缰绳：检索决定模型读什么，循环决定模型**还做不做下一步**——以及程序如何在每一步保留否决权。
