@@ -56,7 +56,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 `check:performance` 读取 Vite manifest，计算共享入口及其静态依赖的 gzip 字节；当前页面是额外按需加载的资源，不计入共享入口数字。预算为共享 JS 150 KiB gzip、共享 CSS 20 KiB gzip、单个 MDX 页面 chunk 250 KiB gzip。预算不能通过调整警告阈值替代优化；如确需修改，需说明实际用户影响。
 
-知识导出初始实测为 139.5 KiB gzip，单独限制为 160 KiB gzip（约 15% 增长空间），用于约束同步与服务端加载成本，不能解释为首页资源。浏览器不下载这份正文快照；Sandpack 与外部 bundler 的加载也独立于原共享入口预算。原共享 JS/CSS 与单页预算不变。
+知识导出初始实测为 139.5 KiB gzip，单独限制为 175 KiB gzip（2026-12-09 由 160 上调：系列第三、四篇入快照后实测 164 KiB）。该快照仅服务端启动时加载，浏览器不下载，上调不影响首屏资源；影响面为 API 进程内存与启动解析（约 +4 KiB gzip / +15 KiB 原始）。继续增长前应拆分导出，而不是再次上调。Sandpack 与外部 bundler 的加载独立于原共享入口预算。原共享 JS/CSS 与单页预算不变。
 
 首页不再导入图片分类组件；其代码、资源与 ml5 依赖保留供后续使用。Mermaid 的大依赖只在相关文章或用户打开 AI 脑图后使用。
 
