@@ -2,7 +2,7 @@ import { useState } from 'react'
 import ArticleTable from '../../ArticleTable'
 
 // 取自 scripts/agent-lab/results/agent-runs.json 的 R1/R3/R5 trace（字段有删减）。
-type LoopEvent = { step: number, kind: 'model' | 'tool' | 'guardrail', detail: string, tokens: number }
+type LoopEvent = { step: number, kind: 'model' | 'tool' | 'guardrail', detail: string, tokens: number, calls?: number }
 type RunKey = 'normal' | 'maxSteps' | 'timeout'
 const runs: Record<RunKey, { label: string, status: string, events: LoopEvent[] }> = {
   normal: {
@@ -10,10 +10,10 @@ const runs: Record<RunKey, { label: string, status: string, events: LoopEvent[] 
     status: 'completed',
     events: [
       { step: 1, kind: 'model', detail: '请求 repo_analyze_package_json + repo_list_components', tokens: 512 },
-      { step: 1, kind: 'tool', detail: 'analyzePackageJson ok：依赖 2 / devDeps 2', tokens: 0 },
-      { step: 1, kind: 'tool', detail: 'listComponents ok：4 个候选，未截断', tokens: 0 },
+      { step: 1, kind: 'tool', detail: 'analyzePackageJson ok：依赖 2 / devDeps 2', tokens: 0, calls: 1 },
+      { step: 1, kind: 'tool', detail: 'listComponents ok：4 个候选，未截断', tokens: 0, calls: 1 },
       { step: 2, kind: 'model', detail: '请求 read_component_file ×4', tokens: 819 },
-      { step: 2, kind: 'tool', detail: 'Button / Card / Modal / nested/Deep 读取 ok', tokens: 0 },
+      { step: 2, kind: 'tool', detail: 'Button / Card / Modal / nested/Deep 读取 ok（4 次调用）', tokens: 0, calls: 4 },
       { step: 3, kind: 'model', detail: '无工具调用，输出带证据编号的报告', tokens: 1528 },
     ],
   },
@@ -30,7 +30,7 @@ const runs: Record<RunKey, { label: string, status: string, events: LoopEvent[] 
     status: 'completed',
     events: [
       { step: 1, kind: 'model', detail: '请求 slow_probe', tokens: 120 },
-      { step: 1, kind: 'tool', detail: 'TOOL_TIMEOUT：300ms 截止，等待被取消', tokens: 0 },
+      { step: 1, kind: 'tool', detail: 'TOOL_TIMEOUT：300ms 截止，等待被取消', tokens: 0, calls: 1 },
       { step: 2, kind: 'model', detail: '收到错误结果，输出「探针超时，已记录缺口」', tokens: 120 },
     ],
   },
@@ -42,7 +42,7 @@ export default function AgentLoopDemo() {
   const { label, status, events } = runs[run]
   const shown = events.slice(0, cursor)
   const steps = shown.filter(e => e.kind === 'model').length
-  const toolCalls = shown.filter(e => e.kind === 'tool').length
+  const toolCalls = shown.filter(e => e.kind === 'tool').reduce((total, e) => total + (e.calls ?? 1), 0)
   const tokens = shown.reduce((total, e) => total + e.tokens, 0)
   const finished = cursor === events.length
 
