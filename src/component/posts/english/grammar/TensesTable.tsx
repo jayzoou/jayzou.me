@@ -5,7 +5,7 @@ const rows = [
   ['简单(一般)', 'did', 'do/does', 'will do', 'would do'],
   ['进行', 'was/were doing', 'am/is/are doing', 'will be doing', 'would be doing'],
   ['完成', 'had done', 'have/has done', 'will have done', 'would have done'],
-  ['完成进行', 'had been doing', 'have/gas been doing', 'will have been doing', 'would have been doing'],
+  ['完成进行', 'had been doing', 'have/has been doing', 'will have been doing', 'would have been doing'],
 ]
 
 const TensesTable = () => <ArticleTable className="tenses-table">
