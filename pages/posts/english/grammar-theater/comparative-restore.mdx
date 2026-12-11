@@ -1,0 +1,174 @@
+import { Theater, Scene, Choices, Branch, Continue, Interaction, Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import RestoreSlider from '../../../../src/component/posts/english/grammar-theater/RestoreSlider'
+import JudgeDrill from '../../../../src/component/posts/english/grammar-theater/JudgeDrill'
+import { symmetryJudgeItems } from '../../../../src/component/posts/english/grammar-theater/drills'
+import { comparativeRestore } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 比较句法：还原两句，检验对称
+
+> 本集体系出自旋元佑《进阶文法》第六章「比较句法」（codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。交互阅读约 14 分钟。
+
+<Theater episode={comparativeRestore}>
+
+<Scene beat="hook" label="开场 · 一句读不通的比较">
+
+这句哪里不对？（原文例句，原书标注「误」）
+
+> My car is bigger than you.
+
+<Choices beat="hook" options={[
+  { value: 'object', label: 'A. 比较的对象不对称' },
+  { value: 'form', label: 'B. bigger 的比较级形式错了' },
+]} />
+
+</Scene>
+
+<Scene beat="hook-result" label="开场 · 谁和谁比">
+
+<Branch beat="hook" choice="object">
+
+对。「我的车」不能和「你的人」比。改成 than yours（= your car）就对称了。比较句的第一检查项永远是：**谁和谁比**。
+
+</Branch>
+
+<Branch beat="hook" choice="form">
+
+bigger 形式没错。问题在比较对象：「我的车」和「你的人」不对称。改成 than yours（= your car）。比较句的陷阱大多不在比较级形式，而在对称与省略。
+
+</Branch>
+
+<Continue beat="hook-result">比较句其实是复句</Continue>
+
+</Scene>
+
+<Scene beat="structure" label="第一幕 · 比较句 = 主句 + 副词子句">
+
+## 1. 表面六个词，底层两个句子
+
+比较级句子无论形容词副词，都是主句 + 从属子句的复句：than / as 引导的是**副词子句**，修饰那个重复的比较点（原文例句）：
+
+> Unit 3 is longer than Unit 4.
+
+切入点是两个对称的单句：Unit 3 is long. / Unit 4 is not so long. 两句在 long 上有交集，用 longer than 连接，than 子句里重复的比较点 long **必须省略**。
+
+拖动滑杆，亲手把表面句一步步还原回两个单句：
+
+<Interaction>
+  <RestoreSlider />
+</Interaction>
+
+还原就是检验：任何拿不准的比较句，还原成两个平行对称、没有省略的子句，问题立刻现形。
+
+<Continue beat="structure">省略与倒装</Continue>
+
+</Scene>
+
+<Scene beat="ellipsis" label="第一幕 · 省略与倒装">
+
+## 2. 省到只剩连接词和主语
+
+than 子句的动词与主句重复（都是 be）时可以再省，省到只剩连接词 + 主语——这是一般从属子句没有、比较句才有的特色（原文例句）：
+
+> Unit 3 is longer [than Unit 4 is]. → Unit 3 is longer [than Unit 4].
+> 还可以倒装：Unit 3 is longer [than is Unit 4].
+
+「等于」用 as … as：第一个 as 是程度副词修饰形容词，第二个 as 才是连接词（原文例句）：
+
+> Unit 4 is as boring as Unit 3.
+> 倍数插在前：Unit 4 is twice as difficult as Unit 3.（大于）/ Unit 3 is half as difficult as Unit 4.（小于）
+
+「小于」另可用 less … than 或 not so … as（后者就是「等于」句法的否定）。
+
+<Continue beat="ellipsis">than / as 不是关系词</Continue>
+
+</Scene>
+
+<Scene beat="pseudo" label="第二幕 · 准关系代名词的误会">
+
+## 3. 看起来像关系子句，其实是省略
+
+比较点重复的样子很像关系子句，所以 than / as 被人叫「准关系代名词」。但还原一下就清楚（原文例句）：
+
+> His father left him more money [than he can ever spend].
+
+拆成两句：His father left him much money. / He can spend not so much money. 重复点是宾语 money，被省略；than 只是外加的连接词，子句修饰限定词 more，**不是**修饰 money 的关系子句。
+
+重复点哪怕在主词位置也照样省（原文例句）：
+
+> This university cannot possibly take in as many students [as meet its requirements].
+
+as 子句的主词 many students 是重复的比较点被省，不是改写成关系词 as。误认成关系子句，就会错误地允许「保留关系词」之类的操作。
+
+<Continue beat="pseudo">对称检查</Continue>
+
+</Scene>
+
+<Scene beat="symmetry" label="第三幕 · 对称与替代">
+
+## 4. 不宜重复、又不能省略时，用 that / those
+
+比较时先检查两边的对象是否对应。看一组自写例句：
+
+> Lamps with metal shades are heavier than those with paper shades.
+
+两边都是灯，区别在于灯罩的材质。those with paper shades 表示带纸灯罩的灯，省去重复的 lamps。
+
+再看一句需要改写的例子：
+
+> Prices at the corner shop are much lower than the weekend market.
+
+原句把 prices 和 the weekend market 放在比较的两端。补全是 than prices at the weekend market are，可以改成 than those at the weekend market，再简写为 than at the weekend market。保留 at，读者才能看出比较的是两边的价格。
+
+冠词也看位置：在 The library is busiest in summer. 里，busiest 作补语，可以不加 the。John is the shorter of the twins. 要指明双胞胎中较矮的那位，用 the。
+
+<Continue beat="symmetry">动手判断</Continue>
+
+</Scene>
+
+<Scene beat="drill" label="第四幕 · 对称判题">
+
+## 5. 五句对称与冠词判断
+
+<Interaction>
+  <JudgeDrill items={symmetryJudgeItems} label="比较句判题" />
+</Interaction>
+
+<Answer>
+
+检查顺序：① 还原成两个无省略的对称子句，看比较对象是否同类；② 替代形式是否指对（yours / that / those，不用 it / they）；③ 省略是否省掉了区分比较对象的关键介词；④ 冠词看指示性与名词短语位置，不死背级别。
+
+</Answer>
+
+## 动手改写｜两台电脑的续航
+
+改写 `The battery life of the loaner laptop is longer than the demo laptop.`，保留「借用电脑的续航比展示电脑的续航长」的意思。写一句英文，并说明 `than` 两边各在比较什么。
+
+**自查**
+
+还原省略的部分。两边都应该说同一项指标，也就是各自的电池续航。
+
+<Interaction>
+  <RewriteDraft exercise="revise-comparison" />
+</Interaction>
+
+<Continue beat="drill">收束</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 还原即检验">
+
+本集卡片：
+
+- 比较句 = 主句 + than / as 副词子句；重复的比较点必须省略。
+- 还原两句是对称的万能检验；省到连接词 + 主语、倒装，都是比较句的特色。
+- than / as 不是关系词；「准关系代名词」只是省略造成的错觉。
+- 替代用 yours / that / those；关键介词不能省；冠词看指示性。
+
+广读微任务：找 2 个含 than / as 的长句，各还原成两个单句，检查比较对象是否同类。
+
+第一季完结。上一集：[修饰语的位置](/posts/english/grammar-theater/modifier-position/) · [系列导读](/posts/english/grammar-theater/introduction/)（第二季「动词系统」待发布）
+
+</Scene>
+
+</Theater>

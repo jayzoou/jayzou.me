@@ -1,0 +1,144 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Answer, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { relativeClauses } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 关系从句：从句里少了谁？
+
+> 第 16 集 · 关系从句。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十九章，场景和例句为自写。你会练习找出先行词和从句内部对应的位置，再判断关系词和逗号如何影响指代。
+
+<Theater episode={relativeClauses}>
+
+<Scene beat="hook" label="开场 · 说的是哪份报告">
+
+同事提到两份报告。一份是没通过验证的，另一份是团队昨天评审过的。你要加一句英文说明来指出其中一份。先整理哪条记录？
+
+<Choices beat="hook" options={[
+  { value: 'validation', label: '看验证清单，找出哪份报告没通过' },
+  { value: 'review', label: '看评审记录，找出团队评审过哪份报告' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 用重复的名词找缺口">
+
+## 1. 把那份报告放回原来的位置
+
+<Branch beat="hook" choice="validation" includeInRead>
+
+**报告验证清单**
+
+> Please open the report that failed validation.
+
+`the report` 指向要打开的那份报告。把从句拆成独立的句子时，`the report` 应放在 A 还是 B？
+
+<SceneQuestion beat="evidence" parts={[
+  { value: 'subject-gap', label: 'A' },
+  ' failed validation ',
+  { value: 'after-validation', label: 'B', hint: 'validation 已经在说明没通过什么。句子还需要交代是谁没通过，试着把 the report 放在 failed 前。' },
+  '.',
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="review" includeInRead>
+
+**报告评审记录**
+
+> Please open the report that we reviewed.
+
+`we` 已经写出评审的人。把从句拆成独立的句子时，`the report` 应放在 A 还是 B？
+
+<SceneQuestion beat="evidence" parts={[
+  { value: 'before-we', label: 'A', hint: 'we 已经是 reviewed 的主语。需要补回的是我们评审了什么。' },
+  ' we reviewed ',
+  { value: 'object-gap', label: 'B' },
+  '.',
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 判断关系词能否省略">
+
+## 2. 缺口在主语位还是宾语位
+
+<Branch beat="hook" choice="validation" includeInRead>
+
+**报告是从句里的主语**
+
+还原得到 `The report failed validation`。`the report` 是先行词，对应 `failed` 前的主语位。只去掉 `that` 会得到 `Please open the report failed validation.`，这里两个部分接不上。保留 `that`，读者才能把「没通过验证」读成对 `report` 的限定。
+
+</Branch>
+
+<Branch beat="hook" choice="review" includeInRead>
+
+**报告是从句里的宾语**
+
+还原得到 `We reviewed the report`。对应位置是 `reviewed` 后面的宾语。这种限定性从句里的宾语关系词可以省略，`Please open the report we reviewed.` 依然能让读者认出是哪份报告。原来的宾语位置留空，别再加一个 `it`。
+
+</Branch>
+
+先找关系从句前被修饰的名词，再把这个名词放回从句的普通语序，检查它原本做什么。下一季会用这一步检验改短后的句子。
+
+<Continue beat="result">看看逗号会让读者选中谁</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 用逗号检查指代范围">
+
+## 3. 筛选范围，或补充说明
+
+- `The reports that failed validation were archived.` 用没通过验证这一条件来指出谈的是哪些报告。
+- `The reports, which failed validation, were archived.` 先把 `the reports` 当成上下文里已认得的一组，逗号中的部分再补充这组报告没有通过验证。
+
+前一句的从句是**限定性关系从句**，后一句的是**非限定性关系从句**。写成逗号隔开的补充说明时，用 `which`、`who` 等关系词，关系词也要保留。若把逗号当作单纯的停顿，可能会让原本指向部分文件的说明变成对整组文件的判断。
+
+<Continue beat="rule">用报告清单检验范围</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 检查归档对象">
+
+## 4. 换一组待归档的报告
+
+大家正在看的清单上有三份报告。A 和 C 没通过验证，B 通过了。你要写的是 A 和 C 被归档。用哪句？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'subset', label: 'The reports that failed validation were archived.' },
+  { value: 'whole', label: 'The reports, which failed validation, were archived.', hint: '此处 the reports 已指清单里的三份报告。逗号里的说明会让人以为三份都没通过。' },
+]} />
+
+**动手改写｜发布截图**
+
+列表中有三张截图，只有第二张显示新版菜单。用关系从句写一条英文说明，交代显示新版菜单的那张截图已经可以发布。再说明从句如何圈出目标。
+
+**自查**
+
+把关系从句还原成一句话，看看是谁显示新版菜单。读者最后应只选中第二张图。
+
+<Interaction>
+  <RewriteDraft exercise="revise-relative-clause" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 关系从句练习解析">
+
+### 让限定条件选中 A 和 C
+
+`that failed validation` 把要报告的范围限制在 A 和 C。B 仍是清单的一员，但在这句话的陈述范围之外。写完后，把句中的名词换成真实的记录名称，检查读者选出来的是不是同一组。
+
+<Answer summary="用同一份报告复习三种从句">
+
+- `The notes say that the report passed.` 里的 `that the report passed` 是记录所说的内容。
+- `We archived the report after it passed.` 里的 `after it passed` 交代归档的时间。
+- `We archived the report that passed.` 里的 `that passed` 说明是哪份报告。把 `the report` 放回去，得到 `The report passed`。
+
+</Answer>
+
+上一集 [状语从句](/posts/english/grammar-theater/adverb-clauses/) · 下一集 [倒装](/posts/english/grammar-theater/inversion/) · [Cambridge 的两类关系从句](https://dictionary.cambridge.org/grammar/british-grammar/defining-and-non-defining)
+
+</Scene>
+
+</Theater>

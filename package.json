@@ -24,7 +24,8 @@
     "build:api": "tsc -p tsconfig.api.json && node scripts/stage-api.mjs",
     "start:api": "node --env-file-if-exists=server/.env build/api/server/src/server.js",
     "test:api": "node --import tsx --test server/tests/*.test.ts",
-    "test:live": "node --env-file-if-exists=server/.env scripts/smoke-live.mjs"
+    "test:live": "node --env-file-if-exists=server/.env scripts/smoke-live.mjs",
+    "test:grammar": "node --env-file-if-exists=.env --env-file-if-exists=server/.env scripts/smoke-grammar-theater.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.92",

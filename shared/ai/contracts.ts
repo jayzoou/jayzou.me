@@ -32,6 +32,16 @@ export const knowledgeSchema = z.object({
     sections: z.array(z.object({ anchor: z.string().regex(/^[\w-]*$/), heading: text, text: z.string().max(30000) })),
   })),
 })
+export const knowledgeShardSchema = z.object({ category: text, articles: knowledgeSchema.shape.articles })
+export const knowledgeIndexSchema = z.object({
+  version: z.string().min(1),
+  shards: z.array(z.object({
+    file: z.string().regex(/^knowledge\/[\w-]+\.json$/),
+    category: text,
+    articleCount: z.number().int().nonnegative(),
+    paths: z.array(localPath),
+  })),
+})
 export const insightSchema = z.object({
   articlePath: localPath,
   contentVersion: text,
@@ -66,11 +76,52 @@ export const contactSchema = z.object({
 export const resumeResultSchema = z.object({ section: sectionSchema, profile: profileSchema, simulated: z.boolean() })
 export const recommendationsSchema = z.object({ articles: z.array(sourceSchema).max(5), simulated: z.boolean() })
 export const contactFormSchema = z.object({ title: text, simulated: z.literal(true), links: publicLinks.optional() })
+export const eventLoopHelpSchema = z.object({ text: z.string().trim().min(1).max(600), simulated: z.boolean() })
+
+export const grammarHelpPath = '/api/articles/grammar-theater/help'
+export const tenseExplanationLimit = 600
+export const grammarRewriteLimit = 2000
+export const grammarReasoningLimit = 600
+export const grammarHelpRequestSchema = z.discriminatedUnion('exercise', [
+  z.strictObject({ exercise: z.literal('tense-reference'), answer: z.string().trim().min(1).max(tenseExplanationLimit) }),
+  z.strictObject({
+    exercise: z.enum(['rewrite-handoff', 'rewrite-release']),
+    answer: z.string().trim().min(1).max(grammarRewriteLimit),
+    reasoning: z.string().trim().max(grammarReasoningLimit).optional(),
+  }),
+  z.strictObject({
+    exercise: z.enum([
+      'revise-sentence-pattern', 'revise-be-participle', 'revise-noun-phrase', 'revise-modifier-position', 'revise-comparison',
+      'revise-participle', 'revise-voice', 'revise-modality', 'revise-counterfactual', 'revise-verb-pattern',
+      'revise-parallelism', 'revise-agreement', 'revise-embedded-question', 'revise-adverb-clause', 'revise-relative-clause', 'revise-inversion',
+      'reduce-clause', 'reduce-relative', 'reduce-noun', 'reduce-adverb',
+    ]),
+    answer: z.string().trim().min(1).max(grammarRewriteLimit),
+    reasoning: z.string().trim().min(1).max(grammarReasoningLimit),
+  }),
+])
+export const grammarHintSchema = z.strictObject({
+  criterion: z.enum([
+    'reference', 'sequence', 'form', 'roles', 'scope', 'meaning', 'readability', 'relation',
+    'sentencePattern', 'nounPhrase', 'comparison',
+    'participle', 'voice', 'modality', 'verbPattern', 'parallelism', 'agreement', 'wordOrder',
+  ]),
+  text: z.string().trim().min(1).max(180).regex(/^[^\r\n]+$/),
+})
+export const grammarHelpResponseSchema = z.discriminatedUnion('source', [
+  grammarHintSchema.extend({ source: z.literal('ai') }),
+  grammarHintSchema.extend({ source: z.literal('author') }),
+])
+export type GrammarHelpRequest = z.infer<typeof grammarHelpRequestSchema>
+export type GrammarHint = z.infer<typeof grammarHintSchema>
+export type GrammarHelpResponse = z.infer<typeof grammarHelpResponseSchema>
 
 export type Source = z.infer<typeof sourceSchema>
 export type SourceReference = z.infer<typeof sourceReferenceSchema>
 export type Profile = z.infer<typeof profileSchema>
 export type Knowledge = z.infer<typeof knowledgeSchema>
+export type KnowledgeShard = z.infer<typeof knowledgeShardSchema>
+export type KnowledgeIndex = z.infer<typeof knowledgeIndexSchema>
 export type Insight = z.infer<typeof insightSchema>
 export type Artifact = z.infer<typeof artifactSchema>
 export type Section = z.infer<typeof sectionSchema>
@@ -82,6 +133,6 @@ export type PortfolioTools = {
 }
 export type PortfolioMessage = UIMessage<
   { simulated: boolean; contractVersion: string },
-  { insight: Insight; progress: { label: string } },
+  { insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
   PortfolioTools
 >

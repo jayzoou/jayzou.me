@@ -1,0 +1,140 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { conditionalMood } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 条件与反事实：还来得及，还是只能回想？
+
+> 第 10 集 · 条件与语气。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十二章，场景和例句为自写。你会从现实情况出发，分别判断条件和结果落在哪个时间。
+
+<Theater episode={conditionalMood}>
+
+<Scene beat="hook" label="开场 · 选择你手上的记录">
+
+团队原定上午 10 点发布预览，要等检查全部通过。现在有两份待写的英文记录。你先处理哪一份？
+
+<Choices beat="hook" options={[
+  { value: 'before', label: '写发布前提醒，检查结果还没出来' },
+  { value: 'after', label: '写发布后复盘，上午的发布时段已经过去' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 揭开已经知道的事实">
+
+## 1. 先看条件还有没有机会发生
+
+<Branch beat="hook" choice="before" includeInRead>
+
+**09:45 的发布看板**
+
+<dl className="lesson-trace">
+  <div><dt>检查</dt><dd>仍在进行，结果未知</dd></div>
+  <div><dt>发布时段</dt><dd>10:00，尚未开始</dd></div>
+</dl>
+
+你要写一条安排，约定检查通过就发布。哪句话适合？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'counterfactual', label: 'If the checks had passed, we would have published the preview.', hint: '这句是在回看一个已经过去的机会。现在检查还在跑，10:00 也还没到。' },
+  { value: 'open', label: 'If the checks pass, we’ll publish the preview.' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="after" includeInRead>
+
+**15:00 的发布复盘**
+
+<dl className="lesson-trace">
+  <div><dt>检查</dt><dd>上午没有通过</dd></div>
+  <div><dt>发布时段</dt><dd>10:00 已过去，当时未发布</dd></div>
+</dl>
+
+同事想写「如果当时通过了，我们就会发布预览」。哪句话符合这个回想？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'open', label: 'If the checks pass, we’ll publish the preview.', hint: '这句适合为仍有机会发生的事做安排。复盘要回看已经错过的上午。' },
+  { value: 'counterfactual', label: 'If the checks had passed, we would have published the preview.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 条件和结果都要看">
+
+## 2. 写未来安排，还是重想过去
+
+<Branch beat="hook" choice="before" includeInRead>
+
+**检查结果仍然开放**
+
+`If the checks pass, we’ll publish the preview.` 用 `pass` 提出一个尚待确认的条件，主句用 `we’ll publish` 交代满足条件后要做的事。`pass` 是现在形式，但读者知道检查通过与发布都还在未来。
+
+</Branch>
+
+<Branch beat="hook" choice="after" includeInRead>
+
+**改写已经发生的历史**
+
+`If the checks had passed, we would have published the preview.` 用 `had passed` 设想一个和上午事实不同的条件，`would have published` 写出对应的过去结果。复盘已明确检查未过、预览未发，所以读者会把两部分读作过去的反事实。
+
+</Branch>
+
+先用两句中文各写出「实际条件」和「实际结果」，再决定要做安排、设想另一种情况，还是回想已经错过的机会。原书的「往过去退」适合帮助理解其中的形式变化。
+
+<Continue beat="result">看看现在也能用过去形式吗</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 时间和假设距离">
+
+## 3. 分开看时间和假设距离
+
+如果当前没有更快的检查工具，可以设想 `If we had a faster test runner, we could finish by noon.`。`had` 是 `have` 的过去形式，在这里设想的是眼下并不具备的条件；`could finish` 写的是在这种条件下能做到什么。过去形式可以表达这种距离感。
+
+条件和结果还可以分属两个时间。`If we had saved the report this morning, we would have it now.` 设想上午做过保存，再写现在本可拥有报告的结果。前半句面向过去，后半句的 `have it` 就是「现在有它」。
+
+写实际操作步骤时，可以另外用祈使句，如 `Run the checks before publishing.`。它直接交代要做的事，不需要构造一个假设情境。
+
+<Continue beat="rule">换一条记录，分别判断条件和结果</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 条件在过去，结果在现在">
+
+## 4. 换一份交接记录
+
+上午没打开缓存。现在构建仍然很慢。你要写「如果那时打开缓存，现在就会快一些」。哪句合适？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'present', label: 'If we enable caching now, builds will be faster.', hint: '这句说的是现在开启后将怎样，题目希望回想上午本可以怎样做。' },
+  { value: 'past', label: 'If we had enabled caching this morning, builds would have been faster this morning.', hint: '上午的条件写对了，但结果也被移回了上午。这里要谈的是现在的构建速度。' },
+  { value: 'mixed', label: 'If we had enabled caching this morning, builds would be faster now.' },
+]} />
+
+**动手改写｜离线副本**
+
+昨天没保存离线副本。现在网络不可用，团队打不开原稿。写一句英文，设想如果昨天保存了离线副本，现在就能查看原稿。再说明条件和结果各发生在什么时候。
+
+**自查**
+
+条件是昨天本可以做的事，结果是现在本可以看到的状态。读者能分别读出这两个时间吗？
+
+<Interaction>
+  <RewriteDraft exercise="revise-counterfactual" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 条件句练习解析">
+
+### 先问当时怎样，再问现在怎样
+
+`had enabled … this morning` 对应一个过去没有实现的条件。`would be faster now` 表达现在本可能看到的结果。先选出两个分句各自的时间，再决定动词形式，就能读懂这种混合条件。
+
+上一集 [助动词的语气](/posts/english/grammar-theater/modal-verbs/) · 下一集 [动名词与不定式](/posts/english/grammar-theater/gerund-infinitive/) · [Cambridge 条件句](https://dictionary.cambridge.org/us/grammar/british-grammar/conditionals-if)
+
+</Scene>
+
+</Theater>

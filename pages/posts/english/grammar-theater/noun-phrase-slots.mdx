@@ -1,0 +1,164 @@
+import { Theater, Scene, Choices, Branch, Continue, Interaction, Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import SlotAssembly from '../../../../src/component/posts/english/grammar-theater/SlotAssembly'
+import JudgeDrill from '../../../../src/component/posts/english/grammar-theater/JudgeDrill'
+import { pronounJudgeItems } from '../../../../src/component/posts/english/grammar-theater/drills'
+import { nounPhraseSlots } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 名词短语的三个插槽：限定词、形容词位、名词
+
+> 本集体系出自旋元佑《进阶文法》第二至四章（名词片语、代名词、形容词；codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。交互阅读约 12 分钟。
+
+<Theater episode={nounPhraseSlots}>
+
+<Scene beat="hook" label="开场 · 一个字的差别">
+
+两句译文都是「我买了一本书」，哪句能写进 PR 描述？
+
+```text
+I bought book.
+I bought a book.
+```
+
+<Choices beat="hook" options={[
+  { value: 'determiner', label: 'A. 第一句少了限定词' },
+  { value: 'verb', label: 'B. 第一句动词用错了' },
+]} />
+
+</Scene>
+
+<Scene beat="hook-result" label="开场 · 名词从不单独出现">
+
+<Branch beat="hook" choice="determiner">
+
+对。book 是单数可数名词，必须交代「哪一个 / 一个」——限定词位置不能空。这不是冠词小规则，而是名词短语的构造要求。
+
+</Branch>
+
+<Branch beat="hook" choice="verb">
+
+bought 没有问题。问题在宾语：book 是单数可数名词，限定词位置空着。英文里名词几乎从不单独出现，它总是以「名词短语」的形态出场。
+
+</Branch>
+
+<Continue beat="hook-result">看名词短语的构造</Continue>
+
+</Scene>
+
+<Scene beat="slots" label="第一幕 · 三个插槽">
+
+## 1. 限定词 + 形容词 + 名词
+
+原书的认定：句子中凡用到名词，一律视为三个部分构成的名词短语，**每个部分都可能从缺**（原文例句）：
+
+| 限定词 | 形容词 | 名词 | |
+| --- | --- | --- | --- |
+| a | good | teacher | 一位好老师 |
+| some | troublesome | students | 几个问题学生 |
+| their | very pretty | garden | 他们那座非常漂亮的花园 |
+
+- **形容词位**是可有可无的修饰语，空着不影响正确性；very 这类程度副词还可以附加在形容词上。
+- **限定词位**：单数可数名词必须有限定词；复数或不可数名词可以用**零冠词**（不加冠词），看起来像「从缺」。
+- **名词位**：够清楚时也能省（后面比较句的 those 就是省略名词的限定词）。
+
+亲手装配三个短语，注意每个插槽的规则：
+
+<Interaction>
+  <SlotAssembly />
+</Interaction>
+
+<Continue beat="slots">可数与不可数</Continue>
+
+</Scene>
+
+<Scene beat="countable" label="第一幕 · 可数与不可数">
+
+## 2. 撕一页纸的实验
+
+可数 = 有固定形状、数得出几个。原书的小实验：从书上撕一页，这一页不能叫「书」（不符合书的固定形状）；从纸上撕一块，仍然叫「纸」——所以 paper 不可数，可以用零冠词。
+
+一些不可数名词可以按份或按种类计数，意思也随之变化（含原文与自写例句）：
+
+> I have a paper to write tonight.（今晚我有一份报告要写。）—— a paper 是「一份报告」，不是「一张纸」。
+> We ordered two coffees after lunch. —— two coffees 是「两份咖啡」。
+
+**复合名词**把另一个名词放进形容词位：that flower shop 的 flower 视同形容词，所以单数——花店卖的花不止一朵，但形容词没有复数。复数 -s 只加在名词位：three gift shops；brother-in-law 的主要名词是 brother，复数加在它上面：two brothers-in-law。
+
+形容词片语放不进形容词位的窄位置，必须用连字符串成单字并去复数：a five-year-old boy（不是 five-years-old）。
+
+<Continue beat="countable">形容词的两种位置</Continue>
+
+</Scene>
+
+<Scene beat="positions" label="第二幕 · 界定还是叙述">
+
+## 3. 同一个形容词，两种效果
+
+形容词有两个主要位置，效果不同（原文例句）：
+
+> Mr. Wang, my boss, is a busy man. —— 名词短语中（attributive）：「忙碌」是此人的**特质**，大忙人，天天忙。
+> The man is busy today. —— 补语位置（predicative）：只是**叙述**他今天忙，明天未必。
+
+有些形容词只能待在名词短语中：our chief reason 的 chief（「最主要的那个」，类似限定词）放到补语位置就是错句 Our reason was chief.；a certain man 的 certain 是「某一个」，放到补语位置意思变成「确定」。
+
+这解释了上一集的补语检验为什么可靠：位置决定功能，功能决定句型。
+
+<Continue beat="positions">代名词：省略的代价</Continue>
+
+</Scene>
+
+<Scene beat="pronouns" label="第三幕 · 代名词与先行词">
+
+## 4. 代名词是名词短语的替身
+
+代名词可以代替名词短语以避免重复，被代替的叫**先行词**。来看几种值得检查的写法（部分例句改写）：
+
+- **人称一致**：People often think that our difficulties are unique.（不佳）—— people 第三人称，our 第一人称。
+- **单复数一致**：The team collected three logs and attached it to the report.（误）—— three logs 是复数，应用 them。
+- **只能有一个先行词**：…the locals thought they were very lucky people.（不佳）—— they 可指 tourists 也可指 locals，模棱两可。
+- **明确指代**：The app lets users do it offline, but few users edit their notes offline. 把动作先写清楚会更易读：The app lets users edit their notes offline, but few do so.
+
+判断四句：
+
+<Interaction>
+  <JudgeDrill items={pronounJudgeItems} label="代名词判题" />
+</Interaction>
+
+<Answer>
+
+有先行词时，检查人称、单复数和指向是否清楚。读者需要猜的时候，可以直接写出名词或动作。像 It’s raining. 这样的形式主语无需追查先行词。
+
+</Answer>
+
+## 动手改写｜器材清单
+
+用一个英文名词短语写「两个可重复使用的水瓶」。用 `reusable` 表示可重复使用，并在理由中说明数量词、修饰语和中心名词分别是什么。
+
+**自查**
+
+数的是瓶子。复数标记加在中心名词上，`water` 说明瓶子的用途。
+
+<Interaction>
+  <RewriteDraft exercise="revise-noun-phrase" />
+</Interaction>
+
+<Continue beat="pronouns">收束</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 插槽规则">
+
+本集卡片：
+
+- 名词一律以短语形态出场：限定词 + 形容词位 + 名词，三位皆可从缺但各有条件。
+- 单数可数必须有限定词；复数 / 不可数可零冠词；形容词位永远单形；复数 -s 加在名词位。
+- 形容词位置决定语义：名词短语中界定特质，补语位置叙述一时。
+- 代名词回指时，检查人称、单复数和指向。
+
+广读微任务：在你读的英文材料里找 3 个复合名词（如 flower shop 型），指出哪个名词坐在形容词位、为什么是单数。
+
+上一集：[be 和分词](/posts/english/grammar-theater/be-empty-verb/) · 下一集：[修饰语的位置](/posts/english/grammar-theater/modifier-position/)
+
+</Scene>
+
+</Theater>

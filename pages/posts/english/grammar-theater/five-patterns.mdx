@@ -1,0 +1,214 @@
+import { Theater, Scene, Choices, Branch, Continue, Interaction, Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import PatternBench from '../../../../src/component/posts/english/grammar-theater/PatternBench'
+import BeSwap from '../../../../src/component/posts/english/grammar-theater/BeSwap'
+import { fivePatterns } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 五种基本句型：动词决定一切
+
+> 本集体系出自旋元佑《进阶文法》第一章「基本句型」（codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。交互阅读约 12 分钟，也可以随时切到「直接阅读」看全文。
+
+<Theater episode={fivePatterns}>
+
+<Scene beat="hook" label="开场 · 为什么有的动词要带尾巴">
+
+先看两句程序员每天都可能写的话：
+
+```text
+The build failed.
+The build produced an artifact.
+```
+
+都有主语、都有动词，但第二句后面必须跟着 an artifact——删掉它，句子就不成立。为什么？
+
+<Choices beat="hook" options={[
+  { value: 'verb', label: 'A. 两个动词的性质不同' },
+  { value: 'length', label: 'B. 只是句子长短不同' },
+]} />
+
+</Scene>
+
+<Scene beat="hook-result" label="开场 · 动词的性质">
+
+<Branch beat="hook" choice="verb">
+
+对。fail 可以独立完成动作，produce 必须有个「被产出」的东西。动词要不要带尾巴、带什么尾巴，由动词自己决定——这是整个句型系统的起点。
+
+</Branch>
+
+<Branch beat="hook" choice="length">
+
+长短是表面现象。试着删掉尾巴：The build failed. 依然成立，The build produced. 不成立。差别在动词的性质：fail 能独立完成动作，produce 必须有个「被产出」的东西。
+
+</Branch>
+
+<Continue beat="hook-result">认识五种基本句型</Continue>
+
+</Scene>
+
+<Scene beat="elements" label="第一幕 · 句子的骨架">
+
+## 1. 句子 = 主部 + 述部
+
+一个完整的句子要表达完整的意思，至少需要两部分：**主部**介绍主角（主语，必须是名词类），**述部**负责叙述主角「怎么样」，核心是**限定动词**——会随人称、时态变化的动词（第三人称单数现在式加 -s 的那种）。
+
+分词、动名词、不定式这些**非限定动词**不算动词，传统语法叫它们「动状词」。必须有限定动词，才能构成独立的句子。
+
+英文单句只有五种基本句型，全部由动词的性质决定：
+
+| 句型 | 骨架 | 原文例句 |
+| --- | --- | --- |
+| S + V | 主语 + 动词 | The dog barked at the mailman. |
+| S + V + O | 主语 + 动词 + 宾语 | The dog bit the mailman. |
+| S + V + O + O | 主语 + 动词 + 宾语 + 宾语 | The man's wife gave him a jar of honey. |
+| S + V + C | 主语 + 动词 + 补语 | The dog was mean. |
+| S + V + O + C | 主语 + 动词 + 宾语 + 补语 | The man's wife called him Honey. |
+
+S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的两对性质：**及物 / 不及物**（要不要宾语）、**完全 / 不完全**（要不要补语）。
+
+<Continue beat="elements">先看及物与不及物</Continue>
+
+</Scene>
+
+<Scene beat="transitive" label="第一幕 · 及物与不及物">
+
+## 2. 及物动词必须有宾语
+
+对比这两句（原文例句）：
+
+- The dog barked at the mailman. —— bark 是**不及物动词**，动作可以独立完成。at the mailman 是介词短语当副词用，修饰动词，属于可有可无的修饰语。
+- The dog bit the mailman. —— bite 是**及物动词**，必须有东西「被咬」，the mailman 就是接受动作的宾语。
+
+同一个动词经常两种用法都有（原文例句）：
+
+> Don't worry. It doesn't bite.（别担心，它不咬人的。）
+
+这里的 bite 没有宾语，就是不及物用法。所以判断句型要看**这一句里**动词的用法，不是给动词贴死标签。
+
+一个诚实的边界：语法只告诉你有哪五种句型，**不告诉你某个动词及物与否**。后者要靠广读——大量阅读英文句子，逐渐积累对常用动词的把握。这也是[系列导读](/posts/english/grammar-theater/introduction/)把广读放在方法论一半位置的原因。
+
+<Continue beat="transitive">能带两个宾语的动词</Continue>
+
+</Scene>
+
+<Scene beat="dative" label="第二幕 · 授与动词">
+
+## 3. S + V + O + O：对象在前，东西在后
+
+有一类及物动词带「授与」意思，可以接两个宾语：第一个是**给的对象**，第二个是**给的东西**（原文例句）：
+
+> The man's wife gave him a jar of honey.（此人的老婆给他一瓶蜂蜜。）
+
+顺序和中文一致：给「谁」「什么东西」。如果对象的位置从缺，句型自动退回 S + V + O，对象只能改用介词短语交代（原文例句）：
+
+> The man's wife gave a jar of honey to him.
+> I teach my son English. → I teach English to my son.
+
+to him 是介词短语当副词用，修饰 gave——它不再是主要元素。
+
+<Continue beat="dative">另一种尾巴：补语</Continue>
+
+</Scene>
+
+<Scene beat="linking" label="第二幕 · 各种各样的「是」">
+
+## 4. 不完全动词 = 各种各样的「是」
+
+及物动词要宾语，**不完全动词**要补语。最简单的理解：如果动词可以解释为「是」，它就是空的、没有叙述能力，真正的叙述全在后面的**补语**里。这类动词叫**连缀动词**（原文例句）：
+
+> The dog was a bulldog.（那是只斗牛犬。）
+> The dog was mean.（那只狗很凶。）
+
+was 什么都不叙述，只把主语和补语连起来。look「看起来是」、seem「似乎是」、become「成为」、prove「证实为」……全是各种各样的「是」。
+
+检验方法：**把动词换成 be，意思仍然差不多**。亲手试三句：
+
+<Interaction>
+  <BeSwap />
+</Interaction>
+
+换 be 意思不变，就确认了 S + V + C：真正做叙述的是补语，动词只是连线。
+
+<Continue beat="linking">补语也能挂在宾语后面</Continue>
+
+</Scene>
+
+<Scene beat="complement" label="第三幕 · 宾语补语">
+
+## 5. S + V + O + C：宾语后面拖个「是」的尾巴
+
+S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（原文例句）：
+
+> The man's wife called him Honey.（他老婆叫他 Honey。）
+
+检验方法：**把宾语和补语拿出来，中间加 be**，能成句且意思差不多，就是宾语补语（原文例句）：
+
+> I find the purse pretty. → The purse is pretty. ✓
+
+补语不限于形容词。名词、时间副词、地点副词、介副词都可以当补语（原文例句）：
+
+> The final game is tonight.（决赛在今晚。）
+> The key is there.（钥匙在那里。）
+> The plane is down.（飞机着陆了。）
+
+ tonight、there、down 都不是名词，但都在补语位置交代主语「是什么 / 在哪 / 怎么样」。
+
+<Continue beat="complement">动手：句型工作台</Continue>
+
+</Scene>
+
+<Scene beat="drill" label="第四幕 · 句型工作台">
+
+## 6. 先减修饰语，再认句型
+
+下面五句都出自原书「基本句型分辨」一节（原文例句）。步骤：先点掉可有可无的修饰语，数剩下的主要元素，再判断句型。拿不准就用两招：**换 be**（分辨宾语和主语补语）、**加 be**（分辨双宾语和宾语补语）。
+
+<Interaction>
+  <PatternBench />
+</Interaction>
+
+<Answer>
+
+五句核对结果：
+
+| 原句 | 句型 | 检验 |
+| --- | --- | --- |
+| The cat meowed pitifully. | S + V | pitifully 是修饰语，剩两个元素 |
+| The cat caught a mouse. | S + V + O | The cat was a mouse. 意思不同 → 宾语 |
+| The cat looked elegant. | S + V + C | The cat was elegant. 意思差不多 → 补语 |
+| The man fed the cat canned food. | S + V + O + O | The cat was canned food. 不通 → 双宾语 |
+| The man called the cat "Fatty". | S + V + O + C | The cat was Fatty. 成立 → 宾语补语 |
+
+</Answer>
+
+## 动手改写｜评审记录
+
+读这条评审记录：`The reviewers found the draft useful during the meeting.` 去掉可以省略的时间信息，写出剩下的英文句子，再标出句型。用「加 be」说明 `useful` 在描述谁。
+
+**自查**
+
+去掉时间修饰后，仍要保留评审者对草稿的判断。试用 `be` 把 `the draft` 和 `useful` 连起来，看看能不能还原这个判断。
+
+<Interaction>
+  <RewriteDraft exercise="revise-sentence-pattern" />
+</Interaction>
+
+<Continue beat="drill">收束</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 动词决定一切">
+
+本集卡片：
+
+- 单句必须符合五种句型之一；句型由动词的**及物性 × 完全性**决定。
+- 两招检验：主语补语——**换 be** 意思不变；宾语补语——宾语和补语之间**加 be** 能成句。
+- 语法不告诉你某个动词及物与否，那是广读的任务。
+
+广读微任务：读一页你常用库的英文 README，挑 3 个句子，先划掉修饰语，再标出句型。
+
+下一集：[be 和分词](/posts/english/grammar-theater/be-empty-verb/)。看看同一句话为何可以描述状态，也可以记录一次动作。
+
+</Scene>
+
+</Theater>

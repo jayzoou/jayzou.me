@@ -1,0 +1,136 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { participleRoles } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 分词在句子里做什么？
+
+> 第 7 集 · 分词。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第八章，场景和例句为自写。这一集练习沿着句子结构找到分词的作用。
+
+<Theater episode={participleRoles}>
+
+<Scene beat="hook" label="开场 · 同一个 failing">
+
+构建面板里有一句带 `failing` 的英文。同事想知道它在做什么。你先打开哪张材料？
+
+<Choices beat="hook" options={[
+  { value: 'card', label: '看检查项卡片，找出哪项检查卡住了构建' },
+  { value: 'status', label: '看状态日志，确认检查现在怎么样' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 找到分词的位置">
+
+## 1. 先从句子里找线索
+
+<Branch beat="hook" choice="card" includeInRead>
+
+**检查项卡片**
+
+> A failing check is blocking the build.
+
+面板里有多项检查，阻塞构建的是其中一项。`failing` 放在哪个词旁边，帮我们认出说的是哪一项？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'check', label: 'check · 正在报错的那项检查' },
+  { value: 'build', label: 'build · 被阻塞的构建任务', hint: 'build 出现在句末，是 blocking 的宾语。回到开头看 failing 紧跟着哪个名词。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="status" includeInRead>
+
+**状态日志**
+
+> The check is failing.
+
+同事已经知道说的是哪项检查。找出句子里报告当前状态的完整动词结构。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'failing-alone', label: 'failing · 只圈带 -ing 的词', hint: '试着去掉 is。The check failing 还少了一个能支撑这条完整状态消息的限定动词。' },
+  { value: 'is-failing', label: 'is failing · 把 is 一起圈出来' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 看清分词的工作">
+
+## 2. 同一个词进了不同的结构
+
+<Branch beat="hook" choice="card" includeInRead>
+
+**分词帮你认出检查项**
+
+`A failing check` 是完整的主语，`failing` 修饰 `check`。把这一块换成 `One check`，句子还有谓语 `is blocking`，只少了「这项检查正在报错」的线索。卡片的主消息是有一项检查卡住了构建。
+
+</Branch>
+
+<Branch beat="hook" choice="status" includeInRead>
+
+**分词参与报告当前状态**
+
+`The check` 是主语，`is failing` 是现在进行结构。`is` 承担时态和主谓一致，`failing` 表示检查目前在报错。要写两项检查，就改成 `The checks are failing.`，变化的是 `be` 的形式。
+
+</Branch>
+
+在 [E2](/posts/english/grammar-theater/be-empty-verb/) 里，我们用语境区分了状态、进行和被动。这里可以再加一步：圈出整块名词短语，再圈出能承担时态的动词，看看带 `-ing` 的词落在哪一块。
+
+<Continue beat="result">换成过去分词再找一次</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 完成结果和被动">
+
+## 3. 过去分词可以讲结果
+
+- `a failed check` 可以指「一项没通过的检查」。在这组语境里能展开成 `a check that has failed`，是检查自己没通过。
+- `a check skipped by the runner` 可以展开成 `a check that was skipped by the runner`。这一次有执行者，检查是被跳过的。
+- `fallen leaves` 是「已经落下的叶子」。`fall` 在这里表示叶子落下，`fallen` 交代结果。
+
+「现在分词」和「过去分词」是形式名称。过去分词可以出现在写未来的句子里，例如 `The files will be uploaded tomorrow.`。现在分词也可以出现在写过去的句子里，例如 `At noon the fan was running.`。句子从什么时间点看，仍要结合限定动词、时间词和语境。
+
+<Continue beat="rule">用一条园艺记录检验</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 判断新的分词">
+
+## 4. 换一条记录
+
+志愿者清点花园，写了 `The report lists two fallen branches.`。`fallen` 在这里提供什么信息？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'in-progress', label: '枝条还在掉落，是现在进行结构', hint: '这句话报告了清单里的东西，承担时态的动词是 lists。再看 fallen 在哪个名词旁边。' },
+  { value: 'completed', label: '枝条已经掉落，fallen 修饰 branches' },
+  { value: 'passive', label: '有人把枝条弄掉了，是被动句', hint: '可以把它展开成 branches that have fallen。fall 在这里说的是枝条自己的变化。' },
+]} />
+
+**动手改写｜窗台标签**
+
+清单记录了两张已经褪色的标签。用 `The inventory lists` 开头，把 `fade` 的分词放在 `labels` 前写成一句英文。说明这个分词修饰谁，以及哪个动词承担时态。
+
+**自查**
+
+清单记的是已经褪色的标签。分词说明标签的状态，主句仍然要有自己的谓语。
+
+<Interaction>
+  <RewriteDraft exercise="revise-participle" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 分词练习解析">
+
+### 先看位置，再看语义
+
+`two fallen branches` 整块是 `lists` 的宾语。`fallen` 描述枝条已经落下的结果，句子没有交代谁碰过枝条。对照 `two branches cut by the gardener`，后一句才给出做动作的人和受到动作影响的东西。
+
+下次遇到分词，先问它在帮你认出一个人或物，还是参与了句子的动词结构。再问它描写了怎样的性质、过程或结果。
+
+上一集 [时态与参照点](/posts/english/grammar-theater/tense-reference/) · 下一集 [主动与被动](/posts/english/grammar-theater/active-passive-voice/)
+
+</Scene>
+
+</Theater>

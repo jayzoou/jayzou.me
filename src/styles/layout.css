@@ -317,3 +317,16 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
   .content-container, .content-with-toc { padding-inline: 0; }
   .page-content { overflow-wrap: anywhere; }
 }
+
+.lesson-progress {
+  margin-inline-start: .5rem;
+  padding: .1rem .45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: .7rem;
+  font-weight: 400;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.lesson-progress[data-status="done"] { color: var(--color-brand); border-color: var(--color-brand); }

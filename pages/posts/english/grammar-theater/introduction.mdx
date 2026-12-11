@@ -1,0 +1,72 @@
+import ArticleDiagram from '../../../../src/component/ArticleDiagram'
+import { Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+
+# 语法不用背：一条流水线看懂英语句子
+
+> 「语法剧场」参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)（codeyu 社区数字化版）。讲解和练习以自写为主，引用原书的例句单独标注。
+
+## 为什么学过的规则用不起来
+
+读到一句长句时，可以先问两个问题。**这句话在讲哪件事？其他成分各补了什么信息？** 等骨架清楚了，再去看时态、连接词和省略。这是原书从单句学到复杂写作的顺序，也是剧场安排每一集的依据。
+
+## 三步读懂一个长句
+
+先找主语和谓语，为句子划出骨架。再看分句如何组合，分清原因、条件和补充说明。遇到压缩过的结构，就试着补回参与者或连接关系，看看解释能不能说通。
+
+<ArticleDiagram label="语法剧场系列地图" style={{ maxWidth: '30rem', margin: '0 auto', minBlockSize: '14rem' }}>{
+  `flowchart LR
+    A["找句子骨架<br/>主语 · 谓语 · 宾语 · 补语"] -->|连接句子| B["看分句关系<br/>并列 · 说明 · 条件"]
+    B -->|检查省略| C["改写与减化<br/>保留角色和原意"]
+    C -.->|还原检验| B
+    B -.->|拆回单句| A
+  `
+}</ArticleDiagram>
+
+## 还原法怎样帮你检查
+
+先试读一句来自虚构发布记录的话。选一个问题看提示，也可以两个都打开。
+
+> Because the build failed, we postponed the release planned for noon.
+
+<Answer summary="先找主句">
+
+把开头的原因收起来，先看 `we postponed the release`（我们推迟了发布）。`planned for noon` 补充原定的时间，修饰 `the release`。想练找骨架，从[五种基本句型](/posts/english/grammar-theater/five-patterns/)开始。
+
+</Answer>
+
+<Answer summary="先找原因">
+
+`Because the build failed` 交代推迟的原因。把 `planned for noon` 展开成 `that was planned for noon`，就能看清原定在中午的是发布。后面从句和减化章节会继续练这两种判断。
+
+</Answer>
+
+还原是检查读法的工具。可以问「谁做的」「两件事是什么关系」「改写后还剩哪些信息」。一句话有几种说得通的还原时，再靠上下文缩小范围。
+
+## 如何看待原书的分析
+
+原书有时用简化的句型图来组织材料。例如，把部分 **be + 分词** 结构放进「主语＋动词＋补语」的图里，方便观察状态和修饰成分。剧场会把这种教学视角和常见语法分析并排放在同一个例句旁。[E2](/posts/english/grammar-theater/be-empty-verb/)会先看语境怎样区分状态、进行中的动作和被动事件。
+
+原书也用时间箭头表示完成结构的参照点。[E6](/posts/english/grammar-theater/tense-reference/)会让你先决定写作任务，再比较两种常用写法，并说明现在、过去和未来怎样进入这张图。
+
+## 把练习带回广读
+
+看完一集，去读一段自己真正想弄懂的英文，例如常用工具的 README。先通读，挑一句和本集有关的句子多看一眼。试着说出它为什么这样写，或改写一句意思相同的话。动词搭配和固定短语可以顺手查证，下一次遇到时再练习识别。
+
+## 系列地图
+
+| 季 | 学完可以做什么 | 开始阅读 |
+| --- | --- | --- |
+| 第一季 · 单句 | 找句子骨架，分清补语、修饰语和比较对象 | [句型](/posts/english/grammar-theater/five-patterns/)、[be 和分词](/posts/english/grammar-theater/be-empty-verb/)、[名词短语](/posts/english/grammar-theater/noun-phrase-slots/)、[修饰语](/posts/english/grammar-theater/modifier-position/)、[比较句](/posts/english/grammar-theater/comparative-restore/) |
+| 第二季 · 动词 | 根据参照点、动作状态和写作目的选动词形式 | [时态与参照点](/posts/english/grammar-theater/tense-reference/)、[分词](/posts/english/grammar-theater/participle-roles/)、[语态](/posts/english/grammar-theater/active-passive-voice/)、[助动词](/posts/english/grammar-theater/modal-verbs/)、[条件与反事实](/posts/english/grammar-theater/conditional-mood/)、[动名词与不定式](/posts/english/grammar-theater/gerund-infinitive/) |
+| 第三季 · 组合 | 找出并列和三类从句各自的作用，理解一致与倒装 | [并列与对称](/posts/english/grammar-theater/parallel-coordination/)、[主谓一致](/posts/english/grammar-theater/subject-verb-agreement/)、[名词性从句](/posts/english/grammar-theater/noun-clauses/)、[状语从句](/posts/english/grammar-theater/adverb-clauses/)、[关系从句](/posts/english/grammar-theater/relative-clauses/)、[倒装](/posts/english/grammar-theater/inversion/) |
+| 第四季 · 改写 | 还原省略信息，检查能否用更清楚的写法保留原意 | [减化总论](/posts/english/grammar-theater/clause-reduction/)、[关系从句减化](/posts/english/grammar-theater/reduced-relatives/)、[名词性从句减化](/posts/english/grammar-theater/reduced-noun-clauses/)、[状语从句减化](/posts/english/grammar-theater/reduced-adverb-clauses/)、[结业改写](/posts/english/grammar-theater/release-rewrite/) |
+
+文章默认用「交互阅读」逐幕展开。想快速查阅时，切到「直接阅读」就能看到完整正文和解析，切回来可以从当前剧场进度接着读。
+
+## 术语对照
+
+正文使用「短语、从句、主语、宾语、介词、不定式」等常见术语。原书对应写作「片语、子句、主词、受词、介系词、不定词」。第一次遇到有差异的表述，可在两处对照着看。
+
+## 与站内旧语法文章的关系
+
+[语法分类](/posts/english/grammar/)适合按概念查阅。「语法剧场」按问题逐集展开。需要核对动词形式时，可搭配站内[《时态》](/posts/english/grammar/tenses/)。

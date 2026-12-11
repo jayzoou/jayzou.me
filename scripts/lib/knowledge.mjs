@@ -18,6 +18,7 @@ export function extractSections(html, title) {
   const sections = []
   let current = { heading: title, anchor: '', text: '' }
   function visit(node) {
+    if (attribute(node, 'data-knowledge-exclude') !== undefined) return
     if (/^h[1-3]$/.test(node.tagName || '')) {
       if (current.text.trim()) sections.push(current)
       current = { heading: text(node).replace(/\s+/g, ' ').trim(), anchor: attribute(node, 'id') || '', text: '' }
@@ -39,6 +40,40 @@ export function knowledgeVersion(articles) {
   const canonical = value => Array.isArray(value) ? value.map(canonical)
     : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value
   return createHash('sha256').update(JSON.stringify(canonical(articles))).digest('hex').slice(0, 20)
+}
+
+// Greedy packing in catalog order: flush the accumulated shard when appending the
+// next article would push the measured size over the limit. A single oversized
+// article still gets its own shard; order within the category is preserved.
+export function packShards(articles, measure, limit = 50 * 1024) {
+  const shards = []
+  let current = []
+  for (const article of articles) {
+    if (current.length && measure([...current, article]) > limit) { shards.push(current); current = [] }
+    current.push(article)
+  }
+  if (current.length) shards.push(current)
+  return shards
+}
+
+// Cross-checks the manifest against the loaded shards (a Map of file -> shard).
+// A missing Map entry means the listed shard file does not exist on disk.
+export function auditKnowledgeIndex(index, shards) {
+  const errors = []
+  const seen = new Set()
+  for (const entry of index.shards) {
+    const shard = shards.get(entry.file)
+    if (!shard) { errors.push(`Knowledge manifest lists a missing shard file: ${entry.file}`); continue }
+    if (entry.articleCount !== shard.articles.length) errors.push(`Knowledge shard articleCount is stale: ${entry.file}`)
+    const paths = shard.articles.map(article => article.path)
+    if (JSON.stringify(entry.paths) !== JSON.stringify(paths)) errors.push(`Knowledge shard paths differ from its articles: ${entry.file}`)
+    if (entry.category !== shard.category) errors.push(`Knowledge shard category differs from the manifest: ${entry.file}`)
+    for (const path of paths) {
+      if (seen.has(path)) errors.push(`Knowledge shards contain duplicate route: ${path}`)
+      seen.add(path)
+    }
+  }
+  return errors
 }
 
 export function auditKnowledge(knowledge, categories, htmlForRoute) {

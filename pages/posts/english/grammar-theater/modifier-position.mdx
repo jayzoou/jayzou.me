@@ -1,0 +1,168 @@
+import { Theater, Scene, Choices, Branch, Continue, Interaction, Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import PositionLab from '../../../../src/component/posts/english/grammar-theater/PositionLab'
+import JudgeDrill from '../../../../src/component/posts/english/grammar-theater/JudgeDrill'
+import { spaceJudgeItems } from '../../../../src/component/posts/english/grammar-theater/drills'
+import { modifierPosition } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 修饰语的位置：靠近对象，只认一个对象
+
+> 本集体系出自旋元佑《进阶文法》第五章「副词」与第七章「介系词」（codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。交互阅读约 12 分钟。
+
+<Theater episode={modifierPosition}>
+
+<Scene beat="hook" label="开场 · 一个副词的歧义">
+
+先读一句自写例句：
+
+> Mia filmed the puppy playing in the yard quietly.
+
+句尾的 quietly 修饰谁？
+
+<Choices beat="hook" options={[
+  { value: 'harassed', label: 'A. 修饰 filmed（悄悄拍摄）' },
+  { value: 'sitting', label: 'B. 修饰 playing（安静地玩）' },
+  { value: 'ambiguous', label: 'C. 两种都讲得通，没写清楚' },
+]} />
+
+</Scene>
+
+<Scene beat="hook-result" label="开场 · 修饰语的修辞原则">
+
+<Branch beat="hook" choice="harassed">
+
+可以读成「她悄悄拍摄」。把 quietly 理解为小狗玩耍的方式也说得通，句子还需要消歧。
+
+</Branch>
+
+<Branch beat="hook" choice="sitting">
+
+可以读成「小狗安静地玩」。读者也可能以为在描述她的拍摄方式。
+
+</Branch>
+
+<Branch beat="hook" choice="ambiguous">
+
+修饰语有两条修辞原则。**尽量靠近被修饰的对象**，并留意还有没有别的合理读法。句尾的 quietly 留下了两个修饰对象。
+
+</Branch>
+
+<Continue beat="hook-result">把 quietly 摆三个位置</Continue>
+
+</Scene>
+
+<Scene beat="manner" label="第一幕 · 方法副词贴着动词">
+
+## 1. 方法状态副词的位置
+
+方法副词修饰动词，常出现在动词前或宾语、补语等主要成分之后（含原文与自写例句）：
+
+> The dog barked furiously at the mailman. / The dog furiously barked at the mailman.
+> He stayed single reluctantly.（补语 single 把它挤到句尾）
+> Mia filmed the puppy quietly. / Mia quietly filmed the puppy.
+
+动手摆三个位置，看歧义怎么产生和消失：
+
+<Interaction>
+  <PositionLab />
+</Interaction>
+
+如果要强调米娅是悄悄拍摄的，可以写 Mia quietly filmed the puppy playing in the yard.。如果要强调小狗安静，用 Mia filmed the puppy quietly playing in the yard.。
+
+<Continue beat="manner">频率副词</Continue>
+
+</Scene>
+
+<Scene beat="frequency" label="第一幕 · 频率副词">
+
+## 2. 频率副词：普通动词前，be / 助动词后
+
+always, usually, often, never 这类频率副词也修饰动词，常规位置：普通动词前面、be 动词与助动词后面（原文例句）：
+
+> I usually get up very early.
+> His jokes are often not funny at all.
+> I have never seen this man before.
+
+位置有弹性（可移句首句尾），但弹性不豁免歧义原则：移到哪，都要保证只认一个修饰对象。
+
+<Continue beat="frequency">最有弹性的修饰语</Continue>
+
+</Scene>
+
+<Scene beat="prepositions" label="第二幕 · 介词短语">
+
+## 3. 介词短语：四大词类都能修饰
+
+介词 + 名词短语构成介词短语，可以补充多种成分的信息（含原文与自写例句）：
+
+> The company is in trouble.（当形容词，作主语补语）
+> The soup is rich in flavor.（补充形容词 rich 的信息）
+> I leave for the station tomorrow.（补充动词 leave 的信息）
+
+两个易混点：
+
+- **介副词**：长得像介词但后面没有宾语，直接当副词：Come in. / The student stood up.
+- **片语动词**：The man turned on the light. 是 S + V + O（turn on 是动词单元，the light 是宾语）；The man slept on the couch. 是 S + V（on the couch 是介词短语作修饰语）。形态相似，句型不同——用第一集的句型检验分辨。
+
+<Continue beat="prepositions">空间介词的视角</Continue>
+
+</Scene>
+
+<Scene beat="space" label="第三幕 · 点线面体是主观认定">
+
+## 4. 同一个空间，不同的介词
+
+空间介词按点、线、面、体选词，而**点线面体是说话者的主观认定**（原文例句）：
+
+> The bus will stop at the dock. —— 路线上的停靠「点」→ at
+> The student memorized 10 new words on his way to school. —— 「线」状路程 → on
+> I couldn't see any ship on the sea. —— 海「面」→ on
+> I like to stay in my office because it's quiet there. —— 办公室视为立「体」→ in
+> We'll meet at my office at three. —— 同一个办公室，约碰面「点」→ at
+> There are too many cars in the street. —— 街道视为立体空间 → in（视为线则 on / along）
+
+所以介词搭配不是死背清单：先问「这句话把空间看成什么」。判断四句：
+
+<Interaction>
+  <JudgeDrill items={spaceJudgeItems} label="空间介词判题" />
+</Interaction>
+
+<Answer>
+
+选词顺序：先认定视角（点 / 线 / 面 / 体），再选介词（at / on·along / on / in）。纯习惯搭配（动词 + 介词等）理解法推不出，靠广读积累——这是原书自认的边界。
+
+</Answer>
+
+## 动手改写｜周五发出的通知
+
+`Mina told Jo that Kai would check the links on Friday.` 原意是 Mina 在周五告诉 Jo，Kai 会检查链接。检查的日期没有说明。改写英文句子消除时间歧义，再说明你让 `on Friday` 修饰哪个动作。
+
+**自查**
+
+周五是通知发出的时间。检查链接的人仍是 Kai，检查日期留空。
+
+<Interaction>
+  <RewriteDraft exercise="revise-modifier-position" />
+</Interaction>
+
+<Continue beat="space">收束</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 位置即语义">
+
+本集卡片：
+
+- 修饰语两条修辞原则：靠近对象；只留一个可能对象。
+- 方法副词：动词前，或被主要元素挤到句尾；有歧义风险时动词前最稳。
+- 频率副词：普通动词前，be / 助动词后。
+- 介词短语修饰四大词类；介副词无宾语；片语动词是动词单元。
+- 空间介词 = 主观视角（点线面体）+ 约定俗成的兜底。
+
+广读微任务：找 2 个句尾副词的句子，检查它有没有第二个可能的修饰对象；有就移到动词前再读一遍。
+
+上一集：[名词短语的三个插槽](/posts/english/grammar-theater/noun-phrase-slots/) · 下一集：[比较句法：还原两句](/posts/english/grammar-theater/comparative-restore/)
+
+</Scene>
+
+</Theater>

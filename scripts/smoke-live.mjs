@@ -2,15 +2,17 @@ import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { DefaultChatTransport, readUIMessageStream } from 'ai'
 import { fileURLToPath } from 'node:url'
+import { dirname } from 'node:path'
 import { createApp } from '../build/api/server/src/app.js'
 import { readConfig } from '../build/api/server/src/config.js'
-import { loadKnowledge, loadProfile } from '../build/api/server/src/knowledge.js'
+import { KnowledgeStore, loadKnowledgeIndex, loadProfile } from '../build/api/server/src/knowledge.js'
 
 // Explicit, opt-in smoke check: makes paid provider requests; never part of CI.
 const config = readConfig(process.env)
 assert.equal(config.AI_MODE, 'live', 'Set AI_MODE=live before running this check')
 const data = new URL('../build/api/server/data/', import.meta.url)
-const knowledge = await loadKnowledge(resolve(config.KNOWLEDGE_FILE ?? fileURLToPath(new URL('knowledge.json', data))), true)
+const knowledgePath = resolve(config.KNOWLEDGE_FILE ?? fileURLToPath(new URL('knowledge.json', data)))
+const knowledge = new KnowledgeStore(await loadKnowledgeIndex(knowledgePath, true), dirname(knowledgePath))
 const profile = await loadProfile(resolve(config.PROFILE_FILE ?? fileURLToPath(new URL('profile.json', data))))
 const app = createApp({ knowledge, profile, delayMs: 0 }, config)
 
@@ -28,7 +30,7 @@ try {
   assert.ok(chat.parts.some(part => part.type === 'text' && part.text.trim()), 'Expected model-generated text')
   assert.ok(chat.parts.some(part => part.type === 'tool-showResumeSection' && part.state === 'output-available' && part.output.simulated === false), 'Expected a completed resume tool call')
   console.log('PASS: real model text, function calling, UI message stream')
-  const article = knowledge.articles.find(item => item.sections.some(section => section.text.trim()))
+  const article = (await knowledge.snapshot()).articles.find(item => item.sections.some(section => section.text.trim()))
   assert.ok(article, 'Build the knowledge snapshot before testing live insights')
   const insight = await reply('/api/articles/insights', '生成导读', { articlePath: article.path })
   assert.ok(insight.parts.some(part => part.type === 'data-insight' && part.data.simulated === false && part.data.articlePath === article.path), 'Expected validated model-generated insights')

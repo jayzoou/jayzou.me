@@ -1,0 +1,131 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { adverbClauses } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 状语从句：在说何时行动，还是在问何时？
+
+> 第 15 集 · 状语从句。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十八章，场景和例句为自写。你会用同一个 `when` 对照时间状语和嵌入式疑问，再练习把条件、原因和让步写清楚。
+
+<Theater episode={adverbClauses}>
+
+<Scene beat="hook" label="开场 · 发布评审还没结束">
+
+评审还在进行。发布说明要交代什么时候开始下一步，进度记录要补上一个还不知道的时间。两份文字都会用到 `when`。先写哪份？
+
+<Choices beat="hook" options={[
+  { value: 'schedule', label: '写行动安排：评审一结束就发布' },
+  { value: 'question', label: '写待确认事项：还不知道评审何时结束' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 给 when 找到工作">
+
+## 1. 先说清要表达的关系
+
+<Branch beat="hook" choice="schedule" includeInRead>
+
+**发布行动安排**
+
+发布时间取决于评审何时结束。说明需要把「评审结束」作为发布的时间触发点。选一句可以直接放进安排里的话。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'time', label: 'When the review ends, we’ll publish the preview.' },
+  { value: 'will-end', label: 'When the review will end, we’ll publish the preview.', hint: '前半句给发布设置时间点。这里通常用现在形式 ends 表示未来的时间触发点。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="question" includeInRead>
+
+**待确认的结束时间**
+
+团队已经决定发布预览，但评审结束的具体时间仍未知。选一句适合写进状态记录的话。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'question-order', label: 'We don’t know when will the review end.', hint: '这里的 when 问的是具体时间，整段跟在 know 后面。用陈述语序 the review will end。' },
+  { value: 'content', label: 'We don’t know when the review will end.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 区分时间和未知信息">
+
+## 2. 读出 when 从句和主句的关系
+
+<Branch beat="hook" choice="schedule" includeInRead>
+
+**给发布动作加上时间**
+
+`When the review ends, we’ll publish the preview.` 的主句报告团队会发布预览。`when the review ends` 告诉读者这件事什么时候做，是时间状语。拿去前半句，`We’ll publish the preview.` 仍能成句，但失去了时间安排。
+
+</Branch>
+
+<Branch beat="hook" choice="question" includeInRead>
+
+**把未知的时间作为要确认的内容**
+
+`We don’t know when the review will end.` 中，从句回答「不知道什么」。它是 [E14](/posts/english/grammar-theater/noun-clauses/) 讲的嵌入式疑问，`will` 可以保留，位置在主语后。删去从句，`We don’t know.` 也能当作简短回应，但具体不知道的是哪件事就得靠语境补足。
+
+</Branch>
+
+能否删去只是一条线索。更可靠的做法是问「它在给动作补时间，还是在说明知道、询问或确认的内容？」再据此读内部的形式。
+
+<Continue beat="result">再试条件、原因和让步</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 说清两件事之间的关系">
+
+## 3. 连接词会改变读者理解的关系
+
+- `If the final check passes, we’ll publish the preview.` 给出发布的**条件**。检查通过是尚待确认的一种情况。
+- `We delayed the release because the check failed.` 用 `because` 明确写出延后的**原因**。
+- `Although the preview loads, the export still needs work.` 先承认预览能加载，再说明导出仍需修改，表达**让步**。
+- `We started the review after the preview loaded.` 交代两个事件的**先后**。如果还要明确说前一件事导致后一件事，可以另写原因。
+
+当状语从句先出现时，通常用逗号划开它和主句。写完可以先圈出主句，再只替换连接词读一遍，观察读者会理解成先后、因果还是条件。
+
+<Continue beat="rule">改清一条评审变更通知</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 把原因和先后分开">
+
+## 4. 换一条会议通知
+
+预览链接打不开，所以团队改了评审时间。你要直接说明调整的原因。哪句话最明确？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'after', label: 'We moved the review after the preview became unavailable.', hint: 'after 说明哪件事先发生。会议通知还要交代为什么改时间。' },
+  { value: 'although', label: 'We moved the review although the preview was unavailable.', hint: 'although 会把打不开读成虽有此情况仍然调整。这里打不开本身就是调整的原因。' },
+  { value: 'because', label: 'We moved the review because the preview was unavailable.' },
+]} />
+
+**动手改写｜备用评审材料**
+
+评审时，只有在预览链接打不开的情况下，团队才会分享 PDF。写成含有状语从句的英文通知，并说明你的连接词表达了什么关系。
+
+**自查**
+
+试想链接可以打开。读者能从通知看出这种情况下团队不会分享 PDF 吗？
+
+<Interaction>
+  <RewriteDraft exercise="revise-adverb-clause" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 状语从句练习解析">
+
+### 先确定关系，再决定连接词
+
+`We moved the review` 说发生了什么，`because the preview was unavailable` 说明作出决定的原因。改成 `after` 只能从字面上得知先后。下次遇到一个长句，先用一句话说清主句，再问从句在解释它的哪个方面。
+
+上一集 [名词性从句](/posts/english/grammar-theater/noun-clauses/) · 下一集 [关系从句](/posts/english/grammar-theater/relative-clauses/) · [Cambridge 的 when 用法](https://dictionary.cambridge.org/grammar/british-grammar/when)
+
+</Scene>
+
+</Theater>

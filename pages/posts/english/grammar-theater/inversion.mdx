@@ -1,0 +1,132 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { inversion } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 倒装：什么时候要把助动词移到前面？
+
+> 第 17 集 · 倒装。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第二十一章，场景和例句为自写。先用日常疑问句练习调动助动词，再看这种语序怎样强调发布顺序。
+
+<Theater episode={inversion}>
+
+<Scene beat="hook" label="开场 · 选择要写的语气">
+
+预览在检查通过后才发布。现在要在评审里确认这个事实，或把「等通过才发布」写成一句带强调的说明。你先写哪一种？
+
+<Choices beat="hook" options={[
+  { value: 'question', label: '写评审问句，确认预览发布了吗' },
+  { value: 'emphasis', label: '强调发布顺序，把 only after 放在句首' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 助动词移动到哪一层">
+
+## 1. 先把主句和从句划开
+
+<Branch beat="hook" choice="question" includeInRead>
+
+**评审里的直接问句**
+
+原句是 `We published the preview`。如果要问「我们发布预览了吗」，试着选一个标准的书面疑问句。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'did-published', label: 'Did we published the preview?', hint: 'did 已经承担过去时。后面的主要动词要回到原形。' },
+  { value: 'question-order', label: 'Did we publish the preview?' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="emphasis" includeInRead>
+
+**强调顺序的发布说明**
+
+原句是 `We published the preview only after the checks passed`。现在要求把 `Only after the checks passed` 放在句首。主句应该采用什么语序？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'untouched', label: 'Only after the checks passed we published the preview.', hint: '前置的 Only after 限制了主句动作发生的时间。保留 the checks passed 的顺序，调整后面的主句。' },
+  { value: 'main-clause', label: 'Only after the checks passed did we publish the preview.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 找出发生倒装的部分">
+
+## 2. 一种语序，两个用途
+
+<Branch beat="hook" choice="question" includeInRead>
+
+**助动词帮你发问**
+
+`Did we publish the preview?` 中，`did` 放在主语 `we` 前，`publish` 用原形。如果原来已经有 `can`，可以直接把它移到前面。`Can we publish the preview?` 就是在询问能否发布。把问题嵌进 `We need to know whether …` 时，再恢复从句的陈述语序。
+
+</Branch>
+
+<Branch beat="hook" choice="emphasis" includeInRead>
+
+**前置短语强调发布的时机**
+
+`Only after the checks passed did we publish the preview.` 可以分为两块。`only after the checks passed` 交代限制条件，`did we publish the preview` 是发生倒装的主句。没有前置时，`We published the preview only after the checks passed.` 同样保留发布顺序，语气更平实。
+
+</Branch>
+
+动手时先圈出要调整的那个分句。接着看它有没有能移到主语前的助动词；普通动词需要做这种倒装时，可以用 `do`、`does` 或 `did` 承担人称和时态。
+
+<Continue beat="result">看看哪些句首成分会触发倒装</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 判断 only 修饰谁">
+
+## 3. 看前置成分在做什么
+
+- `Only then could we open the file.` 把「到那时才行」放在句首，原有的 `could` 移到主语前。
+- `Never have we published without a review.` 在较正式的语境下，句首 `never` 加强语气，原有的 `have` 移到主语前。
+- `Only the maintainer can publish the preview.` 中，`only` 限定的是主语 `the maintainer`。整块仍是主语，`can` 保持在它后面。
+- `After the checks passed, we published the preview.` 只是先说时间，主句保持常规语序。
+
+读到位置变化时，先问它是在发问，还是在前置否定、限制等信息。普通叙述直接用主语开头，往往就能把先后说得清楚。
+
+<Continue beat="rule">给操作手册写一条权限说明</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 带着 only 检查主语">
+
+## 4. 换一种强调对象
+
+手册只想强调「只有负责评审的人可以批准发布」。哪句符合这个意思和语序？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'inverted-subject', label: 'Only can the reviewer approve the release.', hint: '这里限定的是哪一个人有权限。把 only 和 the reviewer 放在一起，整块放到 can 前。' },
+  { value: 'only-subject', label: 'Only the reviewer can approve the release.' },
+]} />
+
+**动手改写｜强调发布时点**
+
+团队只能在核对清单之后分享截图。用 `Only after we check the list` 开头写成一句英文，并说明你调整了哪部分的语序。
+
+**自查**
+
+`Only after` 限制的是分享截图的时间。划开时间从句和主句，分别核对主语与助动词的位置。
+
+<Interaction>
+  <RewriteDraft exercise="revise-inversion" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 倒装练习解析">
+
+### 先标出 only 的范围
+
+`Only the reviewer` 作为整体是句子的主语，意思是批准权限仅给评审人。`Only after approval can we release the preview.` 则把一个时间限制放在句首，所以主句调整了 `can` 的位置。两种用法限制的范围不同，分别回答「谁能批准」和「何时能发布」。
+
+第三季结束。复习时可以拿一条自己的评审说明，先圈主句，再找并列、从句的位置与逻辑，最后看语序是否服务于写作目的。
+
+上一集 [关系从句](/posts/english/grammar-theater/relative-clauses/) · 下一集 [减化总论](/posts/english/grammar-theater/clause-reduction/) · [British Council 的强调倒装](https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials?page=0)
+
+</Scene>
+
+</Theater>

@@ -8,22 +8,17 @@ export default function ArticleHeadings({ children }: { children: ReactNode }) {
   const progressBar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const elements = Array.from(document.querySelectorAll<HTMLElement>('main h2[id], main h3[id]'))
-    let sectionId = ''
-    setHeadings(elements.map(element => {
-      const subsection = element.tagName === 'H3'
-      if (!subsection) sectionId = element.id
-      return { id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
-    }))
+    let elements: HTMLElement[] = []
 
     let frame = 0
+    let activationOffset = 96
     const updateActive = () => {
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
         let current = ''
         for (const element of elements) {
-          if (element.getBoundingClientRect().top > 96) break
+          if (element.getBoundingClientRect().top > activationOffset) break
           current = element.id
         }
         setActiveId(current)
@@ -33,13 +28,36 @@ export default function ArticleHeadings({ children }: { children: ReactNode }) {
         setShowTop(window.scrollY > window.innerHeight * 1.5)
       })
     }
-    updateActive()
+    const updateViewport = () => {
+      const heading = elements[0]
+      if (heading) activationOffset = Math.max(96, (parseFloat(getComputedStyle(heading).scrollMarginTop) || 0) + 1)
+      updateActive()
+    }
+    const readHeadings = () => {
+      elements = Array.from(document.querySelectorAll<HTMLElement>('main h2[id], main h3[id]'))
+        .filter(element => !element.closest('[hidden]'))
+      let sectionId = ''
+      setHeadings(elements.map(element => {
+        const subsection = element.tagName === 'H3'
+        if (!subsection) sectionId = element.id
+        return { id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
+      }))
+      updateViewport()
+    }
+    readHeadings()
+    const lesson = document.querySelector('main [data-lesson-mode]')
+    const observer = new MutationObserver(records => {
+      if (records.some(({ target, type }) => type === 'childList' ? target === lesson
+        : target instanceof HTMLElement && target.dataset.lessonBeat)) readHeadings()
+    })
+    if (lesson) observer.observe(lesson, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] })
     window.addEventListener('scroll', updateActive, { passive: true })
-    window.addEventListener('resize', updateActive)
+    window.addEventListener('resize', updateViewport)
     return () => {
       cancelAnimationFrame(frame)
+      observer.disconnect()
       window.removeEventListener('scroll', updateActive)
-      window.removeEventListener('resize', updateActive)
+      window.removeEventListener('resize', updateViewport)
     }
   }, [])
 

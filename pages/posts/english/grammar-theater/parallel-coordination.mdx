@@ -1,0 +1,137 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { parallelCoordination } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 并列与对称：连接词两边各是什么？
+
+> 第 12 集 · 并列。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十五、十六章，场景和例句为自写。读完可以判断连接词连的是词组还是完整分句，并据此检查形式和标点。
+
+<Theater episode={parallelCoordination}>
+
+<Scene beat="hook" label="开场 · 同一份评审中的两处修改">
+
+预览工具准备更新。一份说明列了工具能做的事，另一份记录想把两个评审发现写在一起。你先改哪一份？
+
+<Choices beat="hook" options={[
+  { value: 'list', label: '修功能清单，让三个动作排整齐' },
+  { value: 'review', label: '合并评审记录，保留两个发现之间的转折' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 先看连接的范围">
+
+## 1. 找到要放在同一层的内容
+
+<Branch beat="hook" choice="list" includeInRead>
+
+**功能清单**
+
+三项功能都接在 `can` 后面。找出哪一项需要改成和另外两项相同的形式。
+
+<SceneQuestion beat="evidence" parts={[
+  'The tool can ',
+  { value: 'exporting', label: 'export reports', hint: 'export 已经是动词原形。把 can 放在每一项前面读一遍。' },
+  ', ',
+  { value: 'checking', label: 'checking links' },
+  ', and ',
+  { value: 'reminding', label: 'send reminders', hint: 'send 已经是动词原形。再找一项无法直接跟在 can 后面的内容。' },
+  '.',
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="review" includeInRead>
+
+**评审记录**
+
+> The preview loaded. The export button stayed disabled.
+
+两个发现都要保留。同事原本以为预览一加载就能导出，所以合起来时还要让读者看出落差。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'comma', label: 'The preview loaded, the export button stayed disabled.', hint: '逗号只分开了两个完整分句。还需要交代两件事是并列增加、转折，还是因果。' },
+  { value: 'but', label: 'The preview loaded, but the export button stayed disabled.' },
+  { value: 'so', label: 'The preview loaded, so the export button stayed disabled.', hint: 'so 会让人以为加载导致了按钮禁用。记录里只有预期落差。' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 对称的是哪两块">
+
+## 2. 划出连接词两边的范围
+
+<Branch beat="hook" choice="list" includeInRead>
+
+**让清单一起接在 can 后面**
+
+`The tool can export reports, check links, and send reminders.` 中，三项都是以动词原形开头的短语。可以分别试读 `can export`、`can check` 和 `can send`。同一个 `can` 管三项功能，写一次就够。
+
+</Branch>
+
+<Branch beat="hook" choice="review" includeInRead>
+
+**把转折写在两个分句之间**
+
+`The preview loaded, but the export button stayed disabled.` 左右各有自己的主语和谓语，两边各自都能写成句子。逗号划出边界，`but` 标出落差。若写成两句，也可以用 `However, the export button stayed disabled.` 衔接。
+
+</Branch>
+
+实用的检查方式是先划出整块成分，再去找每块的中心。只看 `and` 或 `but` 紧挨着的两个词，很容易把长短语看错层级。
+
+<Continue beat="result">检查成对出现的连接词</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 给成对连接词找搭档">
+
+## 3. both、either 应该放在哪里
+
+- `The tool both checks links and exports reports.` 中，`both` 和 `and` 分别领出两个动词短语。若写成 `The tool checks both links and headings.`，两边则是同一个动词的两个宾语。
+- `Either open the preview or read the log.` 给出两项操作，`either` 放在 `open` 前，`or` 放在 `read` 前。移动其中一端时，再核对两端各框住了什么。
+- `Mina opened the preview and checked the layout.` 两项动作共享一个主语。左边的主语够明确，右边可以不重复写 `Mina`。如果第二项动作是别人做的，就先把那个人写出来。
+
+并列的两项可以长短不同。比起逐词对齐，更值得检查的是它们承担的作用，以及读者能否清楚地补回共享的成分。
+
+<Continue beat="rule">把两项操作写进一句话</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 校对两项检查">
+
+## 4. 换一份工具说明
+
+这个工具能读配置，还能验证输出。编辑希望把 `both … and` 放在两个动作前。哪句话把范围框对了？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'mismatch', label: 'The tool can read both the config and validate the output.', hint: 'both 落在宾语前，and 后却是另一个动词短语。试着把两端都放到动作开头。' },
+  { value: 'paired-verbs', label: 'The tool can both read the config and validate the output.' },
+]} />
+
+**动手改写｜功能说明**
+
+工具能检查链接，也能调整截图尺寸。用 `both … and` 把两个动作写进一句英文，并说明连接词各自领出哪一部分。
+
+**自查**
+
+检查链接和调整截图尺寸是两项不同的能力。两端能分别接在 `The tool can` 后读成完整的句子吗？
+
+<Interaction>
+  <RewriteDraft exercise="revise-parallelism" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 并列练习解析">
+
+### 框住两项动作
+
+`both read the config` 和 `and validate the output` 各自领出一个动作。还原检查时，可以分别读成 `The tool can read the config.` 和 `The tool can validate the output`。两端共享 `the tool can`，简写后仍各有自己的动作和宾语。
+
+上一集 [动名词与不定式](/posts/english/grammar-theater/gerund-infinitive/) · 下一集 [主谓一致](/posts/english/grammar-theater/subject-verb-agreement/) · [Purdue OWL 的逗号用法](https://owl.purdue.edu/owl/general_writing/punctuation/commas/extended_rules_for_commas.html)
+
+</Scene>
+
+</Theater>

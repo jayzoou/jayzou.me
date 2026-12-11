@@ -1,6 +1,6 @@
 import { DefaultChatTransport, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { artifactSchema, contactFormSchema, contractVersion, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema } from '../../../shared/ai/contracts'
+import { artifactSchema, contactFormSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 
@@ -9,7 +9,7 @@ export function apiUrl(path: string) {
 }
 export const messageSchemas = {
   metadataSchema: z.object({ simulated: z.boolean(), contractVersion: z.string() }).optional(),
-  dataSchemas: { insight: insightSchema, progress: z.object({ label: z.string() }) },
+  dataSchemas: { insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
   tools: {
     showResumeSection: { inputSchema: z.object({ section: sectionSchema }), outputSchema: resumeResultSchema },
     recommendArticles: { inputSchema: z.object({ query: z.string() }), outputSchema: recommendationsSchema },

@@ -1,0 +1,131 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { gerundInfinitive } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 动名词与不定式：是待办，还是回忆？
+
+> 第 11 集 · 动名词与不定式。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十三、十四章，场景和例句为自写。先用同一个动词感受句意变化，再把判断带到介词和其他搭配上。
+
+<Theater episode={gerundInfinitive}>
+
+<Scene beat="hook" label="开场 · 同一件事写给谁看">
+
+配置更新后，后台进程需要重启。同一个 `remember` 可以出现在交接前的提醒里，也可以出现在交接后的回忆里。你打算先写哪一条？
+
+<Choices beat="hook" options={[
+  { value: 'reminder', label: '写待办提醒，让同事记得重启' },
+  { value: 'memory', label: '写交接回忆，说自己记得重启过' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 区分待办和记忆">
+
+## 1. 看记住的是什么
+
+<Branch beat="hook" choice="reminder" includeInRead>
+
+**更新待办清单**
+
+Rin 还没开始操作。你要给她留一句提醒，让她在改完配置以后执行重启。补全 `Remember … the worker after updating the config.`。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'to-restart', label: 'to restart · 到时记得去做' },
+  { value: 'restarting', label: 'restarting · 脑海里有做过的画面', hint: '重启还没执行。这份清单要提醒同事之后完成一项操作。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="memory" includeInRead>
+
+**交接后的回忆**
+
+同事问刚才发生过什么。你记得自己改完配置并重启了进程。补全 `I remember … the worker after updating the config.`。
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'to-restart', label: 'to restart · 有一件事需要记得做', hint: '你要描述的是保留在记忆里的那次操作。用 remember to do 会把重点放在有无忘掉待办。' },
+  { value: 'restarting', label: 'restarting · 记得一次已发生的操作' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 用完整的话核对">
+
+## 2. 把 remember 后面的意思说全
+
+<Branch beat="hook" choice="reminder" includeInRead>
+
+**提醒对方去做**
+
+`Remember to restart the worker after updating the config.` 的重启是这条提醒指向的任务。用更直白的话说，就是「配置更新后要重启，别忘了去做」。如果事后写 `I remembered to restart the worker.`，则表示那时没有忘，后来也执行了重启。
+
+</Branch>
+
+<Branch beat="hook" choice="memory" includeInRead>
+
+**回忆已经做过**
+
+`I remember restarting the worker after updating the config.` 说的是现在还能想起那次操作。可以用 `I remember that I restarted the worker after updating the config.` 来说明这次记忆指的是什么。
+
+</Branch>
+
+这组对照适用于 `remember` 的两种用法。判断别的动词时，先查它常接什么结构，再看换结构会不会换意思。原书用完整从句帮助解释这种区别；练习展开时，只需保留原来的参与者和动作关系。
+
+<Continue beat="result">换一个动词试试</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 搭配和两个 to">
+
+## 3. 先看搭配，再看 to 的身份
+
+- `We decided to retry.` 用 `decide to do` 写决定要做的事。`We avoided restarting twice.` 用 `avoid doing` 写要避免的动作。后面接什么结构，要看前面的动词。
+- `We stopped checking the log.` 表示停止查看日志。`We stopped to check the log.` 表示停下手头另一件事，为了查看日志。第二句的不定式说明停下来的目的。
+- `We look forward to the review.` 里的 `to` 是介词，后面可以接名词 `the review`。把名词换成一项活动，可以说 `We look forward to reviewing the changes.`。
+
+`to do` 也能说明目的，例如 `We opened the report to compare the results.`。`-ing` 则可以让动作整体当主语，例如 `Comparing the results takes time.`。先确认整块短语在句子里的工作，遇到具体搭配再查证。
+
+<Continue beat="rule">给新版预览写一句期待</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 判断 to 后面该接什么">
+
+## 4. 换一种活动
+
+你想说「我们期待测试新版预览」。已知 `We look forward to the test.` 里 `to` 后面可以接名词。哪种写法能把「测试」明确写成动作？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'infinitive', label: 'We look forward to test the new preview.', hint: '把 the test 放回 to 后面试一遍。这处 to 是介词，动作要以 -ing 形式跟在它后面。' },
+  { value: 'preposition', label: 'We look forward to testing the new preview.' },
+]} />
+
+**动手改写｜暂停整理照片**
+
+团队正在整理照片，临时停下来核对文件名，之后还会接着整理。用 `We stopped` 开头把停下来和核对的关系写成一句英文，再说明你选择哪种动词形式。
+
+**自查**
+
+暂停的是整理照片，核对文件名是停下来的目的。读者会不会误以为团队停止了核对？
+
+<Interaction>
+  <RewriteDraft exercise="revise-verb-pattern" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 动名词与不定式练习解析">
+
+### 先试着换回名词
+
+`look forward to testing` 的 `to` 是介词，`testing the new preview` 整块放在它后面。对比 `We plan to test the new preview.`，那里 `plan to do` 才是动词接不定式的搭配。下次看到 `to`，先看它属于前面的搭配，还是和动词原形一起组成不定式。
+
+第二季结束。现在可以找一段自己的英文操作说明，先选清楚时间参照点、主语和语气，再检查每个动词后面的结构是否保留了想表达的动作关系。
+
+上一集 [条件与反事实](/posts/english/grammar-theater/conditional-mood/) · 下一集 [并列与对称](/posts/english/grammar-theater/parallel-coordination/) · [Cambridge 的动词搭配对照](https://dictionaryblog.cambridge.org/2024/03/06/avoiding-common-mistakes-with-verb-patterns-2/)
+
+</Scene>
+
+</Theater>

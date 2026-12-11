@@ -5,9 +5,11 @@ import { serve } from '@hono/node-server'
 import { DefaultChatTransport, readUIMessageStream, type UIMessageChunk } from 'ai'
 import { createApp } from '../src/app.js'
 import { readConfig } from '../src/config.js'
-import { insightSchema, type Knowledge, type PortfolioMessage, type Profile } from '../../shared/ai/contracts.js'
+import { grammarHelpPath, grammarHelpResponseSchema, insightSchema, type Knowledge, type PortfolioMessage, type Profile } from '../../shared/ai/contracts.js'
 import { eventResponse } from '../src/stream.js'
-import { loadKnowledge, loadProfile } from '../src/knowledge.js'
+import { loadKnowledgeIndex, loadProfile, staticKnowledgeStore } from '../src/knowledge.js'
+import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
+import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 
 const profile: Profile = { name: 'Test author', intro: '仅测试数据', skills: [], experience: [], education: [], projects: [], links: [] }
 const knowledge: Knowledge = {
@@ -18,7 +20,7 @@ const knowledge: Knowledge = {
   ] }],
 }
 const config = readConfig({ MOCK_CHUNK_DELAY_MS: '0' })
-const app = createApp({ profile, knowledge, delayMs: 0 }, config)
+const app = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, config)
 const json = (data: unknown, headers: Record<string, string> = {}): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 const messages = (query: string): PortfolioMessage[] => [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: query }] }]
 
@@ -49,6 +51,54 @@ test('health and origin policy are explicit', async () => {
   assert.equal((await response.json()).articleCount, 1)
   assert.equal((await app.request('/health', { headers: { Origin: 'https://untrusted.example' } })).status, 403)
 })
+test('article exercise help accepts a known question and checks its published source', async () => {
+  const api = '/api/articles/event-loop/help'
+  const request = { exercise: 'order', action: 'hint', messages: messages('我以为 C 在 B 前') }
+  assert.equal((await app.request(api, json(request))).status, 404)
+  assert.equal((await app.request(api, json({ ...request, exercise: 'unknown' }))).status, 400)
+  assert.equal((await app.request(api, json({ ...request, messages: messages('答'.repeat(601)) }))).status, 400)
+  const source = {
+    path: eventLoopPath, title: '事件循环', category: 'JS 核心', description: '浏览器事件循环',
+    sections: [{ heading: '预测输出', anchor: 'heading-8', text: '同步脚本结束后，再处理微任务。' }],
+  }
+  const lesson = createApp({ profile, knowledge: staticKnowledgeStore({ ...knowledge, articles: [source] }), delayMs: 0 }, config)
+  const result = await reply('我以为 C 在 B 前', api, { exercise: 'order', action: 'hint' }, lesson)
+  const hint = result.parts.find(part => part.type === 'data-eventLoopHelp')
+  assert.equal(hint?.type, 'data-eventLoopHelp')
+  assert.equal(hint.data.simulated, true)
+  assert.match(hint.data.text, /立即执行/)
+})
+test('grammar help validates the attempt and serves the authored fallback from a published exercise', async () => {
+  const task = grammarExercises['rewrite-release']
+  const source = {
+    path: task.path, title: '结业改写', category: '语法剧场', description: '改写一份说明',
+    sections: [
+      { heading: '原始草稿', anchor: 'heading-1', text: '只重跑中午前失败的检查。' },
+      { heading: '写你自己的版本', anchor: 'heading-4', text: '在公告中保留重跑范围。' },
+      { heading: '四项自查', anchor: 'heading-6', text: '范围和顺序准确。' },
+    ],
+  }
+  const attempt = { exercise: 'rewrite-release', answer: 'We reran all the checks.', reasoning: '我尝试压缩字数。' }
+  const createLesson = (article: typeof source) =>
+    createApp({ profile, knowledge: staticKnowledgeStore({ ...knowledge, articles: [article] }), delayMs: 0 }, config)
+  const lesson = createLesson(source)
+  for (const invalid of [
+    { ...attempt, exercise: 'unknown' },
+    { ...attempt, path: '/posts/private/' },
+    { ...attempt, answer: '   ' },
+    { ...attempt, answer: 'x'.repeat(2001) },
+    { ...attempt, reasoning: 'x'.repeat(601) },
+    { ...attempt, exercise: 'tense-reference' },
+  ]) assert.equal((await lesson.request(grammarHelpPath, json(invalid))).status, 400)
+
+  const incomplete = createLesson({ ...source, sections: source.sections.slice(0, 2) })
+  assert.equal((await incomplete.request(grammarHelpPath, json(attempt))).status, 404)
+  const response = await lesson.request(grammarHelpPath, json(attempt))
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(grammarHelpResponseSchema.parse(await response.json()), { source: 'author', ...task.hint })
+})
+
 test('configuration rejects unsupported modes and invalid ports', () => {
   assert.throws(() => readConfig({ AI_MODE: 'live' }))
   assert.equal(readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: 'test-key' }).BAILIAN_MODEL, 'qwen-plus')
@@ -61,8 +111,8 @@ test('configuration rejects unsupported modes and invalid ports', () => {
 })
 test('a missing knowledge snapshot is only allowed when optional', async () => {
   const filename = new URL('./fixtures/missing-knowledge.json', import.meta.url).pathname
-  assert.deepEqual(await loadKnowledge(filename), { version: 'unconfigured', articles: [] })
-  await assert.rejects(loadKnowledge(filename, true), /Required knowledge snapshot is missing/)
+  assert.deepEqual(await loadKnowledgeIndex(filename), { version: 'unconfigured', shards: [] })
+  await assert.rejects(loadKnowledgeIndex(filename, true), /Required knowledge snapshot is missing/)
 })
 test('development accepts changing loopback ports for POST and CORS preflight', async () => {
   for (const origin of ['http://localhost:5002', 'http://127.0.0.1:5012', 'http://[::1]:5003']) {
@@ -84,7 +134,7 @@ test('development rejects lookalike domains, opaque origins and URLs with creden
 })
 test('production and test only accept the configured origin allowlist', async () => {
   for (const mode of ['production', 'test']) {
-    const restricted = createApp({ profile, knowledge, delayMs: 0 }, readConfig({ NODE_ENV: mode, ALLOWED_ORIGINS: 'https://jayzou.me' }))
+    const restricted = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, readConfig({ NODE_ENV: mode, ALLOWED_ORIGINS: 'https://jayzou.me' }))
     for (const origin of ['http://localhost:5002', 'http://127.0.0.1:5002', 'http://[::1]:5002', 'https://untrusted.example']) {
       assert.equal((await restricted.request('/health', { headers: { Origin: origin } })).status, 403)
     }
@@ -146,7 +196,7 @@ test('missing resume fields stay empty; demo and contact only return UI data', a
 })
 test('configured fictional resume answers section questions through the chat stream', async () => {
   const fixture = await loadProfile(new URL('./fixtures/fictional-profile.json', import.meta.url).pathname)
-  const resumeApp = createApp({ profile: fixture, knowledge, delayMs: 0 }, config)
+  const resumeApp = createApp({ profile: fixture, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, config)
   const cases = [
     ['查看简历', 'overview', '十年前端开发经验'],
     ['有多少年工作经验，管理过多少人？', 'experience', '管理 6 人前端团队'],

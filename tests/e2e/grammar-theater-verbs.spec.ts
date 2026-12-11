@@ -1,0 +1,137 @@
+import { testGrammarTheaterEpisode } from './grammar-theater-cases'
+
+const episodes = [
+  {
+    name: 'E7 分词',
+    path: 'participle-roles',
+    routes: [
+      {
+        opening: '看检查项卡片，找出哪项检查卡住了构建',
+        evidence: '检查项卡片',
+        wrong: 'build · 被阻塞的构建任务',
+        hint: 'blocking 的宾语',
+        correct: 'check · 正在报错的那项检查',
+        result: '分词帮你认出检查项',
+      },
+      {
+        opening: '看状态日志，确认检查现在怎么样',
+        evidence: '状态日志',
+        wrong: 'failing · 只圈带 -ing 的词',
+        hint: '限定动词',
+        correct: 'is failing · 把 is 一起圈出来',
+        result: '分词参与报告当前状态',
+      },
+    ],
+    next: '换成过去分词再找一次',
+    practice: '用一条园艺记录检验',
+    answer: '枝条已经掉落，fallen 修饰 branches',
+    ending: '先看位置，再看语义',
+  },
+  {
+    name: 'E8 语态',
+    path: 'active-passive-voice',
+    routes: [
+      {
+        opening: '写操作记录，追踪 CI 做了哪些事',
+        evidence: '操作记录',
+        wrong: 'The bundle was rebuilt at 10:00.',
+        hint: '句子换了主语',
+        correct: 'CI rebuilt the bundle at 10:00.',
+        result: '先交代执行者',
+      },
+      {
+        opening: '写产物交接，追踪资源包更新到哪一步',
+        evidence: '产物交接',
+        wrong: 'CI rebuilt the bundle at 10:00.',
+        hint: '读者继续追踪资源包',
+        correct: 'The bundle was rebuilt at 10:00.',
+        result: '先交代产物',
+      },
+    ],
+    next: '比较正在做和已经做完',
+    practice: '用上传进度做一次交接',
+    answer: 'The preview files are being uploaded.',
+    ending: '先选焦点，再保留进度',
+  },
+  {
+    name: 'E9 助动词',
+    path: 'modal-verbs',
+    routes: [
+      {
+        opening: '读操作手册，决定哪些步骤可以省',
+        evidence: '预览操作手册',
+        wrong: '截图和关闭预览都属于禁止操作',
+        hint: '没有义务',
+        correct: '可以不传截图，但要等保存结束再关闭预览',
+        result: '照着规定执行',
+      },
+      {
+        opening: '看排查记录，判断它给的是指令还是推断',
+        evidence: '预览任务排查记录',
+        wrong: '系统规定任务必须失败',
+        hint: '回看更早的事',
+        correct: '作者推断任务先前失败了',
+        result: '根据证据回看',
+      },
+    ],
+    next: '再看许可、能力和可能性',
+    practice: '用一条导出说明试试',
+    answer: '可以导出，但导出是可选操作',
+    ending: '许可和义务是两件事',
+  },
+  {
+    name: 'E10 条件与反事实',
+    path: 'conditional-mood',
+    screenshot: 'conditional-evidence.png',
+    routes: [
+      {
+        opening: '写发布前提醒，检查结果还没出来',
+        evidence: '09:45 的发布看板',
+        wrong: 'If the checks had passed, we would have published the preview.',
+        hint: '检查还在跑',
+        correct: 'If the checks pass, we’ll publish the preview.',
+        result: '检查结果仍然开放',
+      },
+      {
+        opening: '写发布后复盘，上午的发布时段已经过去',
+        evidence: '15:00 的发布复盘',
+        wrong: 'If the checks pass, we’ll publish the preview.',
+        hint: '已经错过的上午',
+        correct: 'If the checks had passed, we would have published the preview.',
+        result: '改写已经发生的历史',
+      },
+    ],
+    next: '看看现在也能用过去形式吗',
+    practice: '换一条记录，分别判断条件和结果',
+    answer: 'If we had enabled caching this morning, builds would be faster now.',
+    ending: '先问当时怎样，再问现在怎样',
+  },
+  {
+    name: 'E11 动名词与不定式',
+    path: 'gerund-infinitive',
+    routes: [
+      {
+        opening: '写待办提醒，让同事记得重启',
+        evidence: '更新待办清单',
+        wrong: 'restarting · 脑海里有做过的画面',
+        hint: '重启还没执行',
+        correct: 'to restart · 到时记得去做',
+        result: '提醒对方去做',
+      },
+      {
+        opening: '写交接回忆，说自己记得重启过',
+        evidence: '交接后的回忆',
+        wrong: 'to restart · 有一件事需要记得做',
+        hint: '保留在记忆里',
+        correct: 'restarting · 记得一次已发生的操作',
+        result: '回忆已经做过',
+      },
+    ],
+    next: '换一个动词试试',
+    practice: '给新版预览写一句期待',
+    answer: 'We look forward to testing the new preview.',
+    ending: '先试着换回名词',
+  },
+] as const
+
+episodes.forEach(testGrammarTheaterEpisode)

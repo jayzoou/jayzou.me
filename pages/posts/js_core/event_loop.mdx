@@ -1,152 +1,336 @@
-import ArticleImage from '../../../src/component/ArticleImage'
-import e_l_code from './assets/img/e_l_code.png'
-import e_l_flow from './assets/img/e_l_flow.svg'
-import e_l_code_01 from './assets/img/e_l_code_01.png'
-import e_l_code_03 from './assets/img/e_l_code_03.png'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
+import { EventLoopLesson, ExerciseAnswer, LessonInteraction, LessonScene, LessonChoices, LessonBranch, LessonContinue, LessonVisual } from '../../../src/component/posts/event-loop/EventLoopLesson'
+import EventLoopSequence from '../../../src/component/posts/event-loop/EventLoopSequence'
+import EventLoopPaint from '../../../src/component/posts/event-loop/EventLoopPaint'
+import EventLoopHelp from '../../../src/component/posts/event-loop/EventLoopHelp'
+import { eventLoopExercises } from '../../../shared/ai/eventLoopLesson'
 
-# 彻底搞懂 JavaScript 事件循环：从银行排队说起
+# JavaScript 事件循环：从预测输出到理解页面卡顿
 
-在JS的世界里，**事件循环（Event Loop）** 就像是一个神秘的幕后调度员。无论你是想写出更健壮的代码，还是需要优化页面性能，理解它都是必经之路。
+点了一下搜索，页面就跳到了「完成」。中间发生了什么？
 
-今天，我们不背枯燥的定义，而是通过生活中的例子，一步步拆解它的奥秘。
+<EventLoopLesson>
 
----
+<LessonScene beat="opening" label="开场 · 消失的搜索中" storyOnly>
 
-## 1. 为什么需要事件循环？
+<LessonInteraction>
 
-想象一下，浏览器是一个繁忙的办事大厅。它有两个核心部门：
-1.  **JS 执行引擎**：负责算账、逻辑处理（比如 `1 + 1`）。
-2.  **GUI 渲染线程**：负责画图、装修页面。
+点一下「搜索」，留意按钮下面的状态。
 
-**尴尬的是：** 这两个部门是“共用一个办公室”的，而且**同一时间只能有一个人在工作**。这就是我们常说的 JavaScript 是**单线程**的。
+<EventLoopPaint opening />
 
-如果 JS 引擎在执行一个耗时 10 秒的死循环，渲染线程就得在门口等着，结果就是用户发现页面“卡死了”，点什么都没反应。
+</LessonInteraction>
 
-为了让 JS 既能处理复杂逻辑，又不阻塞页面渲染，**事件循环**应运而生。
+</LessonScene>
 
----
+<LessonScene beat="cause" label="第一幕 · 发生了什么" storyOnly>
 
-## 2. 类比：银行办业务
+页面已经显示「完成」。你觉得「搜索中」去哪了？
 
-为了理解事件循环，我们把 JS 引擎想象成一位**银行柜员**。
+<LessonChoices beat="cause" options={[
+  { value: 'dom', label: 'A. DOM 根本没改成功' },
+  { value: 'paint', label: 'B. DOM 改了，画面还没更新' },
+]} />
 
-### 场景：
-1.  **宏任务（Macrotask）**：由宿主环境（浏览器或 Node.js）发起的任务。它代表一段离散的、独立的工作单元。就像大厅里排队拿号的**客户**。每个客户代表一个独立的大任务（比如：存钱、取钱）。
-2.  **微任务（Microtask）**：由 JavaScript 引擎本身发起的任务。它通常用于处理需要在当前脚本执行完后立即执行的小型任务。想象下客户站在柜台前，办完主业务后，突然对柜员说：“**顺便**帮我改个密码”或者“**顺便**查个余额”。
+</LessonScene>
 
-### 规则：
-*   柜员每次只能接待**一位**排队的客户（执行一个宏任务）。
-*   **关键点**：在叫下一个号之前，柜员必须把当前客户所有的“顺便要求”（微任务）全部处理完。
-*   只有当柜员空闲了（当前任务和所有顺便任务都完了），大厅的保洁阿姨（渲染线程）才有机会进来打扫一下卫生（UI 渲染）。
----
+<LessonScene beat="cause-result" label="第一幕 · 核对状态" storyOnly>
 
-## 3. 深入解析：执行机制与优先级
+<LessonBranch beat="cause" choice="dom">
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={e_l_flow} width={800} height={600} alt="事件循环流程图" style={{maxWidth: '90%'}} />
-</div>
+回看状态记录，同一个元素依次写入了「搜索中」和「完成」。两次修改都成功了。现在要解释的是，为什么屏幕只来得及显示第二次。
 
-### 任务分类表
+</LessonBranch>
 
-<table>
-  <thead>
-    <tr>
-      <th>类型</th>
-      <th>常见 API</th>
-      <th>记忆点</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>宏任务 (Macrotask)</strong></td>
-      <td><code>setTimeout</code>, <code>setInterval</code>, I/O, 事件点击</td>
-      <td>像“排队拿号”的大客户</td>
-    </tr>
-    <tr>
-      <td><strong>微任务 (Microtask)</strong></td>
-      <td><code>Promise.then</code>, <code>MutationObserver</code></td>
-      <td>像“顺便办一下”的小需求</td>
-    </tr>
-  </tbody>
-</table>
+<LessonBranch beat="cause" choice="paint">
+
+这个判断与记录一致。DOM 改了两次。接着追问一步：是什么代码赶在浏览器更新画面之前，把文字切换成了「完成」？
+
+</LessonBranch>
+
+<LessonContinue beat="cause-result">继续，看谁先执行</LessonContinue>
+
+</LessonScene>
+
+<LessonScene beat="predict" label="第二幕 · 谁先打印">
+
+先看一小段脚本。打印了 A 之后，接下来会看到 B 还是 C？
+
+```javascript
+console.log('A')
+setTimeout(() => console.log('E'), 0)
+
+Promise.resolve().then(() => console.log('C'))
+queueMicrotask(() => console.log('D'))
+
+console.log('B')
+```
+
+<LessonChoices beat="predict" options={[
+  { value: 'B', label: 'B 先打印' },
+  { value: 'C', label: 'C 先打印' },
+]} />
+
+</LessonScene>
+
+<LessonScene beat="predict-result" label="第二幕 · 当前脚本">
+
+<LessonBranch beat="predict" choice="B">
+
+B 先打印。你已经抓住了关键：当前脚本会继续向下执行。先把这段同步执行看清楚，再看回调怎么排队。
+
+</LessonBranch>
+
+<LessonBranch beat="predict" choice="C">
+
+执行 `.then(...)` 这一行时，浏览器安排了稍后执行的回调。此刻脚本还会走到 `console.log('B')`。用一个普通函数对照一下，就能看出登记回调和立即调用函数的差别。
+
+</LessonBranch>
+
+## 1. 当前这段代码什么时候执行完？
+
+```javascript
+function report() {
+  console.log('B')
+}
+
+console.log('A')
+report()
+console.log('C')
+```
+
+结果是 `A → B → C`。调用 `report()` 时，浏览器里的 JS 引擎把这次调用压入调用栈。函数打印 `B` 后返回，这次调用从栈顶移除，外层脚本接着打印 `C`。调用栈记录的是**眼下正在执行的函数，以及它们要返回到哪里**。
+
+<LessonContinue beat="predict-result">看回调怎么排队</LessonContinue>
+
+</LessonScene>
+
+<LessonScene beat="model" label="第二幕 · 回调排队">
+
+## 2. 谁正在办事，谁还在等？
+
+### 当前脚本先做完手上的事
+
+把脚本想成银行柜员正在办的一笔业务。调用一个函数，相当于柜员临时查了一张表，查完继续办理原来的业务。例子里的同步代码会沿着调用关系执行到结束。
+
+### 登记回调与执行回调
+
+现在柜员登记了一件稍后要办的事。调用 `setTimeout(fn, 0)` 就像这次登记：当前代码会接着往下走，定时器的回调在后续任务中执行。推导异步代码时，看到某个 API，先问**这行现在做了什么，传进去的函数将来在哪一步执行？**
+
+## 3. 浏览器怎样安排回调？
+
+### 任务、微任务和渲染机会
+
+| 概念 | 在本文的例子里 |
+| --- | --- |
+| 任务（task） | 执行脚本、处理点击或运行已到期的定时器回调，都可以是浏览器安排的任务。 |
+| 微任务（microtask） | 对已兑现的 Promise 调用 `.then`，或直接调用 `queueMicrotask`，会把相应的回调排进微任务队列。 |
+| 渲染机会 | 浏览器在合适的时机处理文档更新并绘制。修改 DOM 改变的是页面数据，屏幕显示还要等浏览器完成相应的渲染工作。 |
+
+在下面这个单脚本例子里，当脚本执行完并进入微任务检查点，浏览器会处理微任务队列，直到队列为空。微任务执行期间追加的新成员也进入队尾。浏览器可以从不同任务源选择任务；面试里常说的「宏任务」，在本文里用规范中的 **任务** 来称呼。 [HTML 标准的事件循环](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
 
 ### 流程图解
 
+<LessonVisual>
+<ArticleDiagram label="事件循环执行顺序" style={{ maxWidth: '22rem', margin: '0 auto', minBlockSize: '18rem' }}>{
+  `flowchart TD
+    A["执行当前任务中的脚本"] --> B["到达微任务检查点"]
+    B --> C{"还有待处理的微任务？"}
+    C -->|有| D["取队首执行，新微任务排到队尾"]
+    D --> C
+    C -->|无| E["继续事件循环，在合适的时机处理渲染"]
+  `
+}</ArticleDiagram>
+</LessonVisual>
 
-<ArticleDiagram label="事件循环执行顺序" style={{maxWidth: '320px', fontSize: '0.9rem', margin: '0.75rem auto', minBlockSize: '24rem'}}>{`graph TD
-  A[开始] --> B{调用栈是否为空?}
-  B -- 否 --> C[执行同步代码]
-  C --> B
-  B -- 是 --> D{微任务队列是否为空?}
-  D -- 否 --> E[取出并执行一个微任务]
-  E --> D
-  D -- 是 --> F[尝试 UI 渲染]
-  F --> G[从宏任务队列取出一个任务]
-  G --> B`}</ArticleDiagram>
+<LessonContinue beat="model">逐步核对日志</LessonContinue>
 
----
+</LessonScene>
 
-## 4. 代码实战：你会预测顺序吗？
+<LessonScene beat="replay" label="第二幕 · 完整推演">
 
-看看下面这段代码，试着按照“银行办业务”的逻辑推导一下：
+## 4. 预测输出顺序
 
-<ArticleImage src={e_l_code} width={1102} height={798} alt="事件循环示例代码" style={{maxWidth: '80%'}} />
+沿用前面的脚本。试着把五条日志排完整，再用浏览器的真实输出核对。
 
-**执行结果：**
-1.  `1. 柜员上班`
-2.  `5. 柜员忙完了`
-3.  `3. 顺便改个密码`（微任务优先于下一个宏任务）
-4.  `4. 顺便查个余额`（微任务会一次性清空）
-5.  `2. 下一位客户`（最后才轮到下一个宏任务）
+<LessonInteraction>
+  <EventLoopSequence />
+</LessonInteraction>
 
----
+<ExerciseAnswer>
 
-## 5. 实际开发中的运用
+输出是 **A → B → C → D → E**。`A` 和 `B` 由当前脚本直接打印。执行 `.then(...)` 时，`C` 的回调先入队，`D` 的回调随后入队。脚本结束后处理这两个微任务，最后才执行定时器回调 `E`。
 
-理解了这些，你在写代码时就能像上帝视角一样避开陷阱：
+</ExerciseAnswer>
 
-### A. 解决长任务卡顿
-如果你要处理 100 万条数据，直接写循环会导致页面卡死。
+<LessonContinue beat="replay">继续，往队列里再加一项</LessonContinue>
 
-**解决方案**：利用 `setTimeout` 把大任务拆分成很多个小宏任务，给浏览器留出时间去渲染 UI。
+</LessonScene>
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={e_l_code_01} width={1166} height={600} alt="事件循环示例代码片段" style={{maxWidth: '90%'}} />
-</div>
+<LessonScene beat="nested" label="第三幕 · 新来的 F">
 
-### B. Vue 的 nextTick 原理
-当你修改了 Vue 里的数据，DOM 并不会立即更新。
+**第二题。** 保留其他代码，只替换 `.then` 的回调。轮到 `C` 时，谁已在微任务队列里？
 
-Vue 会把更新 DOM 的操作放进一个**微任务**队列里。
-如果你想在数据改变后立即获取新的 DOM 高度，你就需要用到 `nextTick`，它的本质就是把你自己的逻辑也塞进那个微任务队列的末尾。
+```javascript
+Promise.resolve().then(() => {
+  console.log('C')
+  queueMicrotask(() => console.log('F'))
+})
+```
 
-### C. 避免微任务死循环
-如果你在 `Promise.then` 里又递归调用了自己，微任务队列就永远清不空。
+<LessonChoices beat="nested" options={[
+  { value: 'D', label: 'D 先执行' },
+  { value: 'F', label: 'F 先执行' },
+]} />
 
+</LessonScene>
 
-**后果**：浏览器会完全失去响应，因为事件循环被困在了微任务阶段，永远无法到达“UI 渲染”和“处理点击事件”的步骤。
+<LessonScene beat="nested-result" label="第三幕 · 队尾发生了什么">
 
-### D. 错误的定时器预期
+<LessonBranch beat="nested" choice="D">
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={e_l_code_03} width={890} height={500} alt="事件循环示例代码片段" style={{maxWidth: '80%'}} />
-</div>
----
+D 已经在等。C 开始执行时，队列里还有 D；C 登记的 F 只能排到 D 后面。可以在面板里走到 C 执行那一步，看看队列从 D 变为 D → F。
 
+</LessonBranch>
 
-**后果**：你会发现输出远大于 100ms（通常是 500ms+）。
+<LessonBranch beat="nested" choice="F">
 
-**原因**：定时器到期后只是将回调放入宏任务队列，它必须等待当前的同步代码和微任务队列全部执行完。
+把时间停在 C 开始执行的那一刻。顶层脚本已经把 D 放进队列，F 是 C 执行到一半才登记的。推演时先写下已有的 D，再把 F 加到队尾。
 
-## 总结
+</LessonBranch>
 
-JavaScript 的事件循环是一个**平衡艺术**：
-*   **同步代码**：立即执行。
-*   **微任务**：紧随其后，一次性清空。
-*   **宏任务**：排队等待，一次只做一个。
+<LessonInteraction>
+  <EventLoopSequence nested />
+</LessonInteraction>
 
-掌握了它，你就掌握了 JavaScript 异步编程的灵魂。下次当你遇到复杂的异步 Bug 时，不妨想一想：**“现在柜员正在处理谁的业务？大厅里还有谁在排队？”**
+<ExerciseAnswer>
 
+输出是 **A → B → C → D → F → E**。开始执行 `C` 时，`D` 已经在队列里。新登记的 `F` 排到 `D` 后面，这次微任务检查点会继续处理它。队列清空后，事件循环才有机会处理后续任务。
 
+</ExerciseAnswer>
 
+<LessonContinue beat="nested-result">回到刚才的搜索按钮</LessonContinue>
+
+</LessonScene>
+
+<LessonScene beat="rendering" label="第四幕 · 页面什么时候变">
+
+## 5. DOM 改了，为什么屏幕还没变？
+
+开场实验可以缩成这个点击处理函数：
+
+```javascript
+button.addEventListener('click', () => {
+  button.textContent = '搜索中…'
+  queueMicrotask(() => {
+    button.textContent = '完成'
+  })
+})
+```
+
+第一次赋值立即改变 DOM。微任务很快完成第二次赋值，等浏览器有机会绘制时，按钮文字已经是「完成」。实验同时记录这两次赋值，并用 `requestAnimationFrame` 在绘制前采样文字。**采样读到了什么**是这次实验的数据，是否真的看到那一帧还要看屏幕上的表现。
+
+### A. 把连续计算和分批计算放在一起看
+
+如果搜索还需要做一段计算，你会让它一次做完，还是拆成几批？下面两种方式做约相同的计算量。
+
+<LessonInteraction>
+  <EventLoopPaint />
+</LessonInteraction>
+
+</LessonScene>
+
+<LessonScene beat="render-result" label="第四幕 · 看见渲染机会">
+
+<LessonBranch beat="rendering" choice="continuous">
+
+你先让计算连续跑完。观察这次绘制前采样，它在搜索状态结束前读到了几次「搜索中」？再试一次分批计算，看看记录和屏幕显示有什么变化。
+
+</LessonBranch>
+
+<LessonBranch beat="rendering" choice="chunked">
+
+你先把计算分批。每批之间把控制权交回浏览器，状态记录里更容易采样到「搜索中」。现在试试连续计算，看看两次的区别。
+
+</LessonBranch>
+
+<LessonInteraction>
+
+[回到计算实验，试另一种方式](#heading-10)
+
+</LessonInteraction>
+
+分批的价值是**给浏览器创造处理输入和更新画面的机会**。在真实项目里，先用 DevTools 记录一次卡顿，找到占用主线程的工作，再决定减小每批工作量，或者把适合的纯计算移到 Worker。
+
+### B. 拓展：框架什么时候提交 DOM？
+
+框架通常会合并多次状态更新。Vue 的 `nextTick` 用来等待这一批 Vue DOM 更新完成，适合在状态变化后读取更新过的 DOM。要讨论用户何时看见变化，再去看浏览器的渲染阶段。 [Vue 的 nextTick 文档](https://vuejs.org/api/general.html#nexttick)
+
+### C. 微任务里持续追加工作会怎样？
+
+如果一个微任务总是再追加下一个，检查点就可能长时间结束不了。这是「拆成几段 Promise 回调还是卡」的一种原因。想让输入和绘制有机会进行，重点是在哪些位置把控制权交回事件循环。
+
+### D. 零延迟定时器什么时候执行？
+
+`0` 是请求的延迟。达到可运行条件后，回调还要等浏览器选中对应任务。当前脚本、微任务以及其他正在处理的工作都会影响实际执行时间。
+
+<LessonContinue beat="render-result">最后一题，换成 await</LessonContinue>
+
+</LessonScene>
+
+<LessonScene beat="transfer" label="第五幕 · 换个场景">
+
+## 迁移题：加一个 await，加载提示就能先出现吗？
+
+```javascript
+async function search() {
+  button.textContent = '搜索中…'
+  await Promise.resolve()
+  computeSearchResults()
+  button.textContent = '完成'
+}
+```
+
+假设 `computeSearchResults()` 在主线程做一段耗时的同步计算。请先判断：`await` 之后的代码会在哪一步恢复？「搜索中」有没有机会显示？你会怎么确认？
+
+<LessonInteraction>
+  <section className="lesson-panel" aria-label="迁移题">
+    <ExerciseAnswer summary="先看一条提示">
+      <p>{eventLoopExercises.paint.hint}</p>
+    </ExerciseAnswer>
+    <EventLoopHelp exercise="paint" />
+  </section>
+</LessonInteraction>
+
+<LessonChoices beat="transfer" options={[
+  { value: 'wait', label: 'await 会等画面先更新' },
+  { value: 'resume', label: '续体可能先于画面更新执行' },
+]} />
+
+</LessonScene>
+
+<LessonScene beat="complete" label="第五幕 · 揭晓">
+
+<LessonBranch beat="transfer" choice="wait">
+
+先问一下，这里真正等待的是什么？Promise 已经兑现了，接下来只是把后半段安排成微任务。沿着开场的时间线，就能推导它在绘制前仍可能把整个计算跑完。
+
+</LessonBranch>
+
+<LessonBranch beat="transfer" choice="resume">
+
+这个推断和开场一致。续体作为微任务恢复，重计算可能继续占用主线程。再往前走一步：你要用什么记录区分两次 DOM 写入和中间有没有真正画出一帧？
+
+</LessonBranch>
+
+<ExerciseAnswer reveal>
+
+这里等待的是一个已经兑现的 Promise，`await` 后的续体会作为微任务恢复。重计算和切换到「完成」都在该续体里，可能在浏览器有渲染机会之前就发生。可以参照前面的实验记录两次 DOM 变更，再用 DevTools 的 Performance 记录核对长任务、帧和绘制。若要改善响应，先试着把计算拆进多个任务，随后在同样的输入下比较。
+
+</ExerciseAnswer>
+
+面试时可以用四句话讲清：**当前执行什么，回调在哪里等，浏览器什么时候有机会处理输入和绘制，我用了什么证据验证。**
+
+</LessonScene>
+
+</EventLoopLesson>

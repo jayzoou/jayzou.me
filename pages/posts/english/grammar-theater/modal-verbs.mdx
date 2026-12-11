@@ -1,0 +1,134 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { modalVerbs } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 助动词的语气：这是规定，还是推断？
+
+> 第 9 集 · 情态助动词。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十一章，场景和例句为自写。读完可以判断一句英文是在要求某项操作，还是在根据线索作推断。
+
+<Theater episode={modalVerbs}>
+
+<Scene beat="hook" label="开场 · 两处不同的 must">
+
+预览任务的操作手册和排查记录里都出现了 `must`。你先帮同事解决哪件事？
+
+<Choices beat="hook" options={[
+  { value: 'handbook', label: '读操作手册，决定哪些步骤可以省' },
+  { value: 'log', label: '看排查记录，判断它给的是指令还是推断' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 打开手册或记录">
+
+## 1. 先判断说话人想做什么
+
+<Branch beat="hook" choice="handbook" includeInRead>
+
+**预览操作手册**
+
+> Each run must be logged. You don’t have to attach a screenshot. You mustn’t close the preview while it is saving.
+
+同事已写入运行日志，当前预览还在保存。他打算省去截图，有人提醒还有一项操作需要等。哪种做法符合手册？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'allowed', label: '可以不传截图，但要等保存结束再关闭预览' },
+  { value: 'forbidden', label: '截图和关闭预览都属于禁止操作', hint: '截图和关闭预览用了两种否定。don’t have to 说的是没有义务，mustn’t 才表示禁止。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="log" includeInRead>
+
+**预览任务排查记录**
+
+> The worker started at 10:00. It stopped before it wrote a result. The job must have failed before it could save the preview.
+
+最后一句是同事结合两条线索写下的。这里 `must have failed` 传达了什么？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'instruction', label: '系统规定任务必须失败', hint: '前两句是已经观察到的记录。末句用 have failed 回看更早的事，试着判断作者在给规定还是解释现象。' },
+  { value: 'inference', label: '作者推断任务先前失败了' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 比较规定和推断">
+
+## 2. 同一个 must，两种作用
+
+<Branch beat="hook" choice="handbook" includeInRead>
+
+**照着规定执行**
+
+`must be logged` 要求每次运行都留记录。`don’t have to attach` 表示截图可传可不传。`mustn’t close` 表示保存时不能关闭；等保存结束，这条限制就不再适用。把「可省」和「禁止」混在一起，会让读者做出不同的操作。
+
+</Branch>
+
+<Branch beat="hook" choice="log" includeInRead>
+
+**根据证据回看**
+
+`must have failed` 是作者基于已有记录作出的强推断。仍可能有另一种解释，例如任务结束了但日志漏记。要表达证据更少、只提出一种可能，可以写 `The job might have failed.`。若明确知道之前有人有义务做一件事，则可以用 `had to`，例如 `We had to log every run last week.`。
+
+</Branch>
+
+读到 `must`，问一句「这话是要我做什么，还是想解释发生了什么？」上下文比单词的固定翻译更可靠。
+
+<Continue beat="result">再看许可、能力和可能性</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 看懂语气的目的">
+
+## 3. 把助动词放回场景
+
+- `The tool can export a report.` 描述工具有这个能力。`You can export the report after review.` 写在操作规程里，通常表示审阅后允许导出。
+- `The preview may take a few minutes to load.` 表示一种可能。`You may open the preview now.` 可以用来授予许可，语气比日常的 `can` 更正式。
+- `You should check the file name.` 是建议。`The file should appear in a minute.` 则可以表达按目前情况作出的预期。
+
+常见情态助动词后接动词原形。`must log` 后面的 `log` 用原形，`must be logged` 的第一个词是原形 `be`，`must have failed` 的第一个词是原形 `have`。语态和完成结构可以一起使用，句子意图仍要看语境。
+
+<Continue beat="rule">用一条导出说明试试</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 从新手册判断用意">
+
+## 4. 换一份手册
+
+导出指南写着 `You can export the draft after review, but you don’t have to export a copy.`。审阅完成后，读者必须导出吗？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'required', label: '必须导出，只是不用马上导出', hint: 'after review 设定的是许可的时间。don’t have to 说的是做这件事有没有义务。' },
+  { value: 'permission', label: '可以导出，但导出是可选操作' },
+  { value: 'prohibited', label: '审阅结束也禁止导出', hint: '操作指南里的 can 给出了许可。禁止时可用 mustn’t 来表达。' },
+]} />
+
+**动手改写｜上传规则**
+
+写一句英文操作说明。上传检查日志是可选的，但未审核的截图一律禁止上传。选用能区分可选操作和禁止事项的情态表达，并说明你的选择。
+
+**自查**
+
+不上传日志合规，上传未审核的截图违规。读者能从两处情态表达分别读出这个区别吗？
+
+<Interaction>
+  <RewriteDraft exercise="revise-modality" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 助动词练习解析">
+
+### 许可和义务是两件事
+
+`can export` 说明审阅完成后允许导出。`don’t have to export` 说明可以自行决定要不要做。写文档时遇到这类句子，可以先把「是否允许」和「是否必须」分别写成一句话，然后检查英文有没有保留这两层信息。
+
+上一集 [主动与被动](/posts/english/grammar-theater/active-passive-voice/) · 下一集 [条件与反事实](/posts/english/grammar-theater/conditional-mood/) · [Cambridge 的 must 用法](https://dictionary.cambridge.org/us/grammar/british-grammar/have-to-and-must)
+
+</Scene>
+
+</Theater>

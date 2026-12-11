@@ -4,7 +4,8 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { contactSchema, contractVersion, sourceReferenceSchema } from '../../shared/ai/contracts.js'
+import { contactSchema, contractVersion, grammarHelpPath, grammarHelpRequestSchema, sourceReferenceSchema } from '../../shared/ai/contracts.js'
+import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 import { chatEvents, insightEvents, type MockContext } from './mock.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIService } from './llm.js'
@@ -12,6 +13,7 @@ import type { Config } from './config.js'
 import { articleSource, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
 import { followUpSource, isSiteProjectQuestion } from './chatReference.js'
+import { eventLoopActionSchema, eventLoopExercises, eventLoopExerciseSchema, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
 const textPart = z.object({ type: z.literal('text'), text: z.string().max(8000) })
 const chatRequest = z.object({
@@ -20,6 +22,7 @@ const chatRequest = z.object({
   previousSources: z.array(sourceReferenceSchema).max(5).optional(),
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
+const eventLoopHelpRequest = chatRequest.extend({ exercise: eventLoopExerciseSchema, action: eventLoopActionSchema })
 
 async function jsonBody(request: Request): Promise<unknown> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new HTTPException(415, { message: '请使用 application/json。' })
@@ -28,11 +31,14 @@ async function jsonBody(request: Request): Promise<unknown> {
 
 export function createApp(context: MockContext, config: Config, service?: AIService) {
   const live = config.AI_MODE === 'live' ? service ?? createLiveService(context, config) : undefined
-  let activeStreams = 0
+  let activeModelRequests = 0
+  function acquireModelSlot() {
+    if (activeModelRequests >= config.MAX_CONCURRENT_STREAMS) throw new HTTPException(429, { message: '模型请求较多，请稍后再试。' })
+    activeModelRequests++
+    return () => { activeModelRequests-- }
+  }
   function liveResponse(events: Parameters<typeof eventResponse>[0], signal: AbortSignal) {
-    if (activeStreams >= config.MAX_CONCURRENT_STREAMS) throw new HTTPException(429, { message: '模型请求较多，请稍后再试。' })
-    activeStreams++
-    return eventResponse(events, signal, () => { activeStreams-- })
+    return eventResponse(events, signal, acquireModelSlot())
   }
   const app = new Hono<{ Variables: { requestId: string } }>()
   app.use('*', async (c, next) => {
@@ -44,10 +50,11 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
   })
   app.use('*', cors({ origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After'] }))
   app.use('/api/*', bodyLimit({ maxSize: 128 * 1024, onError: c => c.json({ error: { code: 'BODY_TOO_LARGE', message: '请求内容过大。', requestId: c.get('requestId') } }, 413) }))
-  app.get('/health', c => c.json({ status: 'ok', mode: config.AI_MODE, contractVersion, knowledgeVersion: context.knowledge.version, articleCount: context.knowledge.articles.length }))
-  app.get('/api/articles', c => {
+  app.get('/health', c => c.json({ status: 'ok', mode: config.AI_MODE, contractVersion, knowledgeVersion: context.knowledge.version, articleCount: context.knowledge.articleCount }))
+  app.get('/api/articles', async c => {
     const query = z.string().max(200).parse(c.req.query('q') || '')
-    return c.json({ articles: query ? searchArticles(context.knowledge, query) : context.knowledge.articles.slice(0, 5).map(article => articleSource(article)), simulated: !live })
+    const knowledge = await context.knowledge.snapshot()
+    return c.json({ articles: query ? searchArticles(knowledge, query) : knowledge.articles.slice(0, 5).map(article => articleSource(article)), simulated: !live })
   })
   app.post('/api/chat', async c => {
     const request = chatRequest.parse(await jsonBody(c.req.raw))
@@ -57,7 +64,7 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
     }).join('\n') })).filter(message => message.content.trim())
     const userMessages = turns.filter(message => message.role === 'user').map(message => message.content)
     const query = z.string().trim().min(1).max(2000).parse(userMessages.at(-1))
-    const followUp = followUpSource(context.knowledge, query, request.previousSources ?? [])
+    const followUp = followUpSource(await context.knowledge.snapshot(), query, request.previousSources ?? [])
     if (live && turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
     if (live && !followUp.notice && !isSiteProjectQuestion(query)) {
       return liveResponse(signal => live.chat(turns, signal, followUp.source), c.req.raw.signal)
@@ -68,10 +75,47 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
   })
   app.post('/api/articles/insights', async c => {
     const { articlePath } = insightRequest.parse(await jsonBody(c.req.raw))
-    const article = context.knowledge.articles.find(item => item.path.replace(/\/$/, '') === articlePath.replace(/\/$/, ''))
+    const article = await context.knowledge.article(articlePath)
     if (!article) throw new HTTPException(404, { message: '未找到已发布的文章，请先同步知识库。' })
     if (live) return liveResponse(signal => live.insights(article, signal), c.req.raw.signal)
     return eventResponse(signal => insightEvents(article, context.knowledge.version, context.delayMs, signal), c.req.raw.signal)
+  })
+  app.post('/api/articles/event-loop/help', async c => {
+    const { exercise, action, messages } = eventLoopHelpRequest.parse(await jsonBody(c.req.raw))
+    const last = messages.at(-1)
+    const attempt = z.string().trim().min(1).max(600).parse(last?.role === 'user' && last.parts.flatMap(part => {
+      const parsed = textPart.safeParse(part)
+      return parsed.success ? [parsed.data.text] : []
+    }).join('\n'))
+    const question = eventLoopExercises[exercise]
+    const sections = (await context.knowledge.article(eventLoopPath))?.sections
+    const section = sections?.find(item => item.anchor === question.anchor)
+    if (!section) throw new HTTPException(404, { message: '未找到练习对应的文章章节，请先同步知识库。' })
+    if (live) return liveResponse(signal => live.eventLoopHelp(question.focus, section, action, attempt, signal), c.req.raw.signal)
+    return eventResponse((async function* () {
+      yield { type: 'start', messageId: randomUUID() } as const
+      yield { type: 'data-eventLoopHelp', data: { text: question.hint, simulated: true } } as const
+      yield { type: 'finish', finishReason: 'stop' } as const
+    })(), c.req.raw.signal)
+  })
+  app.post(grammarHelpPath, async c => {
+    c.header('Cache-Control', 'no-store')
+    const attempt = grammarHelpRequestSchema.parse(await jsonBody(c.req.raw))
+    const exercise = grammarExercises[attempt.exercise]
+    const article = await context.knowledge.article(exercise.path)
+    const sections = article?.sections.filter(section => exercise.anchors.includes(section.anchor))
+    if (!sections || sections.length !== exercise.anchors.length) {
+      throw new HTTPException(404, { message: '未找到练习与自查标准，请先同步知识库。' })
+    }
+    const fallback = () => c.json({ source: 'author' as const, ...exercise.hint })
+    if (!live) return fallback()
+    const release = acquireModelSlot()
+    try {
+      const hint = await live.grammarHelp(attempt, sections, c.req.raw.signal)
+      return c.json({ source: 'ai' as const, ...hint })
+    } catch {
+      return fallback()
+    } finally { release() }
   })
   const submissions = new Map<string, { payload: string; id: string; expires: number }>()
   app.post('/api/contact', async c => {

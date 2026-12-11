@@ -1,0 +1,182 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { releaseRewrite } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 结业改写：把一段发布说明改清楚
+
+> 第 22 集 · 结业练习。用一份原创发布草稿练习找主句、追踪执行者、判断哪些从句可以写短。你会先解决一道编辑问题，再写自己的版本，最后对照范文自查。
+
+<Theater episode={releaseRewrite}>
+
+<Scene beat="hook" label="开场 · 选择说明的读者">
+
+一份预览更新说明要发给两类人。接手的同事需要知道谁操作了什么，使用预览的读者则想快速知道发生了什么。你先给谁写？
+
+<Choices beat="hook" options={[
+  { value: 'handoff', label: '写团队交接，保留每项操作的负责人' },
+  { value: 'release', label: '写读者公告，把结果和后续计划说清楚' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 用资料核对原稿">
+
+## 1. 阅读共同的发布草稿
+
+> After the preview config was updated, we reran only the checks that had failed before noon, but one worker was still offline.  
+> The updated preview opened faster than the earlier version opened.  
+> Before the next retry, we still need to decide which events we should log.
+
+<Branch beat="hook" choice="handoff" includeInRead>
+
+**团队交接记录**
+
+<dl className="lesson-trace">
+  <div><dt>构建小组</dt><dd>更新了预览配置</dd></div>
+  <div><dt>验证小组</dt><dd>重跑检查，本段的 we 指这组人</dd></div>
+</dl>
+
+原稿用被动语态略去了更新者。交接同事需要辨认两个执行者。你会怎么写开头？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'shift-team', label: 'After updating the preview config, we reran the checks.', hint: '这会把更新归给主句的 we，交接记录里负责更新的是构建小组。原稿还限定只重跑了哪组检查。' },
+  { value: 'name-team', label: 'After the build team updated the preview config, we reran only the checks that had failed before noon.' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="release" includeInRead>
+
+**读者公告核对清单**
+
+<dl className="lesson-trace">
+  <div><dt>已经做了</dt><dd>更新预览配置，只重跑中午前失败的检查</dd></div>
+  <div><dt>仍待处理</dt><dd>还有一个进程离线，待决定下一次重试前要记录哪些事件</dd></div>
+</dl>
+
+公告可以把步骤拆成两句，但读者需要看清重跑的范围。哪种写法能做到？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'keep-scope', label: 'The preview config was updated. We then reran only the checks that had failed before noon.' },
+  { value: 'all-checks', label: 'The preview config was updated. We then reran all the checks.', hint: 'all 会把重跑范围扩大到所有检查。原文只说中午前失败的那组。' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 核对改写的第一处决定">
+
+## 2. 先修会让读者看错的地方
+
+<Branch beat="hook" choice="handoff" includeInRead>
+
+**交接需要显式分工**
+
+保留 `After the build team updated the preview config`，再用 `we reran` 交代验证小组的操作。完整状语从句有自己的主语，两组人的工作一眼就能分开。这个例子适合保留完整从句。
+
+</Branch>
+
+<Branch beat="hook" choice="release" includeInRead>
+
+**公告先保住重跑范围**
+
+`The preview config was updated. We then reran only the checks that had failed before noon.` 用两句交代更新和重跑的先后。`only` 和 `that had failed before noon` 限定检查集合，`then` 让读者知道先更新、再重跑。
+
+</Branch>
+
+两条开头都还需要补回进程的状态、速度对照和待决定事项。可以换表达，也可以选择保留完整句，把真正影响读者理解的信息写足。
+
+<Continue beat="result">给改写标出不可丢的事实</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 改写前标记事实">
+
+## 3. 划分主句和从句，再决定取舍
+
+1. **标角色。** 先找 `we reran` 和 `one worker was still offline` 两个主干。重跑已经发生，有一个进程仍离线。
+2. **标时间与范围。** `after` 交代配置更新在前。`that had failed before noon` 说明重跑对象。若替换成 `all the checks`，范围就变了。
+3. **标比较。** `The updated preview opened faster than the earlier version opened` 可以把后一个 `opened` 换成 `did`。仍然是两个版本的打开速度在比较。
+4. **标待定动作。** `which events we should log` 可以写成 `which events to log`。要记录哪些事件仍未定，决定的截止点仍是下一次重试前。
+
+先圈出这些信息，再决定把哪一段展开、写短或拆句。写完试着用自己的话还原，看看读者会重建出哪条时间线。
+
+<Continue beat="rule">开始写自己的发布说明</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 写一版并说明取舍">
+
+## 4. 写你自己的版本
+
+<Branch beat="hook" choice="handoff" includeInRead>
+
+**交接写作任务**
+
+写一段发给接手同事的英文说明。标清构建小组与验证小组的分工，保留重跑范围、离线状态、速度对照和待定事项。在理由栏说明一处你选择写全或写短的地方。
+
+<Interaction>
+  <RewriteDraft exercise="rewrite-handoff" />
+</Interaction>
+
+</Branch>
+
+<Branch beat="hook" choice="release" includeInRead>
+
+**公告写作任务**
+
+写一段发给预览用户的英文说明。你可以拆句、把重要结果放前面，或省去读者无需知道的更新者。保留只重跑哪组检查、还有一个进程离线、前后版本速度对照以及下一步待决定的事。在理由栏说明一处你为何这样改。
+
+<Interaction>
+  <RewriteDraft exercise="rewrite-release" />
+</Interaction>
+
+</Branch>
+
+可以先在自己的编辑器里写，也可以在交互版现场起草。写完后，把你的版本和范文放在一起，按后面的四项标准逐条读回原意。
+
+<Continue beat="transfer">查看范文与自查表</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 范文和自查表">
+
+### 用事实核对你的改写
+
+<Branch beat="hook" choice="handoff" includeInRead>
+
+**团队交接范文**
+
+> After the build team updated the preview config, we reran only the checks that had failed before noon. One worker was still offline. The updated preview opened faster than the earlier version did. Before the next retry, we still need to decide which events to log.
+
+完整的 `after` 从句保留了分工。`did` 代替重复的 `opened`，`which events to log` 则缩短了待决定的疑问内容。
+
+</Branch>
+
+<Branch beat="hook" choice="release" includeInRead>
+
+**读者公告范文**
+
+> The preview config was updated. We then reran only the checks that had failed before noon, but one worker was still offline. The updated preview opened faster than the earlier version did. Before the next retry, we still need to decide which events we should log.
+
+开头用两句呈现顺序。最后一句保留完整疑问内容，方便读者看出负责决定的人和截止时间。没有必要让所有可减化的位置都采用同一种形式。
+
+</Branch>
+
+### 四项自查，每项能从文中恢复就得一分
+
+1. **角色准确。** 执行者和承受者没有调换。交接中能看出两个小组的分工，公告没有把未交代的动作硬归给谁。
+2. **范围和顺序准确。** 配置先更新。只重跑中午前失败的检查，一个进程仍离线。
+3. **比较和待定状态准确。** 比较的是两个版本的打开速度，记录哪些事件仍待决定，时间在下一次重试前。
+4. **改写更易读。** 关键连接词保留，短结构能从语境找到执行者。你的理由能指出一处取舍，并解释它给读者带来的变化。
+
+写得与范文不同很正常。只要读者能恢复同一组事实并理解这段文字是给谁看的，就可以保留自己的句式。
+
+第四季结束。下一次读到一段难懂的说明，试着先拆主句和从句，再写出另一个版本，并用这四项检查来回比较。
+
+上一集 [状语从句减化](/posts/english/grammar-theater/reduced-adverb-clauses/) · [返回系列导读](/posts/english/grammar-theater/introduction/)
+
+</Scene>
+
+</Theater>

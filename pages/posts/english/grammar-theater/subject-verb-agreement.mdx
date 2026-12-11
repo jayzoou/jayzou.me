@@ -1,0 +1,133 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { subjectVerbAgreement } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 主谓一致：动词跟着谁走？
+
+> 第 13 集 · 主谓一致。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第二十章，场景和例句为自写。遇到复杂主语时，先找到中心，再看整个主语指的是几个对象或一个整体。
+
+<Theater episode={subjectVerbAgreement}>
+
+<Scene beat="hook" label="开场 · 两条提示都出现了复数词">
+
+评审面板有两条提示。一条描述失败任务的清单，一条给预览留出十分钟。动词都在单数和复数之间待选。你先核对哪一条？
+
+<Choices beat="hook" options={[
+  { value: 'list', label: '核对任务清单，看看是清单长还是任务长' },
+  { value: 'duration', label: '核对时间限额，看看十分钟在这里怎样计数' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 确认主语说的是什么">
+
+## 1. 看哪部分决定动词
+
+<Branch beat="hook" choice="list" includeInRead>
+
+**失败任务清单**
+
+你要给整个清单加一条提示，说明它很长。句中哪一块是完整主语里的中心？
+
+<SceneQuestion beat="evidence" parts={[
+  'The ',
+  { value: 'head', label: 'list' },
+  ' of ',
+  { value: 'jobs', label: 'failed jobs', hint: 'failed jobs 说明清单里面有哪些项目。试着暂时收起 of 后面的说明，看主语剩下什么。' },
+  ' ___ long.',
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="duration" includeInRead>
+
+**预览时间限额**
+
+> Ten minutes ___ enough to check the preview.
+
+团队打算分给这项工作一个十分钟的时间段。你会怎样看待主语里的 `ten minutes`？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'one-slot', label: '把十分钟当作一段总时长，用 is' },
+  { value: 'separate-minutes', label: '看到 minutes 就按十个单位分别处理，用 are', hint: '这里在判断一段总时长够不够。试着把 ten minutes 换成 that amount of time。' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 找出一致的依据">
+
+## 2. 主语的范围和整体读法
+
+<Branch beat="hook" choice="list" includeInRead>
+
+**清单才是句子的中心**
+
+`The list of failed jobs is long.` 的完整主语是 `the list of failed jobs`。`list` 是中心词，`of failed jobs` 说明清单里装了什么。单数的 `list` 配 `is`。如果主语变成 `The failed jobs`，才会改用复数，例如 `The failed jobs are listed here`。
+
+</Branch>
+
+<Branch beat="hook" choice="duration" includeInRead>
+
+**十分钟合起来是一个限额**
+
+`Ten minutes is enough to check the preview.` 把十分钟视为一份时间预算。主语按整体理解，所以用 `is`。对照 `Ten minutes have passed.`，这里报告已经过去的分钟数，通常用 `have`。决定形式时，要看整个主语在这句话里的意思。
+
+</Branch>
+
+主语通常在动词前面，但离动词最近的名词常常只属于修饰语。比如 `The report, along with the screenshots, is ready.`，所说的核心是 `the report`。
+
+<Continue beat="result">看看两个带 number 的主语</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 数目和若干项">
+
+## 3. a number of 与 the number of
+
+- `A number of pending reviews have been assigned.` 说的是有若干条评审任务分配了出去。`a number of` 相当于「若干」，这里跟复数可数名词和复数动词。
+- `The number of pending reviews has fallen.` 说的是待评审任务的数量下降了。谈的是一个数字，所以用 `has`。
+
+同理，`A pair of headphones is on the desk.` 讲一副耳机，`The headphones are on the desk.` 以耳机本身为主语。碰到结构相似的句子，可以试着用「一个数目」「若干个对象」「一整份」来复述，再回到英文判断。
+
+<Continue beat="rule">看一条新的进度通知</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 核对数字更新">
+
+## 4. 换一个名词
+
+昨天有八个待修订的文档，今天只剩三个。你要汇报的是这个数目下降了。哪句能表达这个意思？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'plural', label: 'The number of draft documents have fallen.', hint: '下降的是一个数字，draft documents 只是说明这个数字在数什么。' },
+  { value: 'singular', label: 'The number of draft documents has fallen.' },
+]} />
+
+**动手改写｜交接清单**
+
+交接单写着 `A set of instructions are missing from the folder.`。这里少的是一整套说明。改写这条英文记录，并说明你让谓语跟哪个词保持一致。
+
+**自查**
+
+先找名词短语的中心词。读者应该读出少了一整套说明。
+
+<Interaction>
+  <RewriteDraft exercise="revise-agreement" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 主谓一致练习解析">
+
+### 谁在变化就先看谁
+
+`The number of draft documents has fallen.` 里发生变化的是 `the number`。如果要强调若干份文档已准备好，可以改说 `A number of draft documents are ready`。换主语之后，信息焦点和动词形式跟着变。
+
+上一集 [并列与对称](/posts/english/grammar-theater/parallel-coordination/) · 下一集 [名词性从句](/posts/english/grammar-theater/noun-clauses/) · [Cambridge 主谓一致](https://dictionary.cambridge.org/grammar/british-grammar/subject-verb-agreement)
+
+</Scene>
+
+</Theater>

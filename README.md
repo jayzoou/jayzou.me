@@ -41,6 +41,7 @@ npm run dev
 | `npm run test:e2e:report` | 查看最近的 Playwright HTML 报告 |
 | `npm run test:api` | 运行 API、SSE、模型替身和真实 HTTP 适配器测试 |
 | `npm run test:live` | 对已构建 API 运行真实百炼冒烟，会消耗额度 |
+| `npm run test:grammar` | 手动回归 E1–E22 作者提示，添加 `-- --live` 抽测真实百炼 |
 | `npm run check` | 环境 → lint → 类型 → 校验器和 API 测试 → 构建 → 内容 → 性能 → 冒烟 |
 | `npm run preview` | 在端口 5000 预览 `dist/` |
 
@@ -107,6 +108,16 @@ AI 知识快照完整正文首次实测为 139.5 KiB gzip，初始预算 160 KiB
 `npm run dev` 会启动前端和 API。发布文章或调整正文后，运行 `npm run build:knowledge` 并重启 API，即可让检索和导读读取新快照。平时修改前端组件和 API 代码时，两边各自监听源码变化。改动 API 的 `PORT` 后，须同步调整前端 `AI_PROXY_TARGET`。生产构建本地联调使用 `npm run build`，再分别运行 `npm run start:api` 和 `npm run preview`。
 
 服务端可从 `server/.env` 读取配置。开启百炼时设置 `AI_MODE=live` 和 `BAILIAN_API_KEY`，默认模型为 `qwen-plus`。服务缺少密钥时会启动失败。真实模型检查使用 `npm run build && npm run test:live`，CI 使用 Mock。公开简介默认读取 `server/data/profile.json`，可通过 `PROFILE_FILE` 指定包含可公开信息的 JSON。Demo 使用预设源码，联系表单仅模拟提交。
+
+语法剧场的手动回归使用 24 份虚构样例，覆盖 E1–E22，包括 E2 同答案不同理由的对照和 E22 的两条路线。先执行 `npm run build`，再选一种运行方式。
+
+```sh
+npm run test:grammar
+npm run test:grammar -- --live
+npm run test:grammar -- --live --episodes=2,6,22
+```
+
+默认用替身模拟上游 503 和多条提示，核对是否返回该题的作者提示。只有加 `--live` 才会使用百炼额度，从 `.env`、`server/.env` 或进程环境读取配置。真实回归还会检查模型收到的答案、理由和已发布练习章节，验证回复格式并筛查常见的答案片段。按照输出的 `review` 人工核对追问是否针对理由和自查标准，以及是否变相给出答案。自动检查失败时退出码为非零。
 
 开发模式允许精确的本机回环来源使用任意端口。生产和测试仅允许 `ALLOWED_ORIGINS` 列出的来源。请求排查可使用 `X-Request-Id` 和 SSE Content-Type。Sandpack 运行依赖外部编译资源，用户点击运行时才加载。
 

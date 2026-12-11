@@ -14,7 +14,7 @@
 { path: '/posts/js_core/new-topic', title: '新主题', description: '文章摘要', status: 'published' }
 ```
 
-新增分类时，在目录中添加分类和文章，并创建 `Index.mdx`：导入通用 `CategoryPage`，传入该分类的 `id`。一级栏目和二级分类读取目录，文章按已发布、待发布分组，各组沿用目录顺序。`navigation: false` 的分类不会出现在分类导航中。语法与英文阅读是并列分类，英文阅读沿用 `/posts/english/`。
+新增分类时，在目录中添加分类和文章，并创建 `Index.mdx`：导入通用 `CategoryPage`，传入该分类的 `id`。一级栏目和二级分类读取目录，文章按已发布、待发布分组，各组沿用目录顺序。`navigation: false` 的分类不会出现在分类导航中。英语学习下的「语法」与「语法剧场」是并列分类。
 
 `check:content` 会检查元数据遗漏、状态/源文件矛盾、重复路径、分类首页缺失及静态 head 与目录不一致。`scripts/content-policy.mjs` 只是目录中 reserved 项的兼容导出，不单独维护例外。
 
@@ -56,7 +56,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 `check:performance` 读取 Vite manifest，计算共享入口及其静态依赖的 gzip 字节；当前页面是额外按需加载的资源，不计入共享入口数字。预算为共享 JS 150 KiB gzip、共享 CSS 20 KiB gzip、单个 MDX 页面 chunk 250 KiB gzip。预算不能通过调整警告阈值替代优化；如确需修改，需说明实际用户影响。
 
-知识导出初始实测为 139.5 KiB gzip，单独限制为 175 KiB gzip（2026-12-09 由 160 上调：系列第三、四篇入快照后实测 164 KiB）。该快照仅服务端启动时加载，浏览器不下载，上调不影响首屏资源；影响面为 API 进程内存与启动解析（约 +4 KiB gzip / +15 KiB 原始）。继续增长前应拆分导出，而不是再次上调。Sandpack 与外部 bundler 的加载独立于原共享入口预算。原共享 JS/CSS 与单页预算不变。
+知识快照预算按分片计：单片上限 60 KiB gzip（2026-12-11 拆分导出时设立；此前单体上限 175 KiB，历史实测 139.5 → 164 → 171.2 KiB）。拆分后服务端启动只解析约 1 KiB 的 manifest，分片按需懒加载，60 KiB 上限约束单次解析与内存块；分类超出上限由导出器继续分片，不得上调上限。浏览器不下载任何分片。Sandpack 与外部 bundler 的加载独立于原共享入口预算。原共享 JS/CSS 与单页预算不变。
 
 首页不再导入图片分类组件；其代码、资源与 ml5 依赖保留供后续使用。Mermaid 的大依赖只在相关文章或用户打开 AI 脑图后使用。
 
@@ -66,7 +66,21 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 静态生成与 Hono API 共享根 npm 项目。静态站点输出到 `dist/`，API 用独立的 NodeNext 配置编译到 `build/api/`。API 包包含从根锁文件离线派生的运行依赖、启动入口、默认公开简介和知识快照。两个产物按同一提交发布。Vite 开发和预览将 `/api` 转给 Node，浏览器使用相对 URL，分域部署也可通过 `VITE_API_BASE_URL` 配置。生产与测试按精确来源白名单校验，开发模式另允许回环来源。浏览器构建只导入共享契约，模型配置和密钥由 Node 读取。
 
-构建在静态生成和补充 head 后运行 `export-knowledge.mjs`。导出端从 catalog 选择 published 文章，再从静态 HTML 的 main 提取正文和 h1–h3 锚点，排除 AI 导读、导航、复制控件与图表源码。内容哈希生成版本，快照通过 Zod 校验后原子替换在 `build/api/server/data/knowledge.json`。生产启动要求快照存在，`/health` 返回版本与文章数。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
+知识导出按分类分片：`export-knowledge.mjs` 从 catalog 选择 published 文章、从静态 HTML 的 main 提取正文和 h1–h3 锚点（排除 AI 导读、导航、复制控件与图表源码），分类内按 gzip 50 KiB 贪心打包成 `build/api/server/data/knowledge/<分类-slug>[-N].json` 分片，逐片原子替换；manifest `knowledge.json`（version + 分片文件/篇数/路径）最后提交，是读取端的提交点（commit point），提交后清理未列出的旧分片。内容哈希生成 version，分片与 manifest 分别通过 Zod 校验。服务端启动只解析 manifest（`KnowledgeStore`），正文分片按需懒加载并缓存：`/health` 与计数不触发分片读取，搜索/导读加载全量快照，单篇点拨只加载所在分片。生产启动要求 manifest 存在。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
+
+《事件循环》的正文和解析由同一个 MDX 文件渲染。交互阅读按预设步骤显示场景，分支选择保存在本机。直接阅读展开完整正文，指向未揭晓章节的文章锚点可直接打开对应章节。模式切换保留练习状态，两道顺序题分别使用固定推演步骤和浏览器原生回调。可交互面板用 `data-knowledge-exclude` 标记，知识快照保留代码和解析。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。Mock 返回作者提示，离线判题和正文解析在浏览器本地完成。
+
+逐幕推进与折叠解析共用 `ContentReveal`。文章控制何时播放，样式控制入场节奏并遵循系统的减少动态效果设置。恢复阅读进度时直接显示已揭晓的正文。
+
+「语法剧场」系列（`/posts/english/grammar-theater/`）复用同一剧场模式。通用运行时 `Theater` 接收每集的剧本与存储键，场景、分支和阅读双模式与 Event Loop 同构。句型工作台、分词判题和换 be 检验等练习由浏览器本地判题，组件位于 `src/component/posts/english/grammar-theater/`。旧语法分类保留为传统体系参考手册，两套体系分歧处由系列显式标注学派并互链。分类页进度标记由 `PageList` 的可选 `progress` prop 驱动（剧场分类在 Index.mdx 传入 progress 注册表），hydration 后读 localStorage trail 显示「进行中 / 已完成」徽章，返回分类页时随路由 key 重读。
+
+E2 和 E6–E22 的教学分支使用 `Branch includeInRead`。两条路线的证据与解析来自同一份 MDX，静态 HTML 保留两条路线，交互阅读只显示已选择的路线，直接阅读展示两条。场景题答错时在原地提示，可重试或查看推导，答对或查看推导才推进幕次，用同一入场动画呈现下一幕。并列、主谓一致和关系从句的场景题通过 `SceneQuestion` 的 `parts` 在句中提供可选成分，直接阅读和已完成的幕会保留纯文本句子。刷新时按本机记录恢复选择与幕次，未提交的错误选项提示留在当前页面。
+
+E19–E21 复用 `RestoreSlider` 浏览作者写好的减化与还原步骤。E1–E5 与 E7–E22 复用 `RewriteDraft`，将英文改写与理由按练习分别保存到本机，重开剧情后可恢复。直接阅读保留练习题干、自查标准与正文解析，E22 还提供两份范文。
+
+E6 时态解释和其他各集的改写练习共用 `POST /api/articles/grammar-theater/help`。读者点击后才发送本次答案及已填写的理由，E1–E5 和 E7–E21 需要同时填写英文改写与理由。服务端按预设题目 ID 在已发布快照中取题干与自查标准，复用百炼配置及模型并发上限，返回一个带检查项的 JSON 提示。E1–E5 分别检查句型与补语、状态与事件、名词短语结构、修饰范围和比较对象。E7–E11 分别检查分词的作用、语态与进度、许可与义务、反事实的时间、动词搭配与含义。E12–E17 分别检查并列结构、主谓一致、嵌入问句语序、条件关系、指代范围和倒装语序。E18–E21 检查执行者与承受者、动作先后及逻辑关系。Mock、模型错误和无效输出使用对应的作者提示，浏览器在接口或网络失败时也可直接显示同一条提示。修改答案、切到直接阅读或离开页面会取消未完成的请求。
+
+百炼用一行纯文本返回一句提示。只有一个检查项的题目由服务端标注，有多个检查项时由模型选择并标注。服务端校验后组装 JSON 响应。返回多条内容、句子未完成或超出题目检查项时，接口显示对应的作者提示。
 
 `shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件；ToolCard 用按工具名注册的渲染表，新增工具只需添加渲染器与契约 Schema。首页在当前标签页保存草稿、待完成问题和最近的完整对话轮次，流式期间存储写入经 400ms 防抖并在页面隐藏/卸载时落盘；会话恢复与持久化、滚动跟随、撤销计时分别由 `useChatSession`、`useChatFollow`、`useChatUndo` 承担。未收到结束事件的流标记为中断，重试成功后才替换原回复。请求只传输有界的文本历史和上一组来源的路径与锚点，由 API 从已发布快照解析。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
 

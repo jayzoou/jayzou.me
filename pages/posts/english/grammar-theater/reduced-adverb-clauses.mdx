@@ -1,0 +1,147 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RestoreSlider from '../../../../src/component/posts/english/grammar-theater/RestoreSlider'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { reducedAdverbClauses } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 状语从句减化：谁在做开头的动作？
+
+> 第 21 集 · 状语从句减化和悬荡修饰语。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第二十五章，场景和例句为自写。把句首动作的执行者写回来，就能判断短写法是否站得住。
+
+<Theater episode={reducedAdverbClauses}>
+
+<Scene beat="hook" label="开场 · 同一次更新的两条记录">
+
+团队先更新了配置。接下来的记录可以说团队重新运行了测试，也可以汇报测试通过。两条信息的主句主语不同。你先处理哪条？
+
+<Choices beat="hook" options={[
+  { value: 'reduce', label: '缩短操作日志，记录我们重新运行测试' },
+  { value: 'repair', label: '修复结果摘要，记录测试通过' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 给句首动作找主语">
+
+## 1. 先判断开头的动作是谁做的
+
+<Branch beat="hook" choice="reduce" includeInRead>
+
+**准备压缩的操作日志**
+
+> After we updated the config, we reran the tests.
+
+两处 `we` 指同一组人。你要保留更新配置在前、重跑测试在后。哪句合适？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'shared-subject', label: 'After updating the config, we reran the tests.' },
+  { value: 'reverse', label: 'Before updating the config, we reran the tests.', hint: '执行者保住了，但 before 把操作顺序反过来了。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="repair" includeInRead>
+
+**待修复的结果摘要**
+
+> After updating the config, the tests passed.
+
+实际是团队更新配置，测试随后通过。句首没写做更新的是谁。哪种修复可以保留两项事实？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'reran', label: 'After updating the config, we reran the tests.', hint: '这句合理地说出了我们做的事，但重跑测试与测试通过是两件事。摘要需要保留通过这个结果。' },
+  { value: 'restore-subject', label: 'After we updated the config, the tests passed.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 找到悬荡的线索">
+
+## 2. 保持句首动作与主句对得上
+
+<Branch beat="hook" choice="reduce" includeInRead>
+
+**两个动作都可以交给 we**
+
+`After updating the config, we reran the tests` 让主句的 `we` 信息同时给开头使用。还原 `after we updated the config` 能找回同一群人。`after` 也保留了原有的时间关系。
+
+</Branch>
+
+<Branch beat="hook" choice="repair" includeInRead>
+
+**测试不能自己更新配置**
+
+读者通常会先把未明说的句首动作挂到主句主语。`the tests` 无法更新配置，修饰语就失去了合理的依附对象，这叫**悬荡修饰语**。写成 `After we updated the config, the tests passed`，两处主语都清楚。也可以写 `After our config update, the tests passed`，用名词短语交代前置事件。
+
+</Branch>
+
+写作时先圈出 `after`、`while` 或 `unless` 后面的动作，再问「它要靠谁来做，或靠谁来承受？」若由主句主语来承接会误导，写回完整从句是一种有效修复。
+
+<Continue beat="result">比较时间和条件的减化</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 保留顺序和条件">
+
+## 3. 连接词可以继续发挥作用
+
+`While reviewing the draft, Jo marked two gaps` 让 Jo 同时负责审阅和标记。`When prompted, select a folder` 里的 `prompted` 是被动，命令句省略的主语是读者，也就是收到提示的人。`when` 指定了采取行动的时机。
+
+<Interaction>
+  <RestoreSlider label="状语从句还原滑杆" examples={[
+    { id: 'time', label: '先更新，再重跑', steps: [
+      { text: 'After we updated the config, we reran the tests.', note: '两个动作都由同一组人完成。' },
+      { text: 'After updating the config, we reran the tests.', note: '删去重复的主语并用 updating。after 仍然交代顺序。' },
+    ] },
+    { id: 'condition', label: '除非重启', steps: [
+      { text: 'Unless it is restarted, the worker will keep using the old config.', note: 'it 指 worker。进程承受重启动作。' },
+      { text: 'Unless restarted, the worker will keep using the old config.', note: '保留 unless 和 restarted，仍表达带否定含义的条件及被动关系。' },
+    ] },
+  ]} />
+</Interaction>
+
+缩短条件从句时，`unless` 等词可能是关键，`restarted` 本身不会告诉读者「除非」。还原时既要补出参与者，也要把条件读完整。
+
+<Continue beat="rule">试着写清重启前的条件</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 条件仍然有效">
+
+## 4. 换一条进程提示
+
+`Unless it is restarted, the worker will keep using the old config` 中的 `it` 指进程。你想让提示更短，同时保留「除非被重启」的意思。哪句合适？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'when-restarted', label: 'When restarted, the worker will keep using the old config.', hint: 'when 变成重启时会继续使用旧配置，原句说不发生重启时会继续使用。' },
+  { value: 'unless-restarted', label: 'Unless restarted, the worker will keep using the old config.' },
+]} />
+
+**动手改写｜预览何时显示旧摘要**
+
+> Unless the preview is refreshed, it will keep showing the old summary.
+
+试着缩短这条预览提示。写下你的英文改写，再用一句话说明你怎样保留原句的条件。
+
+**自查**
+
+把短写法补回完整从句。被刷新的还是预览吗？预览没刷新时，旧摘要还会继续显示吗？
+
+<Interaction>
+  <RewriteDraft exercise="reduce-adverb" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 状语从句减化解析">
+
+### 条件词和动作归属都要留住
+
+`Unless restarted` 可以补回 `unless it is restarted`。`it` 是 `the worker`，`restarted` 仍表达它被重启，`unless` 留下了条件。写短之后做一遍逆向检查，就能同时确认短句的角色和逻辑。
+
+上一集 [名词性从句减化](/posts/english/grammar-theater/reduced-noun-clauses/) · 下一集 [结业改写](/posts/english/grammar-theater/release-rewrite/) · [Purdue OWL 悬荡修饰语](https://owl.purdue.edu/owl/general_writing/mechanics/dangling_modifiers_and_how_to_correct_them.html)
+
+</Scene>
+
+</Theater>

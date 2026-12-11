@@ -2,7 +2,7 @@ import { test as base, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createUIMessageStreamResponse, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { contractVersion, knowledgeSchema } from '../../shared/ai/contracts'
+import { contractVersion, knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../../shared/ai/contracts'
 
 const requestSchema = z.object({ messages: z.array(z.object({ parts: z.array(z.object({ type: z.string(), text: z.string().optional() }).passthrough()) })).optional(), articlePath: z.string().optional() })
 
@@ -10,7 +10,9 @@ const requestSchema = z.object({ messages: z.array(z.object({ parts: z.array(z.o
 async function fixtureResponse(pathname: string, body: unknown) {
   if (pathname === '/api/contact') return { contentType: 'application/json', status: 202, body: JSON.stringify({ simulated: true, status: 'simulated', id: 'fixture-contact' }) }
   const input = requestSchema.parse(body)
-  const knowledge = knowledgeSchema.parse(JSON.parse(readFileSync('build/api/server/data/knowledge.json', 'utf8')))
+  const dataDir = 'build/api/server/data/'
+  const index = knowledgeIndexSchema.parse(JSON.parse(readFileSync(`${dataDir}knowledge.json`, 'utf8')))
+  const knowledge = knowledgeSchema.parse({ version: index.version, articles: index.shards.flatMap(shard => knowledgeShardSchema.parse(JSON.parse(readFileSync(`${dataDir}${shard.file}`, 'utf8'))).articles) })
   const article = knowledge.articles.find(item => pathname.endsWith('/insights') ? item.path.replace(/\/$/, '') === input.articlePath?.replace(/\/$/, '') : item.path.includes('/closure/'))
   if (!article) throw new Error('Fixture requires a published article')
   const source = { path: article.path, title: article.title, description: article.description, anchor: article.sections[0]?.anchor || '', excerpt: article.sections[0]?.text.slice(0, 180) || article.description }

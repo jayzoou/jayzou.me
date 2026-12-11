@@ -1,0 +1,149 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RestoreSlider from '../../../../src/component/posts/english/grammar-theater/RestoreSlider'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { reducedNounClauses } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 名词性从句减化：短句里谁来做？
+
+> 第 20 集 · 名词性从句减化。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第二十四章，场景和例句为自写。本集用两份操作记录检查动词搭配、动作先后和执行者。
+
+<Theater episode={reducedNounClauses}>
+
+<Scene beat="hook" label="开场 · 两份配置说明">
+
+团队在归档配置变更。Rin 在一份记录里承认自己改过配置，在另一份里确认了 Kai 的操作。你先整理哪份说明？
+
+<Choices beat="hook" options={[
+  { value: 'same-person', label: '整理自述，说明 Rin 自己改过配置' },
+  { value: 'other-person', label: '整理交接，说明 Kai 改过配置' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 确认内外两层的角色">
+
+## 1. 找到被承认或确认的内容
+
+<Branch beat="hook" choice="same-person" includeInRead>
+
+**Rin 的自述**
+
+> Rin admitted that she had changed the config.
+
+这里的 `she` 就是 Rin。配置先改，承认在后。哪一句写短后还能用动词形式明确标出这个先后？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'admit-to', label: 'Rin admitted to change the config.', hint: '这里的 admit 后面可以接 -ing 形式。要明确写出更早已经做过，可用 having 加过去分词。' },
+  { value: 'perfect-ing', label: 'Rin admitted having changed the config.' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="other-person" includeInRead>
+
+**Rin 确认的交接记录**
+
+> Rin confirmed that Kai had changed the config.
+
+Rin 负责确认，Kai 负责改配置。若只在 `confirmed` 后留下 `having changed the config`，读者可能把动作理解成 Rin 做的。你会怎样整理？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'implicit', label: 'Rin confirmed having changed the config.', hint: '这次 Kai 从句中消失了。没有另写改配置的人时，读者容易把动作归给 Rin。' },
+  { value: 'keep-kai', label: '保留 Kai had changed the config，明确执行者' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 用原句检查新读法">
+
+## 2. 让动作仍属于原来的执行者
+
+<Branch beat="hook" choice="same-person" includeInRead>
+
+**用 having changed 保留先后**
+
+`Rin admitted having changed the config` 把承认的内容写成 `having changed the config`，说的仍是 Rin 自己的操作。`having changed` 显示改配置发生在承认之前。`Rin admitted changing the config` 也常见，动作先后更多依靠 `admitted` 的意思和上下文来读。还可以说 `admitted to changing the config`，此处 `to` 是介词。
+
+</Branch>
+
+<Branch beat="hook" choice="other-person" includeInRead>
+
+**把 Kai 留在确认内容里**
+
+`Rin confirmed that Kai had changed the config` 直接交代两个人各做什么。想稍短一些，可以省略 `that`，写 `Rin confirmed Kai had changed the config`。`Kai had changed` 仍是限定从句，执行者和先后都保留了。
+
+</Branch>
+
+在 [E14](/posts/english/grammar-theater/noun-clauses/) 里，整块从句可以说明知道、确认或讨论的内容。写短时，先看外层动词接不接受这种结构，再核对简写里谁在执行动作。
+
+<Continue beat="result">看疑问词后怎样接不定式</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 比较 ing 和不定式">
+
+## 3. 还原简写里的隐含主语
+
+`We need to decide what to log` 可以理解为 `We need to decide what we should log`。作决定的是我们，写日志的也是我们。另一种常见结构是 `Rin asked Kai to update the log`。这里 `update` 的执行者是被请求的 Kai。应看具体搭配和上下文，单凭形式不能决定谁做。
+
+<Interaction>
+  <RestoreSlider label="名词性从句还原滑杆" examples={[
+    { id: 'admit', label: '承认过去的动作', steps: [
+      { text: 'Rin admitted that she had changed the config.', note: '先查 she 指 Rin，改配置早于承认。' },
+      { text: 'Rin admitted having changed the config.', note: '省略重复的执行者，用 having changed 表明更早发生。' },
+    ] },
+    { id: 'question', label: '决定写什么日志', steps: [
+      { text: 'We need to decide what we should log.', note: '决定和写日志的都是 we，内容是一个待定问题。' },
+      { text: 'We need to decide what to log.', note: '用 what to log 作为决定的内容，动作的执行者仍从外层语境得知。' },
+    ] },
+  ]} />
+</Interaction>
+
+有些动作还需要明确保留被动。例如 `Mina dislikes being interrupted during reviews` 表示 Mina 不喜欢在评审期间被打断。`being interrupted` 一并留下了被动关系和适合 `dislikes` 的形式。
+
+<Continue beat="rule">用另一条待定操作检验</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 保留作决定的人">
+
+## 4. 换一个待决定的问题
+
+> Rin needs to decide whether she should retry.
+
+`she` 指 Rin。哪种写法能在保留执行者的同时，继续表达「是否重试」？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'confirmed', label: 'Rin needs to decide to retry.', hint: '这句把重试写成要作出的决定，没有把「重试还是不重试」作为待定问题。' },
+  { value: 'whether-to', label: 'Rin needs to decide whether to retry.' },
+]} />
+
+**动手改写｜要不要重跑预览检查**
+
+> Mina is deciding whether Jo should rerun the preview check.
+
+把这条记录改写成简洁的英文交接说明。可以保留完整从句。写下一句改写理由，说明你怎样交代作决定的人和可能动手的人。
+
+**自查**
+
+Mina 正在考虑，可能重跑检查的是 Jo。读者能看出重跑仍未决定吗？
+
+<Interaction>
+  <RewriteDraft exercise="reduce-noun" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 名词性从句减化解析">
+
+### 缩短待定问题，保留两种可能
+
+`whether to retry` 仍询问要不要重试。在这个上下文中，作决定和重试的人都是 Rin。若要写的是「Rin 得决定 Kai 要不要重试」，可以保留 `whether Kai should retry`，让角色清楚可见。
+
+上一集 [关系从句减化](/posts/english/grammar-theater/reduced-relatives/) · 下一集 [状语从句减化](/posts/english/grammar-theater/reduced-adverb-clauses/) · [Cambridge 动词搭配](https://dictionary.cambridge.org/us/grammar/british-grammar/infinitive-verbs)
+
+</Scene>
+
+</Theater>

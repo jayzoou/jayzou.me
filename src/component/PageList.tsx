@@ -4,7 +4,10 @@ import type { Category } from '../content/catalog'
 import { readArticleListOrigin } from '../lib/articleNavigation'
 import { normalizeRoute } from '../lib/pageRoutes'
 
-const PageList = ({ category }: { category: Category }) => {
+const PageList = ({ category, progress }: {
+  category: Category
+  progress?: Readonly<Record<string, { storageKey: string; stepCount: number }>>
+}) => {
   const location = useLocation()
   const navigation = useNavigation()
   const pendingPath = navigation.location && normalizeRoute(navigation.location.pathname)
@@ -14,6 +17,7 @@ const PageList = ({ category }: { category: Category }) => {
   const returnRow = useRef<HTMLAnchorElement>(null)
   const [highlight, setHighlight] = useState(false)
   const [hydrated, setHydrated] = useState(false)
+  const [lessonStatus, setLessonStatus] = useState<Readonly<Record<string, 'started' | 'done'>>>({})
   const query = hydrated ? search.get('q') || '' : ''
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const published = category.articles.filter(page => page.status === 'published' &&
@@ -21,6 +25,19 @@ const PageList = ({ category }: { category: Category }) => {
   const planned = category.articles.filter(page => page.status === 'planned')
 
   useEffect(() => setHydrated(true), [])
+
+  useEffect(() => {
+    if (!progress) return
+    const next: Record<string, 'started' | 'done'> = {}
+    for (const [path, episode] of Object.entries(progress)) {
+      let trail: unknown
+      try { trail = JSON.parse(localStorage.getItem(episode.storageKey) || 'null') } catch { continue }
+      if (!Array.isArray(trail) || trail.some(action => typeof action !== 'string') || trail.length >= episode.stepCount) continue
+      if (trail.length === episode.stepCount - 1) next[path] = 'done'
+      else if (trail.length > 0) next[path] = 'started'
+    }
+    setLessonStatus(next)
+  }, [progress, location.key, hydrated])
 
   useEffect(() => {
     const row = returnRow.current
@@ -58,7 +75,7 @@ const PageList = ({ category }: { category: Category }) => {
             data-return-highlight={returning && highlight || undefined} data-pending={pendingPath === page.path || undefined}
             state={{ articleList: { path: category.path, search: location.search, articlePath: page.path } }}>
             <div>
-              <h2>{page.title}</h2>
+              <h2>{page.title}{lessonStatus[page.path] && <span className="lesson-progress" data-status={lessonStatus[page.path]}>{lessonStatus[page.path] === 'done' ? '已完成' : '进行中'}</span>}</h2>
               <p className="page-description">{page.description}</p>
             </div>
             <span className="article-row-arrow" aria-hidden="true">→</span>

@@ -1,15 +1,68 @@
 import { readFile } from 'node:fs/promises'
-import { knowledgeSchema, profileSchema } from '../../shared/ai/contracts.js'
-import type { Knowledge, Source, SourceReference } from '../../shared/ai/contracts.js'
+import { pathToFileURL } from 'node:url'
+import { knowledgeIndexSchema, knowledgeShardSchema, profileSchema } from '../../shared/ai/contracts.js'
+import type { Knowledge, KnowledgeIndex, KnowledgeShard, Source, SourceReference } from '../../shared/ai/contracts.js'
 
-export async function loadKnowledge(filename: string, required = false): Promise<Knowledge> {
-  try { return knowledgeSchema.parse(JSON.parse(await readFile(filename, 'utf8'))) }
+export async function loadKnowledgeIndex(filename: string, required = false): Promise<KnowledgeIndex> {
+  try { return knowledgeIndexSchema.parse(JSON.parse(await readFile(filename, 'utf8'))) }
   catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       if (required) throw new Error(`Required knowledge snapshot is missing: ${filename}. Run npm run build and deploy its API artifact.`, { cause: error })
-      return { version: 'unconfigured', articles: [] }
+      return { version: 'unconfigured', shards: [] }
     }
     throw error
+  }
+}
+
+// Startup only parses the manifest; article bodies load per shard on demand.
+export class KnowledgeStore {
+  private readonly index: KnowledgeIndex
+  private readonly directory: URL
+  private readonly shardCache = new Map<string, Promise<KnowledgeShard>>()
+  private snapshotCache?: Promise<Knowledge>
+
+  constructor(index: KnowledgeIndex, directory: string | URL) {
+    this.index = index
+    const href = directory instanceof URL ? directory.href : pathToFileURL(directory).href
+    this.directory = new URL(href.endsWith('/') ? href : `${href}/`)
+  }
+
+  get version() { return this.index.version }
+  get articleCount() { return this.index.shards.reduce((total, shard) => total + shard.articleCount, 0) }
+
+  private loadShard(file: string): Promise<KnowledgeShard> {
+    let pending = this.shardCache.get(file)
+    if (!pending) {
+      pending = readFile(new URL(file, this.directory), 'utf8').then(raw => knowledgeShardSchema.parse(JSON.parse(raw)))
+      pending.catch(() => { this.shardCache.delete(file) })
+      this.shardCache.set(file, pending)
+    }
+    return pending
+  }
+
+  async snapshot(): Promise<Knowledge> {
+    this.snapshotCache ??= Promise.all(this.index.shards.map(shard => this.loadShard(shard.file)))
+      .then(shards => ({ version: this.index.version, articles: shards.flatMap(shard => shard.articles) }))
+    return this.snapshotCache
+  }
+
+  async article(path: string): Promise<Knowledge['articles'][number] | undefined> {
+    const normalized = path.replace(/\/$/, '')
+    const entry = this.index.shards.find(shard => shard.paths.some(item => item.replace(/\/$/, '') === normalized))
+    if (!entry) return undefined
+    const shard = await this.loadShard(entry.file)
+    return shard.articles.find(article => article.path.replace(/\/$/, '') === normalized)
+  }
+}
+
+export type KnowledgeReader = Pick<KnowledgeStore, 'version' | 'articleCount' | 'snapshot' | 'article'>
+
+export function staticKnowledgeStore(knowledge: Knowledge): KnowledgeReader {
+  return {
+    version: knowledge.version,
+    articleCount: knowledge.articles.length,
+    snapshot: async () => knowledge,
+    article: async path => knowledge.articles.find(article => article.path.replace(/\/$/, '') === path.replace(/\/$/, '')),
   }
 }
 export async function loadProfile(filename: string) {

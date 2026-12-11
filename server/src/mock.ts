@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { UIMessageChunk } from 'ai'
-import { articleSource, searchArticles } from './knowledge.js'
+import { articleSource, searchArticles, type KnowledgeReader } from './knowledge.js'
 import { debounceDemo } from './demo.js'
 import { contractVersion, insightSchema } from '../../shared/ai/contracts.js'
 import type { Knowledge, Profile, Section, Source } from '../../shared/ai/contracts.js'
 import { isSiteProjectQuestion } from './chatReference.js'
 
-export interface MockContext { knowledge: Knowledge; profile: Profile; delayMs: number }
+export interface MockContext { knowledge: KnowledgeReader; profile: Profile; delayMs: number }
 
 async function* textEvents(text: string, delayMs: number, signal: AbortSignal): AsyncGenerator<UIMessageChunk> {
   const id = randomUUID()
@@ -40,6 +40,7 @@ function resumeSection(question: string): Section | undefined {
 export async function* chatEvents(query: string, context: MockContext, signal: AbortSignal, options: {
   previousQuery?: string; source?: Source; notice?: string; simulated?: boolean
 } = {}): AsyncGenerator<UIMessageChunk> {
+  const knowledge = await context.knowledge.snapshot()
   const { previousQuery = '', source, notice, simulated = true } = options
   yield { type: 'start', messageId: randomUUID(), messageMetadata: { simulated, contractVersion } }
   yield { type: 'start-step' }
@@ -74,13 +75,13 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     yield* toolEvents('openInteractiveDemo', { topic: question }, debounceDemo)
   } else {
     const generic = /^(?:请(?:帮我|给我)?|帮我|给我)?(?:推荐(?:几篇|一些)?|有(?:哪些|什么)|看看)?(?:站内)?(?:博客文章|文章|博客|笔记)[？?！!。\s]*$/.test(question)
-    const found = generic ? context.knowledge.articles.slice(0, 3).map(article => articleSource(article)) : searchArticles(context.knowledge, question)
+    const found = generic ? knowledge.articles.slice(0, 3).map(article => articleSource(article)) : searchArticles(knowledge, question)
     if (found.length) {
       yield* textEvents('我找到了这些站内文章。下面是匹配到的原文摘录，可以打开来源继续阅读。', context.delayMs, signal)
       yield* toolEvents('recommendArticles', { query: question }, { articles: found, simulated: true })
       for (const source of found) yield { type: 'source-url', sourceId: source.path + source.anchor, url: source.path + (source.anchor ? `#${source.anchor}` : ''), title: source.title }
     } else {
-      yield* textEvents(context.knowledge.articles.length
+      yield* textEvents(knowledge.articles.length
         ? '目前没有找到匹配的站内内容。可以试试“闭包”“事件循环”，或询问我的简历、项目与联系方式。\n\n当前使用规则检索与模拟回答，尚未接入真实大模型。'
         : '文章知识库尚未导入。可以先查看简历资料或体验防抖 Demo；导入博客构建的知识文件后即可查询正文。', context.delayMs, signal)
     }

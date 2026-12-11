@@ -1,0 +1,136 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import { activePassiveVoice } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 主动还是被动？先看读者追踪谁
+
+> 第 8 集 · 语态。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十章关于连贯性和清楚性的讨论，场景和例句为自写。本集练习用同一事实写出两种有不同焦点的句子。
+
+<Theater episode={activePassiveVoice}>
+
+<Scene beat="hook" label="开场 · 谁是交接记录的主角">
+
+上午 10 点，持续集成系统（CI）重新构建了前端资源包。现在要把这件事交代清楚。你会先写哪份记录？
+
+<Choices beat="hook" options={[
+  { value: 'operator', label: '写操作记录，追踪 CI 做了哪些事' },
+  { value: 'bundle', label: '写产物交接，追踪资源包更新到哪一步' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 找到上文的焦点">
+
+## 1. 把新信息接在已有信息后面
+
+<Branch beat="hook" choice="operator" includeInRead>
+
+**操作记录**
+
+> CI finished the checks at 09:55.
+
+上句在列 CI 做过的事，下一句还要继续以 CI 为主语。你选哪一句？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'active', label: 'CI rebuilt the bundle at 10:00.' },
+  { value: 'passive', label: 'The bundle was rebuilt at 10:00.', hint: '时间和产物都交代了，但句子换了主语。操作记录要让读者继续追踪 CI。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="bundle" includeInRead>
+
+**产物交接**
+
+> The bundle needed a fresh build.
+
+接手同事正追踪这个资源包，而且交接只要求确认它何时重建。哪一句让资源包继续做主语？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'active', label: 'CI rebuilt the bundle at 10:00.', hint: '这句如实描述了事件，但改由 CI 做主语。交接材料希望读者继续追踪资源包。' },
+  { value: 'passive', label: 'The bundle was rebuilt at 10:00.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="result" label="第二幕 · 观察主语交换">
+
+## 2. 同一个动作，两种叙述顺序
+
+<Branch beat="hook" choice="operator" includeInRead>
+
+**先交代执行者**
+
+`CI rebuilt the bundle at 10:00.` 是主动句。`CI` 执行动作，`the bundle` 是对象。如果这段记录还要写 CI 发布了预览，继续沿用同一主语通常更自然。读者一眼就能把两项操作归到同一个执行者。
+
+</Branch>
+
+<Branch beat="hook" choice="bundle" includeInRead>
+
+**先交代产物**
+
+`The bundle was rebuilt at 10:00.` 用被动句让资源包留在主语位置。前后两句连起来，交代了它需要重建以及重建发生的时间。如果交接需要区分自动构建和手工构建，再补上 `by CI`。
+
+</Branch>
+
+把主动句里的宾语提到主语位置，再按需要写出 `be + 过去分词`。普通的被动结构里，时态仍要与原句的时间相符。`rebuilt` 换成 `was rebuilt` 后，上午 10 点发生的还是同一个动作。
+
+<Continue beat="result">比较正在做和已经做完</Continue>
+
+</Scene>
+
+<Scene beat="rule" label="第三幕 · 被动怎样配合时间">
+
+## 3. 语态可以和进行、完成叠在一起
+
+- `The bundle was rebuilt at 10:00.` 报告一次发生在过去的重建。`was` 是过去式，`rebuilt` 是过去分词。
+- `The bundle is being rebuilt.` 现在正在重建。`is being` 把动作呈现为进行中，`rebuilt` 保留被动关系。
+- `The bundle has been rebuilt.` 截至当前已经重建。`has been` 表示完成，资源包仍是承受动作的一方。
+
+写作时也看动词能不能支持被动。`The file arrived at 10:00.` 中的 `arrive` 在这里没有宾语可以提到主语位置。报告到达时间，用原来的主动句就清楚。若真正知道是某个服务把文件送到了，才可以另写 `The file was delivered at 10:00.` 来表达送达。
+
+<Continue beat="rule">用上传进度做一次交接</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 从上传进度选句子">
+
+## 4. 换一个交接场景
+
+预览文件正在上传，进度是 **30%**。同事要你围绕文件写一句状态更新。选哪句？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'finished', label: 'The preview files have been uploaded.', hint: '这句会让读者以为文件已经传完。看一下当前的进度。' },
+  { value: 'active', label: 'The service is uploading the preview files.', hint: '进度说对了。这次交接已经在追踪预览文件，试着让文件继续做主语。' },
+  { value: 'in-progress', label: 'The preview files are being uploaded.' },
+]} />
+
+**动手改写｜扫描进度**
+
+扫描器已处理完全部八份表单。把 `The scanner has processed all eight forms.` 改写成以表单为主语的英文交接句，再说明你的写法怎样保留处理进度。
+
+**自查**
+
+读者要跟踪的是这八份表单。改写后，应当能看出八份都已处理完。
+
+<Interaction>
+  <RewriteDraft exercise="revise-voice" />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 语态练习解析">
+
+### 先选焦点，再保留进度
+
+`The preview files are being uploaded.` 把预览文件放在主语位置，`are being uploaded` 说明上传仍在进行。如果操作日志要继续追踪某个服务，`The service is uploading the preview files.` 也可以传达相同的进度。两句把不同的信息放在开头。
+
+遇到主动与被动的选择，先找段落已经在追踪谁，再检查是否保留了事件时间、进度和必须交代的执行者。
+
+上一集 [分词在句子里做什么](/posts/english/grammar-theater/participle-roles/) · 下一集 [助动词的语气](/posts/english/grammar-theater/modal-verbs/) · [Cambridge 被动形式](https://dictionary.cambridge.org/us/grammar/british-grammar/passive-forms)
+
+</Scene>
+
+</Theater>

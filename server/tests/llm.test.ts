@@ -4,24 +4,26 @@ import { DefaultChatTransport, readUIMessageStream } from 'ai'
 import { createApp } from '../src/app.js'
 import { readConfig } from '../src/config.js'
 import { boundHistory, createLiveService, type ChatTurn } from '../src/llm.js'
-import type { PortfolioMessage } from '../../shared/ai/contracts.js'
+import { grammarHelpPath, type GrammarHelpRequest, type PortfolioMessage } from '../../shared/ai/contracts.js'
+import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 import type { MockContext } from '../src/mock.js'
-import { loadProfile } from '../src/knowledge.js'
+import { loadProfile, staticKnowledgeStore } from '../src/knowledge.js'
+import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
 const context: MockContext = {
   delayMs: 0,
   profile: { name: 'Jay', intro: '公开测试资料', skills: [], experience: [], education: [], projects: [], links: [] },
-  knowledge: { version: 'live-fixture', articles: [{
+  knowledge: staticKnowledgeStore({ version: 'live-fixture', articles: [{
     path: '/posts/js/closure/', title: '闭包', description: '作用域', category: 'JS',
     sections: [{ heading: '示例', anchor: 'example', text: '闭包可保存私有状态。' }],
-  }] },
+  }] }),
 }
 const config = readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: 'server-test-key', MAX_CONCURRENT_STREAMS: '1' })
 const message = (content: string): PortfolioMessage => ({ id: 'u1', role: 'user', parts: [{ type: 'text', text: content }] })
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const chunk = (delta: unknown, finish: string | null = null) => ({ id: 'completion-test', object: 'chat.completion.chunk', created: 1, model: 'qwen-plus', choices: [{ index: 0, delta, finish_reason: finish }] })
 const sse = (...chunks: unknown[]) => new Response(chunks.map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
-const completion = (value: unknown) => new Response(JSON.stringify({ id: 'test', object: 'chat.completion', created: 1, model: 'qwen-plus', choices: [{ index: 0, message: { role: 'assistant', content: JSON.stringify(value) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 } }), { headers: { 'Content-Type': 'application/json' } })
+const completion = (value: unknown) => new Response(JSON.stringify({ id: 'test', object: 'chat.completion', created: 1, model: 'qwen-plus', choices: [{ index: 0, message: { role: 'assistant', content: typeof value === 'string' ? value : JSON.stringify(value) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 } }), { headers: { 'Content-Type': 'application/json' } })
 const appWith = (fetch: typeof globalThis.fetch) => createApp(context, config, createLiveService(context, config, fetch))
 
 async function readReply(app: ReturnType<typeof appWith>, messages: PortfolioMessage[], api = '/api/chat', body = {}) {
@@ -32,6 +34,183 @@ async function readReply(app: ReturnType<typeof appWith>, messages: PortfolioMes
   assert.ok(result)
   return result
 }
+
+test('live exercise feedback sends the selected section and student reasoning to the model', async () => {
+  const lessonContext: MockContext = {
+    ...context, knowledge: staticKnowledgeStore({ version: 'lesson-fixture', articles: [{
+      path: eventLoopPath, title: '事件循环', category: 'JS 核心', description: '浏览器事件循环',
+      sections: [
+        { heading: '输出顺序', anchor: 'heading-8', text: '追加的微任务排到队尾。' },
+        { heading: '迁移题', anchor: 'heading-14', text: '浏览器渲染时机。' },
+      ],
+    }] }),
+  }
+  const responseText = 'C 追加 F 时，先看看 D 在哪里。'
+  const service = createLiveService(lessonContext, config, async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    const sent = JSON.stringify(body.messages)
+    assert.match(sent, /追加的微任务排到队尾/)
+    assert.match(sent, /我认为 F 会插队/)
+    assert.match(sent, /feedback/)
+    assert.doesNotMatch(sent, /浏览器渲染时机/)
+    return completion(responseText)
+  })
+  const app = createApp(lessonContext, config, service)
+  const result = await readReply(app, [message('我认为 F 会插队')], '/api/articles/event-loop/help', { exercise: 'nested', action: 'feedback' })
+  const part = result.parts.find(item => item.type === 'data-eventLoopHelp')
+  assert.equal(part?.type, 'data-eventLoopHelp')
+  assert.deepEqual(part.data, { text: responseText, simulated: false })
+})
+
+test('live grammar help uses the selected task, reader text and rubric, with fallback for unusable model replies', { timeout: 10000 }, async () => {
+  const lessonContext: MockContext = {
+    ...context, knowledge: staticKnowledgeStore({ version: 'grammar-fixture', articles: [
+      {
+        path: grammarExercises['tense-reference'].path, title: '时态', category: '语法剧场', description: '过去的参照点',
+        sections: [
+          { heading: '解释时态', anchor: 'heading-6', text: '核对 16:00 交接和 17:00 补写。' },
+          { heading: '时态范文', anchor: 'heading-7', text: '这段标准答案不应传给模型。' },
+        ],
+      },
+      {
+        path: grammarExercises['rewrite-handoff'].path, title: '结业改写', category: '语法剧场', description: '写一份说明',
+        sections: [
+          { heading: '原始草稿', anchor: 'heading-1', text: '配置先更新，验证小组随后重跑检查。' },
+          { heading: '写你自己的版本', anchor: 'heading-4', text: '交接需要说清两个小组的分工。' },
+          { heading: '范文', anchor: 'heading-5', text: '这里是完整改写范文。' },
+          { heading: '四项自查', anchor: 'heading-6', text: '核对角色、范围与顺序、比较和待定状态、可读性。' },
+        ],
+      },
+    ] }),
+  }
+  const tense: GrammarHelpRequest = { exercise: 'tense-reference', answer: '我把 17:00 当作统计截止时间。' }
+  const handoff: GrammarHelpRequest = { exercise: 'rewrite-handoff', answer: 'We updated the config and reran the checks.', reasoning: '我把两个动作写成并列。' }
+  const cases = [
+    { attempt: tense, hint: { criterion: 'reference', text: '按你选的 17:00 截止点，再多一次重启会被记进交接快照吗？' } },
+    { attempt: handoff, hint: { criterion: 'roles', text: '你写的 We 同时指负责更新和重跑的人吗？' } },
+  ]
+  const requests: string[] = []
+  let started = () => {}
+  const waitingForModel = new Promise<void>(resolve => { started = resolve })
+  let canceled = false
+  const service = createLiveService(lessonContext, config, async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    requests.push(JSON.stringify(body.messages))
+    const current = cases[requests.length - 1]
+    if (current) return completion(`${current.hint.criterion} | ${current.hint.text}`)
+    if (requests.length === 3) return completion('reference | 这个检查点不属于结业改写。')
+    if (requests.length === 5) {
+      const signal = init?.signal
+      assert.ok(signal)
+      return new Promise<Response>((_resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          canceled = true
+          reject(signal.reason)
+        }, { once: true })
+        started()
+      })
+    }
+    return new Response(null, { status: 503 })
+  })
+  const app = createApp(lessonContext, config, service)
+  for (const { attempt, hint } of cases) {
+    const response = await app.request(grammarHelpPath, json(attempt))
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { source: 'ai', ...hint })
+  }
+  assert.match(requests[0] || '', /16:00 交接和 17:00 补写/)
+  assert.match(requests[0] || '', /我把 17:00 当作统计截止时间/)
+  assert.match(requests[1] || '', /我把两个动作写成并列/)
+  assert.match(requests[1] || '', /We updated the config and reran the checks/)
+  assert.match(requests[1] || '', /四项自查/)
+  assert.match(requests[1] || '', /交接需要说清两个小组的分工/)
+  assert.doesNotMatch(requests.join(' '), /这段标准答案不应传给模型|这里是完整改写范文/)
+  const release: GrammarHelpRequest = { exercise: 'rewrite-release', answer: 'We reran all the checks.' }
+  for (let i = 0; i < 2; i++) {
+    const response = await app.request(grammarHelpPath, json(release))
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { source: 'author', ...grammarExercises['rewrite-release'].hint })
+  }
+  assert.match(requests[2] || '', /只按读者公告的任务评阅/)
+  assert.equal(requests.length, 4)
+
+  const controller = new AbortController()
+  const pending = app.request(grammarHelpPath, { ...json(tense), signal: controller.signal })
+  await waitingForModel
+  assert.equal((await app.request(grammarHelpPath, json(handoff))).status, 429)
+  controller.abort()
+  await pending
+  assert.equal(canceled, true)
+  assert.equal((await app.request(grammarHelpPath, json(release))).status, 200)
+  assert.equal(requests.length, 6)
+})
+
+test('live reduction feedback uses the submitted rewrite and reasoning with the relevant rubric', async () => {
+  const lessonContext: MockContext = {
+    ...context, knowledge: staticKnowledgeStore({ version: 'reduction-fixture', articles: [{
+      path: '/posts/english/grammar-theater/reduced-adverb-clauses/',
+      title: '状语从句减化', category: '语法剧场', description: '保持条件关系',
+      sections: [
+        { heading: '换一条进程提示', anchor: 'heading-4', text: 'Unless the preview is refreshed, it will keep showing the old summary. 自查时，被刷新的是预览。' },
+        { heading: '条件词和动作归属都要留住', anchor: 'heading-5', text: '这段解析只供读者阅读。' },
+      ],
+    }] }),
+  }
+  const answer = 'When refreshed, the preview will keep showing the old summary.'
+  const reasoning = '我用了 When，保留了被动分词。'
+  const hint = { criterion: 'relation', text: '按 When refreshed 的写法，没刷新时会继续显示旧摘要吗？' }
+  const requests: string[] = []
+  let modelOutput = `${hint.criterion} | ${hint.text}`
+  const app = createApp(lessonContext, config, createLiveService(lessonContext, config, async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    requests.push(JSON.stringify(body.messages))
+    return completion(modelOutput)
+  }))
+
+  const valid = { exercise: 'reduce-adverb', answer, reasoning }
+  const missingReason = await app.request(grammarHelpPath, json({ ...valid, reasoning: '  ' }))
+  assert.equal(missingReason.status, 400)
+  assert.equal(requests.length, 0)
+  const response = await app.request(grammarHelpPath, json(valid))
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { source: 'ai', ...hint })
+  assert.equal(requests.length, 1)
+  const [sent] = requests
+  assert.ok(sent)
+  assert.ok(sent.includes(answer))
+  assert.ok(sent.includes(reasoning))
+  assert.match(sent, /Unless the preview is refreshed.*被刷新的是预览/)
+  assert.doesNotMatch(sent, /这段解析只供读者阅读/)
+
+  for (const invalid of [
+    `relation | ${hint.text}\nrelation | ${hint.text}`,
+    'relation | When 表示什么时候？试着再换一个连接词。',
+    'relation | 你改写的连接词表示',
+  ]) {
+    modelOutput = invalid
+    const fallback = await app.request(grammarHelpPath, json(valid))
+    assert.equal(fallback.status, 200)
+    assert.deepEqual(await fallback.json(), { source: 'author', ...grammarExercises['reduce-adverb'].hint })
+  }
+})
+
+test('live grammar help labels a single-criterion question without a model-supplied identifier', async () => {
+  const task = grammarExercises['revise-noun-phrase']
+  const lessonContext: MockContext = {
+    ...context, knowledge: staticKnowledgeStore({ version: 'noun-phrase-fixture', articles: [{
+      path: task.path, title: '器材清单', category: '语法剧场', description: '找到中心名词',
+      sections: [{ heading: '器材清单', anchor: 'heading-5', text: '数的是瓶子，water 说明瓶子的用途。' }],
+    }] }),
+  }
+  const text = '你写了 waters，那 two 数的是水还是瓶子？'
+  const service = createLiveService(lessonContext, config, async () => completion(text))
+  const app = createApp(lessonContext, config, service)
+  const response = await app.request(grammarHelpPath, json({
+    exercise: 'revise-noun-phrase', answer: 'two reusable waters bottle', reasoning: '我以为数的是两份水。',
+  }))
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { source: 'ai', criterion: 'nounPhrase', text })
+})
 
 test('live chat calls Bailian with bounded text history and executes server tools', async () => {
   const requests: Record<string, unknown>[] = []

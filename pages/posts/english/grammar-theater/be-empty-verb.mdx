@@ -1,0 +1,162 @@
+import { Theater, Scene, Choices, Branch, Continue, Interaction, Answer } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import RewriteDraft from '../../../../src/component/posts/english/grammar-theater/RewriteDraft'
+import JudgeDrill from '../../../../src/component/posts/english/grammar-theater/JudgeDrill'
+import { participleJudgeItems } from '../../../../src/component/posts/english/grammar-theater/drills'
+import { beEmptyVerb } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# be 和分词：这是一种状态，还是一次动作？
+
+> 本集参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第一章的连缀动词与第八章的分词。练习使用自写例句。读完后，你可以结合上下文区分形容词补语、进行结构和被动事件。
+
+<Theater episode={beEmptyVerb}>
+
+<Scene beat="hook" label="开场 · 门关上了">
+
+同事在交接记录里只留了一句：
+
+> The door was closed.
+
+光看这一句，你觉得是在讲门当时的状态，还是讲有人关上了门？
+
+<Choices beat="hook" options={[
+  { value: 'state', label: '描述状态：门当时是关着的' },
+  { value: 'passive', label: '记录动作：有人把门关上了' },
+  { value: 'unknown', label: '信息不足：我想看上下文' },
+]} />
+
+</Scene>
+
+<Scene beat="hook-result" label="开场 · 打开交接线索">
+
+<Branch beat="hook" choice="state" includeInRead>
+
+**现场观察**
+
+> The door was closed when I got there. It remained closed all afternoon.
+
+后一句说门一下午都关着。这里在交代到场时看到的状态，重点放在门当时是什么样。
+
+</Branch>
+
+<Branch beat="hook" choice="passive" includeInRead>
+
+**操作日志**
+
+> The door was closed at noon by the guard.
+
+这条日志给出了关门的时间和执行者，读者可以把它改写成 `The guard closed the door at noon.`。这里记录的是发生过的动作。
+
+</Branch>
+
+<Branch beat="hook" choice="unknown">
+
+只看 `was closed`，两种读法都可能。要判断作者在说什么，可以问「接下来门一直是什么样」或「是谁在什么时候关了门」。下一幕会把两种句子并排拆开。
+
+</Branch>
+
+<Continue beat="hook-result">把状态和动作放在一起比较</Continue>
+
+</Scene>
+
+<Scene beat="adjective" label="第一幕 · 先找句子在描述什么">
+
+## 1. 看分词在描述谁
+
+- `a closed door`（一扇关着的门）。`closed` 在名词前修饰门。
+- `The door remained closed.`（门一直关着）。`closed` 接在连缀动词 `remained` 后，是描述主语的补语。
+- `The door was closed at noon by the guard.`（门在中午由值班员关上）。常见分析把 `was closed` 看作被动动词结构，主语 `the door` 是动作的承受者。
+
+旋元佑在原书里也示范了用「主语＋be＋补语」去读第三类句子。这个视角把注意力放在主语呈现的结果上。需要标注进行或被动、判断谁执行了动作时，本集采用通常的结构分析。
+
+<Continue beat="adjective">再看两个带 -ing 的句子</Continue>
+
+</Scene>
+
+<Scene beat="progressive" label="第二幕 · 进行与性质">
+
+## 2. 同样是 -ing，任务不同
+
+> The report is confusing.  
+> The report is confusing new readers.
+
+第一句的 `confusing` 描述报告的性质，可以加 `very`。第二句保留了动词 `confuse` 的宾语 `new readers`，`is confusing` 表示报告目前正在让新读者感到困惑。
+
+`a running fan` 也可以描述正在运转的风扇。这是带修饰语的名词短语。写出 `The fan is running.`，才有一个带现在进行结构的完整句子。
+
+<Continue beat="progressive">再试一个过去分词</Continue>
+
+</Scene>
+
+<Scene beat="passive" label="第二幕 · 过去分词与语境">
+
+## 3. 过去分词也能描述结果
+
+> I can’t find the file. It’s gone.
+
+这里的 `go` 表示离开或消失，没有可提到主语位置的宾语。`gone` 描述文件已经不见的结果。对比 `The file was moved by a script.`：`move` 可以接宾语，脚本移动了文件，文件成了被动句的主语。
+
+`by` 有时只是时间或地点介词。`by noon` 表示截至中午，`by the door` 表示在门边。判断时先问 `by` 后面的人或事物能否在主动句里做出该动作。
+
+<Continue beat="passive">试着判断几条新句子</Continue>
+
+</Scene>
+
+<Scene beat="judge" label="第三幕 · 分词判题">
+
+## 4. 用线索判断一遍
+
+先找主语，再问句子是在描述它的性质，还是在报告它参与的一次动作。几条线索合起来仍不够时，就写下「需要上下文」。
+
+<Interaction>
+  <JudgeDrill items={participleJudgeItems} label="分词判题" />
+</Interaction>
+
+<Answer>
+
+- **状态**。在 `The instructions are very confusing.` 里，`very confusing` 形容说明难懂。
+- **被动事件**。`The report was updated at noon by the editor.` 能改写成 `The editor updated the report at noon.`
+- **结果状态**。`The file is gone.` 说的是文件不见了。
+- **进行结构**。`The fan is cooling the room.` 保留了 `cool` 的宾语 `the room`，说的是正在发生的动作。
+- **需要上下文**。`The window was locked.` 可以交代当时的状态，也可以记录上锁的动作。
+
+</Answer>
+
+<Continue beat="judge">看看这两种分析各能帮什么忙</Continue>
+
+</Scene>
+
+<Scene beat="payoff" label="第四幕 · 从分词走向时态">
+
+## 5. 状态、进行和被动怎样接到下一集
+
+同一个场景里可以同时出现三种描述。比如，`The screen is blank.` 是状态，`The app is loading.` 是正在发生的事，`The app is being updated.` 则说更新正在发生，应用是承受者。写英文说明时，先分清这些信息，再设置句子从哪个时间点来观察。
+
+想按常见名称查找各种动词形式，可以对照站内[《时态》](/posts/english/grammar/tenses/)以及 [Cambridge 的被动结构说明](https://dictionary.cambridge.org/grammar/british-grammar/passive-forms)。
+
+## 动手改写｜工作室门的两条记录
+
+上午十点，管理员锁上了工作室的门。中午巡查时，门仍锁着。用英文分别写一条操作日志和一条中午的观察记录，两句都以 `The studio door` 开头，再解释你如何让读者区分事件和状态。
+
+**自查**
+
+操作日志要让人知道谁在几点锁了门，观察记录只交代中午门的状态。
+
+<Interaction>
+  <RewriteDraft exercise="revise-be-participle" />
+</Interaction>
+
+<Continue beat="payoff">收束</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 用语境确认读法">
+
+读到 **be + 分词** 时，先看句子是在描述性质或状态、报告进行中的动作，还是把动作的承受者放到了主语位置。可以借助程度词、剩余宾语、执行者和上下文核对。信息不够时，保留两种读法，或用改写说明你的判断。
+
+**带走一个练习。** 在自己的 README 里找一句带 `be` 和分词的说明。试着在「看到的状态」和「发生的动作」之间改写一次，检查哪部分信息发生了变化。
+
+上一集：[五种基本句型](/posts/english/grammar-theater/five-patterns/) · 下一个主题：[名词短语](/posts/english/grammar-theater/noun-phrase-slots/) · 延伸：[时态与参照点](/posts/english/grammar-theater/tense-reference/)
+
+</Scene>
+
+</Theater>

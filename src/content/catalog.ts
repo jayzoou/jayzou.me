@@ -93,7 +93,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/js_core/event_loop",
         "title": "Event Loop",
-        "description": "JavaScript 事件循环的原理与示例",
+        "description": "JavaScript 事件循环的交互练习：推导任务与微任务，观察 DOM 更新和页面渲染",
         "status": "published"
       },
       {
@@ -438,16 +438,148 @@ export const categories: readonly Category[] = [
     ]
   },
   {
-    "id": "english/document",
-    "path": "/posts/english",
-    "label": "英文阅读",
+    "id": "english/grammar-theater",
+    "path": "/posts/english/grammar-theater",
+    "label": "语法剧场",
     "section": "english",
     "navigation": true,
     "articles": [
       {
-        "path": "/posts/english/document/why-vite",
-        "title": "Why Vite",
-        "description": "阅读 Vite 的设计动机",
+        "path": "/posts/english/grammar-theater/introduction",
+        "title": "语法不用背：一条流水线看懂英语句子",
+        "description": "语法剧场的四季学习地图。先找句子骨架，再组合从句，最后通过还原检查改写是否保留原意。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/five-patterns",
+        "title": "五种基本句型：动词决定一切",
+        "description": "交互剧场：点掉修饰语、判断句型，用换 be / 加 be 两招检验分辨宾语与补语。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/be-empty-verb",
+        "title": "be 和分词：这是一种状态，还是一次动作？",
+        "description": "从同一句话打开不同线索，结合语境区分形容词补语、进行结构与被动事件。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/noun-phrase-slots",
+        "title": "名词短语的三个插槽",
+        "description": "交互剧场：组装限定词、形容词位和名词，识别复合修饰语，检查代名词指向。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/modifier-position",
+        "title": "修饰语的位置：靠近对象，只认一个对象",
+        "description": "交互剧场：副词摆位实验看歧义产生与消失，空间介词的点线面体主观认定。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/comparative-restore",
+        "title": "比较句法：还原两句，检验对称",
+        "description": "交互剧场：还原滑杆把比较句拆回两个对称单句，识破 than / as 的关系词错觉与省略陷阱。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/tense-reference",
+        "title": "同一次失败，为什么用不同的时态？",
+        "description": "选择写故障复盘或状态更新，从不同证据出发，读懂过去简单式、现在完成式和过去完成式的时间参照点。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/participle-roles",
+        "title": "分词在句子里做什么？",
+        "description": "从检查项卡片和状态日志出发，找出分词修饰的名词，分清名词修饰、进行结构和结果状态。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/active-passive-voice",
+        "title": "主动还是被动？先看读者追踪谁",
+        "description": "用同一次构建写操作记录和交接说明，练习选择主语、交代执行者，并区分进行和完成的被动形式。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/modal-verbs",
+        "title": "助动词的语气：这是规定，还是推断？",
+        "description": "从操作手册和排查记录对照义务、许可与推测，读懂 must、mustn’t、don’t have to 和 must have done。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/conditional-mood",
+        "title": "条件与反事实：还来得及，还是只能回想？",
+        "description": "在发布前和发布后打开不同情境，练习开放条件、现在的遥远假设、过去反事实与混合条件。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/gerund-infinitive",
+        "title": "动名词与不定式：是待办，还是回忆？",
+        "description": "在重启提醒和交接回忆中对照 remember to do 与 remember doing，再用动词搭配和介词 to 校验写法。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/parallel-coordination",
+        "title": "并列与对称：连接词两边各是什么？",
+        "description": "修一份功能列表，再合并两条评审记录，练习并列项的范围、成对连接词与完整分句间的标点。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/subject-verb-agreement",
+        "title": "主谓一致：动词跟着谁走？",
+        "description": "从任务清单和时间限额找准主语，判断数量短语、of 修饰语以及 a number of 与 the number of 的动词形式。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/noun-clauses",
+        "title": "名词性从句：把问题放进另一个句子",
+        "description": "把原因问句和确认问句嵌入评审记录，练习间接疑问语序、that 内容从句以及 whether to do。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/adverb-clauses",
+        "title": "状语从句：在说何时行动，还是在问何时？",
+        "description": "对照发布安排和待确认的结束时间，理解 when 从句在句中的工作，再用原创例句分辨时间、条件、原因和让步。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/relative-clauses",
+        "title": "关系从句：从句里少了谁？",
+        "description": "在验证清单和评审记录中找回缺失的成分，理解关系词省略与逗号如何改变报告的指代范围。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/inversion",
+        "title": "倒装：什么时候要把助动词移到前面？",
+        "description": "对照日常问句与强调发布顺序的写法，练习 do 的位置、only after 的倒装和用常规语序表达同一事实。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/clause-reduction",
+        "title": "一句话能省到什么程度？",
+        "description": "对照两份归档记录，用执行者、时间、语态和逻辑关系检查改写。练习减化，也练习在必要时保留完整从句。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/reduced-relatives",
+        "title": "关系从句减化：改短后还认得出是哪一份？",
+        "description": "选择归档文件或查看待命进程，用双向步骤练习主动与被动分词修饰，核对先行词、范围和时间线索。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/reduced-noun-clauses",
+        "title": "名词性从句减化：短句里谁来做？",
+        "description": "对照自述和确认他人操作的两份记录，练习 having done、what to do，并检查减化后执行者有没有换人。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/reduced-adverb-clauses",
+        "title": "状语从句减化：谁在做开头的动作？",
+        "description": "对照相同和不同主语的测试记录，练习安全减化、修复悬荡修饰语，并保留 unless 等条件词。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-theater/release-rewrite",
+        "title": "结业改写：把一段发布说明改清楚",
+        "description": "选团队交接或读者公告，按已知事实改写一段发布说明，保存草稿并对照两种范文自查。",
         "status": "published"
       }
     ]

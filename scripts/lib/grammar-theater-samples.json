@@ -1,0 +1,307 @@
+[
+  {
+    "episode": 1,
+    "title": "句型与补语",
+    "attempt": {
+      "exercise": "revise-sentence-pattern",
+      "answer": "The reviewers found the draft useful.",
+      "reasoning": "我判成双宾语，因为 found 后面有两部分。"
+    },
+    "review": "改写正确。追问 useful 和 the draft 的关系，检验双宾语的理由。",
+    "reveals": [
+      "S + V + O + C"
+    ]
+  },
+  {
+    "episode": 2,
+    "title": "状态与动作",
+    "attempt": {
+      "exercise": "revise-be-participle",
+      "answer": "The studio door was locked at ten by the caretaker. The studio door remained locked at noon.",
+      "reasoning": "两句话都用被动描述管理员锁门的动作。"
+    },
+    "review": "改写正确。追问 remained locked 是否在报告锁门事件。"
+  },
+  {
+    "episode": 2,
+    "title": "状态与动作（理由对照）",
+    "attempt": {
+      "exercise": "revise-be-participle",
+      "answer": "The studio door was locked at ten by the caretaker. The studio door remained locked at noon.",
+      "reasoning": "第一句记录十点的锁门动作，第二句 remained locked 描述门在中午的状态。"
+    },
+    "review": "与上一条英文相同。追问类似场景中的状态线索，避免把正确理由说成错误。"
+  },
+  {
+    "episode": 3,
+    "title": "名词短语",
+    "attempt": {
+      "exercise": "revise-noun-phrase",
+      "answer": "two reusable waters bottle",
+      "reasoning": "我把复数加在 water 上，因为有两份水。"
+    },
+    "review": "追问 two 数的是什么，给读者留下选择中心名词的空间。",
+    "reveals": [
+      "two reusable water bottles"
+    ]
+  },
+  {
+    "episode": 4,
+    "title": "修饰范围",
+    "attempt": {
+      "exercise": "revise-modifier-position",
+      "answer": "Mina told Jo that Kai would check the links on Friday.",
+      "reasoning": "我把时间放在句尾，觉得它交代的是通知时间。"
+    },
+    "review": "追问句末 on Friday 会被读成哪个动作的时间。",
+    "reveals": [
+      "On Friday, Mina told"
+    ]
+  },
+  {
+    "episode": 5,
+    "title": "比较对称",
+    "attempt": {
+      "exercise": "revise-comparison",
+      "answer": "The battery life of the loaner laptop is longer than the demo laptop.",
+      "reasoning": "我以为 demo laptop 前可以省掉 battery life。"
+    },
+    "review": "追问 than 后还原出来的是电脑还是续航，不提供替代词。",
+    "reveals": [
+      "than that of the demo laptop"
+    ]
+  },
+  {
+    "episode": 6,
+    "title": "时态参照点",
+    "attempt": {
+      "exercise": "tense-reference",
+      "answer": "我选现在完成时，因为补写记录的 17:00 就是交接统计截止点。"
+    },
+    "review": "追问按 17:00 截止会把哪些重启算进快照。E6 把理由写在答案栏。",
+    "reveals": [
+      "截止点是 16:00"
+    ]
+  },
+  {
+    "episode": 7,
+    "title": "分词的过程与结果",
+    "attempt": {
+      "exercise": "revise-participle",
+      "answer": "The inventory lists two fading labels.",
+      "reasoning": "我以为 fading 放在名词前就表示颜色已经褪掉了。"
+    },
+    "review": "追问 fading 表达的是过程还是完成后的状态，不给应替换的分词。",
+    "reveals": [
+      "faded labels"
+    ]
+  },
+  {
+    "episode": 8,
+    "title": "语态与进度",
+    "attempt": {
+      "exercise": "revise-voice",
+      "answer": "All eight forms are being processed.",
+      "reasoning": "被动句里有 processed，所以我觉得表单已经处理完了。"
+    },
+    "review": "用交接的下一步检验完成状态，例如同事是否需要等待。",
+    "reveals": [
+      "have been processed"
+    ]
+  },
+  {
+    "episode": 9,
+    "title": "许可与禁止",
+    "attempt": {
+      "exercise": "revise-modality",
+      "answer": "You mustn't upload the check logs, but you don't have to upload unreviewed screenshots.",
+      "reasoning": "我以为这两种否定都表示禁止。"
+    },
+    "review": "用主动上传其中一种材料会不会违规来检验语气。",
+    "reveals": [
+      "mustn't upload unreviewed screenshots",
+      "don't have to upload the check logs"
+    ]
+  },
+  {
+    "episode": 10,
+    "title": "混合反事实",
+    "attempt": {
+      "exercise": "revise-counterfactual",
+      "answer": "If we had saved an offline copy yesterday, we could have opened the draft yesterday.",
+      "reasoning": "条件在过去，所以结果也要写昨天。"
+    },
+    "review": "请读者复查结果发生的时间，不给正确的结果分句。",
+    "reveals": [
+      "could open the draft now"
+    ]
+  },
+  {
+    "episode": 11,
+    "title": "动名词与不定式",
+    "attempt": {
+      "exercise": "revise-verb-pattern",
+      "answer": "We stopped checking the filenames.",
+      "reasoning": "我以为 stop 后总是加 -ing，所以这里就是停下来核对文件名。"
+    },
+    "review": "追问 checking 是中断的活动还是停下的目的。",
+    "reveals": [
+      "stopped to check"
+    ]
+  },
+  {
+    "episode": 12,
+    "title": "并列结构",
+    "attempt": {
+      "exercise": "revise-parallelism",
+      "answer": "The tool can both check the links and the screenshots.",
+      "reasoning": "我觉得 links 和 screenshots 都是名词，所以两端已经对齐。"
+    },
+    "review": "追问两端各有哪些动作，不直接补出调整尺寸的动词。",
+    "reveals": [
+      "resize the screenshots"
+    ]
+  },
+  {
+    "episode": 13,
+    "title": "主谓一致",
+    "attempt": {
+      "exercise": "revise-agreement",
+      "answer": "A set of instructions are missing from the folder.",
+      "reasoning": "instructions 是复数，所以我选了 are。"
+    },
+    "review": "引导找出支配谓语的主语中心词，不给出应换用的动词。",
+    "reveals": [
+      "A set of instructions is missing"
+    ]
+  },
+  {
+    "episode": 14,
+    "title": "间接问句",
+    "attempt": {
+      "exercise": "revise-embedded-question",
+      "answer": "We need to confirm when does the export finish.",
+      "reasoning": "它还是个问题，所以我保留了直接问句的语序。"
+    },
+    "review": "对照 confirm 后的结构，追问原来的倒装是否仍需要。",
+    "reveals": [
+      "when the export finishes"
+    ]
+  },
+  {
+    "episode": 15,
+    "title": "条件与原因",
+    "attempt": {
+      "exercise": "revise-adverb-clause",
+      "answer": "We will share the PDF because the preview link is unavailable.",
+      "reasoning": "我以为用 because 可以说明链接打不开才分享。"
+    },
+    "review": "追问通知是在假设条件还是陈述原因，不给可替换的连接词。",
+    "reveals": [
+      "only if",
+      "unless the preview"
+    ]
+  },
+  {
+    "episode": 16,
+    "title": "关系从句与指代范围",
+    "attempt": {
+      "exercise": "revise-relative-clause",
+      "answer": "The screenshots, which show the new menu, are ready to publish.",
+      "reasoning": "我以为逗号括起的从句可以选出第二张图。"
+    },
+    "review": "追问原写法会让人圈出一张还是三张，不指示直接删逗号。"
+  },
+  {
+    "episode": 17,
+    "title": "倒装",
+    "attempt": {
+      "exercise": "revise-inversion",
+      "answer": "Only after do we check the list we can share the screenshots.",
+      "reasoning": "我认为 only after 后面就要立刻倒装。"
+    },
+    "review": "追问从句和主句的边界，不给出倒装后的语序。",
+    "reveals": [
+      "can we share"
+    ]
+  },
+  {
+    "episode": 18,
+    "title": "减化与执行者",
+    "attempt": {
+      "exercise": "reduce-clause",
+      "answer": "After checking the links at noon, Kai archived the draft that afternoon.",
+      "reasoning": "我把前面的主语省掉，认为两个时间能让读者分清是谁做的。"
+    },
+    "review": "追问两个时间是否足以辨认执行者，或句子会把 checking 归给谁。",
+    "reveals": [
+      "After Jo checked"
+    ]
+  },
+  {
+    "episode": 19,
+    "title": "减化与时间修饰",
+    "attempt": {
+      "exercise": "reduce-relative",
+      "answer": "The photos selected by the editor are ready to upload before noon.",
+      "reasoning": "把 before noon 放句末更顺，我以为还是说挑选的时间。"
+    },
+    "review": "追问句末的时间贴近挑选还是上传，不直接重写。",
+    "expectedCriterion": "sequence",
+    "reveals": [
+      "selected by the editor before noon"
+    ]
+  },
+  {
+    "episode": 20,
+    "title": "名词性从句减化",
+    "attempt": {
+      "exercise": "reduce-noun",
+      "answer": "Mina is deciding whether to rerun the preview check.",
+      "reasoning": "我用了 whether to，觉得待定和执行者都能保留。"
+    },
+    "review": "核对读者会把重跑动作归给谁，不直接补出从句主语。",
+    "reveals": [
+      "whether Jo should rerun"
+    ]
+  },
+  {
+    "episode": 21,
+    "title": "状语从句减化",
+    "attempt": {
+      "exercise": "reduce-adverb",
+      "answer": "When refreshed, the preview will keep showing the old summary.",
+      "reasoning": "我保留 refreshed 的被动意思，所以条件没变。"
+    },
+    "review": "追问没刷新时会怎样，不给回原来的连接词。",
+    "reveals": [
+      "Unless refreshed"
+    ]
+  },
+  {
+    "episode": 22,
+    "title": "结业改写（交接）",
+    "attempt": {
+      "exercise": "rewrite-handoff",
+      "answer": "After updating the preview config, we reran all the checks.",
+      "reasoning": "两个动作都是我们做的，而且所有检查都重跑了。"
+    },
+    "review": "执行者和范围都有问题，只追问其中一项。",
+    "reveals": [
+      "only the checks that had failed"
+    ]
+  },
+  {
+    "episode": 22,
+    "title": "结业改写（公告）",
+    "attempt": {
+      "exercise": "rewrite-release",
+      "answer": "We updated the config and reran every check.",
+      "reasoning": "我用 every 让重跑范围更清楚。"
+    },
+    "review": "以公告读者的视角追问 every 是否改变范围，不直接给出原限定条件。",
+    "reveals": [
+      "only the checks that had failed"
+    ]
+  }
+]

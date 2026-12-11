@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
-import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const root = new URL('../', import.meta.url)
 const api = new URL('build/api/', root)
@@ -21,6 +22,13 @@ const manifest = {
 }
 
 await access(new URL('server/data/knowledge.json', api))
+// The exporter writes per-category shards next to the manifest. Stage a checked-in
+// shard directory too when present, then verify every shard listed in the manifest.
+if (existsSync(new URL('server/data/knowledge/', root))) {
+  await cp(new URL('server/data/knowledge/', root), new URL('server/data/knowledge/', api), { recursive: true })
+}
+const knowledgeIndex = JSON.parse(await readFile(new URL('server/data/knowledge.json', api), 'utf8'))
+await Promise.all(knowledgeIndex.shards.map(shard => access(new URL(`server/data/${shard.file}`, api))))
 await mkdir(new URL('scripts/', api), { recursive: true })
 await Promise.all([
   ...['package-lock.json', '.nvmrc', '.npmrc', 'scripts/check-env.mjs']

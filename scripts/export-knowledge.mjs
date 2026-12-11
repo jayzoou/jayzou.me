@@ -1,21 +1,48 @@
-import { readFile, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
 import { categories } from '../src/content/catalog.ts'
-import { knowledgeSchema } from '../shared/ai/contracts.ts'
-import { extractSections, knowledgeVersion } from './lib/knowledge.mjs'
+import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
+import { extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
 
 const root = new URL('../dist/', import.meta.url)
 const output = new URL('../build/api/server/data/', import.meta.url)
-const articles = await Promise.all(categories.flatMap(category => category.articles.filter(article => article.status === 'published').map(async article => ({
-  path: `${article.path}/`, title: article.title, description: article.description, category: category.label,
-  sections: extractSections(await readFile(new URL(`.${article.path}/index.html`, root), 'utf8'), article.title),
-}))))
-const knowledge = knowledgeSchema.parse({ version: knowledgeVersion(articles), articles })
-const temporary = new URL(`knowledge-${process.pid}.tmp`, output)
-await mkdir(output, { recursive: true })
-try {
-  await writeFile(temporary, JSON.stringify(knowledge))
-  await rename(temporary, new URL('knowledge.json', output))
-} finally {
-  await rm(temporary, { force: true })
+const shardDirectory = new URL('knowledge/', output)
+const groups = await Promise.all(categories.map(async category => ({
+  category,
+  articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => ({
+    path: `${article.path}/`, title: article.title, description: article.description, category: category.label,
+    sections: extractSections(await readFile(new URL(`.${article.path}/index.html`, root), 'utf8'), article.title),
+  }))),
+})))
+const articles = groups.flatMap(group => group.articles)
+const version = knowledgeVersion(articles)
+knowledgeSchema.parse({ version, articles })
+
+async function atomicWrite(directory, name, value) {
+  const temporary = new URL(`.${name}-${process.pid}.tmp`, directory)
+  try {
+    await writeFile(temporary, JSON.stringify(value))
+    await rename(temporary, new URL(name, directory))
+  } finally {
+    await rm(temporary, { force: true })
+  }
 }
-console.log(`Exported ${articles.length} published articles for AI (${knowledge.version})`)
+
+await mkdir(shardDirectory, { recursive: true })
+const shards = []
+for (const { category, articles: categoryArticles } of groups) {
+  if (!categoryArticles.length) continue
+  const slug = category.id.replaceAll('/', '-')
+  const parts = packShards(categoryArticles, batch => gzipSync(JSON.stringify(batch)).length, 50 * 1024)
+  for (const [index, part] of parts.entries()) {
+    const file = `knowledge/${slug}${index ? `-${index + 1}` : ''}.json`
+    await atomicWrite(shardDirectory, file.slice('knowledge/'.length), knowledgeShardSchema.parse({ category: category.label, articles: part }))
+    shards.push({ file, category: category.label, articleCount: part.length, paths: part.map(article => article.path) })
+  }
+}
+// The manifest is the commit point: swap it in only after every shard is on disk.
+const index = knowledgeIndexSchema.parse({ version, shards })
+await atomicWrite(output, 'knowledge.json', index)
+const listed = new Set(shards.map(shard => shard.file.slice('knowledge/'.length)))
+for (const name of await readdir(shardDirectory)) if (!listed.has(name)) await rm(new URL(name, shardDirectory), { force: true })
+console.log(`Exported ${articles.length} published articles for AI in ${shards.length} shards (${version})`)

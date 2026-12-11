@@ -1,0 +1,183 @@
+import { Theater, Scene, Choices, Branch, SceneQuestion, Continue, Interaction } from '../../../../src/component/posts/english/grammar-theater/Theater'
+import TenseExplanation from '../../../../src/component/posts/english/grammar-theater/TenseExplanation'
+import { tenseReference } from '../../../../src/component/posts/english/grammar-theater/episodes'
+
+# 同一次失败，为什么用不同的时态？
+
+> 第 6 集 · 时态与参照点。参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第九章的时间图像，例句和场景为自写。读完你可以根据写作任务选择合适的动词形式，并解释自己是从哪个时间点在看。
+
+<Theater episode={tenseReference}>
+
+<Scene beat="hook" label="开场 · 同事想知道什么">
+
+构建任务上午 **9 点**失败过一次，**10 点**又失败了。现在是 **11 点**，同事让你写一句英文更新。你想先帮同事回答哪个问题？
+
+<Choices beat="hook" options={[
+  { value: 'log', label: '写故障复盘：第一次是几点失败的？' },
+  { value: 'status', label: '发状态更新：到目前失败了几次？' },
+]} />
+
+</Scene>
+
+<Scene beat="evidence" label="第一幕 · 打开你需要的证据">
+
+## 1. 同一组事实，两种证据
+
+<Branch beat="hook" choice="log" includeInRead>
+
+**故障日志**
+
+<dl className="lesson-trace">
+  <div><dt>09:00</dt><dd>第一次构建失败</dd></div>
+  <div><dt>10:00</dt><dd>第二次构建失败</dd></div>
+</dl>
+
+你要写下**第一次失败的确切时刻**。哪句话把这个信息交代清楚了？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'exact-time', label: 'The job failed at 09:00.' },
+  { value: 'count', label: 'The job has failed twice so far today.', hint: '这句话说了次数，但没说第一次失败是几点。找一条带确切时间的记录。' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="status" includeInRead>
+
+**今日构建面板**
+
+<dl className="lesson-trace">
+  <div><dt>统计窗口</dt><dd>今天开始到现在（11:00）</dd></div>
+  <div><dt>累计失败</dt><dd>2 次</dd></div>
+</dl>
+
+这条消息要告诉同事**今天截至现在一共失败了几次**。哪句话回答了这个问题？
+
+<SceneQuestion beat="evidence" options={[
+  { value: 'exact-time', label: 'The job failed at 09:00.', hint: '这是第一条失败记录。状态更新还需要今天到现在的累计次数。' },
+  { value: 'today-count', label: 'The job has failed twice so far today.' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="exchange" label="第二幕 · 把句子换个场景">
+
+## 2. 把写好的句子递给另一位同事
+
+<Branch beat="hook" choice="log" includeInRead>
+
+**复盘写好了，值班同事还想知道累计次数。**
+
+> The job failed at 09:00.
+
+`at 09:00` 把一次已经发生的事放在过去的明确时刻。`failed` 是**过去简单式**。这句适合回答「什么时候发生」，但值班同事的问题变了。状态更新还要补什么？
+
+<SceneQuestion beat="exchange" options={[
+  { value: 'mention-time', label: '把第一次失败的时刻再说一遍', hint: '对方没有追问第一次失败的时刻。看看两个失败事件能否汇总成一个数字。' },
+  { value: 'count-to-now', label: '补上今天截至现在的累计次数' },
+]} />
+
+</Branch>
+
+<Branch beat="hook" choice="status" includeInRead>
+
+**状态更新发出去了，复盘同事还需要具体时刻。**
+
+> The job has failed twice so far today.
+
+`so far today` 把统计窗口延伸到说话时。`has failed` 是**现在完成式**，这句话汇总两次已经发生的事与当前状况的关系。复盘同事无法从这句话恢复哪条事实？
+
+<SceneQuestion beat="exchange" options={[
+  { value: 'mention-time', label: '第一次失败具体在几点' },
+  { value: 'count-to-now', label: '到目前一共失败了几次', hint: 'twice 已经回答了次数。试着找一句话里还没有的时间信息。' },
+]} />
+
+</Branch>
+
+</Scene>
+
+<Scene beat="reference" label="第三幕 · 改变参照点">
+
+## 3. 现在是下午，问题只问到中午
+
+这两句话都可以在 11 点发出。复盘留下一条带明确时刻的记录，状态更新把计数累计到现在。**参照点**是我们用来观察事件时间的位置。在累计次数的例子里，它也是计数的截止点。即使是 `today`，也可以配过去简单式，例如 `The job failed at 09:00 today.`。关键是你在记录过去的时刻，还是统计到某个参照点。
+
+到了下午 3 点，负责人只问：「**到中午开会时**，构建一共失败了几次？」这句话的计数要看哪个时间点？
+
+<ol className="tense-timeline" role="list" aria-label="上午失败与中午会议的时间顺序">
+  <li><time dateTime="09:00">09:00</time><span>第一次失败</span></li>
+  <li><time dateTime="10:00">10:00</time><span>第二次失败</span></li>
+  <li><time dateTime="12:00">12:00</time><span>中午会议</span></li>
+  <li><time dateTime="15:00">15:00</time><span>现在发问</span></li>
+</ol>
+
+<SceneQuestion beat="reference" options={[
+  { value: 'ten', label: '10:00 · 第二次失败时', hint: '10:00 是事件发生的时间。负责人想知道的是截至会议的累计次数。' },
+  { value: 'noon', label: '12:00 · 中午开会时' },
+  { value: 'now', label: '15:00 · 现在发问时', hint: '15:00 是说话时间。想一想：假如下午 2 点又失败一次，负责人想把那次也算进去吗？' },
+]} />
+
+</Scene>
+
+<Scene beat="reference-result" label="第三幕 · 从中午回看">
+
+## 4. 截止点在过去
+
+> By noon, the job had failed twice.
+
+说话时间是 15:00，参照点是 **12:00**。两次失败都发生在会议之前。`had failed` 是**过去完成式**，让读者从一个过去的时间点回看更早的事。说话人可以晚些才总结，计数依然在原定参照点停下。
+
+**完成式也能写持续到参照点的状态。** 例如 `The app has been offline since 09:00.` 表示应用从 9 点到现在一直离线。离线还可能继续。
+
+<Continue beat="reference-result">看看明天的日程怎么写</Continue>
+
+</Scene>
+
+<Scene beat="future" label="第四幕 · 时间与动词形式">
+
+## 5. 时间在未来，形式仍可变化
+
+- `The job runs at noon tomorrow.` 像是在读一张日程表。用现在简单式表达安排好的未来事项。
+- `The job will run at noon tomorrow.` 直接告诉读者接下来会发生什么。这里的 `will` 可以用于发布安排，也常用于预测。
+- `At noon tomorrow, the job will be running.` 把视角放在明天中午，描述到那个时刻正在进行的事。
+
+原书用时间括弧和箭头把事件与参照点画出来。做选择时，可以把问题拆开：**事件落在哪段时间？作者从哪里看？动作是在进行、已经发生，还是持续到了参照点？** 「主动还是被动」则是另一个问题，关心谁做、谁承受。这几个维度可以一起出现在同一句话里。
+
+<Continue beat="future">用一条重启记录试试</Continue>
+
+</Scene>
+
+<Scene beat="transfer" label="终幕 · 用新记录独立判断">
+
+## 6. 换一条记录
+
+现在是 **17:00**。你在补一条 **16:00 交接时**的快照。后台进程分别在 **14:00** 和 **15:00** 重启，你想明确写出交接前累计两次。哪句适合？
+
+<SceneQuestion beat="transfer" options={[
+  { value: 'past-simple', label: 'The worker restarted at 15:00.', hint: '这句只记录了第二个具体时刻。题目需要交接前的累计次数。' },
+  { value: 'present-perfect', label: 'The worker has restarted twice so far today.', hint: 'so far today 默认把窗口延伸到现在。交接记录要求统计在 16:00 停下。' },
+  { value: 'past-perfect', label: 'By 16:00, the worker had restarted twice.' },
+]} />
+
+**解释题。** 用一两句话说明你选的时态，以及它怎样表达「交接前已经重启两次」。自查时分别标出两次重启、交接和补写记录的时间，再说明计数停在哪个参照点。
+
+<Interaction>
+  <TenseExplanation />
+</Interaction>
+
+</Scene>
+
+<Scene beat="complete" label="终幕 · 带走时间判断法">
+
+### 交接记录的写法
+
+`By 16:00, the worker had restarted twice.` 把过去的交接时刻当作参照点，回看两次更早的重启。即使在交接之后补写记录，该句仍然排除了 16:00 之后的事件。
+
+下次写故障记录时，先写下你要回答的问题：**确切什么时候？到现在怎样？到过去的某一刻又怎样？** 再决定是留一条时间记录，还是从一个参照点做汇总。
+
+上一集 [比较句法](/posts/english/grammar-theater/comparative-restore/) · 下一集 [分词在句子里做什么](/posts/english/grammar-theater/participle-roles/) · [站内时态速查](/posts/english/grammar/tenses/) · [Cambridge 的过去简单式与现在完成式对照](https://dictionary.cambridge.org/us/grammar/british-grammar/past-simple-or-present-perfect-2)
+
+</Scene>
+
+</Theater>
