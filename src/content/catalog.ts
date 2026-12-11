@@ -583,6 +583,45 @@ export const categories: readonly Category[] = [
         "status": "published"
       }
     ]
+  },
+  {
+    "id": "english/grammar-essence",
+    "path": "/posts/english/grammar-essence",
+    "label": "语法精华",
+    "section": "english",
+    "navigation": true,
+    "articles": [
+      {
+        "path": "/posts/english/grammar-essence/introduction",
+        "title": "语法精华：一条主线读懂英语句子",
+        "description": "词性/修饰 → 简单句 → 三大从句 → 从句简化。一周建立可推导的语法系统概念，还原法贯穿全程。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-essence/words-and-modifiers",
+        "title": "词性与修饰关系：词有类，修饰有方向",
+        "description": "四大词类、修饰两条规则、名词短语三插槽、形容词两个位置、副词位置两原则与介词短语。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-essence/simple-sentence",
+        "title": "简单句：动词决定骨架",
+        "description": "五种基本句型与换 be/加 be 检验，限定与非限定动词，be+分词三读法，最小时态与语态。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-essence/three-clauses",
+        "title": "三大从句：把句子降级成词性",
+        "description": "名词性、关系、副词从句的统一构造：连接词决定降级方向，缺口还原与同形判别。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/english/grammar-essence/clause-reduction",
+        "title": "从句简化：长句写短，短句还原检验",
+        "description": "省略连接词与重复元素，分词减化三类从句，同主语规则与悬荡修饰语，还原检验四项。",
+        "status": "published"
+      }
+    ]
   }
 ]
 

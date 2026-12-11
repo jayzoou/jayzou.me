@@ -1,0 +1,129 @@
+import ArticleDiagram from '../../../../src/component/ArticleDiagram'
+
+# 词性与修饰关系：词有类，修饰有方向
+
+> 本集体系参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第二至五章、第七章（名词短语、代名词、形容词、副词、介词；codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。
+
+第一站只做一件事：看到任何一个词，知道它**是什么材料、能修饰谁、能坐在哪**。词性回答「材料」，修饰关系回答「方向」，位置回答「坐在哪」。
+
+## 1. 四大词类
+
+英语常见词性有九种，但按功能可以归成四大类，外加连词这座桥梁：
+
+```text
+I      carefully   read   three   interesting   books   at   home   yesterday
+代词    副词       动词   数词    形容词        名词    介词  名词   副词
+名词类  副词类     动词类 名词类  形容词类      名词类  副词类 名词类 副词类
+```
+
+| 大类 | 包括 | 工作 |
+| --- | --- | --- |
+| 名词类 | 名词、代词、数词 | 当主语、宾语，句子的主角 |
+| 动词类 | 实义动词、系动词、助动词 | 动作或状态，句子的灵魂 |
+| 形容词类 | 形容词、冠词、物主代词 | 修饰名词 |
+| 副词类 | 副词、介词短语 | 修饰动词、形容词、副词 |
+
+连词（and、but、because）连接词、短语或句子，第三站讲从句时再展开。
+
+## 2. 修饰两条规则
+
+整个修饰系统就两条规则：
+
+- **形容词类 → 修饰名词类**
+- **副词类 → 修饰动词类、形容词类、副词类**
+
+用一只猫逐步加信息：
+
+> **I like cats.**（我喜欢猫。）
+> **I like cute cats.**（我喜欢可爱的猫。）——形容词修饰名词
+> **I really like cute cats.**（我真的很喜欢可爱的猫。）——副词修饰动词
+> **I like very cute cats.**（我喜欢非常可爱的猫。）——副词修饰形容词
+
+<ArticleDiagram label="词性修饰地图" style={{ maxWidth: '32rem', margin: '0 auto', minBlockSize: '14rem' }}>{
+  `flowchart LR
+    AJ["形容词类<br/>形容词·冠词·物主"] -->|修饰| N["名词类<br/>名词·代词·数词"]
+    AV["副词类<br/>副词·介词短语"] -->|修饰| V["动词类"]
+    AV -->|修饰| AJ
+    AV -->|修饰| AV
+    PP["介词短语"] -.->|四大类都能修饰| N
+    PP -.-> V
+  `
+}</ArticleDiagram>
+
+## 3. 名词短语的三个插槽
+
+英文里名词几乎从不单独出现，它总是以**名词短语**的形态出场：**限定词 + 形容词 + 名词**。三个部分都可能从缺，但各有条件。
+
+> **a good teacher**（一位好老师）
+> **some troublesome students**（几个问题学生）
+
+- **形容词位**可有可无，空着不影响正确性。
+- **限定词位**：单数可数名词**必须**有限定词。`I bought book.` 错，`I bought a book.` 对——这不是冠词小规则，是名词短语的构造要求。复数或不可数名词可以用零冠词（不加冠词），看起来像从缺。
+- **名词位**：够清楚时也能省，`I want these.` 的 these 省了后面的名词。
+
+**可数与不可数**：可数 = 有固定形状、数得出几个。原书的小实验：从书上撕一页，这一页不能叫「书」（不符合书的固定形状）；从纸上撕一块，仍然叫「纸」——所以 paper 不可数，可以零冠词。一些不可数名词按份或按种类计数时意思会变：`a paper` 是「一份报告」，`two coffees` 是「两份咖啡」。
+
+**冠词三问判断**：能说「一个什么」就用 a/an；能说「那个/那些什么」就用 the；不能用 a/an 又没有特指，就用零冠词。
+
+**复合名词**把另一个名词放进形容词位：`flower shop` 的 flower 视同形容词，所以用单数（花店卖的花不止一朵，但形容词没有复数）；复数 -s 只加在名词位：`three gift shops`。形容词短语放不进名词前的窄位置，要用连字符串成单字并去复数：`a five-year-old boy`（不是 five-years-old）。
+
+限定词的前/中/后位顺序、专有名词特殊化等细节，见参考手册[《名词短语》](/posts/english/grammar/noun-phrase/)。
+
+## 4. 形容词的两个位置
+
+同一个形容词，位置不同，效果不同：
+
+> **Mr. Wang, my boss, is a busy man.**（原文例句）——名词短语中（定语）：「忙碌」是此人的**特质**，大忙人，天天忙。
+> **The man is busy today.**——补语位置（表语）：只是**叙述**他今天忙，明天未必。
+
+有些形容词只能待在名词短语中：`our chief reason` 的 chief（「最主要的那个」，类似限定词）放到补语位置就是错句 `Our reason was chief.`；`a certain man` 的 certain 是「某一个」，放到补语位置意思变成「确定」。
+
+形容词短语更常出现在补语位置，因为这里空间大：`That building is 18 stories tall.` 也有必须后置的：`someone important`（-one/-body/-thing 复合词）。
+
+## 5. 副词位置两原则
+
+写作时只抓两点：**尽量靠近被修饰的对象**，并**只留一个可能的修饰对象**。
+
+> **Mia filmed the puppy playing in the yard quietly.**
+
+句尾的 quietly 修饰谁？「悄悄拍摄」和「安静地玩」都讲得通——这就是歧义。要强调米娅悄悄拍摄，写 `Mia quietly filmed the puppy playing in the yard.`；要强调小狗安静，写 `Mia filmed the puppy quietly playing in the yard.`
+
+几类常用副词的最省脑位置：
+
+- **方式副词**（quickly、carefully）：贴近动词；有歧义风险时移到动词前最稳。
+- **频率副词**（always、usually、never）：普通动词前、be/助动词后。`I usually get up early.` / `He has never seen it.`
+- **焦点副词**（only、especially）：位置决定焦点。`Only John saw it.`（强调 John）/ `John only saw it.`（强调「只是看见」）。
+- **连接副词**（however、therefore）：像连接词但**不是**连接词，不能只用逗号硬接两个完整句，要用句号/分号/另起一句。
+
+## 6. 介词短语：最有弹性的修饰语
+
+介词 + 名词短语构成介词短语，四大词类都能修饰：
+
+> **The company is in trouble.**（当形容词，作主语补语）
+> **The soup is rich in flavor.**（补充形容词 rich）
+> **I leave for the station tomorrow.**（补充动词 leave）
+
+两个易混点：
+
+- **介副词**：长得像介词但后面没有宾语，直接当副词：`Come in.` / `The student stood up.`
+- **片语动词 vs 介词短语**：`The man turned on the light.` 是 S+V+O（turn on 是动词单元，the light 是宾语）；`The man slept on the couch.` 是 S+V（on the couch 是介词短语作修饰语）。形态相似，句型不同，第二站用句型检验分辨。
+
+空间介词按点、线、面、体选词，而**点线面体是说话者的主观认定**：约碰面把办公室看成一个「点」用 `at my office`，强调身处其中视为立「体」用 `in my office`。所以介词搭配不是死背清单，先问「这句话把空间看成什么」；纯习惯搭配推不出，靠广读。
+
+## 本站卡片
+
+- 九词性归四大类：名词类、动词类、形容词类、副词类，连词是桥梁。
+- 修饰两条规则：形容词类→名词类；副词类→动词/形容词/副词。
+- 名词一律以短语出场：限定词+形容词+名词；单数可数必须有限定词。
+- 形容词位置决定语义：名词前界定特质，补语位叙述一时。
+- 副词两原则：靠近对象、只认一个对象。
+
+动手练习：[名词短语插槽](/posts/english/grammar-theater/noun-phrase-slots/)、[修饰语的位置](/posts/english/grammar-theater/modifier-position/)。下一站：[简单句：动词决定骨架](/posts/english/grammar-essence/simple-sentence/)。
+
+<details className="lesson-answer">
+<summary>自查参考</summary>
+
+1. 给 `___ useful book` 补限定词：单数可数 book 必须有限定词，填 a（`a useful book`，useful 以辅音音素开头用 a）。
+2. 消除 `Mia filmed the puppy playing in the yard quietly.` 的歧义（要表达「悄悄拍摄」）：把 quietly 移到动词前，`Mia quietly filmed the puppy playing in the yard.`，此时它只修饰 filmed。
+
+</details>

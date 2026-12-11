@@ -1,0 +1,144 @@
+import ArticleDiagram from '../../../../src/component/ArticleDiagram'
+
+# 简单句：动词决定骨架
+
+> 本集体系参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第一、八、九、十、十一、十三、十四、二十章（基本句型、分词、时态、语态、助动词、动名词与不定式、主谓一致；codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。旋氏个人体系与通行分析分歧处显式标注。
+
+第二站回答两件事：任何句子怎么**拆出骨架**，动词该用**什么形式**。
+
+## 1. 成分就是插槽
+
+句子成分有八个，但理解时只需重点关注五个：**主语、谓语、宾语、补语、状语**。其余可以归并：表语就是主语补语，统一看成补语；同位语是对名词的并排解释，约等于名词本身，忽略它常常不影响理解；定语并入名词短语，统一看成主语或宾语部分。
+
+先抓主干，再看附加信息：
+
+> **I found the cat.**（我找到了那只猫。）
+
+把它扩写成 `I found my lost cat that was hiding behind the bushes by following its meows in the backyard this morning...`，信息再多，主干仍是 `I found the cat`（主+谓+宾）。其余都是补画面的修饰语，可以晚一点处理。
+
+## 2. 五种基本句型：动词决定一切
+
+句型由动词的两对性质决定：**及物/不及物**（要不要宾语）、**完全/不完全**（要不要补语）。英文单句只有五种骨架：
+
+| 句型 | 骨架 | 例句 |
+| --- | --- | --- |
+| SV | 主+谓 | The cat meowed. |
+| SVO | 主+谓+宾 | The cat chased the toy. |
+| SVC | 主+系+表 | The cat is sleepy. |
+| SVOO | 主+谓+双宾 | The girl gave the cat some food. |
+| SVOC | 主+谓+宾+补 | The girl called the cat Fatty. |
+
+<ArticleDiagram label="五句型决策树" style={{ maxWidth: '34rem', margin: '0 auto', minBlockSize: '20rem' }}>{
+  `flowchart TB
+    A{"动词能解释为「是」吗？<br/>连缀动词"} -->|能| SVC["S+V+C 主系表<br/>The cat is sleepy."]
+    A -->|不能| B{"需要宾语吗？<br/>及物性"}
+    B -->|不需要| SV["S+V 主谓<br/>The cat meowed."]
+    B -->|需要| C{"宾语后还要「是」的尾巴吗？"}
+    C -->|一个宾语| SVO["S+V+O 主谓宾<br/>The cat chased the toy."]
+    C -->|两个宾语| SVOO["S+V+O+O 主谓双宾<br/>She gave the cat food."]
+    C -->|要补语| SVOC["S+V+O+C 主谓宾补<br/>She called the cat Fatty."]
+  `
+}</ArticleDiagram>
+
+**不完全动词 = 各种各样的「是」**。如果动词可以解释为「是」，它就是空的，真正的叙述全在后面的补语里：look「看起来是」、seem「似乎是」、become「成为」。检验方法：**把动词换成 be，意思仍然差不多**。
+
+> **The cat looked elegant.** → The cat was elegant. 意思差不多 → SVC（原文例句）
+
+**宾语补语**挂在宾语后面，检验方法：**把宾语和补语拿出来，中间加 be**，能成句且意思差不多就是宾补。
+
+> **I find the purse pretty.** → The purse is pretty. ✓ → SVOC（原文例句）
+> **The cat caught a mouse.** → The cat was a mouse. ✗ 意思不同 → mouse 是宾语，SVO
+
+同一个动词经常两种用法都有：`Don't worry. It doesn't bite.`（原文例句）的 bite 没有宾语，就是不及物用法。判断句型要看**这一句里**的用法，不是给动词贴死标签。一个诚实的边界：语法只告诉你有哪五种句型，**不告诉你某个动词及物与否**，那靠广读积累。
+
+## 3. 限定动词与非限定动词
+
+只有限定动词（会随人称、时态变化，如第三人称单数现在式加 -s）能撑起一个独立句子。分词、动名词、不定式是**非限定动词**，它们「降级」成了别的词性：
+
+- **分词 = 形容词**：`a failing check`（一项正在报错的检查）修饰名词；`The check is failing.` 才是带进行结构的完整句子。`falling leaves`（正在落的叶子）/ `fallen leaves`（已落的叶子）。
+- **动名词、不定式 = 名词**：`I enjoy swimming.`（动名词作宾语）；`Remember to restart the worker.`（记得去重启，待办）/ `I remember restarting the worker.`（记得重启过，回忆）。
+
+同一个动词换结构会换意思：`We stopped checking the log.`（停止查看日志）/ `We stopped to check the log.`（停下手头的事，为了查看日志）。后面接什么结构要看前面的动词搭配，遇到具体搭配再查证。
+
+## 4. be + 分词的三种读法
+
+读到 `be + 分词`，先问句子在描述性质状态、报告进行中的动作，还是把承受者放到了主语位置：
+
+<ArticleDiagram label="be 加分词的三种读法" style={{ maxWidth: '34rem', margin: '0 auto', minBlockSize: '18rem' }}>{
+  `flowchart TB
+    X["be + 分词"] --> Q1{"描述主语性质/状态？<br/>可加 very、无宾语"}
+    Q1 -->|是| ST["状态/形容词补语<br/>The door was closed. 门当时关着"]
+    Q1 -->|否| Q2{"保留了动词的宾语？<br/>主语在做动作"}
+    Q2 -->|是| PR["进行结构<br/>The report is confusing new readers."]
+    Q2 -->|否| Q3{"有执行者 by...？<br/>主语承受动作"}
+    Q3 -->|是| PA["被动事件<br/>The door was closed by the guard."]
+    Q3 -->|信息不足| CT["需要上下文<br/>The window was locked."]
+  `
+}</ArticleDiagram>
+
+> **The door was closed when I got there. It remained closed all afternoon.**——状态，门当时关着。
+> **The report is confusing new readers.**——进行，保留了 confuse 的宾语 new readers。
+> **The door was closed at noon by the guard.**——被动，可改写成 The guard closed the door at noon.
+
+线索：程度词 very（形容词）、剩余宾语（进行）、by 执行者（被动）、上下文。`It's gone.` 的 gone 描述文件已经不见的结果，不是被动——go 在这里没有可提到主语位置的宾语。
+
+【旋氏体系】原书把这类结构统一读成「主语+be+补语」（be 是空动词，分词是形容词性补语），方便观察状态。需要标注进行/被动、判断执行者时，本集采用通行的结构分析，两种视角并排。
+
+## 5. 最小时态：两个问题
+
+【旋氏体系】传统语法分 16 时态。这里推荐更简单的理解：把 be 看作动词、分词看作形容词补语，时态只问两个问题——**何时发生**（现在/过去/未来）× **到哪个参照点**（简单式 = 一个时间段，完成式 = 累计到参照点）。进行/被动只是 be+分词的组合，不是第三个维度。
+
+| | 现在 | 过去 | 未来 |
+| --- | --- | --- | --- |
+| 简单式（何时发生） | fail / fails | failed | will fail |
+| 完成式（到参照点累计） | has failed | had failed | will have failed |
+
+同一次失败，三种写法回答不同问题：
+
+> **The job failed at 09:00.**——过去简单式，记录确切时刻。
+> **The job has failed twice so far today.**——现在完成式，统计窗口延伸到说话时，累计两次。
+> **By noon, the job had failed twice.**——过去完成式，从中午这个过去参照点回看更早的两次。
+
+参照点是你观察事件的位置。即使是 today 也能配过去简单式（`failed at 09:00 today`），关键看你在记录时刻还是统计到参照点。未来可用 will，也可用现在简单式表日程：`The job runs at noon tomorrow.` 完整 16 时态表见参考手册[《时态》](/posts/english/grammar/tenses/)。
+
+## 6. 语态一句话：读者追踪谁
+
+主动/被动的选择，先看段落已经在追踪谁：
+
+> **CI rebuilt the bundle at 10:00.**——操作记录追踪 CI，用主动。
+> **The bundle was rebuilt at 10:00.**——产物交接追踪资源包，用被动。
+
+被动 = be + 过去分词，把宾语提到主语位置，可与进行/完成叠加：`is being rebuilt`（正在被重建）/ `has been rebuilt`（已被重建）。不及物动词没有宾语可提，无被动：`The file arrived.` 不能写成被动。
+
+## 7. 两个检查
+
+**主谓一致：动词跟着中心词走。** 完整主语里离动词最近的名词常常只是修饰语：
+
+> **The list of failed jobs is long.**——中心词是 list（单数），of failed jobs 只是说明清单内容。
+> **A number of pending reviews have been assigned.**（若干条，复数）/ **The number of pending reviews has fallen.**（一个数字，单数）
+> **Ten minutes is enough.**——把十分钟视为一份时间预算，整体读法用单数。
+
+**情态助动词：规定还是推断。** 同一个 must，两种作用：
+
+> **Each run must be logged.**——规定，要求留记录。
+> **The job must have failed before it could save.**——推断，基于线索的强判断（must have done）。
+
+`don't have to`（没有义务，可省）≠ `mustn't`（禁止）。`can/may/should` 也各有「能力/许可/建议」与「可能/预期」两用，看语境。
+
+## 本站卡片
+
+- 成分收敛到五个：主谓宾补状；先抓主干再看修饰。
+- 五句型由动词及物性×完全性决定；换 be 认主语补语，加 be 认宾语补语。
+- 分词=形容词，动名词/不定式=名词；只有限定动词能撑句子。
+- be+分词三读法：状态/进行/被动，靠 very、剩余宾语、by、上下文区分。
+- 时态两问：何时发生×到哪个参照点；进行/被动是组合不是维度。
+
+动手练习：[五种基本句型](/posts/english/grammar-theater/five-patterns/)、[be 和分词](/posts/english/grammar-theater/be-empty-verb/)、[时态与参照点](/posts/english/grammar-theater/tense-reference/)。上一站：[词性与修饰关系](/posts/english/grammar-essence/words-and-modifiers/) · 下一站：[三大从句](/posts/english/grammar-essence/three-clauses/)。
+
+<details className="lesson-answer">
+<summary>自查参考</summary>
+
+1. 拆 `The reviewers found the draft useful during the meeting.` 的主干并标句型：去掉时间修饰 during the meeting，主干 The reviewers found the draft useful，SVOC；加 be 检验 The draft was useful 成立，useful 是宾语补语。
+2. 现在是 15:00，要写「到中午开会时构建已失败两次」：选 `By noon, the job had failed twice.`（过去完成式），参照点是中午 12:00 而非说话时 15:00，计数停在中午。
+
+</details>

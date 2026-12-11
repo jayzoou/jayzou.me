@@ -1,0 +1,146 @@
+import ArticleDiagram from '../../../../src/component/ArticleDiagram'
+
+# 三大从句：把句子降级成词性
+
+> 本集体系参考旋元佑[《进阶文法》](https://grammar.codeyu.com/)第十七、十八、十九章（名词子句、副词子句、关系子句）及第十五、十六、六、十二章（并列、比较、条件；codeyu 社区数字化版，CC BY-NC 4.0）。讲解为自写，标注「原文例句」的句子照抄原书。
+
+第三站只有一个统一概念：**从句不是新句型，而是一个完整句子被「降级」成词性，塞进主句的插槽。** 连接词决定降级方向。
+
+<ArticleDiagram label="从句降级图" style={{ maxWidth: '34rem', margin: '0 auto', minBlockSize: '16rem' }}>{
+  `flowchart TB
+    S["一个完整句子<br/>The report passed."] --> N["+ that / wh- / whether<br/>→ 名词性从句<br/>占主/宾/表/同位/介宾"]
+    S --> AJ["+ 关系词 who/which/that...<br/>→ 形容词性从句<br/>修饰名词（先行词）"]
+    S --> AV["+ 从属连词 because/when/if...<br/>→ 副词性从句<br/>作状语，可拿掉"]
+  `
+}</ArticleDiagram>
+
+## 1. 名词性从句：把句子当名词用
+
+名词性从句在主句里占名词的位置，共五种：主语、宾语、表语、同位语、介词宾语。构造来自两类句子：
+
+**来自陈述句**：句首加 that。that 是无意义的路标，告诉读者「这里有一个名词性从句」，作宾语时常可省。
+
+> **We know that the preview loaded.**（我们知道预览加载了。）
+
+**来自疑问句**：把疑问语序改回陈述语序，去掉问号。特殊疑问句的疑问词（what/where/when/why/how）现成充当连接词；一般疑问句没有疑问词，句首加 whether/if 表示「是否」。
+
+> Why did the preview stop? → **We need to find out why the preview stopped.**
+> Did the export finish? → **We need to know whether the export finished.**
+
+注意内部是陈述语序：`why the preview stopped`，不是 `why did the preview stop`。即使外层是问句（`Can you tell me why the preview stopped?`），内层仍是陈述语序。建议多用 whether：if 有「是否」和「如果」两解，且不能放句首；介词后、接 to do 时用 whether（`about whether to retry`）。
+
+五个位置各举一例：
+
+> **What changed is still unclear.**（主语）
+> **We know that the preview loaded.**（宾语）
+> **The question is whether the export finished.**（表语）
+> **The fact that the preview loaded surprised us.**（同位语）
+> **We talked about whether to retry.**（介词宾语；介词后接 wh-/whether，不接 that）
+
+英文讲究句末重心，主语从句常用 it 作形式主语后置：`That she will come is certain.` → `It is certain that she will come.` 检验方法：把整块从句换成 `the answer` 或 `the result`，看它在主句里占什么位置。
+
+## 2. 关系从句：修饰名词，找回缺口
+
+关系从句（定语从句、形容词性从句）修饰一个名词。构造前提：从句和主句有**重复元素**。这个元素在主句保留，叫**先行词**；在从句改写成**关系词**，放到从句开头连接两句。
+
+理解的关键是**缺口还原**：把先行词放回从句的普通语序，看它原本做什么。
+
+> **Please open the report that failed validation.** → The report failed validation.（report 是从句主语，缺口在主语位）
+> **Please open the report that we reviewed.** → We reviewed the report.（report 是从句宾语，缺口在宾语位）
+
+关系词分两类：
+
+- **关系代词** who/whom/whose/which/that：在从句中当主语、宾语或所有格。
+- **关系副词** when/where/why：只有关系词在从句中作**状语**时才用。`the day when we first met`（when 作时间状语）；但 `the day which you mentioned`（which 作宾语，不能用 when）。
+
+**宾语位置的关系词可以省略**：`the report we reviewed` 依然清楚，省后别再加一个 it。主语位置的关系词不能省（`the report failed validation` 接不上主句）。
+
+**限制性与非限制性**，差别在逗号与范围：
+
+> **The reports that failed validation were archived.**——限定性，没通过验证的那几份（比如 A、C）被归档。
+> **The reports, which failed validation, were archived.**——非限制性，逗号里是补充说明，说的是这组报告全部没通过。
+
+非限制性不用 that，只用 who/which 等，关系词要保留。逗号不是单纯停顿，它改变指代范围。that 的优先情况清单从略，只记两条可靠的：**非限制性不用 that、介词提前不用 that**（`the house in which I live`，不是 in that）。
+
+## 3. 副词从句：连接词是逻辑关系标签
+
+副词从句作状语，可有可无（拿掉主句仍成句）。**先确定两件事的关系，再选连接词**：
+
+| 关系 | 常用连接词 | 例句 |
+| --- | --- | --- |
+| 时间 | when/while/after/before/until | When the review ends, we'll publish. |
+| 原因 | because/since/as | We delayed the release because the check failed. |
+| 条件 | if/unless | If the final check passes, we'll publish. |
+| 让步 | although/though | Although the preview loads, the export needs work. |
+| 目的/结果 | so that / so...that | He spoke slowly so that everyone could understand. |
+| 比较 | than / as...as | He runs faster than I do. |
+| 方式 | as / as if | She sings as her mother does. |
+
+`after` 只说先后，`because` 才说原因——「链接打不开所以改时间」要用 because，用 after 会丢掉因果。状语从句前置时通常用逗号划开主句。时间/条件从句用现在式表未来：`When the review ends, we'll publish.`（不是 will end）。
+
+## 4. 同形判别：同一个连接词，不同的工作
+
+同一个 that/when 可能引导不同从句，靠它在主句里的工作分辨：
+
+> **The notes say that the report passed.**——that 从句是「记录所说的内容」→ 名词性。
+> **We archived the report after it passed.**——after 从句交代归档的时间 → 副词性。
+> **We archived the report that passed.**——that 从句说明是哪份报告 → 关系从句。
+
+when 两用：
+
+> **When the review ends, we'll publish.**——给发布加时间 → 副词从句。
+> **We don't know when the review will end.**——说明「不知道什么」→ 名词性（嵌入疑问，保留 will，陈述语序）。
+
+<ArticleDiagram label="三类从句同形判别流" style={{ maxWidth: '34rem', margin: '0 auto', minBlockSize: '16rem' }}>{
+  `flowchart TB
+    C["遇到一个从句"] --> Q1{"整块能换成 the answer/the result？<br/>说明知道/询问/确认的内容"}
+    Q1 -->|能| N["名词性从句"]
+    Q1 -->|不能| Q2{"修饰一个名词，<br/>把名词放回从句有缺口？"}
+    Q2 -->|是| AJ["关系从句（形容词性）"]
+    Q2 -->|否| Q3{"可拿掉，<br/>回答何时/为何/何种条件？"}
+    Q3 -->|是| AV["副词从句"]
+  `
+}</ArticleDiagram>
+
+## 5. 并列：连接对等的两块
+
+并列连接词（and/but/or）连接语法地位相同的两块。先划出整块成分再找中心，别只看紧挨着的两个词：
+
+> **The tool can export reports, check links, and send reminders.**——三项都是动词原形短语，共享一个 can。
+> **The preview loaded, but the export button stayed disabled.**——but 两边各有主谓，逗号划界、but 标转折。
+
+两个完整分句不能只用逗号硬接（comma splice），要加连接词或用句号/分号。成对连接词要框对范围：`The tool can both read the config and validate the output.`（both/and 各领一个动作）。
+
+## 6. 选读箱
+
+**比较句 = 主句 + than/as 副词从句。** 比较级句子底层是两个对称单句，重复的比较点必须省略。第一检查项永远是「谁和谁比」：
+
+> **My car is bigger than you.** ✗（原文例句，原书标「误」）——「我的车」不能和「你的人」比，改成 than yours（= your car）。
+
+还原成两个无省略的对称子句，问题立刻现形。than/as 看起来像关系词，其实只是省略造成的错觉，**不是关系词**。详见剧场[比较句法](/posts/english/grammar-theater/comparative-restore/)。
+
+**条件与反事实：还来得及，还是只能回想。** 【旋氏体系】用「向过去退一层」表达与事实的距离：
+
+> **If the checks pass, we'll publish.**——开放条件，检查还没出结果，现在式表未来。
+> **If the checks had passed, we would have published.**——过去反事实，上午没通过、没发布，只能回想。
+> **If we had enabled caching this morning, builds would be faster now.**——混合条件，条件在过去、结果在现在。
+
+先选出条件和结果各自的时间，再决定动词形式。详见剧场[条件与反事实](/posts/english/grammar-theater/conditional-mood/)。
+
+## 本站卡片
+
+- 从句=句子降级成词性：that/wh-/whether→名词性，关系词→形容词性，从属连词→副词性。
+- 名词性从句内部用陈述语序；整块可换 the answer 检验位置。
+- 关系从句靠缺口还原；宾语关系词可省；逗号区分限制/非限制。
+- 副词从句先定关系再选词；可拿掉；时间/条件现在式表未来。
+- 同形看工作：内容→名词性，修饰名词有缺口→关系，可拿掉答何时为何→副词。
+
+动手练习：[名词性从句](/posts/english/grammar-theater/noun-clauses/)、[关系从句](/posts/english/grammar-theater/relative-clauses/)、[状语从句](/posts/english/grammar-theater/adverb-clauses/)。上一站：[简单句](/posts/english/grammar-essence/simple-sentence/) · 下一站：[从句简化](/posts/english/grammar-essence/clause-reduction/)。
+
+<details className="lesson-answer">
+<summary>自查参考</summary>
+
+1. 把 `When does the export finish?` 嵌进 `We need to confirm ...`：写 `We need to confirm when the export finishes.`（陈述语序，疑问词 when 保留，去掉助动词 does，finishes 承担现在时）。
+2. 用同一份报告说明三种从句各自的作用：名词性（内容）`The notes say that the report passed.`，that 从句是记录所说的内容；副词（时间）`We archived the report after it passed.`，after 从句交代归档时间；关系（哪份）`We archived the report that passed.`，that 从句说明是哪份报告，还原成 The report passed。
+
+</details>
