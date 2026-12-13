@@ -31,6 +31,26 @@ test('projects page groups destinations and lets readers browse featured and ear
   await expect(fullImage).not.toBeInViewport({ ratio: 1 })
   await preview.getByRole('button', { name: '适应屏幕' }).click()
   await expect(fullImage).toBeInViewport({ ratio: 1 })
+  if (isMobile) {
+    const region = preview.getByRole('region', { name: '图片预览区域' })
+    const box = await fullImage.boundingBox()
+    if (!box) throw new Error('Preview image is missing')
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x - 25, y, id: 1 }, { x: x + 25, y, id: 2 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 62, y, id: 1 }, { x: x + 62, y, id: 2 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(fullImage).not.toBeInViewport({ ratio: 1 })
+    const before = await region.evaluate(element => element.scrollLeft)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 40, y, id: 1 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect.poll(() => region.evaluate(element => element.scrollLeft)).toBeGreaterThan(before)
+    await cdp.detach()
+    await preview.getByRole('button', { name: '适应屏幕' }).click()
+    await expect(fullImage).toBeInViewport({ ratio: 1 })
+  }
   if (isMobile) await preview.getByRole('button', { name: '关闭' }).tap()
   else await page.keyboard.press('Escape')
   await expect(preview).toBeHidden()

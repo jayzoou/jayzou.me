@@ -58,22 +58,23 @@ export default function SkillPreview() {
 
   return <nav className={styles.preview} aria-label="技能图谱预览" data-skill-palette data-connected={paths.length > 0 || undefined}>
     <svg className={styles.connections} ref={connections} aria-hidden="true" focusable="false">
-      {paths.map((path, index) => <path key={skillDirections[index].id} d={path} pathLength={1}
-        style={{ animationDelay: `${index * 24}ms` }} />)}
+      {paths.map((path, index) => <path key={skillDirections[index].id} d={path} pathLength={1} />)}
     </svg>
     <div className={styles.flow} aria-hidden="true">
       {paths.map((path, index) => <span key={skillDirections[index].id}
         className={styles.dot} data-direction={skillDirections[index].id}
-        style={{ offsetPath: `path("${path}")`, animationDelay: `calc(var(--motion-reveal) + ${index * 90}ms)` }} />)}
+        style={{ offsetPath: `path("${path}")` }} />)}
     </div>
     <Link className={styles.center} ref={center} to={skillsPath} aria-label="查看完整技能图谱">
-      <span>技能图谱</span><span aria-hidden="true">→</span>
+      <span>技能图谱</span><span aria-hidden="true" className={styles.centerArrow}>→</span>
+      {paths.length > 0 && <span aria-hidden="true" className={styles.launchLine} />}
     </Link>
     <ul className={styles.directions} ref={directions}>
-      {skillDirections.map(direction => {
+      {skillDirections.map((direction, index) => {
         const topics = skillTopics[direction.id]
         const branchUrl = `${skillsPath}?skill=${direction.id}`
-        return <li key={direction.id} className={styles.branch}>
+        return <li key={direction.id} className={styles.branch} data-direction={direction.id}>
+          {paths[index] && <span aria-hidden="true" className={styles.arrivalBorder} />}
           <Link className={styles.direction} to={branchUrl}>{direction.label}<span aria-hidden="true">→</span></Link>
           <ul className={styles.topics} aria-label={`${direction.label}技能预览`}>
             {topics.slice(0, previewLimit).map(topic => <li key={topic.id}>

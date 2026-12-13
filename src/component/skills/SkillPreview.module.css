@@ -1,10 +1,11 @@
 .preview {
+  --flow-duration: 6.7s;
   width: min(100%, 42rem);
   margin: .6rem auto 0;
   container-type: inline-size;
   position: relative;
   isolation: isolate;
-  background: radial-gradient(ellipse at 50% 0, var(--color-mark), transparent 65%);
+  background: var(--color-bg);
 }
 .connections, .flow {
   position: absolute;
@@ -16,7 +17,7 @@
 }
 .connections path {
   fill: none;
-  stroke: var(--color-brand);
+  stroke: var(--color-muted);
   stroke-width: 1;
   stroke-linecap: round;
   stroke-opacity: .58;
@@ -29,7 +30,6 @@
   height: .34rem;
   border-radius: 50%;
   background: var(--skill-color);
-  box-shadow: 0 0 .42rem var(--skill-color);
   offset-rotate: 0deg;
   opacity: 0;
 }
@@ -41,16 +41,37 @@
   margin: 0;
   padding-top: 1rem;
 }
-.branch { min-width: 0; padding: .2rem .2rem .35rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.branch { position: relative; min-width: 0; padding: .2rem .2rem .35rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.arrivalBorder {
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(ellipse 78% 100% at 50% 0, var(--skill-color), transparent);
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+}
 .center, .direction, .topic { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
 .center {
+  position: relative;
   min-height: 36px;
   padding: 0 .65rem;
-  border: 1px solid color-mix(in srgb, var(--color-brand) 48%, var(--color-border));
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-chat-composer);
-  color: var(--color-brand);
+  color: var(--color-bright);
   font-size: .83rem;
+}
+.launchLine {
+  position: absolute;
+  inset-inline: 14%;
+  inset-block-end: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-bright), transparent);
+  pointer-events: none;
+  opacity: 0;
 }
 .direction { min-height: 28px; padding-inline: .45rem; font-size: .83rem; color: var(--color-bright); }
 .direction span { color: var(--color-muted); font-size: .75em; }
@@ -66,23 +87,42 @@
   font-size: .72rem;
   line-height: 1.2;
 }
-.center:is(:hover, :focus-visible), .direction:is(:hover, :focus-visible), .topic:is(:hover, :focus-visible) { color: var(--color-brand); }
-.center:is(:hover, :focus-visible), .topic:is(:hover, :focus-visible) { border-color: var(--color-brand); }
+.center:is(:hover, :focus-visible) .centerArrow,
+.direction:is(:hover, :focus-visible), .topic:is(:hover, :focus-visible) { color: var(--color-brand); }
+.topic:is(:hover, :focus-visible) { border-color: var(--color-brand); }
 @container (min-width: 33rem) {
   .directions { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 1.55rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .centerArrow { transition: translate var(--motion-panel) ease-out; }
+  .center:is(:hover, :focus-visible) .centerArrow { translate: 2px 0; }
   .connections path { stroke-dasharray: 1; animation: draw var(--motion-reveal) var(--ease-reveal) both; }
   .preview[data-connected] :is(.direction, .topics) { animation: reveal var(--motion-reveal-disclosure) var(--ease-reveal) both; }
   @supports (offset-path: path('M0 0 L1 1')) {
-    .dot { animation: travel 3.6s ease-in-out infinite both; }
+    .launchLine { animation: launch var(--flow-duration) ease-in-out infinite both; }
+    .dot { animation: travel var(--flow-duration) ease-in-out infinite both; }
+    @supports (mask-composite: exclude) {
+      .arrivalBorder { animation: breathe var(--flow-duration) ease-in-out infinite both; }
+    }
   }
 }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes reveal { from { opacity: .7; translate: 0 .2rem; } }
+/* Overlap each handoff without holding the dots at either endpoint. */
+@keyframes launch {
+  0% { scale: .06 1; opacity: 0; }
+  4% { opacity: .72; }
+  13%, 100% { scale: 1; opacity: 0; }
+}
 @keyframes travel {
-  0% { offset-distance: 0%; opacity: 0; }
-  11% { opacity: 1; }
-  68.5% { offset-distance: 100%; opacity: 1; }
-  78%, 100% { offset-distance: 100%; opacity: 0; }
+  0%, 4% { offset-distance: 0%; opacity: 0; clip-path: circle(25%); }
+  11%, 34% { opacity: 1; clip-path: circle(50%); }
+  37.3% { offset-distance: 100%; }
+  40%, 100% { offset-distance: 100%; opacity: 0; clip-path: circle(12.5%); }
+}
+@keyframes breathe {
+  0% { opacity: 0; }
+  36% { opacity: 0; animation-timing-function: cubic-bezier(.2, .58, .4, 1); }
+  55% { opacity: .52; }
+  85.1%, 100% { opacity: 0; }
 }
