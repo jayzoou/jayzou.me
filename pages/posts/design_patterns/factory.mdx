@@ -1,178 +1,180 @@
-## 工厂模式（Factory Pattern）
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { factory } from '../../../src/component/posts/design-patterns/episodes'
+import ToastFactoryExperiment from '../../../src/component/posts/design-patterns/ToastFactoryExperiment'
 
-### 1）用一个问题/需求引入：对象创建开始失控了
-你可能遇到过这种需求：
+# 工厂模式（Factory Pattern）
 
-> 页面上有多种“弹窗/消息提示”：成功、失败、警告、信息……  
-> 它们**结构类似**，但**文案、图标、颜色、行为**略有差异。  
-> 你一开始这样写：
+工厂模式是最接地气的一个模式，它的想法你在生活里早就用上了。
 
-- `new SuccessToast(...)`
-- `new ErrorToast(...)`
-- `new WarningToast(...)`
-- 或者一堆 `if/else` / `switch` 在业务里拼对象
+<Theater episode={factory}>
 
-很快代码就会变成：
-- 业务代码里充满“怎么创建”的细节（难维护）
-- 新增一种类型要改很多地方（不易扩展）
-- 创建逻辑分散在各处（不一致、容易出错）
+<Scene beat="intro" label="奶茶店点单，你不用进后厨">
 
-这时就适合引入：**工厂模式**。
+<h2 id="intro-factory">奶茶店点单，你不用进后厨</h2>
 
----
+点一杯珍珠奶茶，你只说「一杯珍珠奶茶，少糖」。你不用知道后厨怎么煮茶、怎么加奶、怎么舀珍珠。后厨换了茶叶、改了配方，你点单的方式一个字都不用变。
 
-### 2）工厂模式的关键：把“创建”从“使用”中抽离
-**核心思想：**  
-> 用一个“工厂”来**统一负责对象创建**，调用方只管“要什么”，不关心“怎么 new、怎么组装”。
+写代码也一样：页面只说「我要一条成功提示」，提示写什么、停多久，该由做提示的人决定。<mark>把创建对象的细节交给一个共同的入口，调用方只说需要哪一种，这就是工厂模式</mark>。那个入口，就叫工厂。
 
-**它解决的关键问题：**
-- **解耦**：使用方不依赖具体类/具体创建细节
-- **集中管理创建逻辑**：默认值、参数校验、兼容处理都放在工厂里
-- **易扩展**：新增类型时，尽量只改工厂或注册表，而不是改所有调用点
+它的作用：把「怎么做」收拢到一处。需求变了只改那一处，所有调用方自动拿到新结果。
 
-在前端 JS 里，工厂通常表现为：
-- 一个函数 `createXxx(type, options)`
-- 或一个“注册表 + 创建器”的组合（更易扩展）
+<Continue beat="intro">去看两个保存按钮</Continue>
 
----
+</Scene>
 
-### 3）简单代码示例：以“消息提示 Toast”举例
+<Scene beat="initial" label="在两个页面分别保存">
 
-#### 3.1 不使用工厂：业务里到处是创建细节
-````js
-function showToast(type, message) {
-  if (type === 'success') {
-    return {
-      icon: '✅',
-      color: 'green',
-      message,
-      duration: 2000,
-    }
+<h2 id="heading-1">在两个页面分别保存</h2>
+
+文档编辑页和设置页都能保存，保存成功时各弹一条「保存成功」，停 2 秒。只有两个页面时，最省事的做法就是在两个保存按钮旁各写一条。先在编辑页保存，再在设置页保存，看看两处提示各留多久。
+
+<Interaction>
+  <ToastFactoryExperiment stage="initial" />
+</Interaction>
+
+<Answer summary="查看第一版的写法和结果">
+
+两页都显示「保存成功」，都停 2 秒。两段代码各管各的，眼下看起来没什么问题。
+
+```js
+// 编辑页
+showToast({ message: '保存成功', duration: 2 })
+
+// 设置页
+showToast({ message: '保存成功', duration: 2 })
+```
+
+</Answer>
+
+<Continue beat="initial">用户说提示消失得太快</Continue>
+
+</Scene>
+
+<Scene beat="challenge" label="先把一处默认值改成 3 秒">
+
+<h2 id="challenge-factory">先把一处默认值改成 3 秒</h2>
+
+有用户还没读完，「保存成功」就消失了。团队决定让所有成功提示多停 1 秒。你正在维护编辑页，就先改了它。改完到两个页面各保存一次，看看结果。
+
+<Interaction>
+  <ToastFactoryExperiment stage="challenge" />
+</Interaction>
+
+<Answer summary="核对新需求下的结果">
+
+编辑页停 3 秒，设置页还是 2 秒。同一种提示，默认值却写在两个地方，改了一处就得记得改另一处。这次漏了设置页，下次多一个保存入口，还得把它也找出来。本来只是「改一个默认值」，结果变成了「找出所有抄过这个默认值的地方」。
+
+</Answer>
+
+<Continue beat="challenge">默认值能不能只维护一处</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="让页面只说明需要哪种提示">
+
+<h2 id="heading-2">让页面只说明需要哪种提示</h2>
+
+想想页面真正知道的是什么：只有这次保存成功还是失败。成功提示写什么、停多久，不该由每个页面各自操心。写一个函数，传入类型，交回一条做好的提示。<mark>把对象的创建细节交给一个共同的入口，页面只说需要哪一种，这就是工厂模式。</mark>
+
+<h3 id="heading-3">用简单工厂创建一条提示</h3>
+
+```js
+const successDuration = 3
+
+function createToast(kind) {
+  if (kind === 'success') {
+    return { message: '保存成功', duration: successDuration }
   }
-  if (type === 'error') {
-    return {
-      icon: '❌',
-      color: 'red',
-      message,
-      duration: 4000,
-    }
+  if (kind === 'error') {
+    return { message: '保存失败', duration: 4 }
   }
-  // ...更多类型继续堆
+  throw new Error('未知提示类型')
 }
-````
-问题：类型一多，`if/else` 膨胀；默认值散落；调用方可能还会自己拼对象导致不一致。
 
-#### 3.2 使用简单工厂：统一创建入口
-````js
-function createToast(type, options = {}) {
-  const base = {
-    message: '',
-    duration: 2000,
+// 编辑页与设置页都使用这个入口
+showToast(createToast('success'))
+```
+
+页面只说「来一条成功提示」，文案和时长都在 `createToast` 里决定，时长取自同一个 `successDuration`。编辑页保存一次，它做一条；设置页再保存一次，它再做一条。两条提示是分开的，但做法出自同一处。
+
+<Continue beat="idea">用同一组操作对照</Continue>
+
+</Scene>
+
+<Scene beat="compare" label="同样改一次默认值，再保存两次">
+
+<h2 id="comparison-factory">同样改一次默认值，再保存两次</h2>
+
+两版都从 2 秒开始，也都只改一次。两处各保存一次后，先看「设置页提示时长」——它就是上一轮漏改的那一项。
+
+<Interaction>
+  <ToastFactoryExperiment stage="compare" />
+</Interaction>
+
+<Answer summary="查看完整对比">
+
+| 同一次需求变更 | 页面各自创建 | 通过工厂创建 |
+| --- | --- | --- |
+| 设置页提示时长 | 2 秒 | 3 秒 |
+| 编辑页提示时长 | 3 秒 | 3 秒 |
+
+原写法补改设置页也能修好，但两处共要改两次，而且每次都得记得。提示都从工厂创建后，只改工厂里的一处默认值，两页新弹出的提示就都是 3 秒。「不漏改」不再靠记性，而是靠结构保证。
+
+</Answer>
+
+<Continue beat="compare">看看表单里的同一个问题</Continue>
+
+</Scene>
+
+<Scene beat="practice" label="表单只说要什么控件">
+
+<h2 id="heading-4">表单只说要什么控件</h2>
+
+编辑资料和注册表单都需要日期控件。两张表单各说一句「这里需要日期」，同一个创建函数就能为它们配好日期选择器和提示文案。以后要调整默认提示，只去创建函数里找。
+
+<h3 id="heading-5">一处提示可以直接创建</h3>
+
+只有一处提示时，直接写在那里就很清楚。两处只是共用同一个秒数，提一个共用常量也够了。等到成功和失败各有文案、停留时长，还会有更多页面用到这些提示，再把组装对象的工作交给工厂。
+
+现在两张表单的日期控件都要采用「请选择日期」作为默认提示。这句话放在哪里？
+
+<SceneQuestion beat="practice" options={[
+  {
+    "value": "retry",
+    "label": "在两张表单分别写一遍",
+    "hint": "回想设置页为什么还停留在 2 秒。下次改公共文案时，你想去几个地方找？"
+  },
+  {
+    "value": "apply",
+    "label": "在日期控件的创建入口设置默认值"
   }
+]} />
 
-  switch (type) {
-    case 'success':
-      return { ...base, icon: '✅', color: 'green', ...options }
-    case 'error':
-      return { ...base, icon: '❌', color: 'red', duration: 4000, ...options }
-    case 'warning':
-      return { ...base, icon: '⚠️', color: 'orange', ...options }
-    default:
-      throw new Error(`Unknown toast type: ${type}`)
-  }
-}
+</Scene>
 
-// 使用方只表达“我要什么”
-const toast = createToast('success', { message: '保存成功' })
-````
-好处：创建逻辑集中、默认值统一、调用方式一致。
+<Scene beat="scenarios" label="日常开发里，工厂长什么样">
 
-#### 3.3 更可扩展的写法：注册表（减少改动）
-当类型经常新增（插件化、业务线多）时，可以避免频繁改 `switch`：
-````js
-const toastFactory = (() => {
-  const creators = new Map()
+<h2 id="scenarios-factory">日常开发里，工厂长什么样</h2>
 
-  function register(type, creator) {
-    creators.set(type, creator)
-  }
+认出工厂的诀窍，是找「多处都在创建同一种东西，细节本该一致」的地方：
 
-  function create(type, options) {
-    const creator = creators.get(type)
-    if (!creator) throw new Error(`Unknown toast type: ${type}`)
-    return creator(options)
-  }
+- <mark>弹窗与通知</mark>：页面只说「弹一条成功提示」「弹一个确认框」，文案、时长、按钮由创建入口统一决定。
+- <mark>按环境创建客户端</mark>：开发时用 mock 客户端，上线用真实接口。业务代码只说「给我一个客户端」，环境差异留在工厂里。
+- <mark>表单控件</mark>：日期、地区、上传控件，各表单声明需要什么，默认配置在创建入口统一维护。
+- <mark>消息通知类型</mark>：站内信、短信、邮件，都回答「这条通知怎么发」，业务方只挑类型。
 
-  return { register, create }
-})()
+下次你发现同一段创建代码被抄在好几个文件里，改一个默认值要全局搜索，就是工厂在敲门。
 
-toastFactory.register('success', (options = {}) => ({
-  icon: '✅',
-  color: 'green',
-  duration: 2000,
-  message: '',
-  ...options,
-}))
+<Continue beat="scenarios">收个尾</Continue>
 
-toastFactory.register('error', (options = {}) => ({
-  icon: '❌',
-  color: 'red',
-  duration: 4000,
-  message: '',
-  ...options,
-}))
+</Scene>
 
-// 使用
-const toast = toastFactory.create('error', { message: '网络异常，请重试' })
-````
-新增类型：只需要 `register` 一次，不用动原有分支逻辑。
+<Scene beat="complete" label="默认值跟着创建走">
 
----
+<h2 id="heading-6">默认值跟着创建走</h2>
 
-### 4）常见应用场景（前端很常见）
-工厂模式在 JS/前端里通常用于**“同一类对象/组件/配置的多变体创建”**：
+两张表单都声明自己需要日期控件。创建入口填好默认提示，页面有特殊要求时再显式提供自己的值。工厂做的事不神秘：把「怎么做」从每个调用方手里，收进一个共同的入口。
 
-1. **UI 组件实例创建**
-   - Toast、Modal、Notification、Dialog（不同类型/风格/策略）
-2. **表单控件/渲染器创建**
-   - 根据字段类型创建不同控件：`text/select/date/upload`
-3. **请求客户端封装**
-   - 根据环境创建不同实例：`createHttpClient('fetch')` / `createHttpClient('axios')`
-4. **策略/算法对象创建**
-   - 根据业务类型选择不同校验器、格式化器、价格计算器
-5. **解析器/处理器**
-   - 根据文件类型创建 parser：JSON / CSV / XML
-6. **跨平台适配**
-   - H5/小程序/桌面端：创建不同的 API 适配层实现
+</Scene>
 
----
-
-### 5）注意事项：别把工厂变成“巨型 switch”
-工厂模式很好用，但也容易用“过头”或“用歪”：
-
-- **避免工厂函数无限膨胀**  
-  类型太多时，`switch` 会变成“上帝函数”。这时考虑：
-  - 用“注册表”替代分支
-  - 按模块拆分 creators（按业务域分目录）
-
-- **别为了工厂而工厂（过度抽象）**  
-  如果只有 1-2 种类型、变化不大，直接写清楚可能更简单。
-
-- **明确边界：工厂负责“创建”，不是负责“业务流程”**  
-  工厂里适合做：默认值、参数标准化、兼容处理、实例组装  
-  不适合塞：接口调用、状态管理、复杂业务判断
-
-- **错误处理要一致**  
-  对未知类型：抛错、返回默认实现、或降级策略要统一，否则调用方难排查。
-
-- **注意可测试性**  
-  将 creators 设计成纯函数（输入 options 输出对象）更容易单测。
-
----
-
-## 小结
-工厂模式在前端 JS 中的价值可以概括为一句话：
-
-> **把创建对象/实例的细节集中到一个入口，让业务代码只关心“要什么”。**
-
-当你发现：对象创建逻辑重复、分支太多、类型不断增加、调用方式不统一——工厂模式往往就是那个“让代码重新变干净”的切入点。
+</Theater>

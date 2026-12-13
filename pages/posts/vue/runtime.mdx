@@ -1,0 +1,103 @@
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
+
+# Vue 运行时：描述对象怎么变成页面
+
+[编译器篇](/posts/vue/compiler/)的产物是一个 render 函数，执行它返回一个普通 JS 对象：`{ type: 'p', props: {...}, children: ... }`。
+
+对象里没有 `document.createElement`，没有 `appendChild`，就是一段数据。这一篇回答：<mark>一段描述对象，怎么变成屏幕上的真实页面？数据变了，又怎么只更新该更新的地方？</mark>
+
+## VNode：先描述，再建造
+
+这种描述对象叫 VNode（虚拟节点）。`h()` 是创建它的助手函数：
+
+````js
+import { h } from 'vue'
+
+const vnode = h('div', { class: 'box' }, [
+  h('h1', '标题'),
+  h('p', '正文'),
+])
+// vnode ≈ { type: 'div', props: { class: 'box' }, children: [VNode, VNode] }
+````
+
+三个字段：`type` 是什么元素（或组件），`props` 有什么属性，`children` 里面有什么。
+
+为什么不直接创建 DOM，要多这一层描述？因为描述对象轻：创建一万个 VNode 也不碰页面，不触发重排；两份描述可以拿来比较，找出差异；同一份描述还能交给不同的「施工队」，输出到 DOM、字符串甚至原生界面。最后这一点在[服务端渲染篇](/posts/vue/ssr/)会用到。
+
+## 挂载：照着描述建一遍
+
+第一次渲染叫挂载。过程就是递归地照描述施工：创建元素、设属性、建子节点、插进容器。
+
+````js
+// 教学简化版，非 Vue 源码
+function mount(vnode, container) {
+  const el = document.createElement(vnode.type)
+  for (const [key, val] of Object.entries(vnode.props ?? {})) {
+    el.setAttribute(key, val)
+  }
+  if (typeof vnode.children === 'string') {
+    el.textContent = vnode.children
+  } else {
+    vnode.children?.forEach(child => mount(child, el))
+  }
+  container.appendChild(el)
+  vnode.el = el // 记下真实元素，更新时找得到
+}
+````
+
+二十行不到，这就是渲染器挂载的主干。真实 Vue 还要处理事件绑定、样式对象、组件类型，但骨架一样。
+
+## 更新：比较两份描述，只改差异
+
+数据变了，render 重跑，得到一份新描述。最笨的办法是把旧 DOM 全删了照新描述重建一遍——能工作，但浪费：没变的节点白白重建，输入框里打了一半的字、滚动位置这些 DOM 上的状态还会丢。
+
+所以渲染器比较新旧两份 VNode，只把差异落到 DOM 上。这个比较叫 diff，落地叫 patch。规则其实很朴素：
+
+<ArticleDiagram label="patch 的决策过程" style={{maxWidth: '30rem', margin: '1.5rem auto', minBlockSize: '16rem'}}>{`flowchart TD
+    A["拿到新旧两个 VNode"] --> B{"type 相同？"}
+    B -->|不同| C["旧节点整个移除，照新描述重建"]
+    B -->|相同| D["复用旧元素"]
+    D --> E["比较 props，只更新变化的属性"]
+    E --> F["递归比较 children"]
+`}</ArticleDiagram>
+
+````js
+// 教学简化版，非 Vue 源码
+function patch(oldVNode, newVNode) {
+  if (oldVNode.type !== newVNode.type) {
+    const el = oldVNode.el
+    mount(newVNode, el.parentNode)
+    el.parentNode.removeChild(el)
+    return
+  }
+  const el = newVNode.el = oldVNode.el // 复用同一个元素
+  patchProps(el, oldVNode.props, newVNode.props)
+  patchChildren(el, oldVNode.children, newVNode.children)
+}
+````
+
+`type` 不同就整个换，相同就复用元素、比属性、递归比子节点。文本变了改文本，class 变了改 class，没变的属性碰都不碰。[编译器篇](/posts/vue/compiler/)打的动态标记在这里生效：有标记的节点只比标记指出的那一处，没标记的静态节点直接跳过。
+
+## key：告诉渲染器「谁是谁」
+
+列表更新时，光按位置比较会出错。看一个三项列表从 `A B C` 重排成 `C A B`：
+
+没有 key 时，渲染器按位置复用：位置 0 的旧节点是 A，新描述是 C，于是把 A 的内容改成 C；位置 1 的 B 改成 A……每个位置的内容都要改一遍，三个节点做了三次更新。如果节点上还有输入框、组件状态，按位置复用还会把状态错配给别的内容。
+
+给每项一个稳定的 key（比如数据 id），渲染器就能按身份认节点：C 还在，只是挪了位置；A、B 也是。于是只做移动，不改内容，状态跟着节点走。
+
+<mark>key 的作用不是「提高性能」这么笼统——它是让渲染器按身份而不是按位置复用节点。</mark>
+
+这也是为什么不建议用数组索引做 key：重排之后索引和内容错开了，key 等于没给。
+
+## 渲染器是一层抽象，不绑定 DOM
+
+回头看 mount 和 patch，它们对 DOM 的操作其实就几种：创建元素、设属性、插节点、删节点。Vue 把这几种操作做成参数，`createRenderer` 接收一套「节点操作」，返回一个渲染器。
+
+换一套操作实现，同一套 diff 逻辑就能输出到别的地方：浏览器里操作 DOM，服务端拼字符串，原生环境操作原生节点。[设计思路篇](/posts/vue/design_thinking/)架构图里的 Host Output 可以是 DOM / SSR / Native，靠的就是这层抽象。[服务端渲染篇](/posts/vue/ssr/)会看字符串那一套怎么用。
+
+## 边界与下一篇
+
+两个常见的误会值得说清。其一，diff 不是最优解：Vue 只做同层比较，跨层移动节点直接重建，这是把复杂度压到 O(n) 的启发式取舍，绝大多数场景足够快。其二，key 不是万能的：它解决复用身份问题，不解决「该不该渲染」——那是响应式和编译器的事。
+
+页面会建、会更新了。但真实应用不会把所有东西写在一个 render 里。下一篇：[组件化](/posts/vue/component/)——大页面怎么拆、怎么合。

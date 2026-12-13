@@ -14,6 +14,7 @@ import ToolCard from './ToolCard'
 import type { OpenArtifact } from './OpenDemoButton'
 import CopyReply from './CopyReply'
 import ReplyStatus from './ReplyStatus'
+import SkillPreview from '../skills/SkillPreview'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
 const prompts = [
@@ -174,6 +175,7 @@ const ChatWorkspace = () => {
       {!displayed.length && <div className="chat-welcome">
         <h1>{siteMetadata.name}</h1>
         <p>前端开发笔记、交互实验和我的 AI 助手。</p>
+        <SkillPreview />
       </div>}
       <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
         {turns.map(({ question, replies }) => {

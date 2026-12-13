@@ -1,160 +1,192 @@
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { observer } from '../../../src/component/posts/design-patterns/episodes'
+import UploadEventExperiment from '../../../src/component/posts/design-patterns/UploadEventExperiment'
+
 # 发布-订阅（Pub/Sub）模式
 
-## 1）从问题/需求引入：为什么需要它？
+发布-订阅可能是你用得最多、却最没察觉的一个模式。先从一次上传说起。
 
-你可能遇到过这些场景：
+<Theater episode={observer}>
 
-- 页面里多个组件都想“知道”某个事件发生了：用户登录成功、主题切换、语言切换、购物车数量变化……
-- 你不希望 A 组件直接 `import` B 组件然后手动调用 B 的方法（耦合越来越重）
-- 你只想“发出一个消息”，至于谁来处理、处理多少个、以后会不会新增处理者，你不想管
+<Scene beat="intro" label="关注 UP 主，你早就用过发布订阅">
 
-这时，一个自然的需求就是：**让消息发送者和接收者解耦**。发布-订阅模式就是为这种“广播式通知”和“模块解耦”而生的。
+<h2 id="intro-observer">关注 UP 主，你早就用过发布订阅</h2>
 
----
+你关注了一个 UP 主。他发布新视频时，所有关注他的人都会收到通知。UP 主不认识每一个粉丝，也不知道粉丝有多少，更不用挨个去通知——平台按名单推送。
 
-## 2）关键概念：发布-订阅模式到底是什么？
+代码里模块之间传消息，也是同一个形状：一个模块做完一件事，另外几个模块各自想响应。<mark>做完事的模块只宣布「发生了」，想响应的模块自己登记，事件中心按当时的名单发通知——这就是发布-订阅模式</mark>。宣布叫发布，登记叫订阅。
 
-发布-订阅（Publish-Subscribe）模式的核心角色：
+它的作用：发消息的一方不用认识收消息的一方。增减接收方，不用改发消息的代码。
 
-- **发布者（Publisher）**：只负责发布消息（事件），不关心谁来处理
-- **订阅者（Subscriber）**：订阅某类消息（事件），当消息发生时执行回调
-- **事件中心 / 消息总线（Event Bus / Broker）**：负责维护事件与回调列表的映射，并在发布时通知订阅者
+<Continue beat="intro">去看看一次文件上传</Continue>
 
-关键点（简洁版）：
+</Scene>
 
-1. **解耦**：发布者不直接调用订阅者
-2. **一对多**：同一事件可被多个订阅者响应
-3. **可动态增减**：订阅者可随时订阅/取消订阅
+<Scene beat="initial" label="先完成一次上传">
 
-> 常见易混点：  
-> **观察者模式**通常是“被观察者”直接维护观察者列表（更紧密一些）。  
-> **发布-订阅**多了一个“事件中心/中介”，发布者和订阅者彼此不知道对方（更解耦）。
+<h2 id="heading-1">先完成一次上传</h2>
 
----
+在文件管理页传完一份文档，要刷新文件列表，再弹一条成功提示。最初列表总开着，直接调用这两个功能就够了。点「完成第一次上传」，看看第一版做了哪几件事。
 
-## 3）用最小代码例子说明（手写一个 Pub/Sub）
+<Interaction>
+  <UploadEventExperiment stage="initial" />
+</Interaction>
 
-下面实现一个简单事件中心，支持：
+<Answer summary="查看第一版的写法和结果">
 
-- `on(event, handler)` 订阅
-- `emit(event, data)` 发布
-- `off(event, handler)` 取消订阅
+列表刷新一次，成功提示显示一次。两个接收方一直在场时，直接调用容易跟踪，也足以应付需求。
 
-````js
-class EventBus {
-  constructor() {
-    this.events = new Map(); // eventName => Set<handler>
-  }
+```js
+function onUploadFinished() {
+  refreshList()
+  showSuccess()
+}
+```
 
-  on(eventName, handler) {
-    if (!this.events.has(eventName)) {
-      this.events.set(eventName, new Set());
-    }
-    this.events.get(eventName).add(handler);
+</Answer>
 
-    // 可选：返回取消订阅函数，便于清理
-    return () => this.off(eventName, handler);
-  }
+<Continue beat="initial">列表现在可以关掉了</Continue>
 
-  off(eventName, handler) {
-    const set = this.events.get(eventName);
-    if (!set) return;
+</Scene>
 
-    set.delete(handler);
-    if (set.size === 0) this.events.delete(eventName);
-  }
+<Scene beat="challenge" label="上传继续跑，列表可能已经关了">
 
-  emit(eventName, payload) {
-    const set = this.events.get(eventName);
-    if (!set) return;
+<h2 id="challenge-observer">上传继续跑，列表可能已经关了</h2>
 
-    // 拷贝一份，避免回调中 off/on 导致遍历异常
-    [...set].forEach((handler) => {
-      try {
-        handler(payload);
-      } catch (err) {
-        // 真实项目里建议统一上报/日志
-        console.error(`[EventBus] handler error on "${eventName}"`, err);
-      }
-    });
-  }
+文件列表后来放进了一个可以关掉的侧栏。用户关了侧栏，上传还会继续，成功提示也要照弹。旧写法在完成时先问一句「列表还开着吗？」先上传一次，关掉列表，再完成一次上传。
+
+<Interaction>
+  <UploadEventExperiment stage="challenge" />
+</Interaction>
+
+<Answer summary="核对新需求下的结果">
+
+第二次提示照弹，列表没有再刷，结果是对的。但看看这段判断住在哪里：上传工具里。以后上传成功还要更新「最近上传」，如果那个面板也能关闭，就得再进上传代码加一次检查。上传工具只管传文件，却被迫认识每一个接收方，还要操心它们在不在场。
+
+```js
+function onUploadFinished() {
+  if (isListOpen()) refreshList()
+  showSuccess()
+}
+```
+
+</Answer>
+
+<Continue beat="challenge">把通知名单交给事件中心</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="上传模块只负责宣布完成">
+
+<h2 id="heading-2">上传模块只负责宣布完成</h2>
+
+让上传工具只做一件事：发出一条「上传完成」消息。文件列表想收到，打开时就到事件中心登记「请叫我刷新」，关掉时自己撤掉登记；提示组件也登记自己的动作。<mark>发消息叫发布，登记自己要收消息叫订阅，事件中心按当时的名单发通知。</mark>
+
+<h3 id="heading-3">用一个事件的订阅名单说明分工</h3>
+
+```js
+const subscribers = new Set()
+
+function subscribe(handler) {
+  subscribers.add(handler)
+  return () => subscribers.delete(handler)
 }
 
-// ===== 使用示例 =====
-const bus = new EventBus();
+function publishUploadFinished() {
+  for (const handler of [...subscribers]) handler()
+}
 
-// 订阅者 A：更新 UI
-const unsubscribeA = bus.on("theme:change", (theme) => {
-  console.log("A 收到主题变更：", theme);
-});
+const stopRefreshing = subscribe(refreshList)
+subscribe(showSuccess)
 
-// 订阅者 B：持久化设置
-bus.on("theme:change", (theme) => {
-  console.log("B 保存主题到 localStorage：", theme);
-  localStorage.setItem("theme", theme);
-});
+publishUploadFinished() // 刷新列表，弹出提示
+stopRefreshing()        // 列表关闭
+publishUploadFinished() // 弹出提示
+```
 
-// 发布者：某个地方触发主题切换
-bus.emit("theme:change", "dark");
+上传工具两次都调用同一个 `publishUploadFinished`。关列表时，列表用 `stopRefreshing` 把自己的刷新函数从名单里删掉，名单里就只剩弹提示的函数。名单由事件中心保管，这也是它和由被观察对象自己保管名单的观察者模式的区别。
 
-// 取消订阅（避免内存泄漏）
-unsubscribeA();
-bus.emit("theme:change", "light");
-````
+<Continue beat="idea">用同一组操作对照</Continue>
 
-你会发现：发布方只管 `emit`，订阅方只管 `on`，彼此不需要引用对方模块。
+</Scene>
 
----
+<Scene beat="compare" label="再完成两次上传，中间关闭列表">
 
-## 4）常见应用场景（前端特别常见）
+<h2 id="comparison-observer">再完成两次上传，中间关闭列表</h2>
 
-### 4.1 跨组件/跨模块通信（尤其非父子关系）
-例如：Header 的登录状态变化，需要通知 Sidebar、UserCard、CartIcon 更新。
+仍然是上传、关列表、再上传。两版都应该弹两次提示、只刷新一次。先看两栏的「谁管列表关闭」，区别就在这里。
 
-### 4.2 全局事件：主题、语言、权限、网络状态
-- `i18n:change`
-- `auth:login` / `auth:logout`
-- `network:offline` / `network:online`
+<Interaction>
+  <UploadEventExperiment stage="compare" />
+</Interaction>
 
-### 4.3 异步流程编排与解耦
-比如：上传完成后，不同模块要做不同事情（刷新列表、提示 toast、埋点上报）。
+<Answer summary="查看完整对比">
 
-### 4.4 埋点/日志/监控
-业务代码只发布 `track:event`，具体由埋点模块订阅处理，实现“零侵入”。
+| 第二次上传完成后 | 直接调用 | 通过事件中心 |
+| --- | --- | --- |
+| 谁管列表关闭 | 上传工具检查列表状态 | 列表关闭时取消订阅 |
+| 列表刷新累计 | 1 次 | 1 次 |
+| 成功提示累计 | 2 次 | 2 次 |
 
-### 4.5 微前端/插件化架构
-子应用或插件通过消息总线沟通，避免硬依赖彼此实现细节。
+结果一模一样，变的是谁操心这件事。原写法每次上传完都要检查列表；改写后，列表关闭时自己从名单上退出，上传工具照常发消息。下次接入「最近上传」，让它自己登记，就不用再进上传工具补一段调用。
 
----
+</Answer>
 
-## 5）注意事项（踩坑提醒）
+<Continue beat="compare">看看后加的模块怎么接进来</Continue>
 
-1. **记得取消订阅（避免内存泄漏）**  
-   在单页应用里，组件卸载但订阅没清理，会导致回调一直存在、重复执行、内存增长。  
-   建议 `on` 返回 `unsubscribe`，在卸载时调用。
+</Scene>
 
-2. **避免“全局事件泛滥”**  
-   事件名太随意、到处 `emit` 会变成“隐式依赖”，排查问题困难。  
-   建议：
-   - 事件命名空间化：`module:action`（如 `auth:login`）
-   - 统一维护事件常量/文档
+<Scene beat="practice" label="让独立的功能响应同一件事">
 
-3. **谨慎处理同步/异步时序**  
-   `emit` 默认同步执行订阅回调，若回调里有耗时逻辑会阻塞。  
-   可考虑：
-   - 回调内部自行异步（如 `queueMicrotask` / `setTimeout`）
-   - 或在 bus 中提供 `emitAsync`
+<h2 id="heading-4">让独立的功能响应同一件事</h2>
 
-4. **错误隔离**  
-   一个订阅者抛错不应影响其他订阅者执行（上面示例用 `try/catch` 做了隔离）。
+<span id="heading-5" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />可以让「最近上传」订阅上传完成事件，收到后更新自己的记录。
 
-5. **数据结构选择**  
-   用 `Set` 存回调可避免重复订阅同一个函数；遍历时建议拷贝，避免边遍历边修改。
+<span id="heading-6" className="lesson-anchor" /><span id="heading-9" className="lesson-anchor" />编辑器的统计插件也可以订阅「文档已保存」，启动时登记，停用时取消。
 
----
+<h3 id="heading-10">打开页面时，先从哪里拿数据？</h3>
 
-## 小结
+后来打开的列表需要先加载当前文件。订阅适合接收接下来发生的事件。只有一个固定接收方时，沿用一次直接调用也很好读。
 
-发布-订阅模式解决的核心痛点是：**模块之间需要通信，但不想互相强耦合**。  
-通过事件中心把“谁发消息”和“谁处理消息”隔开，你能更轻松地扩展功能、替换模块、复用逻辑。
+<span id="heading-8" className="lesson-anchor" />现在要记录上传成功次数，统计模块可以独立启停。它该在哪里接入？
 
+<SceneQuestion beat="practice" options={[
+  {
+    "value": "retry",
+    "label": "让上传模块认识统计模块并主动调用它",
+    "hint": "列表关闭时是谁取消订阅？统计模块也知道自己什么时候启用和停用。"
+  },
+  {
+    "value": "apply",
+    "label": "让统计模块自己订阅「上传完成」"
+  }
+]} />
+
+</Scene>
+
+<Scene beat="scenarios" label="日常开发里，发布订阅长什么样">
+
+<h2 id="scenarios-observer">日常开发里，发布订阅长什么样</h2>
+
+认出发布订阅的诀窍，是找「一件事发生，多处各自响应，而且响应方会增减」的地方：
+
+- <mark>DOM 事件</mark>：浏览器就是现成的事件中心，click、input，谁想响应谁注册监听。
+- <mark>EventBus</mark>：跨组件通信，发送方不用认识接收方，新组件自己订阅。
+- <mark>Node 的 EventEmitter</mark>：服务端同样的形状，connection、data、error 各有人订阅。
+- <mark>消息推送</mark>：服务端事件到达，聊天窗口、未读角标、提示音各自响应。
+
+下次你发现一个模块开始「认识」越来越多别的模块，每加一个功能都要回头改它的调用名单，就是发布订阅在敲门。
+
+<Continue beat="scenarios">收个尾</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="增加响应，从增加订阅开始">
+
+<h2 id="heading-11">增加响应，从增加订阅开始</h2>
+
+统计模块开启时登记处理函数，停用时撤销。上传模块继续在上传成功时发布同一个事件。发消息的一方保持不变，收消息的一方自由增减——这就是这个模式给你的自由。
+
+</Scene>
+
+</Theater>

@@ -126,51 +126,51 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
-        "path": "/posts/design_patterns/singleton",
-        "title": "单例模式",
-        "description": "确保一个类只有一个实例，并提供全局访问点",
+        "path": "/posts/design_patterns/strategy",
+        "title": "策略模式",
+        "description": "从导航选路线说起，用小店运费的三张账单，看策略怎样把易变的规则请出结账流程。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/factory",
         "title": "工厂模式",
-        "description": "定义一个创建对象的接口，让子类决定实例化哪一个类",
+        "description": "从奶茶店点单说起，用两个页面的保存提示，看工厂怎样把创建细节收拢到一处。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/design_patterns/singleton",
+        "title": "单例模式",
+        "description": "从办公室的一台打印机说起，用页面提示的合并，看单例怎样让两处共用同一条队列。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/observer",
         "title": "发布-订阅模式",
-        "description": "定义对象间的一种一对多的依赖关系，当一个对象的状态发生改变时，所有依赖于它的对象都得到通知并自动更新",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/strategy",
-        "title": "策略模式",
-        "description": "定义一系列算法，将每个算法封装起来，并使它们可以互换",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/decorator",
-        "title": "装饰器模式",
-        "description": "动态地给对象添加额外的职责，就增加功能来说，装饰器模式比生成子类更为灵活",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/proxy",
-        "title": "代理模式",
-        "description": "为其他对象提供一种代理以控制对这个对象的访问",
+        "description": "从关注 UP 主说起，用上传中途关闭列表，看发布订阅怎样让发消息的不认识收消息的。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/iterator",
         "title": "迭代器模式",
-        "description": "提供一种方法顺序访问一个聚合对象中的各个元素，而又不暴露该对象的内部表示",
+        "description": "从遥控器换台说起，用订单分页导出，看迭代器怎样把换页留给数据来源。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/adapter",
         "title": "适配器模式",
-        "description": "将一个类的接口转换成客户希望的另一个接口，使得原本由于接口不兼容而不能一起工作的那些类可以一起工作",
+        "description": "从电源转换头说起，用切换商品接口，看适配器怎样在交接处消化字段差异。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/design_patterns/decorator",
+        "title": "装饰器模式",
+        "description": "从给手机戴壳说起，用两个查询入口的不同记录，看装饰器怎样让调用方自己选包装。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/design_patterns/proxy",
+        "title": "代理模式",
+        "description": "从助理挡事说起，用两处查同一件商品，看缓存代理怎样省下一次读库。",
         "status": "published"
       }
     ]
@@ -185,7 +185,19 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/algorithm/algorithm_analysis",
         "title": "算法分析基础",
-        "description": "如何评估算法的时间与空间效率",
+        "description": "给订单查商品名，数一数扫描、建表和反复查找分别要做多少工作。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/hash",
+        "title": "Map 与 Set",
+        "description": "用重复返回的分页订单，比较跳过旧编号和更新同编号记录的效果。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/binary_search",
+        "title": "二分查找",
+        "description": "在有序商品中一步步找价格区间的左右边界，验证重复价格与空结果。",
         "status": "published"
       },
       {
@@ -228,12 +240,6 @@ export const categories: readonly Category[] = [
         "path": "/posts/algorithm/chain",
         "title": "链表",
         "description": "链表相关的算法和操作",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/hash",
-        "title": "哈希表",
-        "description": "Map与Set的原理与实战",
         "status": "published"
       },
       {
@@ -281,38 +287,38 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/vue/design_thinking",
         "title": "Vue的设计思路",
-        "description": "声明式渲染与组件化",
+        "description": "从计数器出发，看 Vue 的三件工作：响应式盯数据、编译器翻模板、渲染器建页面。",
         "status": "published"
       },
       {
         "path": "/posts/vue/reactive",
         "title": "响应式系统",
-        "description": "数据驱动的视图更新机制",
+        "description": "从手动通知到自动收集，拆 Vue2 defineProperty 与 Vue3 Proxy 两种拦法的差别。",
         "status": "published"
       },
       {
         "path": "/posts/vue/compiler",
         "title": "编译器",
-        "description": "模板编译与渲染机制",
-        "status": "planned"
+        "description": "用同一个模板走完解析、转换、生成三步，看编译期优化省在哪里。",
+        "status": "published"
       },
       {
         "path": "/posts/vue/runtime",
         "title": "运行时",
-        "description": "虚拟DOM与渲染过程",
-        "status": "planned"
+        "description": "从 VNode 到挂载、diff 与 key，看描述对象怎样变成真实页面。",
+        "status": "published"
       },
       {
         "path": "/posts/vue/component",
         "title": "组件化",
-        "description": "组件的创建与组合",
-        "status": "planned"
+        "description": "按职责拆界面，props 向下事件向上，组合式函数拆逻辑。",
+        "status": "published"
       },
       {
         "path": "/posts/vue/ssr",
         "title": "服务端渲染",
-        "description": "服务端渲染的实现与优化",
-        "status": "planned"
+        "description": "服务端拼 HTML、客户端 hydration 接管，以及 mismatch 与代价取舍。",
+        "status": "published"
       }
     ]
   },
@@ -658,6 +664,7 @@ const standalonePages: Record<string, { title: string; description: string }> = 
   '/': { title: 'Jay Zou', description: '与 Jay 的数字助手对话，了解公开简历、查询博客正文与体验交互 Demo。' },
   '/posts': { title: '文章', description: '前端、算法与计算机基础学习笔记' },
   '/projects': { title: '项目', description: 'Jay Zou 的项目与工具' },
+  '/skills': { title: '技能图谱 · Jay Zou', description: '探索 Jay Zou 的前端、后端、AI 与算法实践，沿图谱打开对应的博客专题。' },
 }
 
 export function getPageMetadata(pathname: string) {

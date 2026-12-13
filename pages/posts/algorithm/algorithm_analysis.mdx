@@ -1,322 +1,142 @@
-# 算法分析基础：如何评估算法的效率
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { algorithmAnalysis } from '../../../src/component/posts/algorithm/episodes'
+import LookupCost from '../../../src/component/posts/algorithm/LookupCost'
 
-## 一、算法与程序的区别
+# 算法分析基础：为三行订单找商品
 
-在开始算法分析之前，我们先来理解**算法**和**程序**的区别。
+订单列表要显示商品名，订单里却只有商品编号。手上刚好有一份商品表。最直接的办法是每遇到一个编号，就从表头找一遍，找到就停。
 
-### 1.1 什么是算法？
+<Theater episode={algorithmAnalysis}>
 
-算法是解决问题的方法和步骤。它可以是手动的（用纸和笔），也可以是机器执行的（编写程序）。
+<Scene beat="initial" label="先把三条订单查完">
 
-### 1.2 算法 vs 程序
+<h2 id="heading-1">先把三条订单查完</h2>
 
-让我们通过一个具体的例子来理解它们的区别：
+<span id="heading-2" className="lesson-anchor" /><span id="heading-3" className="lesson-anchor" /><span id="heading-4" className="lesson-anchor" /><span id="heading-5" className="lesson-anchor" />商品表有 4 件。三行订单要找 1 号、4 号和已经不在表里的 5 号。先运行一次，看看哪一行最费事。
 
-**算法示例**（伪代码）：
-```
-开始
-  输入 a, b
-  c = a + b
-  输出 c
-结束
-```
+<Interaction>
+  <LookupCost stage="initial" />
+</Interaction>
 
-**C 语言程序**：
-```c
-#include <stdio.h>
+<Answer summary="核对 9 次比较从哪来">
 
-int main() {
-    int a, b, c;
-    printf("请输入两个数：");
-    scanf("%d %d", &a, &b);
-    c = a + b;
-    printf("和为：%d\n", c);
-    return 0;
+1 号排第一，比 1 次。4 号排最后，比 4 次。5 号在表里没有，也得比完 4 次才能确认。合起来是 **9 次编号比较**。
+
+这里的算法就是「从头比到找到或找完」。下面是把这几个步骤写出来的一种方式。
+
+```js
+function findProduct(products, id) {
+  for (const product of products) {
+    if (product.id === id) return product.name
+  }
+  return '找不到商品'
 }
 ```
 
-### 1.3 主要区别
+</Answer>
 
-| 特性 | 算法 | 程序 |
-|------|------|------|
-| **数据类型** | 不指定 | 必须明确声明 |
-| **变量声明** | 不需要 | 必须声明 |
-| **语法细节** | 灵活，不拘泥 | 严格遵循语法规则 |
-| **实现语言** | 语言无关 | 特定编程语言 |
-| **关注点** | 解决问题的思路 | 具体实现细节 |
+<Continue beat="initial">把商品表放大一倍</Continue>
 
-> **关键点**：算法关注"做什么"和"怎么做"，而程序关注"如何用特定语言实现"。
+</Scene>
 
-### 1.4 算法的多种表达方式
+<Scene beat="challenge" label="商品翻倍，要多找多少次">
 
-算法可以用多种方式表达，只要清晰易懂即可：
+<h2 id="heading-6">订单行数一样，商品表变长了</h2>
 
-**方式 1：自然语言**
-```
-开始
-  输入两个数
-  计算它们的和
-  输出结果
-结束
-```
+<span id="heading-7" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" /><span id="heading-11" className="lesson-anchor" />把商品数换成 8，再换成 16。每次仍查三行订单，分别找第一件、最后一件和一件下架商品。第一件永远比一次，另外两行各要找多久？
 
-**方式 2：使用伪代码符号**
-```
-BEGIN
-  INPUT a, b
-  c ← a + b
-  OUTPUT c
-END
-```
+<Interaction>
+  <LookupCost stage="growth" />
+</Interaction>
 
-**方式 3：使用流程图符号**
-```
-[开始] → [输入 a, b] → [c = a + b] → [输出 c] → [结束]
-```
+<Answer summary="核对每次扩表后的比较次数">
 
-**方式 4：使用花括号**
-```
-{
-  输入 a, b
-  c = a + b
-  输出 c
+<span id="heading-12" className="lesson-anchor" />第三行和第二行各扫完整张表，两次都跟着表长增长。
+
+| 商品表 | 找第一件 | 找最后一件 | 找不到 | 合计 |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 件 | 1 次 | 4 次 | 4 次 | 9 次 |
+| 8 件 | 1 次 | 8 次 | 8 次 | 17 次 |
+| 16 件 | 1 次 | 16 次 | 16 次 | 33 次 |
+
+<span id="heading-13" className="lesson-anchor" />设商品数是 $n$，这三行要比较 $1 + 2n$ 次。商品翻倍，主要工作也跟着翻倍，记作 $O(n)$。如果有 $m$ 行都得扫完整张表，比较次数就是 $m \times n$。一行 `find` 写得短，查找时依然要走过表里的那些记录。
+
+</Answer>
+
+<Continue beat="challenge">试试先把商品编号排进索引</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="先做一次索引，后面按编号查">
+
+<h2 id="heading-14">多存一张索引，省掉反复扫描</h2>
+
+<span id="heading-8" className="lesson-anchor" /><span id="heading-15" className="lesson-anchor" /><span id="heading-16" className="lesson-anchor" /><span id="heading-17" className="lesson-anchor" />如果订单页经常拿同一份商品表查名字，可以先扫一次商品表，把「编号对应的名字」记进一张表。后面每行订单都按编号查这张表。下面用 `Map` 存这份对应关系。
+
+```js
+const nameById = new Map()
+for (const product of products) {
+  nameById.set(product.id, product.name)
 }
+
+const names = orderIds.map(id => nameById.get(id) ?? '找不到商品')
 ```
 
-> **重要原则**：无论使用哪种表达方式，必须确保：
-> 1. 你自己能理解
-> 2. 项目团队成员能理解
-> 3. 后续维护者能理解
+建表要读完商品表，额外还要保存每件商品的一份对应关系。16 件商品就多存 16 项。逐条找也能得到一样的名字，只要暂存当前查找的位置和结果。比较额外空间时，两种做法都要交付的订单结果可以单独记，重点看哪种做法还多占了一份索引。
 
----
+<Continue beat="idea">把建索引的成本也算进去</Continue>
 
-## 二、算法分析的标准
+</Scene>
 
-分析算法时，我们需要评估它的效率。主要有以下几个标准：
+<Scene beat="compare" label="查一次和查十批，怎么选">
 
-### 2.1 时间效率（Time Efficiency）
+<h2 id="heading-18">建表值不值，要看它能用几次</h2>
 
-**核心问题**：这个算法需要多长时间才能完成？
+<span id="heading-19" className="lesson-anchor" /><span id="heading-20" className="lesson-anchor" /><span id="heading-21" className="lesson-anchor" />用 8 件商品，先选「只查第一件」，再选「查十批订单」。两边收到同样的编号，找出来的名字也应该一样。看建表那 8 次写入，能不能在后面反复查找时摊开。
 
-- 算法步骤是否冗长耗时？
-- 能否快速得到结果？
+<Interaction>
+  <LookupCost stage="compare" />
+</Interaction>
 
-**时间分析的结果**：通常以**时间函数**的形式表示，例如 `f(n)`，其中 `n` 是输入规模。
+<Answer summary="核对两类查找各做了哪些工作">
 
-### 2.2 空间效率（Space Efficiency）
+| 8 件商品 | 逐条找 | 先建表再查 |
+| --- | --- | --- |
+| 只查第一件 | 比 1 次 | 写 8 项，查 1 次 |
+| 查三行订单 | 比 17 次 | 写 8 项，查 3 次 |
+| 连续查十批 | 比 170 次 | 写 8 项，查 30 次 |
 
-**核心问题**：这个算法需要占用多少内存空间？
+表里记的是操作数。一次 `Map` 查询和一次编号比较的实际耗时各有不同，不能把这两列直接当作毫秒。它们能告诉你哪一部分会随着商品数和查询次数一起增长。索引能复用时，建表发生在开头一次；换了一份商品表，也要重新建表或同步更新索引。
 
-- 程序运行时需要多少内存？
-- 变量、数据结构占用的空间大小？
+</Answer>
 
-### 2.3 其他分析标准（根据应用场景）
+<Continue beat="compare">换成角色名称来判断</Continue>
 
-#### 2.3.1 网络传输量（Network Consumption）
+</Scene>
 
-对于互联网应用、云应用：
-- 算法是否需要传输大量数据？
-- 能否减少或压缩数据传输量？
+<Scene beat="practice" label="用查询次数决定要不要建表">
 
-#### 2.3.2 功耗（Power Consumption）
+<h2 id="heading-22">只查一条时，先看看要不要建表</h2>
 
-对于移动设备（手机、平板、笔记本）：
-- 算法消耗多少电量？
-- 对电池寿命的影响？
+<span id="heading-9" className="lesson-anchor" /><span id="heading-23" className="lesson-anchor" /><span id="heading-24" className="lesson-anchor" /><span id="heading-25" className="lesson-anchor" />比如管理后台要给几十行用户补角色名，重复查同一小份角色表时，可以复用一张索引。至于页面卡顿，还要分开查浏览器渲染、接口等待和实际计算。查找次数只解释其中的计算工作。
 
-#### 2.3.3 CPU 寄存器使用（Register Usage）
+如果现在只显示一个用户的角色名，角色表只有 4 条，也不会复用索引，你会先用哪种做法？
 
-对于系统编程、设备驱动：
-- 算法需要占用多少 CPU 寄存器？
-- 对 CPU 性能的影响？
+<SceneQuestion beat="practice" options={[
+  { value: 'apply', label: '直接扫一遍角色表' },
+  { value: 'retry', label: '每次打开都先建一张索引', hint: '建表也要把 4 条读一遍。这张表建好以后，还会接着查第二次吗？' },
+]} />
 
-> **总结**：不同的应用场景，关注的分析标准不同。需要根据项目需求选择合适的分析维度。
+</Scene>
 
----
+<Scene beat="complete" label="看输入、看操作、看是否复用">
 
-## 三、时间分析（Time Analysis）
+<h2 id="heading-26">先数清真正重复的工作</h2>
 
-### 3.1 基本假设
+<span id="heading-27" className="lesson-anchor" />先说清楚商品数和订单行数各是几，再数每行要查多少次。想用额外空间换取少做一些工作时，把准备成本和能复用几次一起算上。
 
-在基础分析中，我们采用以下简化假设：
+<span id="heading-28" className="lesson-anchor" /><span id="heading-29" className="lesson-anchor" />这张编号表还可以用来合并分页数据。[接下来用 Map 和 Set 试试重复订单](/posts/algorithm/hash/)。想继续核对计数和记号，可查[频率计数法](/posts/algorithm/frequency_count/)与[渐近记号](/posts/algorithm/asymptotic_notation/)。
 
-1. **每条语句执行时间为 1 个单位**
-2. **不考虑语句内部的复杂细节**
-3. **如果调用其他过程，需要单独分析**
+</Scene>
 
-### 3.2 简单示例分析
-
-**示例 1：三个独立语句**
-```
-a = 1
-b = 2
-c = a + b
-```
-
-**时间分析**：
-- 语句 1：1 个单位
-- 语句 2：1 个单位
-- 语句 3：1 个单位
-- **总时间**：`f(n) = 3`（常数）
-
-**示例 2：复杂表达式**
-```
-x = a * b + c * d
-```
-
-**时间分析**：
-- 虽然这个语句在机器层面可能转换为 4 条指令（2 次乘法 +1 次加法 +1 次赋值）
-- 但在算法分析中，我们仍将其视为 **1 个单位时间**
-
-> **为什么这样简化？**
-> 
-> 就像开车去朋友家，你不需要分析发动机的每个零件如何工作，只需要知道"开车"这个动作。但如果要去火星，就需要详细规划火箭的每个细节。
-> 
-> - **基础分析**：浅层分析，关注整体步骤
-> - **详细分析**：深入机器码层面，关注每个细节
-
-### 3.3 时间函数的表示
-
-时间分析的结果通常表示为**时间函数** `f(n)`：
-
-- **常数时间**：`f(n) = 3` 或 `f(n) = 30` → 表示为 `O(1)`
-- **线性时间**：`f(n) = n` → 表示为 `O(n)`
-- **平方时间**：`f(n) = n²` → 表示为 `O(n²)`
-
-> **注意**：在算法分析中，我们关注的是**增长趋势**，而不是具体的常数。
-
----
-
-## 四、空间分析（Space Analysis）
-
-### 4.1 基本假设
-
-在基础空间分析中：
-- **每个变量占用 1 个"字"（word）的空间**
-- 不区分字节（byte）、整数（int）、浮点数（float）等具体类型
-- 只计算变量数量
-
-### 4.2 示例分析
-
-**示例算法**：
-```
-输入 a, b
-c = a + b
-输出 c
-```
-
-**空间分析**：
-- 参数：`a`, `b`（2 个）
-- 局部变量：`c`（1 个）
-- **总空间**：3 个"字" → 表示为 `O(1)`（常数空间）
-
-### 4.3 为什么用"字"而不是"字节"？
-
-因为在算法层面，我们不知道：
-- 变量最终会编译成什么类型（int、float、double？）
-- 不同平台的数据类型大小可能不同
-
-所以用**"字"**作为统一单位，更抽象、更通用。
-
----
-
-## 五、完整分析示例
-
-### 5.1 示例算法
-
-```
-BEGIN
-  INPUT n
-  sum = 0
-  FOR i = 1 TO n DO
-    sum = sum + i
-  END FOR
-  OUTPUT sum
-END
-```
-
-### 5.2 时间分析
-
-| 语句 | 执行次数 | 总时间 |
-|------|---------|-------|
-| INPUT n | 1 | 1 |
-| sum = 0 | 1 | 1 |
-| FOR 循环 | n+1 | n+1 |
-| sum = sum + i | n | n |
-| OUTPUT sum | 1 | 1 |
-| **总计** | - | **2n + 3** |
-
-**时间函数**：`f(n) = 2n + 3` → **时间复杂度**：`O(n)`
-
-### 5.3 空间分析
-
-| 变量 | 数量 |
-|------|------|
-| n | 1 |
-| sum | 1 |
-| i | 1 |
-| **总计** | **3 个"字"** |
-
-**空间复杂度**：`O(1)`（常数空间）
-
----
-
-## 六、实践建议
-
-### 6.1 何时进行详细分析？
-
-- **基础分析**：适用于大多数场景，快速评估算法效率
-- **详细分析**：适用于对性能要求极高的场景（如实时系统、嵌入式设备）
-
-### 6.2 分析流程
-
-1. **明确需求**：确定需要关注的分析维度（时间、空间、网络、功耗等）
-2. **选择方法**：根据复杂度选择基础分析或详细分析
-3. **执行分析**：计算时间函数和空间函数
-4. **评估结果**：判断是否满足性能要求
-5. **优化改进**：根据分析结果优化算法
-
-### 6.3 常见误区
-
-❌ **误区 1**：只关注代码行数
-- 代码少不代表算法效率高
-
-❌ **误区 2**：忽略输入规模
-- 算法效率通常与输入规模 `n` 相关
-
-❌ **误区 3**：过度优化
-- 在不需要详细分析的场景，过度分析会浪费时间
-
----
-
-## 七、总结
-
-### 7.1 核心要点
-
-1. **算法是解决问题的方法**，与具体实现语言无关
-2. **算法分析的标准**包括时间效率、空间效率，以及根据场景的其他标准
-3. **时间分析**：假设每条语句执行时间为 1 个单位
-4. **空间分析**：每个变量占用 1 个"字"的空间
-5. **分析结果**通常用大 O 表示法表示（如 `O(1)`、`O(n)`、`O(n²)`）
-
-### 7.2 下一步学习
-
-掌握了算法分析基础后，你可以继续学习：
-- 常见数据结构（数组、链表、栈、队列、树等）
-- 经典算法（排序、搜索、动态规划等）
-- 更复杂的时间复杂度分析
-- 实际项目中的算法优化技巧
-
-> **记住**：算法分析是优化算法的第一步。只有了解算法的效率，才能做出合理的优化决策。
-
----
-
-## 参考资料
-
-- 《算法导论》（Introduction to Algorithms）
-- 《算法》（Algorithms）by Robert Sedgewick
-- LeetCode 算法题库
-
----
-
-*本文根据视频讲座内容整理，适合算法初学者阅读。*
+</Theater>

@@ -1,142 +1,190 @@
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { strategy } from '../../../src/component/posts/design-patterns/episodes'
+import ShippingExperiment from '../../../src/component/posts/design-patterns/ShippingExperiment'
+
 # 策略模式（Strategy）
 
-## 用一个需求引入：一堆 `if/else` 正在失控
+先不急着看代码。这个模式你其实每天都在用，只是可能没叫过它的名字。
 
-假设你在做一个电商前端：**运费计算**规则经常变。
+<Theater episode={strategy}>
 
-- 普通用户：运费 12
-- 会员：运费 6
-- 超级会员：免运费
-- 新增：不同城市、不同重量、促销活动还要叠加……
+<Scene beat="intro" label="导航 App 早就教会了你这个模式">
 
-很多人第一反应是写成：
+<h2 id="intro-strategy">导航 App 早就教会了你这个模式</h2>
 
-- `if/else` 越堆越多
-- 一个规则改动，容易影响其他逻辑
-- 测试难、复用难、扩展难
+打开导航去机场，输好目的地，App 会给你几个方案：时间最短、躲避拥堵、少收费。目的地始终是同一个，变的只是「怎么去」的算法。你随时可以换一个方案，导航不用为每种方案重新做一遍。
 
-这类“**同一个目标，根据不同条件选择不同算法/规则**”的问题，就是策略模式很适合解决的场景。
+写代码时你也会遇到同样的局面：一件事有好几种做法，做法各有各的变化，但要做的事本身不变。<mark>把每种做法单独写成一份，用的时候挑一份出来，这就是策略模式</mark>。每份可以互相替换的做法，就叫一个策略。
 
----
+它的作用一句话就能说完：让「怎么算」可以独立地改、独立地加，而不惊动「要做什么」的流程。
 
-## 策略模式是什么（关键点讲清楚）
+<Continue beat="intro">去一家小店的结账页看看</Continue>
 
-**策略模式（Strategy Pattern）**：把一组可互换的“策略/算法”封装起来，通过一个“上下文”在运行时选择其中一个执行。
+</Scene>
 
-把它拆成三个要点就很清晰：
+<Scene beat="initial" label="先按两档固定运费结算">
 
-1. **策略（Strategy）**：每个策略是一套独立规则（一个函数/对象）。
-2. **上下文（Context）**：负责选择并调用策略（通常是一个统一入口）。
-3. **可替换性**：新增/修改策略，不需要改动调用方的核心流程（减少 `if/else` 扩散）。
+<h2 id="heading-1">先按两档固定运费结算</h2>
 
-一句话总结：**把“选择哪种做法”和“具体怎么做”解耦**。
+<span id="heading-4" className="lesson-anchor" />你在给一家小店做结账页。店里只有两种配送：普通收 6 元，加急收 12 元。规则这么少，最自然的写法就是直接写在结账里。用同一张 80 元的订单分别走两种配送，看看总额怎么算出来。
 
----
+<Interaction>
+  <ShippingExperiment stage="initial" />
+</Interaction>
 
-## 一个简单代码例子：运费计算（从 if/else 到策略）
+<Answer summary="查看第一版的写法和结果">
 
-### 1）传统写法（问题明显）
-````js
-function calcShipping(userType, amount) {
-  if (userType === 'normal') {
-    return 12;
-  } else if (userType === 'vip') {
-    return 6;
-  } else if (userType === 'svip') {
-    return 0;
-  } else {
-    throw new Error('未知用户类型');
-  }
+同一张 80 元的订单，普通配送付 86 元，加急配送付 92 元。两条规则一眼就能读完，这时的结账函数很单纯：算出运费，加到小计上，没有别的事。
+
+```js
+function checkout(subtotal, delivery) {
+  const fee = delivery === 'standard' ? 6 : 12
+  return subtotal + fee
 }
-````
+```
 
-当你加入“满 99 免运费”“北京特殊规则”时，这个函数会迅速膨胀。
+</Answer>
 
-### 2）策略模式写法（规则可插拔）
-````js
-// 1) 策略集合：每个策略只关心自己的规则
-const shippingStrategies = {
-  normal({ amount }) {
-    return amount >= 99 ? 0 : 12;
-  },
-  vip({ amount }) {
-    return amount >= 99 ? 0 : 6;
-  },
-  svip() {
-    return 0;
-  }
-};
+<Continue beat="initial">店里要改运费规则了</Continue>
 
-// 2) 上下文：统一入口，负责选择策略并执行
-function calcShipping(userType, payload) {
-  const strategy = shippingStrategies[userType];
-  if (!strategy) throw new Error(`未知用户类型: ${userType}`);
-  return strategy(payload);
+</Scene>
+
+<Scene beat="challenge" label="普通按金额免邮，加急按重量加价">
+
+<h2 id="challenge-strategy">普通按金额免邮，加急按重量加价</h2>
+
+店里做活动：普通配送满 100 元包邮；加急改成按重量收费，首公斤 12 元，每多一公斤加 4 元；还新增了到店自提，免费。规则多了，但你还是沿用刚才的思路——都写进结账函数。先试算这三单。
+
+<Interaction>
+  <ShippingExperiment stage="challenge" />
+</Interaction>
+
+<Answer summary="核对新需求下的结果">
+
+三笔单都算对了，功能上没毛病。难受的是以后：快递涨价，加急每公斤要从 4 元改成 5 元，你得钻进结账函数，在一串 if 里找到加急那一段，还得小心别碰坏旁边的分支。
+
+仔细想想，三种规则各有各的变化理由——免邮门槛是运营定的，重量加价是快递定的——而结账真正要做的事从头到尾只有一件：把运费加到小计上。算总价的那行加法，为什么要陪着运费规则一起改？
+
+```js
+function checkout(order) {
+  let fee
+  if (order.delivery === 'standard') fee = order.subtotal >= 100 ? 0 : 6
+  else if (order.delivery === 'express') fee = 12 + 4 * Math.max(0, order.weight - 1)
+  else if (order.delivery === 'pickup') fee = 0
+  else throw new Error('未知配送方式')
+  return order.subtotal + fee
+}
+```
+
+</Answer>
+
+<Continue beat="challenge">把运费规则请出结账流程</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="结账只问这单要收多少运费">
+
+<h2 id="heading-2">结账只问一句：这单收多少运费？</h2>
+
+换个角度想：结账其实不关心运费是怎么算出来的，它只要一个数字。那就让每种配送自己回答这个问题——普通、加急、自提各写一个函数，接收订单，返回运费。结账时按配送方式取出对应的那个函数，调用它，把结果加到小计上。这三个可以互相替换的运费函数，就是三个策略。
+
+<h3 id="heading-3"><span id="heading-5" className="lesson-anchor" />让每种配送自己算运费</h3>
+
+```js
+const rules = {
+  standard: order => order.subtotal >= 100 ? 0 : 6,
+  express: order => 12 + 4 * Math.max(0, order.weight - 1),
+  pickup: () => 0,
 }
 
-// 3) 使用
-calcShipping('normal', { amount: 88 });  // 12
-calcShipping('vip', { amount: 120 });    // 0
-calcShipping('svip', { amount: 1 });     // 0
-````
+function checkout(order) {
+  const calculateFee = rules[order.delivery]
+  return order.subtotal + calculateFee(order)
+}
+```
 
-**扩展时怎么做？**  
-新增一个类型（比如 `student`），只要加一个策略函数即可，不必去“改动旧逻辑”：
+`rules[order.delivery]` 就是「挑一个策略」的动作：订单选了加急，取到的就是 `express` 那个函数，它只管自己的重量规则。想单独验证加急算得对不对，拿一张订单直接调用它就行，不用跑整个结账。
 
-````js
-shippingStrategies.student = ({ amount }) => (amount >= 50 ? 0 : 8);
-````
+<Continue beat="idea">用同一组订单对照两种写法</Continue>
 
----
+</Scene>
 
-## 前端常见应用场景（非常实用）
+<Scene beat="compare" label="三笔订单，核对账单和改动位置">
 
-1. **表单校验策略**
-   - 不同字段、不同规则（必填、邮箱、手机号、密码强度…）
-   - 通过策略组合实现“可配置校验器”
+<h2 id="comparison-strategy">三笔订单，核对账单和改动位置</h2>
 
-2. **权限与路由控制**
-   - 不同角色对应不同的可访问规则
-   - 把“能不能进”的规则策略化，避免路由守卫里塞满判断
+再结算一遍刚才的三笔订单。两边的钱数应该一模一样——重构不该改变结果。然后假设明天加急每公斤涨到 5 元，看看左右两栏各要你改哪里。
 
-3. **UI 行为差异（多端/多渠道）**
-   - 同一个按钮点击：在 App 内打开 WebView、在 H5 跳转、在小程序走另一套 API
-   - 用策略封装差异逻辑
+<Interaction>
+  <ShippingExperiment stage="compare" />
+</Interaction>
 
-4. **数据展示/格式化**
-   - 不同币种、不同语言、不同日期格式
-   - `formatterStrategies[type](value)` 替代大量分支
+<Answer summary="查看完整对比">
 
-5. **业务规则频繁变化的计算**
-   - 优惠券叠加规则、价格计算、积分计算等
-   - 把规则封装成策略，配合配置驱动更稳
+| 对照项 | 改写前 | 改写后 |
+| --- | ---: | ---: |
+| 下次改加急费 | 在结账函数里找加急分支 | 直接改加急规则 |
+| 普通配送，120 元 | 120 元 | 120 元 |
+| 加急配送，80 元，2 公斤 | 96 元 | 96 元 |
+| 到店自提，80 元 | 80 元 | 80 元 |
 
----
+钱数完全一致，变的只是改动的位置：以前要在结账函数里翻出加急分支，现在直接改 `express` 一个函数，结账那行加法一个字都不用动。这就是策略模式给你的东西：规则的变化被关在各自的策略里，流程保持稳定。
 
-## 注意事项（避免“用了模式反而更乱”）
+</Answer>
 
-1. **别为了模式而模式**
-   - 如果只有 2 个分支、且长期不会变，简单 `if` 可能更清晰  
-   - 策略模式适合“分支多、变化频繁、可扩展需求明显”的场景
+<Continue beat="compare">换一道优惠券的题试试</Continue>
 
-2. **策略命名要清晰、输入输出要统一**
-   - 最好让所有策略签名一致：`(payload) => result`
-   - 否则上下文会被迫做兼容，复杂度回流
+</Scene>
 
-3. **要处理“找不到策略”的兜底**
-   - 抛错、默认策略、日志告警要明确
-   - 否则静默失败会很难排查
+<Scene beat="practice" label="结账页也可以换一种优惠算法">
 
-4. **策略不要偷偷依赖外部可变状态**
-   - 例如直接读全局变量、随意改共享对象
-   - 建议把依赖显式放到 `payload` 或通过参数注入
+<h2 id="heading-6">结账页也可以换一种优惠算法</h2>
 
-5. **策略过多时要分层/分目录管理**
-   - 规则几十个以后，建议按业务域拆文件、做注册表
-   - 避免一个巨大 `strategies` 对象难以维护
+你已经见过运费的策略了。优惠券是同一个形状：满减券和折扣券都接收商品小计，各自算出要减多少钱，结账拿到数字统一扣减。排序也一样——列表负责渲染，按价格还是按销量，是另一个可以替换的策略。
 
----
+<h3 id="heading-7">只有两个固定价格时，值得用策略吗？</h3>
 
-## 小结
+不一定。两档费用都固定时，一个条件或一张价格表就够了，硬拆成策略反而多绕一层。各档开始有自己的算法、并且经常独立变化时，拆策略才有回报。
 
-策略模式在前端最常见的价值是：**把不断增长的条件分支，变成可维护、可扩展的“规则集合”**。当需求不断变化、规则不断新增时，它能显著降低修改风险，提升复用与测试效率。
+现在要新增一张「满 100 元减 10 元」的券。门槛和金额应该写在哪里？
+
+<SceneQuestion beat="practice" options={[
+  {
+    "value": "retry",
+    "label": "写进结账的扣减步骤",
+    "hint": "回想结账页只做了一次加法。这里无论哪张券，最后都怎么扣钱？"
+  },
+  {
+    "value": "apply",
+    "label": "写在这张满减券的计算规则里"
+  }
+]} />
+
+</Scene>
+
+<Scene beat="scenarios" label="日常开发里，策略长什么样">
+
+<h2 id="scenarios-strategy">日常开发里，策略长什么样</h2>
+
+认出策略的诀窍，是找「同一个问题，多种可替换的回答」。前端日常里这样的地方很多：
+
+- <mark>表单校验</mark>：同一个输入框，邮箱、手机号、密码各有校验规则。提交逻辑只问「合不合法」，规则各自增删。
+- <mark>优惠计算</mark>：满减、折扣、立减券，都回答「这单减多少」，结账只管扣。
+- <mark>排序与筛选</mark>：列表渲染不变，按价格、按销量、按上架时间，是可替换的比较规则。
+- <mark>支付渠道</mark>：微信、支付宝、银行卡，都回答「怎么把这笔钱收进来」，下单流程不关心渠道细节。
+
+下次你发现一个函数里的 if 分支各自跟着不同的需求变，多半就是策略在敲门。
+
+<Continue beat="scenarios">收个尾</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="需要变化的是规则">
+
+<h2 id="heading-8">需要变化的是规则</h2>
+
+满减券算出 10 元或 0 元，结账页拿到数字就能继续。策略模式做的就是这样一次分工：先找出所有做法共同回答的那个问题，把问题留给流程，把各自的做法留给策略。
+
+</Scene>
+
+</Theater>

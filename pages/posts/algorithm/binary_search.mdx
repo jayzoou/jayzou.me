@@ -1,0 +1,133 @@
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { binarySearch } from '../../../src/component/posts/algorithm/episodes'
+import { PriceScan, PriceBoundaries } from '../../../src/component/posts/algorithm/PriceBoundaries'
+
+# 二分查找：找到 100 到 200 元之间的商品
+
+商品列表想加一个预算筛选。选「100–200 元」时，100 元和 200 元的商品也都要显示。最直接的做法是把每件商品看一遍。
+
+<Theater episode={binarySearch}>
+
+<Scene beat="initial" label="先逐条筛选">
+
+<h2 id="heading-1">先逐条筛选</h2>
+
+这份商品表恰好已经按价格从低到高排好，逐条筛选也能做对。先跑一次，留意 100 元和 200 元各有两件。
+
+<Interaction>
+  <PriceScan />
+</Interaction>
+
+<Answer summary="核对逐条筛选">
+
+检查 9 件，留下 5 件，价格是 100、100、150、200、200 元。没有顺序保证时，逐条看是很自然的做法。
+
+```js
+const matches = prices.filter(price => price >= 100 && price <= 200)
+```
+
+</Answer>
+
+<Continue beat="initial">看看排好序的列表能省掉什么</Continue>
+
+</Scene>
+
+<Scene beat="challenge" label="价格已经有序，可以跳过哪一段">
+
+<h2 id="heading-2">价格已经有序，可以跳过哪一段？</h2>
+
+用户经常拖动预算滑杆，每次都要对同一份列表重新筛选。既然价格已经排好，符合预算的商品会连在一起。只要找到它们从哪里开始、到哪里结束，就能把这一段取出来。
+
+先找起点。中间一件是 150 元，已经到了预算下限。右边的价格只会更高，起点不会比这个中点更靠右。可以先记下这一件，再往左查有没有更早达到 100 元的商品。
+
+<Continue beat="challenge">用同样的办法找到另一条边界</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="找到两个第一个">
+
+<h2 id="heading-3">一个找起点，一个找取到哪里为止</h2>
+
+- **起点**找第一件大于或等于 100 元的商品。两件 100 元都要留下，所以遇到 100 还要往左找。
+- **终点**找第一件严格大于 200 元的商品。本例是 220 元。取到这件之前就停，两件 200 元都会留下。
+
+这两个问题可以用同一个办法。看待查区间的中点。它符合条件，就先记下来，再往左找更早的。它不符合条件，左边也不会符合，就往右找。每一步都能排除大约一半还没查的位置。
+
+```js
+function firstPrice(prices, meetsCondition) {
+  let left = 0
+  let right = prices.length - 1
+  let first = prices.length
+
+  while (left <= right) {
+    const mid = left + Math.floor((right - left) / 2)
+    if (meetsCondition(prices[mid])) {
+      first = mid
+      right = mid - 1
+    } else {
+      left = mid + 1
+    }
+  }
+  return first
+}
+
+const start = firstPrice(prices, price => price >= 100)
+const end = firstPrice(prices, price => price > 200)
+const matches = prices.slice(start, end)
+```
+
+如果从头到尾都没有符合条件的商品，边界就在列表末尾之后。两条边界重合时，没有一段可以取，结果自然是空列表。
+
+<Continue beat="idea">自己走一遍两个边界</Continue>
+
+</Scene>
+
+<Scene beat="compare" label="自己决定每一步该查哪边">
+
+<h2 id="heading-4">自己决定每一步该查哪边</h2>
+
+先试 100–200 元。每次看中点，判断要不要先记下它。完成后再试「恰好 200 元」和没有匹配的区间。点错会提示当前价格为什么应该留下或排除。
+
+<Interaction>
+  <PriceBoundaries />
+</Interaction>
+
+<Answer summary="核对默认区间的两次查找">
+
+| 找哪一条边界 | 按顺序检查的中点 | 答案 |
+| --- | --- | --- |
+| 第一件至少 100 元 | 150、90、100 | 第 3 件，100 元 |
+| 第一件超过 200 元 | 150、200、220 | 第 8 件，220 元 |
+
+取第 3 件到第 8 件之前，和逐条筛选得到同样的 5 件商品。逐条筛选看了 9 件，二分共检查了 6 次中点。把这 5 件拿出来也有成本。找边界需要 $O(\log n)$ 次量级的检查，再取出 $k$ 个结果，总时间按 $O(\log n + k)$ 算。这里的列表已经排好序，排序成本需要另算。
+
+</Answer>
+
+<Continue beat="compare">换成时间戳判断一次</Continue>
+
+</Scene>
+
+<Scene beat="practice" label="找到第一条超过截止时间的记录">
+
+<h2 id="heading-5">时间有序，也可以找第一条越界记录</h2>
+
+活动签到按时间排好。9:00 整签到还算准时。若要找到第一条迟到记录，搜索条件应该是哪一个？
+
+<SceneQuestion beat="practice" options={[
+  { value: 'retry', label: '时间大于或等于 9:00', hint: '把 9:00 整代进去。按题意，这条记录应该留在准时组里。' },
+  { value: 'apply', label: '时间严格晚于 9:00' },
+]} />
+
+</Scene>
+
+<Scene beat="complete" label="先识别有序条件，再决定能丢掉哪一半">
+
+<h2 id="heading-6">先检查顺序，再找边界</h2>
+
+给定截止时间，前面的签到都准时，后面的签到都迟到，边界就在中间那处变化上。二分能这么快，是因为看一个位置之后，能确定一整段都不必再查。如果当前数据按姓名排，时间顺序没有保证，就先逐条筛选。
+
+只想按精确编号取一个商品时，也可以考虑[按编号建立 Map](/posts/algorithm/hash/)。两种方法先回答的是不同的问题。
+
+</Scene>
+
+</Theater>

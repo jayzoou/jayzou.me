@@ -2,6 +2,11 @@
 .prose > :first-child { margin-top: 0; }
 .prose h1 { color: white; font-size: 2.25rem; line-height: 1.2; font-weight: 800; margin-bottom: 1em; }
 .prose p { margin-block: 1.2rem; }
+.prose mark {
+  padding: .08em .3em; border-radius: 4px;
+  background: var(--color-mark); color: var(--color-brand); font-weight: 600;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 .prose :is(h1, h2, h3) { scroll-margin-top: var(--article-anchor-offset, 1rem); }
 .prose :is(h1, h2, h3):target { border-radius: 4px; animation: anchor-highlight 900ms ease-out both; }
 @keyframes anchor-highlight {
@@ -127,7 +132,7 @@ del.md-del, del.md-del * { color: var(--color-danger) !important; fill: var(--co
 
 .lesson-scene h2 { margin: 2rem 0 .65rem; line-height: 1.35; }
 .lesson-scene h3 { margin: 1.4rem 0 .45rem; line-height: 1.4; }
-.lesson-scene, .lesson-scene :is(h2, h3) { scroll-margin-top: calc(var(--article-anchor-offset, 1rem) + 3.5rem); }
+.lesson-scene, .lesson-scene :is(h2, h3, .lesson-anchor) { scroll-margin-top: calc(var(--article-anchor-offset, 1rem) + 3.5rem); }
 :is(.event-loop-lesson, .grammar-theater)[data-lesson-mode="interactive"] :is(.lesson-scene, h2, h3) { scroll-margin-top: 4rem; }
 .lesson-scene:focus { outline: none; }
 .page-content:has(:is(.event-loop-lesson, .grammar-theater)[data-lesson-mode="interactive"]) > :is(.article-actions, .article-assistant) { display: none; }
@@ -147,7 +152,7 @@ del.md-del, del.md-del * { color: var(--color-danger) !important; fill: var(--co
   border-radius: 7px;
   font-size: .875rem;
 }
-.lesson-mode button[aria-pressed="true"], .lesson-choices button[aria-pressed="true"], .lesson-controls button:not(:disabled):active {
+:is(.lesson-mode, .lesson-choices, .lesson-controls) button[aria-pressed="true"], .lesson-controls button:not(:disabled):active {
   border-color: var(--color-brand);
   background: var(--color-press);
 }
@@ -183,6 +188,22 @@ del.md-del, del.md-del * { color: var(--color-danger) !important; fill: var(--co
 .lesson-trace > div, .lesson-observation > div { padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: 6px; }
 .lesson-trace dt, .lesson-observation { color: var(--color-muted); font-size: .85rem; }
 .lesson-trace dd { margin-inline-start: 0; overflow-wrap: anywhere; }
+.lesson-experiment .lesson-trace { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.lesson-experiment .lesson-trace dl { display: grid; gap: .4rem; margin-block: .3rem; }
+.lesson-experiment .lesson-trace dd { color: var(--color-bright); }
+.lesson-experiment-primary { border-inline-start: 2px solid var(--color-brand); padding-inline-start: .45rem; }
+.lesson-experiment-primary dd { font-weight: 650; }
+.algorithm-controls { margin-block-start: .5rem; }
+.algorithm-price-decisions { flex-wrap: nowrap; }
+.algorithm-price-decisions button { min-inline-size: 0; text-wrap: balance; }
+.lesson-panel .algorithm-order-list { margin: 0; padding: 0; list-style: none; }
+.lesson-panel .algorithm-prices { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; list-style: none; }
+.algorithm-prices > li {
+  padding: .15rem .4rem; border: 1px solid var(--color-border); border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.algorithm-prices > [data-state="outside"] { color: var(--color-muted); }
+.algorithm-prices > :is([data-state="middle"], [data-state="selected"]) { border-color: var(--color-brand); background: var(--color-press); }
 .tense-timeline {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));

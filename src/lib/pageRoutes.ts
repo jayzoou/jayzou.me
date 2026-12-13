@@ -1,4 +1,6 @@
 // Keep URL generation shared between the application and content validation.
+export const skillsPath = '/skills/'
+
 export function pagePathToRoute(filename: string): string {
   return '/' + filename
     .replace(/^\.\.\/pages\//, '')

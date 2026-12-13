@@ -3,24 +3,28 @@ import vueSvg from './assets/vue.svg'
 
 # Vue 的设计思路
 
-## 从声明式到“编译器 + 渲染器”的整体协作
+你大概写过这样一个计数器：点一下按钮，数字加一。
 
-Vue 的核心设计可以概括为：**用声明式描述 UI**，再通过 **编译器（可选）** 与 **渲染器（必选）** 把描述变成真正运行的界面，并用响应式系统驱动更新。
+````vue
+<template>
+  <button @click="count++">+1</button>
+  <p>{{ count }}</p>
+</template>
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={vueSvg} width={1100} height={520} alt="vueSvg" style={{maxWidth: '100%'}} />
-</div>
+<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+````
 
----
+你只改了一个数字，页面上的文字就跟着变了。你没有去找那个 `p` 元素，没有调 `textContent`，甚至没想过「更新页面」这件事。
 
-## 1）声明式：用“描述结果”代替“手写过程”
+这一篇回答一个问题：<mark>你只改了数据，Vue 替你做了哪些事？</mark>答案是三件：盯住数据、翻译模板、建造页面。先把这三件事看清楚，后面五篇再逐个拆开。
 
-**命令式（Imperative）**关注“怎么做”，你要自己写清楚每一步 DOM 操作。  
-**声明式（Declarative）**关注“要什么”，框架负责把状态映射成 UI，并在状态变化时更新 UI。
+## 先看你省掉了什么
 
-### 简单对比
+不用 Vue 时，同一个计数器要这么写：
 
-**命令式（原生 DOM）**：
 ````js
 const el = document.querySelector('#count')
 let count = 0
@@ -37,153 +41,81 @@ document.querySelector('#btn').addEventListener('click', () => {
 render()
 ````
 
-**声明式（Vue）**：
-````vue
-<template>
-  <button @click="count++">+1</button>
-  <p>{{ count }}</p>
-</template>
+对比上面 Vue 的写法，区别不在代码长短，而在你操心的东西变了。
 
-<script setup>
-import { ref } from 'vue'
+命令式写法里，你描述的是**过程**：取元素、改文字、绑事件，每一步自己来。数据变了，要记得手动更新每一处用到它的地方——这个计数器只有一处，页面复杂起来就是十几处，漏一处就是一个 bug。
+
+声明式写法里，你描述的是**结果**：「这里显示 count」。数据和界面的对应关系只写一次，更新交给框架。
+
+<mark>声明式的核心不是少写代码，而是把「数据变了之后更新哪里」这件事，从你的脑子里移出去。</mark>
+
+那 Vue 是怎么接过去的？靠三份工作。
+
+## 第一份工作：盯住数据
+
+Vue 得知道你改了什么、谁在用这个数据。`ref(0)` 就是把数字包进一个带读写记录的容器：谁读了它，记下来；它变了，通知谁。
+
+````js
+import { ref, watchEffect } from 'vue'
+
 const count = ref(0)
-</script>
+watchEffect(() => console.log('count 变了：', count.value))
+
+count.value++ // 打印：count 变了：1
 ````
 
-这里你只**声明**“count 显示在哪里、如何变化”，至于什么时候更新 DOM、更新哪些节点，交给 Vue。
+`watchEffect` 里的函数读了一次 `count.value`，就被记进了名单。之后每次赋值，名单上的函数都会重新执行。组件的渲染函数也是这样被记进去的——这就是「数据变了页面自动更新」的起点。
 
----
+这套「读时记录、写时通知」的机制叫**响应式系统**，[响应式篇](/posts/vue/reactive/)会把它从零拆一遍。
 
-## 2）渲染器：既能渲染 DOM，也能渲染组件
+## 第二份工作：翻译模板
 
-Vue 里**渲染器（renderer）**的任务是把“虚拟节点（VNode）”变成真实宿主环境的输出（浏览器 DOM、SSR 字符串、原生渲染等）。因此渲染器要处理两类东西：
+你写的 `<template>` 不是 HTML——浏览器不认识 `{{ count }}`，也不认识 `@click`。得有人把它翻译成浏览器能执行的东西。
 
-- **渲染元素（DOM 节点）**：如 `div / p / span`
-- **渲染组件（Component）**：组件本质是一个“产生 VNode 的函数/对象”，需要先执行组件逻辑得到子树，再继续渲染
-
-### VNode 的直观理解：`h()` 创建“描述”
-
-Vue 的渲染函数会创建 VNode（描述 UI 的对象结构），渲染器再把它变成 DOM。
+这个翻译就是**编译器**做的事：把模板变成一个 render 函数，执行一次，返回一份「界面长什么样」的描述。
 
 ````js
-import { h } from 'vue'
-
-// 描述一个 DOM 树
-const vnode = h('div', { class: 'box' }, [
-  h('h1', 'Hello'),
-  h('p', 'world')
-])
-````
-
-### “渲染 DOM”和“渲染组件”的差别
-
-- **DOM VNode**：`type` 是字符串（如 `'div'`），渲染器直接创建元素、设置属性、挂载子节点。
-- **组件 VNode**：`type` 是组件对象/函数，渲染器要：
-  1. 创建组件实例（保存 props、状态等）
-  2. 运行组件的 `render()`（或模板编译后的 render）得到**子树 VNode**
-  3. 递归渲染子树
-  4. 后续更新时，比较新旧子树（diff）并最小化更新
-
-用渲染函数写一个组件（展示“组件也是生成 VNode 的东西”）：
-
-````js
-// Counter.vue 的等价“渲染函数”风格
-import { h, ref } from 'vue'
-
-export default {
-  setup() {
-    const count = ref(0)
-    return () =>
-      h('button', { onClick: () => count.value++ }, `count: ${count.value}`)
-  }
+// <p>{{ count }}</p> 大致被翻译成这样（教学简化版，非 Vue 源码）
+function render() {
+  return h('p', count.value)
 }
 ````
 
----
+翻译发生在构建阶段，也就是你跑 `npm run build` 的时候，而不是用户打开页面的时候。这样还有一个好处：编译时能看出哪些节点永远不变，提前把它们处理掉，运行时就不用每次都比较一遍。编译器篇会讲它具体怎么做。
 
-## 3）模板的工作原理和编译器：template 不是“魔法”，会被编译成 render
+## 第三份工作：建造页面
 
-Vue 支持写 `template`，但运行时真正执行的是 **render 函数**。  
-因此模板背后有一个关键步骤：**编译（compile）**。
+render 函数返回的不是 DOM，只是一个普通 JS 对象，长这样：
 
-### 流程简化版
-
-1. **模板**（`<template>...</template>`）
-2. **编译器**把模板解析为 AST（抽象语法树）
-3. AST 经过转换与优化（例如提升静态节点、标记动态部分）
-4. 生成 **render 函数代码**
-5. 运行时：render 执行得到 VNode，交给渲染器 patch 到 DOM
-
-### 一个直观例子：模板大致会变成 render
-
-模板：
-````vue
-<template>
-  <div class="box">
-    <p>{{ msg }}</p>
-  </div>
-</template>
-````
-
-大致等价的 render（为了理解，非精确源码）：
 ````js
-import { h } from 'vue'
-
-export function render(_ctx) {
-  return h('div', { class: 'box' }, [
-    h('p', _ctx.msg)
-  ])
-}
+h('p', { class: 'count' }, count.value)
+// 得到一个大致的描述对象：{ type: 'p', props: { class: 'count' }, children: 0 }
 ````
 
-### 为什么需要编译器？
+这种描述对象叫 **VNode**（虚拟节点）。它轻、创建快，创建一万个也不碰页面。
 
-- **性能**：编译阶段能做很多“提前工作”（静态提升、动态标记），减少运行时开销。
-- **开发体验**：模板更接近 HTML，易读易写。
-- **体积与形态可选**：Vue 可以选择只带运行时（runtime-only），把模板编译留给构建工具（Vite/Webpack），减少线上包体积。
+**渲染器**拿着这份描述去创建真实 DOM。数据变了，render 再跑一次，得到一份新描述，渲染器比较新旧两份，只把变化的部分更新到页面上——而不是整页重建。运行时篇会讲这个比较和更新的过程。
 
----
+## 三份工作怎么串起来
 
-## 4）Vue 框架的整体结合：响应式 + 编译器（可选）+ 渲染器（必选）
+下面这张图是 Vue 的整体协作。编译器通常在构建期运行；渲染器在运行时执行比较和更新；响应式系统负责把「数据变了」这个消息送出去。
 
-把 Vue 拆成几个核心模块，更容易理解它的设计：
+<div style={{margin: '1rem 0'}}>
+  <ArticleImage src={vueSvg} width={1100} height={520} alt="Vue 整体架构：模板经编译器变成 render，render 生成 VNode 交给渲染器输出到宿主，响应式系统驱动更新闭环" style={{maxWidth: '100%'}} />
+</div>
 
-1. **响应式系统（reactivity）**  
-   `ref/reactive/computed/effect` 等让“状态变化可被追踪”。
+用一句话串起来：你写状态和模板，编译器把模板变成 render，render 读状态生成 VNode，渲染器把 VNode 变成 DOM；状态一变，响应式系统通知 render 重跑，渲染器只更新变化的部分。
 
-2. **编译器（compiler，可选）**  
-   把模板编译成 render 函数；在构建时完成是主流方式。
+<mark>Vue 不是一个大魔法，是三个小机制的接力：响应式负责「变了」，编译器负责「描述」，渲染器负责「落地」。</mark>
 
-3. **运行时（runtime）**  
-   提供组件系统、生命周期、render 执行等。
+## 接下来五篇
 
-4. **渲染器（renderer）**  
-   接收 VNode，执行挂载与更新（diff/patch），最终落到宿主（DOM/SSR/Native）。
+地图铺好了，接下来一篇拆一个问题：
 
-### 一句话串起来
+- [响应式系统](/posts/vue/reactive/)：数据变了，页面怎么知道？
+- [编译器](/posts/vue/compiler/)：模板怎么变成可执行的代码？
+- [运行时](/posts/vue/runtime/)：描述对象怎么变成真实页面？
+- [组件化](/posts/vue/component/)：大页面怎么拆、怎么合？
+- [服务端渲染](/posts/vue/ssr/)：首屏能不能不等 JS？
 
-- 你写：**状态 + 模板（或 render）**
-- 编译器（可选）把模板变成 **render**
-- render 读取响应式状态生成 **VNode**
-- 渲染器把 VNode 变成 **DOM**
-- 状态变化触发 render 重新运行，渲染器对比新旧 VNode，做**最小 DOM 更新**
-
-### 一个极简例子看“响应式驱动更新”
-
-````vue
-<template>
-  <p>double: {{ double }}</p>
-  <button @click="n++">n={{ n }}</button>
-</template>
-
-<script setup>
-import { ref, computed } from 'vue'
-
-const n = ref(1)
-const double = computed(() => n.value * 2)
-</script>
-````
-
-- `n` 变了 → `computed` 重新计算 → 组件 render 重新执行 → 生成新的 VNode → 渲染器 patch 更新文本节点。
-
----
+下一篇先拆引擎：[响应式系统](/posts/vue/reactive/)。

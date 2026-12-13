@@ -5,7 +5,7 @@ import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
 import { mainLinks } from '../lib/navLinks'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
-import { normalizeRoute } from '../lib/pageRoutes'
+import { normalizeRoute, skillsPath } from '../lib/pageRoutes'
 
 const NavBar = () => {
   const { pathname } = useLocation()
@@ -37,6 +37,7 @@ const NavBar = () => {
         <div className="site-nav-links">
           <Link to={mainLinks[0].to} data-pending={pending && normalizeRoute(pending) === mainLinks[0].to || undefined}
             aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
+          <NavLink to={skillsPath} data-pending={pending && normalizeRoute(pending) === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
           <NavLink to="/projects" data-pending={pending && normalizeRoute(pending) === '/projects' || undefined}>项目</NavLink>
           <details key={pathname} className="site-nav-more" {...more}>
             <summary>更多</summary>

@@ -1,0 +1,135 @@
+import ArticleDiagram from '../../../src/component/ArticleDiagram'
+
+# Vue 组件化：大页面怎么拆、怎么合
+
+一个页面写到一千行，模板、状态、事件处理全挤在一个文件里，改一处要上下翻半天。你自然会想拆。问题是按什么拆——按行数拆成三段没有意义，拆出来的东西还是纠缠在一起。
+
+这一篇回答：<mark>按什么拆，拆开的部分怎么通信，怎么合回一个页面？</mark>
+
+## 组件：一块界面 + 它自己的状态
+
+Vue 的拆法是按「职责」：一块界面，连同它自己的状态和行为，打包成一个组件。计数器自成一体——有自己的数字、自己的按钮、自己的加一逻辑——就值得是一个组件。
+
+````vue
+<!-- Counter.vue -->
+<template>
+  <button @click="count++">count: {{ count }}</button>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+````
+
+用起来就是一个标签：`<Counter />`。
+
+组件的本质在[运行时篇](/posts/vue/runtime/)见过：一个产生 VNode 的函数。`<Counter />` 在父组件的描述里是一个 `type` 为组件的 VNode，渲染器遇到它，就执行组件的逻辑拿到子树，再递归渲染。每次使用组件，Vue 会为它创建一个实例，保存它自己的状态——同一个 `<Counter />` 用三次，是三个独立的计数器，互不影响。
+
+## 父子通信：props 向下，事件向上
+
+拆开的组件不是孤岛。父组件要传数据给子组件，子组件要通知父组件发生了什么事。Vue 的约定是两条单行道：
+
+<ArticleDiagram label="父子组件的单向数据流" style={{maxWidth: '28rem', margin: '1.5rem auto', minBlockSize: '14rem'}}>{`flowchart TD
+    P["父组件的状态"] -->|props 向下传| C["子组件渲染"]
+    C -->|emit 向上报事件| H["父组件的处理函数"]
+    H -->|修改父组件状态| P
+`}</ArticleDiagram>
+
+````vue
+<!-- 父组件 -->
+<template>
+  <Counter :start="10" @change="onCountChange" />
+</template>
+
+<script setup>
+import Counter from './Counter.vue'
+function onCountChange(val) { console.log('子组件的数变了：', val) }
+</script>
+````
+
+````vue
+<!-- 子组件 Counter.vue -->
+<script setup>
+const props = defineProps({ start: Number })
+const emit = defineEmits(['change'])
+const count = ref(props.start)
+
+function add() {
+  count.value++
+  emit('change', count.value) // 报告事件，不直接改父组件的数据
+}
+</script>
+````
+
+数据从父流向子（props），事件从子流向父（emit），子组件不直接修改 props。为什么绕这一圈？因为数据的「所有权」要清楚：父组件的状态只有父组件能改，子组件想改就发个请求。否则十个子组件都能伸手改同一份数据，出了 bug 不知道是谁改的。
+
+<mark>单向数据流不是限制，是让每一次数据变化都有唯一的来源可查。</mark>
+
+跨越多层的传递（爷爷传给孙子）逐层 props 太啰嗦，可以用 `provide` / `inject`：祖先提供，任意后代注入。但它会让数据来源变隐蔽，只在主题、登录用户这类「环境信息」上用，别拿它当常规通信。
+
+## 插槽：给内容留座位
+
+props 传的是数据，插槽传的是界面。组件里挖一个座位，用的人往里填内容：
+
+````vue
+<!-- Card.vue -->
+<template>
+  <div class="card">
+    <slot /> <!-- 座位：用的人填什么就显示什么 -->
+  </div>
+</template>
+
+<!-- 使用 -->
+<Card>
+  <p>这段内容由使用者决定</p>
+</Card>
+````
+
+组件管外壳（卡片样式），使用者管内容。需要多个座位时给座位起名字（具名插槽），`<slot name="header" />` 配 `<template #header>` 填入。逻辑和留座位一样，只是座位有了编号。
+
+## 生命周期：什么时候做什么
+
+组件从创建到销毁有几个关键时刻，Vue 在每个时刻提供钩子：
+
+| 钩子 | 何时触发 | 典型用途 |
+| --- | --- | --- |
+| `setup` | 组件实例创建时，DOM 还没有 | 初始化响应式状态、组合函数 |
+| `onMounted` | 挂载完成，DOM 已就绪 | 请求数据、初始化依赖 DOM 的第三方库 |
+| `onUpdated` | 响应式数据变化导致 DOM 更新后 | 少用；需要读更新后的 DOM 时才用 |
+| `onUnmounted` | 组件卸载，DOM 已移除 | 清理定时器、取消订阅、断开连接 |
+
+最常犯的错误是把清理忘了：`onMounted` 里开了定时器，`onUnmounted` 里没清，组件销毁后定时器还在跑，改一个已经不存在的状态。[发布订阅篇](/posts/design_patterns/observer/)里「关闭时取消订阅」是同一个纪律。
+
+## 组合：把逻辑抽成函数
+
+组件拆的是界面，逻辑也能拆。几个组件都要「计数器 + 加倍 + 重置」这套逻辑时，把它抽成一个普通函数：
+
+````js
+// useCounter.js
+import { ref, computed } from 'vue'
+
+export function useCounter(start = 0) {
+  const count = ref(start)
+  const double = computed(() => count.value * 2)
+  function reset() { count.value = start }
+  return { count, double, reset }
+}
+````
+
+````vue
+<script setup>
+import { useCounter } from './useCounter'
+const { count, double, reset } = useCounter(10)
+</script>
+````
+
+这种函数叫组合式函数（composable）。它和 Vue2 时代的 mixins 解决同一个问题，但 mixins 把多个来源的属性和方法混进组件，重名了不知道谁覆盖谁，模板里用一个变量不知道来自哪个 mixin。组合式函数是显式的 import 和解构，来源一目了然。
+
+<mark>组件化拆界面，组合式函数拆逻辑，两刀切下去，一千行的文件就变成一堆各管一摊的小文件。</mark>
+
+## 边界与下一篇
+
+什么时候不该拆：只用一次、没有独立状态的一块模板，拆成组件反而多一层跳转。拆的依据是「职责是否独立」，不是「代码是否太长」。
+
+页面会拆会合了。但这一切都发生在浏览器里——用户得先下载完 JS 才能看到内容。下一篇：[服务端渲染](/posts/vue/ssr/)——首屏能不能不等 JS。

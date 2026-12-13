@@ -1,140 +1,185 @@
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { proxy } from '../../../src/component/posts/design-patterns/episodes'
+import ProductLookupExperiment from '../../../src/component/posts/design-patterns/ProductLookupExperiment'
+
 # 代理模式（Proxy Pattern）
 
-## 1）从一个“需求/问题”引入：为什么我需要代理？
+代理和装饰器长得很像。读完这一篇，你就能分清它们。
 
-你可能遇到过这些前端场景：
+<Theater episode={proxy}>
 
-- **图片很多**的列表页，首屏加载慢：能不能“先占位，滚动到可视区再加载真实图片”？
-- 点击按钮会触发**昂贵请求**：能不能“相同参数的请求别重复打，直接复用结果”？
-- 有些操作需要**权限校验/登录态**：能不能“先拦一下，不符合条件就不让继续执行”？
-- 表单输入频繁触发查询：能不能“别每个字符都请求，做防抖/节流”？
+<Scene beat="intro" label="助理挡事，不用每次都打扰老板">
 
-这些诉求背后都有共同点：**我想在真正执行某个对象/函数的核心逻辑之前或之后，加一层控制**。  
-这就是代理模式非常擅长解决的问题。
+<h2 id="intro-proxy">助理挡事，不用每次都打扰老板</h2>
 
----
+找老板问事，先过助理这一关。问过的事，助理凭记忆直接答；没问过的，才去打扰老板，顺便把答案记下来，下次就不用再跑了。你面对助理的方式和面对老板一样，只是更快拿到答案。
 
-## 2）代理模式的关键：它到底是什么？
+代码里访问对象也是这样：在原对象前面加一层，调用方照常使用，由这一层决定要不要省一趟、晚一趟，或者先检查再放行。<mark>调用方照常访问，由中间这一层决定什么时候真正访问原对象——这就是代理模式。</mark>
 
-**代理模式（Proxy Pattern）**：为目标对象/函数提供一个“代理”，由代理来控制对目标的访问。
+它的作用：不改调用方的用法，就能控制对原对象的访问——缓存、延后、过滤。
 
-你可以把它理解成：
+<Continue beat="intro">去看看一次商品查询</Continue>
 
-- **目标（Real Subject）**：真正干活的人/对象
-- **代理（Proxy）**：中间人/门卫/缓存层，负责“拦截、增强、限制、转发”
-- **调用方（Client）**：只跟代理打交道（也可以无感）
+</Scene>
 
-### 代理模式的核心价值（前端视角）
+<Scene beat="initial" label="两处都查一次杯子">
 
-- **访问控制**：权限、登录态、黑白名单、环境判断
-- **性能优化**：缓存、懒加载、合并请求、节流/防抖
-- **解耦增强**：不改目标代码，在外面加日志、埋点、错误处理
+<h2 id="heading-1">两处都查一次杯子</h2>
 
-一句话抓重点：  
-> **不改变原对象核心逻辑，通过代理添加“控制与增强”。**
+用户在商品页看到一只杯子，加入购物车后，购物车也要显示它的名字。第一版两个页面都直接凭商品编号读商品库。先在商品页查杯子，再在购物车查杯子。两处拿到同一件商品，商品库读了几次？
 
----
+<Interaction>
+  <ProductLookupExperiment stage="initial" />
+</Interaction>
 
-## 3）简单代码例子：用“缓存代理”避免重复请求
+<Answer summary="查看第一版的写法和结果">
 
-下面用一个非常常见的场景：**同一个请求参数在短时间内重复触发**（比如重复点击、多个组件请求同一资源）。我们用代理做缓存。
+两处都显示杯子，商品库一共读了 2 次。第一版很好懂：每查一次就读一次库。
 
-````js
-// 目标函数：真正的请求（这里用 setTimeout 模拟网络请求）
-function fetchUserFromServer(userId) {
-  console.log("[server] fetching user:", userId);
-  return new Promise((resolve) => {
-    setTimeout(() => resolve({ id: userId, name: "User_" + userId }), 300);
-  });
+```js
+function getProduct(id) {
+  return readProduct(id)
 }
 
-// 代理：增加缓存能力（memoization）
-function createCachedFetch(fetchFn) {
-  const cache = new Map(); // key -> Promise
+getProduct('cup') // 商品页
+getProduct('cup') // 购物车
+```
 
-  return function cachedFetch(key) {
-    if (cache.has(key)) {
-      console.log("[proxy] hit cache:", key);
-      return cache.get(key);
-    }
+</Answer>
 
-    console.log("[proxy] miss cache, request:", key);
-    const promise = fetchFn(key).catch((err) => {
-      // 注意：失败的请求一般不应缓存，避免“永久失败”
-      cache.delete(key);
-      throw err;
-    });
+<Continue beat="initial">业务允许短时间复用商品详情</Continue>
 
-    cache.set(key, promise);
-    return promise;
-  };
+</Scene>
+
+<Scene beat="challenge" label="同一个杯子可以复用，盘子还得另查">
+
+<h2 id="challenge-proxy">同一个杯子可以复用，盘子还得另查</h2>
+
+用户刚把杯子放进购物车，两次查的都是同一个编号。商品名和图片几秒内可以用刚查到的那份。现在沿用直接查询，先在两处查杯子，再查一只盘子。看看哪一次读库可以省下来。
+
+<Interaction>
+  <ProductLookupExperiment stage="challenge" />
+</Interaction>
+
+<Answer summary="核对新需求下的结果">
+
+读了 3 次库，能省的是购物车那次——它刚才要的是同一个杯子。盘子编号不同，仍要查一次。把杯子的结果记在商品页里？那购物车还得找商品页去拿，两个页面反而纠缠在一起。两边都经过同一个查询入口，把结果记在入口处才方便共用。
+
+</Answer>
+
+<Continue beat="challenge">让查询入口决定这一趟要不要读库</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="页面还是查商品，入口先看看手上有没有结果">
+
+<h2 id="heading-2">页面还是查商品，入口先看看手上有没有结果</h2>
+
+两页还是调用 `getProduct`。新的查询入口拿到编号时先翻自己的记录：有就直接交回，没有才去读库，再记下结果。<mark>页面照常查商品，由这个入口决定什么时候调用原来的读库函数。这一层就是代理。</mark>
+
+<h3 id="heading-4"><span id="heading-3" className="lesson-anchor" />用一个共用的缓存代理</h3>
+
+```js
+function withCache(readProduct) {
+  const cache = new Map()
+
+  return function getProduct(id) {
+    if (cache.has(id)) return cache.get(id)
+    const product = readProduct(id)
+    cache.set(id, product)
+    return product
+  }
 }
 
-const fetchUser = createCachedFetch(fetchUserFromServer);
+const getProduct = withCache(readProduct)
+// 商品页和购物车调用同一个 getProduct
+```
 
-// demo：连续调用两次同一个 userId，只会发一次“真实请求”
-fetchUser(1).then(console.log);
-fetchUser(1).then(console.log);
-fetchUser(2).then(console.log);
-````
+两处用的是同一个 `getProduct`，所以购物车能拿到商品页那次留在 `cache` 里的杯子。实验每轮重跑会清掉这份记录。实际使用时，还要约定什么时候过期，商品更新后什么时候去重查。
 
-你会看到输出大概是：
+<Continue beat="idea">用同一组操作对照</Continue>
 
-- 第一次 `fetchUser(1)`：代理 miss，走真实请求
-- 第二次 `fetchUser(1)`：代理 hit，直接复用第一次的 Promise
-- `fetchUser(2)`：新参数，新请求
+</Scene>
 
-这就是典型的**代理增强**：调用方无需知道缓存细节。
+<Scene beat="compare" label="按杯子、杯子、盘子的顺序再查一次">
 
----
+<h2 id="comparison-proxy">按杯子、杯子、盘子的顺序再查一次</h2>
 
-## 4）前端常见应用场景（很实用）
+还是依次查杯子、杯子、盘子。第二次点完时，停一下看「累计读库次数」。两边都拿到了杯子，哪边的次数没有增加？
 
-### 4.1 虚拟代理：图片懒加载 / 占位符
-- 先展示占位图，进入可视区再加载真实资源
-- 常见于瀑布流、长列表、详情页多图
+<Interaction>
+  <ProductLookupExperiment stage="compare" />
+</Interaction>
 
-### 4.2 缓存代理：请求结果缓存 / 计算结果缓存
-- 相同参数直接返回缓存
-- 适合：字典数据、配置、幂等查询、昂贵计算（如大 JSON 解析）
+<Answer summary="查看完整对比">
 
-### 4.3 保护代理：权限控制 / 登录校验
-- 调用前先判断是否登录/是否有权限
-- 适合：支付、下单、查看敏感信息、管理后台按钮
+| 操作 | 直接查询累计读库 | 经过代理累计读库 |
+| --- | ---: | ---: |
+| 商品页查杯子 | 1 | 1 |
+| 购物车查杯子 | 2 | 1 |
+| 商品页查盘子 | 3 | 2 |
 
-### 4.4 代理作为“统一切面”：日志、埋点、错误处理
-- 在函数调用前后统一加埋点和耗时统计
-- 在请求层统一做错误兜底、重试、熔断
+购物车第二次查杯子时，改写前读库次数从 1 变成 2，改写后仍是 1。再查盘子时两边都加 1。省下的正是那次重复读库，而调用方什么都没改。
 
-### 4.5 函数代理：防抖/节流（本质上也是“控制访问频率”）
-- 输入框联想：防抖
-- 滚动监听：节流
+</Answer>
 
----
+<Continue beat="compare">看看代理除了缓存还能做什么</Continue>
 
-## 5）注意事项：代理模式不是“万能中间层”
+</Scene>
 
-1. **别滥用导致调用链过深**  
-   代理层太多会让调试困难：到底是哪里改了参数、哪里吞了错误？
+<Scene beat="practice" label="把访问成本留到真的需要时">
 
-2. **缓存要考虑失效策略**  
-   - 什么时候过期（TTL）？
-   - 是否需要手动清理？
-   - 是否区分用户、环境、权限（避免串数据）？
+<h2 id="heading-5">把访问成本留到真的需要时</h2>
 
-3. **Promise 缓存要特别注意失败缓存**  
-   通常失败不缓存，否则一次失败可能导致后续一直失败（上面的示例用 `catch` 删除缓存就是为此）。
+<span id="heading-7" className="lesson-anchor" /><mark>字典查询。</mark> 同一个订单页的多个地方会查地区名称。允许短时间复用时，可以按地区编号缓存，过期后再查。
 
-4. **代理里的副作用要可控**  
-   例如埋点、日志、重试等，不要影响原本的业务语义（比如改变返回值类型、吞异常）。
+<span id="heading-6" className="lesson-anchor" /><mark>按需加载。</mark> 报表渲染器占用较多资源，可以等用户第一次打开预览再加载。
 
-5. **代理不等于 ES6 的 `Proxy` 语法糖**  
-   设计模式讲的是思想：你可以用闭包/高阶函数/类来实现。ES6 `Proxy` 只是其中一种实现手段。
+<span id="heading-8" className="lesson-anchor" /><mark>权限检查。</mark> 服务端可以用代理先检查调用者权限，再决定是否把请求交给导出服务。
 
----
+<h3 id="heading-11">有时每次直查才符合要求</h3>
 
-## 小结
+页面只查一次，或者每次都需要最新库存时，直接查询就很清楚。
 
-- 代理模式解决的是：**在不改目标逻辑的前提下，控制访问并进行增强**。
-- 前端最常用：**缓存、懒加载、权限控制、埋点、错误处理、防抖节流**。
-- 用得好能显著提升性能与可维护性；用得过度会让系统“黑盒化”。
+<span id="heading-9" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" />现在商品页默认显示缩略图，用户点「查看大图」才下载原图。负责这一步的对象应该做什么？
+
+<SceneQuestion beat="practice" options={[
+  {
+    "value": "retry",
+    "label": "每次先下载原图，再缩成缩略图",
+    "hint": "可以先想一下，如果用户一直不点开，原图需要被下载吗？"
+  },
+  {
+    "value": "apply",
+    "label": "等用户点开，再请求原图"
+  }
+]} />
+
+</Scene>
+
+<Scene beat="scenarios" label="日常开发里，代理长什么样">
+
+<h2 id="scenarios-proxy">日常开发里，代理长什么样</h2>
+
+认出代理的诀窍，是找「这一趟访问可以省、可以晚、可以先检查」的地方：
+
+- <mark>图片懒加载</mark>：先给缩略图，用户点开才请求原图，把下载延后到真的需要时。
+- <mark>缓存代理</mark>：常查又少变的数据，代理记住结果，省下重复访问。
+- <mark>Vue3 的响应式</mark>：Proxy 拦截属性的读写，读时收集依赖、写时触发更新，页面照常使用对象。
+- <mark>请求代理</mark>：开发服务器转发接口请求解决跨域，页面不知道请求绕了一趟。
+
+代理和装饰器的区别：装饰器替调用方「多做一件事」，代理替原对象「把关这一趟访问」。问一句——这一层是在加行为，还是在决定这次访问要不要发生？
+
+<Continue beat="scenarios">收个尾</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="找到那一次可以省下或延后的访问">
+
+<h2 id="heading-12">找到那一次可以省下或延后的访问</h2>
+
+缓存代理省下一次重复读库，图片代理延后一次下载。顺着调用看一遍，找到由谁决定何时访问原对象，就能看清代理这一层的职责。
+
+</Scene>
+
+</Theater>

@@ -297,6 +297,8 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
   .nav-small { padding-block: 0; }
   .chat-toolbar { padding-block: .25rem .75rem; }
   .chat-workspace .chat-new { padding: .6rem; }
+  .chat-workspace:not(.is-conversation) { padding-block: clamp(.75rem, 3vh, 1.5rem); }
+  .chat-welcome { padding-bottom: .8rem; }
   .chat-prompts { gap: .45rem; margin-block: 1rem; }
   .chat-prompts button { font-size: .7rem; padding: .55rem .65rem; }
   .chat-composer { padding: .75rem .75rem .65rem 1rem; border-radius: 24px; }

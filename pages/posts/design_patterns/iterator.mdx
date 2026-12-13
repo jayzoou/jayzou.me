@@ -1,127 +1,183 @@
+import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
+import { iterator } from '../../../src/component/posts/design-patterns/episodes'
+import NextItemExperiment from '../../../src/component/posts/design-patterns/NextItemExperiment'
+
 # 迭代器模式（Iterator）
 
-## 1）从一个需求/问题引入：为什么我不想再写一堆 `for` 了？
+迭代器是八个模式里最「隐形」的一个——你天天在用，只是没注意。这次把它看清楚。
 
-假设你在做一个列表组件，需要支持遍历不同类型的数据源：
+<Theater episode={iterator}>
 
-- 普通数组：`[{...}, {...}]`
-- 类数组（`arguments`、`NodeList`）
-- 自定义数据结构：比如分页加载的结果、树节点的“下一项”、甚至是后端流式返回的数据
+<Scene beat="intro" label="遥控器换台，从不问频道怎么存">
 
-你很快会写出很多“遍历细节”：
+<h2 id="intro-iterator">遥控器换台，从不问频道怎么存</h2>
 
-- 有的用 `for (let i=0; i<arr.length; i++)`
-- 有的要把 `NodeList` 先 `Array.from(...)`
-- 有的还得处理“下一项在哪里”的逻辑
+看电视时你按「下一个频道」。你不用知道频道是存在数组里还是链表里，也不用知道信号来自有线电视还是网络。遥控器只给你一个承诺：按一下，给你下一个频道；到头了，告诉你没有了。
 
-**痛点**：业务只想要“依次拿到元素”，不想关心“内部怎么存、怎么走”。  
-这就是迭代器模式要解决的问题：**把遍历逻辑从使用方剥离出来，并统一访问方式**。
+代码里读一批数据也是这样：你只关心「给我下一条」，不关心数据怎么存、怎么取。<mark>把「怎么找到下一条」留给数据来源，读的人只管要下一条——这就是迭代器模式。</mark>
 
----
+它的作用：数据来源怎么变——数组、分页、嵌套目录——读取的代码都不用跟着变。
 
-## 2）迭代器模式的关键是什么？
+<Continue beat="intro">去看看一次订单导出</Continue>
 
-迭代器模式（Iterator Pattern）的核心要点可以概括为三句：
+</Scene>
 
-1. **提供一种顺序访问聚合对象元素的方法**  
-2. **不暴露聚合对象的内部表示**（不让外部依赖内部结构）
-3. **将遍历算法与容器结构解耦**（遍历规则可替换、可复用）
+<Scene beat="initial" label="从一份现成的订单数组逐条导出">
 
-在 JavaScript 里，这套思想最常见的落地是 **可迭代协议**：
+<h2 id="heading-1">从一份现成的订单数组逐条导出</h2>
 
-- **Iterable**：对象有 `Symbol.iterator` 方法，返回一个迭代器
-- **Iterator**：迭代器有 `next()` 方法，返回形如 `{ value, done }`
+店主想把订单导出成表格。订单少时，点导出就能一次拿到一整个数组，按顺序把每条订单写进表格就行。这次有订单 A、B 和 C。连续导出三条，再试着取一次，看看什么时候结束。
 
----
+<Interaction>
+  <NextItemExperiment stage="initial" />
+</Interaction>
 
-## 3）用一个简单代码例子说明（手写一个可迭代对象）
+<Answer summary="查看第一版的写法和结果">
 
-下面实现一个“范围对象”`range(1, 3)`，它不是数组，但可以像数组一样被遍历：
+前三次依次取出 A、B 和 C。第四次，数组里已经没有下一条，导出结束。
 
-````js
-function range(start, end) {
-  return {
-    [Symbol.iterator]() {
-      let current = start;
-      return {
-        next() {
-          if (current <= end) {
-            return { value: current++, done: false };
-          }
-          return { value: undefined, done: true };
-        }
-      };
-    }
-  };
+```js
+const orders = ['订单 A', '订单 B', '订单 C']
+let index = 0
+
+function takeNext() {
+  return orders[index++]
 }
+```
 
-for (const n of range(1, 3)) {
-  console.log(n); // 1, 2, 3
-}
-````
+</Answer>
 
-**你得到的收益**：
+<Continue beat="initial">订单多了，接口改成分批提供</Continue>
 
-- 使用方只写 `for...of`（或者 `...spread`、`Array.from`）
-- `range` 内部怎么计算“下一项”完全隐藏
-- 将来你可以换成倒序、步长、过滤等策略，而外部遍历代码不变
+</Scene>
 
-再看一下迭代器在 JS 生态中的“通用性”：
+<Scene beat="challenge" label="导出第三条时，第一批刚好读完">
 
-````js
-const nums = [...range(5, 7)];     // [5, 6, 7]
-const arr = Array.from(range(2, 4)); // [2, 3, 4]
-````
+<h2 id="challenge-iterator">导出第三条时，第一批刚好读完</h2>
 
----
+订单多了，一次把所有订单取回来太慢，服务端改成分批提供。第一批只有 A 和 B，C 在第二批。照刚才的顺序点。读完 B 之后，看看导出页还得做什么，才能拿到 C。
 
-## 4）常见应用场景（前端非常实用）
+<Interaction>
+  <NextItemExperiment stage="challenge" />
+</Interaction>
 
-### 场景 A：统一遍历不同数据源
-你可能同时接收数组、Set、Map、NodeList、自定义集合。只要它们是 Iterable，就能统一写法：
+<Answer summary="核对新需求下的结果">
 
-````js
-function consume(iterable) {
-  for (const item of iterable) {
-    // 统一处理
+点到第三次时，已读取的批次从 1 变成了 2。原来的「读下一个下标」不够用了，导出代码得先问「这一批读完了没，还有下一批吗？」导出页本来只管写表格，现在被迫学会了换页。要是以后接口改用一个续读标记来拿下一批，这些判断还得再改一遍。
+
+</Answer>
+
+<Continue beat="challenge">把换页交给一个专门的对象</Continue>
+
+</Scene>
+
+<Scene beat="idea" label="导出页只提一个请求，取下一条">
+
+<h2 id="heading-2">导出页只提一个请求：取下一条</h2>
+
+把找订单这件事交给一个专门的对象。每问一次，它给一条订单，或者告诉你已经读完。它自己记住读到哪一批、哪一条。<mark>把「取下一条」和「怎么找到下一条」分开，就是迭代器模式。</mark>
+
+<h3 id="heading-3">把换页放到迭代器里</h3>
+
+```js
+function* iterateOrders(pageCount, readPage) {
+  for (let page = 0; page < pageCount; page++) {
+    yield* readPage(page)
   }
 }
 
-consume(new Set([1, 2, 3]));
-consume(document.querySelectorAll("div")); // NodeList（多数现代环境可迭代）
-````
+const orders = iterateOrders(2, readPage)
+let item = orders.next()
+while (!item.done) {
+  exportOrder(item.value)
+  item = orders.next()
+}
+```
 
-### 场景 B：惰性计算 / 大数据遍历（按需生成）
-像 `range` 这种“边走边算”的迭代器，不需要一次性生成巨大的数组，节省内存。
+先看代码下面的导出循环：`next()` 给出一条订单，`done` 表示已经读完。上面的 `function*` 是生成器，`yield*` 会把一批订单逐条交出来，这一批交完，下一次取订单时才会读取下一批。示例用本地数据模拟分批。
 
-### 场景 C：封装复杂遍历规则（树、图、分页）
-例如树结构的 DFS/BFS 遍历、分页接口自动拉取下一页，都可以用迭代器把“拿下一个元素”的策略封装起来，让业务层只管 `for...of`。
+<Continue beat="idea">用同一组操作对照</Continue>
 
-### 场景 D：自定义集合与业务 API 解耦
-你的组件/函数对外暴露 Iterable，而不是暴露内部数组、链表、游标等结构，实现更稳定的 API。
+</Scene>
 
----
+<Scene beat="compare" label="导出相同三条订单，再检查是否读完">
 
-## 5）注意事项（避免踩坑）
+<h2 id="comparison-iterator">导出相同三条订单，再检查是否读完</h2>
 
-1. **迭代器通常是“一次性消费”的**  
-   很多迭代器（尤其是生成器、流式数据）遍历完就没了；如果需要复用，应该让对象本身可迭代（每次 `Symbol.iterator()` 产生新迭代器），而不是复用同一个迭代器实例。
+同样导出 A、B、C，再试着取一条。两版都只读两批，订单顺序也一样。先看「谁负责换页」，第三次取 C 时最容易看出来。
 
-2. **不要在遍历过程中随意修改底层集合**  
-   比如遍历数组时 `push/splice`，可能导致漏元素、重复、甚至死循环。需要修改时，考虑先复制快照或定义明确的规则。
+<Interaction>
+  <NextItemExperiment stage="compare" />
+</Interaction>
 
-3. **注意可迭代 vs 类数组的差别**  
-   类数组（有 `length` 和索引）不一定可迭代；可迭代也不一定有索引。优先用 `for...of` 面向 Iterable。
+<Answer summary="查看完整对比">
 
-4. **异步数据别硬用同步迭代器**  
-   如果“下一个元素”需要异步获取，应该用 **异步迭代器**（`Symbol.asyncIterator` + `for await...of`），不要在 `next()` 里塞异步但又返回同步结果。
+| 同一组操作 | 导出页自己换页 | 由迭代器换页 |
+| --- | --- | --- |
+| 谁负责换页 | 导出页记页码和位置 | 迭代器记页码和位置 |
+| 取前两条 | A、B，已读 1 批 | A、B，已读 1 批 |
+| 取第三条 | C，累计 2 批 | C，累计 2 批 |
+| 再取一次 | 已导出完毕 | 已导出完毕 |
 
-5. **保持迭代协议一致性**
-   `next()` 必须返回形如 `{ value, done }` 的对象；`done: true` 时表示结束，避免让外部遍历出现不可预期行为。
+导出结果一模一样，变的是谁记页码。以后服务端调整分批的规则，改找下一批的那一段即可，导出代码照旧问 `next()`，取到订单就写入表格。
 
----
+</Answer>
 
-## 小结
+<Continue beat="compare">把分页换成多层目录</Continue>
 
-迭代器模式在前端的价值是：**让“遍历”成为一种稳定的协议**。  
-你把“怎么取下一个元素”的复杂性关在迭代器内部，业务层只保留简洁一致的消费方式（`for...of` / `Array.from` / 展开运算符等），从而提升可维护性和可扩展性。
+</Scene>
+
+<Scene beat="practice" label="让文件预览逐个读出目录里的文件">
+
+<h2 id="heading-4">让文件预览逐个读出目录里的文件</h2>
+
+<span id="heading-5" className="lesson-anchor" /><span id="heading-8" className="lesson-anchor" />文件预览页既能读普通文件列表，也能读嵌套目录。目录迭代器决定何时进入子目录，预览只拿到下一个文件。
+
+<span id="heading-6" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />临时生成编号时也可以逐个交付，需要哪个才算哪个。
+
+<h3 id="heading-9">手里已经有数组时</h3>
+
+用 JavaScript 的 `for...of` 就能遍历现成数组——数组自带迭代器。需要分批获取、动态生成或者走特殊顺序时，再把这些工作封装到专用的迭代器里。
+
+现在预览页要支持多层目录，谁应该决定要不要进下一层？
+
+<SceneQuestion beat="practice" options={[
+  {
+    "value": "retry",
+    "label": "让预览页自己判断目录怎么走",
+    "hint": "回想导出页为什么可以只调用取下一项。预览页要显示的是文件，还是目录结构？"
+  },
+  {
+    "value": "apply",
+    "label": "让目录迭代器找到下一个文件"
+  }
+]} />
+
+</Scene>
+
+<Scene beat="scenarios" label="日常开发里，迭代器长什么样">
+
+<h2 id="scenarios-iterator">日常开发里，迭代器长什么样</h2>
+
+认出迭代器的诀窍，是找「读取方不该关心数据怎么来」的地方：
+
+- <mark>for...of 与 Symbol.iterator</mark>：数组、字符串、Map、Set 都能用 for...of 遍历，因为它们实现了同一套迭代协议。
+- <mark>生成器</mark>：`function*` 逐个交出值，天然适合「需要哪个才算哪个」的序列。
+- <mark>分页拉取</mark>：接口分批给数据，迭代器负责换页，业务代码逐条读。
+- <mark>树形遍历</mark>：多层目录、评论楼，迭代器决定怎么进下一层，读取方只拿下一个节点。
+
+下次你发现读取代码开始关心「数据是怎么存、怎么取的」，就是该把这份工作交给迭代器的信号。
+
+<Continue beat="scenarios">收个尾</Continue>
+
+</Scene>
+
+<Scene beat="complete" label="把寻找下一项留给数据来源">
+
+<h2 id="heading-10">把寻找下一项留给数据来源</h2>
+
+找文件和显示文件有了各自的位置。来源改变时，换新的迭代器，预览仍能依次拿到文件并识别结束。
+
+</Scene>
+
+</Theater>
