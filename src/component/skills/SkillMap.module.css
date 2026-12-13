@@ -1,13 +1,9 @@
 .page {
-  --skill-color: var(--color-brand);
   max-width: 69rem;
   margin-inline: auto;
   padding: clamp(.65rem, 2vw, 1.5rem) 0 clamp(1.5rem, 5vw, 3rem);
   container: skills / inline-size;
 }
-.page [data-direction='backend'] { --skill-color: #8fdab0; }
-.page [data-direction='ai'] { --skill-color: #c2acff; }
-.page [data-direction='algorithm'] { --skill-color: #91cdfb; }
 .heading {
   display: flex;
   justify-content: space-between;
@@ -40,6 +36,7 @@
 .workbench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .canvas {
   min-width: 0;
+  container-type: inline-size;
   border: 1px solid var(--color-border);
   border-radius: calc(var(--radius) + 6px);
   background: color-mix(in srgb, var(--color-bg) 92%, var(--color-brand));
@@ -60,6 +57,10 @@
     radial-gradient(ellipse at center, color-mix(in srgb, var(--color-bg), var(--color-brand) 11%), var(--color-bg) 75%);
 }
 .stage:focus-visible { outline-offset: -3px; }
+.stage[data-overview] { height: clamp(28rem, 61dvh, 35rem); }
+@container (width < 700px) {
+  .stage[data-overview] { height: 39rem; }
+}
 .stage[data-touch-pan] { touch-action: none; }
 .stage[data-dragging], .stage[data-dragging] button { cursor: grabbing; }
 .canvasHint { margin: 0; padding: .6rem .85rem; color: var(--color-muted); font-size: .8rem; }
@@ -109,7 +110,7 @@
 }
 .topicMark { color: var(--skill-color); }
 .branch:hover, .topic:hover { border-color: var(--skill-color); }
-.branch[aria-expanded='true'], .topic[aria-pressed='true'] {
+.branch[aria-pressed='true'], .topic[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--skill-color) 65%, var(--color-border));
   background: color-mix(in srgb, var(--color-chat-composer), var(--skill-color) 14%);
   box-shadow: 0 0 1rem color-mix(in srgb, var(--skill-color) 18%, transparent);

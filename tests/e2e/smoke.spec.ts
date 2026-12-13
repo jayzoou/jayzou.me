@@ -33,7 +33,7 @@ test('home shows the assistant without image recognition and primary navigation 
   await expect(page.getByRole('heading', { name: '闭包', exact: true })).toBeVisible()
   await page.locator('header').getByRole('link', { name: '项目', exact: true }).click()
   await expect(page).toHaveURL(/\/projects\/?$/)
-  await expect(page.locator('main').getByRole('link', { name: /vite-react-static/ })).toBeVisible()
+  await expect(page.getByRole('article', { name: 'vite-react-static', exact: true }).getByRole('link', { name: 'npm' })).toBeVisible()
 })
 
 test('category links open articles and deep URLs survive refresh', async ({ page }) => {

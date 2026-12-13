@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { runMermaid } from './mermaid'
 
-export function useMermaid(container: RefObject<HTMLElement | null>, source: string, active = true) {
+export function useMermaid(container: RefObject<HTMLElement | null>, source: string, active = true, version = 0) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useMermaid(container: RefObject<HTMLElement | null>, source: str
       setStatus(element.querySelector('svg') ? 'ready' : 'failed')
     })().catch(() => { if (!cancelled) setStatus('failed') })
     return () => { cancelled = true }
-  }, [container, source, active])
+  }, [container, source, active, version])
 
   return status
 }

@@ -41,11 +41,11 @@ export default function SkillMapPage() {
     setSearch(next, { replace: true, preventScrollReset: true })
   }
 
-  return <section className={styles.page} aria-labelledby="skill-map-title">
+  return <section className={styles.page} aria-labelledby="skill-map-title" data-skill-palette>
     <header className={styles.heading}>
       <div>
         <h1 id="skill-map-title">技能图谱</h1>
-        <p>展开技术方向，探索我的实践和对应的博客专题。</p>
+        <p>浏览技术方向和技能，打开对应的博客专题。</p>
       </div>
       {ready && <div className={styles.views} aria-label="浏览方式" role="group">
         <button type="button" aria-pressed={!listView} onClick={() => setListView(false)}>图谱</button>
@@ -56,8 +56,8 @@ export default function SkillMapPage() {
       <SkillCanvas direction={direction} topic={topic} select={select} />
       <aside className={styles.detail} aria-label="技能详情" data-direction={direction?.id}>
         <div aria-live="polite">
-          <h2>{topic?.label ?? direction?.label ?? '选择一个方向'}</h2>
-          <p>{topic?.description ?? (direction ? '选择一个技能，查看相关实践和博客内容。' : '点开前端、后端、AI 或算法，查看这一方向的技能。')}</p>
+          <h2>{topic?.label ?? direction?.label ?? '技能总览'}</h2>
+          <p>{topic?.description ?? (direction ? '选择一个技能查看详情，再点当前方向可回到总览。' : '选择技能查看详情，或点击一个方向聚焦分支。')}</p>
         </div>
         {topic && <SkillArticleLink topic={topic} />}
       </aside>

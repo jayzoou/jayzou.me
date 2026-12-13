@@ -1,6 +1,60 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures'
 
+test('homepage skill lights follow the themed curves, pause between laps, and respect reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const preview = page.getByRole('navigation', { name: '技能图谱预览' })
+  const lights = preview.locator('span[data-direction]')
+  await expect(lights).toHaveCount(4)
+
+  const traversals = await lights.evaluateAll(dots => dots.map((dot, index) => {
+    const path = dot.closest('nav')?.querySelectorAll<SVGPathElement>('svg path')[index]
+    const matrix = path?.getScreenCTM()
+    const [animation] = dot.getAnimations()
+    const timing = animation?.effect?.getTiming()
+    if (!path || !matrix || !timing || typeof timing.duration !== 'number') throw new Error('Missing animated skill curve')
+
+    animation.pause()
+    const { duration, delay = 0 } = timing
+    const steps = [0, .35, .81, .96, 1.01, 1.35].map(progress => {
+      animation.currentTime = delay + duration * progress
+      const style = getComputedStyle(dot)
+      const distance = Number.parseFloat(style.offsetDistance) / 100
+      const expected = path.getPointAtLength(path.getTotalLength() * distance).matrixTransform(matrix)
+      const rect = dot.getBoundingClientRect()
+      return {
+        distance,
+        opacity: Number(style.opacity),
+        error: Math.hypot(expected.x - rect.x - rect.width / 2, expected.y - rect.y - rect.height / 2),
+      }
+    })
+    return { color: getComputedStyle(dot).backgroundColor, steps }
+  }))
+
+  expect(traversals.map(traversal => traversal.color)).toEqual([
+    'rgb(255, 191, 112)', 'rgb(143, 218, 176)', 'rgb(194, 172, 255)', 'rgb(145, 205, 251)',
+  ])
+  for (const { steps: [start, middle, pauseStart, pauseEnd, restart, secondLap] } of traversals) {
+    expect(start.distance).toBe(0)
+    expect(middle.distance).toBeGreaterThan(.2)
+    expect(middle.distance).toBeLessThan(.8)
+    expect(middle.opacity).toBe(1)
+    expect(pauseStart).toMatchObject({ distance: 1, opacity: 0 })
+    expect(pauseEnd).toMatchObject({ distance: 1, opacity: 0 })
+    expect(restart.distance).toBeLessThan(.01)
+    expect(restart.opacity).toBeLessThan(.05)
+    expect(secondLap.distance).toBeCloseTo(middle.distance, 4)
+    expect(secondLap.opacity).toBe(1)
+    expect(Math.max(start.error, middle.error, pauseStart.error, pauseEnd.error, restart.error, secondLap.error)).toBeLessThan(2)
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(lights.first()).toHaveCSS('animation-name', 'none')
+  await expect(lights.first()).toHaveCSS('opacity', '0')
+  await expect(preview.locator('svg path')).toHaveCount(4)
+})
+
 test('the homepage opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
   const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
   const graphChunk = `/${manifest['pages/skills/Index.mdx'].file}`
@@ -10,10 +64,18 @@ test('the homepage opens the selected skill direction and the series link return
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
   await expect(preview).toBeInViewport()
+  await expect(preview.locator('svg[aria-hidden="true"] path')).toHaveCount(4)
   await expect(page.getByRole('textbox', { name: '向 Jay 的助手提问' })).toBeInViewport()
   expect(requests).not.toContain(graphChunk)
 
-  await preview.getByRole('link', { name: '前端', exact: true }).click()
+  const frontend = preview.getByRole('list', { name: '前端技能预览' })
+  await expect(frontend.getByRole('link')).toHaveText(['HTML', 'CSS', 'JavaScript', '...'])
+  await expect(preview.getByRole('list', { name: '后端技能预览' }).getByRole('link')).toHaveText(['Node.js', 'Hono', 'SSE'])
+  await expect(preview.getByRole('list', { name: 'AI技能预览' }).getByRole('link')).toHaveCount(3)
+  await expect(preview.getByRole('list', { name: '算法技能预览' }).getByRole('link')).toHaveCount(3)
+  await expect(frontend.getByRole('link', { name: 'JavaScript' })).toHaveAttribute('href', '/skills/?skill=javascript')
+  await expect(preview.getByRole('link', { name: '前端', exact: true })).toHaveAttribute('href', '/skills/?skill=frontend')
+  await frontend.getByRole('link', { name: '查看全部前端技能' }).click()
   await expect(page).toHaveURL(/\/skills\/\?skill=frontend$/)
   await expect(page).toHaveTitle('技能图谱 · Jay Zou')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/skills/')
@@ -34,6 +96,26 @@ test('the homepage opens the selected skill direction and the series link return
   await page.getByRole('link', { name: 'Jay Zou 首页' }).click()
   await page.getByRole('button', { name: '介绍一下你的技术背景' }).click()
   await expect(preview).toHaveCount(0)
+})
+
+test('the skill overview opens each direction down to its topics', async ({ page }) => {
+  await page.goto('/skills/')
+  const stage = page.getByRole('region', { name: '技能图谱画布' })
+  for (const direction of ['前端', '后端', 'AI', '算法']) {
+    await expect(stage.getByRole('button', { name: direction, exact: true })).toHaveAttribute('aria-expanded', 'true')
+  }
+  for (const topic of ['Vue', 'SSE', 'RAG', '二分查找']) {
+    await expect(stage.getByRole('button', { name: topic, exact: true })).toBeVisible()
+  }
+
+  const ai = stage.getByRole('button', { name: 'AI', exact: true })
+  await ai.click()
+  await expect(page).toHaveURL(/\?skill=ai$/)
+  await expect(stage.getByRole('button', { name: 'Vue', exact: true })).toHaveCount(0)
+  await expect(stage.getByRole('button', { name: 'RAG', exact: true })).toBeVisible()
+  await ai.click()
+  await expect(page).toHaveURL(/\/skills\/$/)
+  await expect(stage.getByRole('button', { name: 'Vue', exact: true })).toBeVisible()
 })
 
 test('the complete graph supports moving, zooming, and a readable list', async ({ page, context, isMobile }) => {

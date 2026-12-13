@@ -10,27 +10,37 @@ function boxStyle({ x, y, width, height }: Point & Size): CSSProperties {
   return { left: x, top: y, width, minHeight: height }
 }
 
-function SkillConnections({ layout, size, compact, topic }: {
-  layout: ReturnType<typeof getSkillLayout>; size: Size; compact: boolean; topic?: SkillTopic
+function SkillConnections({ layout, size, compact, direction, topic }: {
+  layout: ReturnType<typeof getSkillLayout>; size: Size; compact: boolean; direction?: SkillDirection; topic?: SkillTopic
 }) {
-  const { root, branches, branch, topics } = layout
+  const { root, branches } = layout
   const { width, height } = size
-  const trunkStart = branch ? branch.x - Math.sign(branch.x) * branch.width / 2 : 0
-  const lastTopicY = topics.at(-1)?.y ?? 0
+  const compactOverview = compact && !direction
+  const lowerBranch = branches.find(branch => branch.lower)
   return <svg className={styles.wires} style={{ left: -width / 2, top: -height / 2, width, height }}
     viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`} aria-hidden="true">
-    {branches.map(item => <path key={item.id} data-direction={item.id} data-active={item === branch || undefined}
-      d={curve(root, item, compact)} />)}
-    {branch && <g key={branch.id} data-direction={branch.id} className={styles.branchWires}>
-      {compact && <path pathLength="1" d={`M${trunkStart} ${branch.y} Q0 ${branch.y} 0 ${branch.y + 18} V${lastTopicY - 9}`} />}
-      {topics.map(item => {
-        const innerX = item.x - Math.sign(item.x) * item.width / 2
-        const outside = branch.x + Math.sign(branch.x) * branch.width / 2
-        const path = compact ? `M0 ${item.y - 9} Q0 ${item.y} ${innerX} ${item.y}`
-          : curve({ x: outside, y: branch.y }, { x: innerX, y: item.y }, false)
-        return <path key={item.id} pathLength="1" data-selected={item.id === topic?.id || undefined} d={path} />
-      })}
-    </g>}
+    {compactOverview && lowerBranch && <path d={`M0 ${root.y} V${lowerBranch.y - 18}`} />}
+    {branches.map(branch => {
+      const from = compactOverview && branch.lower ? { x: 0, y: branch.y - 18 } : root
+      return <path key={branch.id} data-direction={branch.id} data-active={branch.id === direction?.id || undefined}
+        d={curve(from, branch, compact)} />
+    })}
+    {branches.map(branch => {
+      const lastTopic = branch.topics.at(-1)
+      if (!lastTopic) return null
+      const outerEdge = branch.x + Math.sign(branch.x) * branch.width / 2
+      const innerEdge = branch.x - Math.sign(branch.x) * branch.width / 2
+      return <g key={branch.id} data-direction={branch.id} className={styles.branchWires}>
+        {compact && direction && <path pathLength="1" d={`M${innerEdge} ${branch.y} Q0 ${branch.y} 0 ${branch.y + 18} V${lastTopic.y - 9}`} />}
+        {branch.topics.map((item, index) => {
+          const innerX = item.x - Math.sign(item.x) * item.width / 2
+          const path = compactOverview ? `M${branch.x} ${branch.topics[index - 1]?.y ?? branch.y} V${item.y}`
+            : compact ? `M0 ${item.y - 9} Q0 ${item.y} ${innerX} ${item.y}`
+              : curve({ x: outerEdge, y: branch.y }, { x: innerX, y: item.y }, false)
+          return <path key={item.id} pathLength="1" data-selected={item.id === topic?.id || undefined} d={path} />
+        })}
+      </g>
+    })}
   </svg>
 }
 
@@ -43,7 +53,6 @@ export default function SkillCanvas({ direction, topic, select }: {
   const [touchPan, setTouchPan] = useState(false)
   const compact = size.width < 700
   const layout = useMemo(() => getSkillLayout(direction, compact), [direction, compact])
-  const activeBranch = layout.branch
   const camera = useSkillCamera(viewport, world, size, layout.bounds, compact, touchPan)
 
   useEffect(() => {
@@ -59,6 +68,11 @@ export default function SkillCanvas({ direction, topic, select }: {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    const element = viewport.current
+    if (compact && direction && element && element.getBoundingClientRect().top < 0) element.scrollIntoView({ block: 'start' })
+  }, [compact, direction])
+
   return <div className={styles.canvas}>
     <div className={styles.canvasToolbar} aria-label="画布操作" role="group">
       <button type="button" aria-label="缩小图谱" disabled={camera.scale <= camera.minScale} onClick={() => camera.zoomBy(.8)}>−</button>
@@ -68,7 +82,7 @@ export default function SkillCanvas({ direction, topic, select }: {
       <button className={styles.touchControl} type="button" aria-pressed={touchPan} onClick={() => setTouchPan(current => !current)}>触屏手势</button>
     </div>
     <div className={styles.stage} ref={viewport} role="region" aria-label="技能图谱画布" aria-describedby="skill-map-controls"
-      tabIndex={0} data-touch-pan={touchPan || undefined}
+      tabIndex={0} data-touch-pan={touchPan || undefined} data-overview={!direction || undefined}
       onPointerDown={camera.pointerDown} onPointerMove={camera.pointerMove} onPointerUp={camera.pointerEnd}
       onPointerCancel={camera.pointerEnd} onLostPointerCapture={camera.pointerEnd}
       onClickCapture={event => {
@@ -93,27 +107,28 @@ export default function SkillCanvas({ direction, topic, select }: {
         camera.panBy(step)
       }}>
       <div className={styles.world} ref={world} hidden={!size.width}>
-        <SkillConnections layout={layout} size={size} compact={compact} topic={topic} />
+        <SkillConnections layout={layout} size={size} compact={compact} direction={direction} topic={topic} />
         <span className={styles.root} style={boxStyle(layout.root)}>{siteMetadata.name}</span>
         {layout.branches.map(branch => <button type="button" className={styles.branch} key={branch.id}
-          style={boxStyle(branch)} data-direction={branch.id} aria-expanded={direction?.id === branch.id}
+          style={boxStyle(branch)} data-direction={branch.id} aria-expanded={branch.topics.length > 0}
+          aria-pressed={direction?.id === branch.id}
           onClick={() => select(direction?.id === branch.id ? undefined : branch.id)}>
           {branch.label}
         </button>)}
-        {activeBranch && layout.topics.map((item, index) => {
+        {layout.branches.flatMap(branch => branch.topics.map((item, index) => {
           const destination = getSkillDestination(item)
           const style = {
             ...boxStyle(item),
-            '--open-x': `${(activeBranch.x - item.x) * .18}px`,
-            '--open-y': `${(activeBranch.y - item.y) * .18}px`,
+            '--open-x': `${(branch.x - item.x) * .18}px`,
+            '--open-y': `${(branch.y - item.y) * .18}px`,
             animationDelay: `${Math.min(index, 6) * 24}ms`,
           }
-          return <button type="button" className={styles.topic} key={item.id} data-direction={direction?.id}
+          return <button type="button" className={styles.topic} key={item.id} data-direction={branch.id}
             style={style}
             aria-pressed={item.id === topic?.id} onClick={() => select(item.id)}>
             {item.label}{destination && <span className={styles.topicMark} aria-hidden="true">▤</span>}
           </button>
-        })}
+        }))}
       </div>
     </div>
     <p id="skill-map-controls" className={styles.canvasHint}>

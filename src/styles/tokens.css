@@ -35,3 +35,8 @@
   --press-scale-card: 0.98;
   --press-scale-link: 0.96;
 }
+
+[data-skill-palette] { --skill-color: var(--color-brand); }
+[data-skill-palette] [data-direction='backend'] { --skill-color: #8fdab0; }
+[data-skill-palette] [data-direction='ai'] { --skill-color: #c2acff; }
+[data-skill-palette] [data-direction='algorithm'] { --skill-color: #91cdfb; }

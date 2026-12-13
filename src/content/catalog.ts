@@ -189,9 +189,27 @@ export const categories: readonly Category[] = [
         "status": "published"
       },
       {
+        "path": "/posts/algorithm/frequency_count",
+        "title": "频率计数法",
+        "description": "给前端代码的循环数步数：顺序相加、嵌套相乘，认出数组方法里隐藏的循环。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/asymptotic_notation",
+        "title": "渐近记号",
+        "description": "O 到底承诺什么：增长形状、常见量级，和数据翻十倍时工作量翻几倍。",
+        "status": "published"
+      },
+      {
         "path": "/posts/algorithm/hash",
         "title": "Map 与 Set",
         "description": "用重复返回的分页订单，比较跳过旧编号和更新同编号记录的效果。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/array",
+        "title": "数组",
+        "description": "从共享引用的原地去重出发，看快慢指针怎样分工，再延伸到对撞与滑动窗口。",
         "status": "published"
       },
       {
@@ -201,63 +219,45 @@ export const categories: readonly Category[] = [
         "status": "published"
       },
       {
-        "path": "/posts/algorithm/asymptotic_notation",
-        "title": "渐近记号",
-        "description": "ASMIC 记号与时间复杂度的数学表达",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/frequency_count",
-        "title": "频率计数法",
-        "description": "通过执行次数分析算法复杂度",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/array",
-        "title": "数组",
-        "description": "数组相关的算法和操作",
-        "status": "published"
-      },
-      {
         "path": "/posts/algorithm/stack_base",
         "title": "栈与队列(基础篇)",
-        "description": "数据结构入门",
+        "description": "从撤销重做看栈的后进先出，两个栈怎样让重做回来，再对比队列的排队规矩。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_advanced",
         "title": "栈与队列(进阶篇)",
-        "description": "高级技巧与优化",
+        "description": "单调栈解下一个更大元素，单调队列解滑动窗口最大值，为什么是 O(n)。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_practice",
         "title": "栈与队列(实战篇)",
-        "description": "真实场景应用",
+        "description": "任务排队加并发上限：工人池怎样管住同时请求数，失败与结果归位怎么办。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/chain",
         "title": "链表",
-        "description": "链表相关的算法和操作",
+        "description": "缓存逐出谁：从插入顺序到最近使用，链表管顺序、Map 管快查的 LRU 两件套。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree",
         "title": "树结构基础",
-        "description": "二叉树遍历与应用",
+        "description": "DOM 就是一棵树：深度优先用栈、广度优先用队列，选路还是选层。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree_binary",
         "title": "二叉搜索树",
-        "description": "高效查找与应用",
+        "description": "左小右大让查找插入都快，有序插入会退化，平衡树来解决。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/heap",
         "title": "堆与堆排序",
-        "description": "堆数据结构、堆操作、堆排序和优先队列",
+        "description": "只保最值的完全二叉树：上浮下沉、Top-K 的小顶堆门槛、优先队列。",
         "status": "published"
       }
     ]
@@ -663,7 +663,7 @@ export const siteMetadata = { name: 'Jay Zou', url: 'https://jayzou.me', descrip
 const standalonePages: Record<string, { title: string; description: string }> = {
   '/': { title: 'Jay Zou', description: '与 Jay 的数字助手对话，了解公开简历、查询博客正文与体验交互 Demo。' },
   '/posts': { title: '文章', description: '前端、算法与计算机基础学习笔记' },
-  '/projects': { title: '项目', description: 'Jay Zou 的项目与工具' },
+  '/projects': { title: '项目 · Jay Zou', description: 'Jay Zou 的 AI 应用、开发工具和前端开源库，附在线体验、GitHub 源码与 npm 发布入口。' },
   '/skills': { title: '技能图谱 · Jay Zou', description: '探索 Jay Zou 的前端、后端、AI 与算法实践，沿图谱打开对应的博客专题。' },
 }
 
