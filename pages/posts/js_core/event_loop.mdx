@@ -5,9 +5,11 @@ import EventLoopPaint from '../../../src/component/posts/event-loop/EventLoopPai
 import EventLoopHelp from '../../../src/component/posts/event-loop/EventLoopHelp'
 import { eventLoopExercises } from '../../../shared/ai/eventLoopLesson'
 
-# JavaScript 事件循环：从预测输出到理解页面卡顿
+# JavaScript 事件循环：为什么看不到「搜索中」？
 
-点了一下搜索，页面就跳到了「完成」。中间发生了什么？
+博客里攒了几百篇文章，你给它加了个搜索框。怕读者以为按钮没反应，你特意在搜索开始时写上「搜索中…」，等结果出来再换成「完成」。
+
+结果一点击，画面就从「待开始」跳到了「完成」。中间那三个字去哪儿了？
 
 <EventLoopLesson>
 
@@ -44,7 +46,7 @@ import { eventLoopExercises } from '../../../shared/ai/eventLoopLesson'
 
 <LessonBranch beat="cause" choice="paint">
 
-这个判断与记录一致。DOM 改了两次。接着追问一步：是什么代码赶在浏览器更新画面之前，把文字切换成了「完成」？
+这个判断与记录一致。DOM 改了两次。是什么代码赶在浏览器更新画面之前，把文字切换成了「完成」？
 
 </LessonBranch>
 
@@ -54,7 +56,11 @@ import { eventLoopExercises } from '../../../shared/ai/eventLoopLesson'
 
 <LessonScene beat="predict" label="第二幕 · 谁先打印">
 
-先看一小段脚本。打印了 A 之后，接下来会看到 B 还是 C？
+先把搜索过程简化到只剩两次修改。点击时立刻写入「搜索中…」，再用 `queueMicrotask` 安排一个回调，把它改成「完成」。两次修改都能在 DOM 里读到，可屏幕上只看到了最后一次。
+
+如果把第二次修改交给 `setTimeout` 或 [Promise](/posts/js_core/promise/)，结果会不同吗？先不碰页面，把要做的事都换成打印字母。这样每执行一步，控制台就会留下一条记录。
+
+打印了 A 之后，接下来会看到 B 还是 C？
 
 ```javascript
 console.log('A')
@@ -77,7 +83,7 @@ console.log('B')
 
 <LessonBranch beat="predict" choice="B">
 
-B 先打印。你已经抓住了关键：当前脚本会继续向下执行。先把这段同步执行看清楚，再看回调怎么排队。
+B 先打印。这里虽然先写了 C 的回调，真正打印 C 却得等一等。
 
 </LessonBranch>
 
@@ -90,16 +96,22 @@ B 先打印。你已经抓住了关键：当前脚本会继续向下执行。先
 ## 1. 当前这段代码什么时候执行完？
 
 ```javascript
-function report() {
+function findArticles() {
   console.log('B')
 }
 
-console.log('A')
-report()
-console.log('C')
+function search() {
+  console.log('A')
+  findArticles()
+  console.log('C')
+}
+
+search()
 ```
 
-结果是 `A → B → C`。调用 `report()` 时，浏览器里的 JS 引擎把这次调用压入调用栈。函数打印 `B` 后返回，这次调用从栈顶移除，外层脚本接着打印 `C`。调用栈记录的是**眼下正在执行的函数，以及它们要返回到哪里**。
+这一次把 `findArticles` 当成普通函数直接调用。`search` 打印 A，接着调用 `findArticles`。等它打印完 B 并返回，`search` 才接着打印 C。
+
+JavaScript 用**调用栈**记住这一路的调用。执行 `findArticles` 时，它在栈顶，下面是还没执行完的 `search`。`findArticles` 返回，它就从栈顶移走，程序回到 `search` 刚刚停下的位置。
 
 <LessonContinue beat="predict-result">看回调怎么排队</LessonContinue>
 
@@ -107,15 +119,25 @@ console.log('C')
 
 <LessonScene beat="model" label="第二幕 · 回调排队">
 
-## 2. 谁正在办事，谁还在等？
+## 2. 把搜索交给定时器呢？
 
-### 当前脚本先做完手上的事
+### 同样的函数，换一种调用方式
 
-把脚本想成银行柜员正在办的一笔业务。调用一个函数，相当于柜员临时查了一张表，查完继续办理原来的业务。例子里的同步代码会沿着调用关系执行到结束。
+还是刚才那个打印 B 的 `findArticles`。这次只改中间一行。
+
+```js
+console.log('A')
+setTimeout(findArticles, 0)
+console.log('C')
+```
+
+结果变成了 `A → C → B`。明明写了 0，为什么 B 还要等？
 
 ### 登记回调与执行回调
 
-现在柜员登记了一件稍后要办的事。调用 `setTimeout(fn, 0)` 就像这次登记：当前代码会接着往下走，定时器的回调在后续任务中执行。推导异步代码时，看到某个 API，先问**这行现在做了什么，传进去的函数将来在哪一步执行？**
+现在执行的是 `setTimeout`，它登记了一个定时器就返回了。传进去的 `findArticles` 要等到后面的任务里才执行。当前脚本先把 C 打印了出来。
+
+再把中间那行换成 `Promise.resolve().then(findArticles)`，仍然是 A、C、B。可要是两种写法同时出现，谁先执行？这正是前面五个字母那道题要弄清的事。
 
 ## 3. 浏览器怎样安排回调？
 
@@ -127,7 +149,9 @@ console.log('C')
 | 微任务（microtask） | 对已兑现的 Promise 调用 `.then`，或直接调用 `queueMicrotask`，会把相应的回调排进微任务队列。 |
 | 渲染机会 | 浏览器在合适的时机处理文档更新并绘制。修改 DOM 改变的是页面数据，屏幕显示还要等浏览器完成相应的渲染工作。 |
 
-在下面这个单脚本例子里，当脚本执行完并进入微任务检查点，浏览器会处理微任务队列，直到队列为空。微任务执行期间追加的新成员也进入队尾。浏览器可以从不同任务源选择任务；面试里常说的「宏任务」，在本文里用规范中的 **任务** 来称呼。 [HTML 标准的事件循环](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+在这道题里，当前脚本执行完，浏览器会先处理等着的微任务。中途新加的微任务排到队尾，也要在这一次处理完。这段清空队列的过程叫作**微任务检查点**。
+
+浏览器不断选择任务、处理微任务，在合适的时机更新画面。这个过程就是我们说的**事件循环**。不同来源的任务不一定按登记时间排成一条队。常说的「宏任务」，这里沿用 HTML 标准的叫法，简称「任务」。 [HTML 标准的事件循环](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
 
 ### 流程图解
 
@@ -189,7 +213,7 @@ Promise.resolve().then(() => {
 
 <LessonBranch beat="nested" choice="D">
 
-D 已经在等。C 开始执行时，队列里还有 D；C 登记的 F 只能排到 D 后面。可以在面板里走到 C 执行那一步，看看队列从 D 变为 D → F。
+C 开始执行时，队列里还有 D。C 登记的 F 只能排到 D 后面。可以在面板里走到 C 执行那一步，看看队列从 D 变为 D → F。
 
 </LessonBranch>
 
@@ -217,22 +241,26 @@ D 已经在等。C 开始执行时，队列里还有 D；C 登记的 F 只能排
 
 ## 5. DOM 改了，为什么屏幕还没变？
 
-开场实验可以缩成这个点击处理函数：
+开头的搜索实验可以简化成下面几行。`button` 是搜索按钮，`statusElement` 是按钮下面显示状态的元素。
 
 ```javascript
 button.addEventListener('click', () => {
-  button.textContent = '搜索中…'
+  statusElement.textContent = '搜索中…'
   queueMicrotask(() => {
-    button.textContent = '完成'
+    statusElement.textContent = '完成'
   })
 })
 ```
 
-第一次赋值立即改变 DOM。微任务很快完成第二次赋值，等浏览器有机会绘制时，按钮文字已经是「完成」。实验同时记录这两次赋值，并用 `requestAnimationFrame` 在绘制前采样文字。**采样读到了什么**是这次实验的数据，是否真的看到那一帧还要看屏幕上的表现。
+把两次赋值想成刚才的 A 和 D。写入「搜索中…」后，回调排进微任务队列。浏览器还没来得及绘制，微任务就把文字改成了「完成」。换成 `Promise.resolve().then(...)`，回调同样排在微任务里。
+
+实验记录了两次 DOM 写入，还用 `requestAnimationFrame` 在绘制前读取状态。这里的计数只回答「绘制前读到了几次搜索中」。它不能证明屏幕实际显示了多少帧。
 
 ### A. 把连续计算和分批计算放在一起看
 
-如果搜索还需要做一段计算，你会让它一次做完，还是拆成几批？下面两种方式做约相同的计算量。
+假设筛选文章需要占用主线程约 256 毫秒。第一种写法连续算完，第二种拆成 16 批，每批约 16 毫秒，批次之间用定时器安排下一批。
+
+算到一半，读者点了另一个按钮。哪种写法能让他早点看到回应？
 
 <LessonInteraction>
   <EventLoopPaint />
@@ -260,9 +288,11 @@ button.addEventListener('click', () => {
 
 </LessonInteraction>
 
-分批的价值是**给浏览器创造处理输入和更新画面的机会**。在真实项目里，先用 DevTools 记录一次卡顿，找到占用主线程的工作，再决定减小每批工作量，或者把适合的纯计算移到 Worker。
+连续计算时，点击只能等这一大段代码执行完。分批后，浏览器有机会在两批之间处理点击，也更容易读到「搜索中」。两种写法做的计算量差不多，分批还可能花更多总时间。好处是读者不必一直等到最后才能操作页面。
 
-### B. 拓展：框架什么时候提交 DOM？
+真实项目里，可以先用浏览器开发者工具的 Performance 面板找到耗时的工作，再考虑缩短每一批，或者把不依赖 DOM 的计算放到 Web Worker 里。
+
+### B. 用 Vue 的 nextTick 能等到画面更新吗？
 
 框架通常会合并多次状态更新。Vue 的 `nextTick` 用来等待这一批 Vue DOM 更新完成，适合在状态变化后读取更新过的 DOM。要讨论用户何时看见变化，再去看浏览器的渲染阶段。 [Vue 的 nextTick 文档](https://vuejs.org/api/general.html#nexttick)
 
@@ -278,20 +308,20 @@ button.addEventListener('click', () => {
 
 </LessonScene>
 
-<LessonScene beat="transfer" label="第五幕 · 换个场景">
+<LessonScene beat="transfer" label="第五幕 · 给搜索加上 await">
 
-## 迁移题：加一个 await，加载提示就能先出现吗？
+## 加一个 await，能先看到「搜索中」吗？
 
 ```javascript
 async function search() {
-  button.textContent = '搜索中…'
+  statusElement.textContent = '搜索中…'
   await Promise.resolve()
   computeSearchResults()
-  button.textContent = '完成'
+  statusElement.textContent = '完成'
 }
 ```
 
-假设 `computeSearchResults()` 在主线程做一段耗时的同步计算。请先判断：`await` 之后的代码会在哪一步恢复？「搜索中」有没有机会显示？你会怎么确认？
+假设 `computeSearchResults()` 在主线程做一段耗时的同步计算。想一想，`await` 之后的代码会在哪一步恢复？「搜索中」有没有机会显示？你会怎么确认？
 
 <LessonInteraction>
   <section className="lesson-panel" aria-label="迁移题">
@@ -304,7 +334,7 @@ async function search() {
 
 <LessonChoices beat="transfer" options={[
   { value: 'wait', label: 'await 会等画面先更新' },
-  { value: 'resume', label: '续体可能先于画面更新执行' },
+  { value: 'resume', label: 'await 后面的代码可能先执行' },
 ]} />
 
 </LessonScene>
@@ -319,17 +349,27 @@ async function search() {
 
 <LessonBranch beat="transfer" choice="resume">
 
-这个推断和开场一致。续体作为微任务恢复，重计算可能继续占用主线程。再往前走一步：你要用什么记录区分两次 DOM 写入和中间有没有真正画出一帧？
+这个推断和开场一致。试着把 await 后面的两行挪进开头的微任务，看看执行顺序有没有变。
 
 </LessonBranch>
 
 <ExerciseAnswer reveal>
 
-这里等待的是一个已经兑现的 Promise，`await` 后的续体会作为微任务恢复。重计算和切换到「完成」都在该续体里，可能在浏览器有渲染机会之前就发生。可以参照前面的实验记录两次 DOM 变更，再用 DevTools 的 Performance 记录核对长任务、帧和绘制。若要改善响应，先试着把计算拆进多个任务，随后在同样的输入下比较。
+这里等待的是一个已经兑现的 Promise。`await` 后面的代码会在微任务里继续执行。浏览器还没更新画面，搜索计算就开始了。算完又写入「完成」，中间的提示仍然看不见。
+
+如果等的是一个还没回来的网络请求，等待期间浏览器可能有许多次机会更新画面。光看代码里有没有 `await`，判断不了提示能不能出现。
 
 </ExerciseAnswer>
 
-面试时可以用四句话讲清：**当前执行什么，回调在哪里等，浏览器什么时候有机会处理输入和绘制，我用了什么证据验证。**
+| 怎样安排第二次修改 | 中间有机会更新画面吗？ |
+| --- | --- |
+| 在同一段同步代码里直接改 | 两次写入之间没有机会 |
+| `queueMicrotask` 或已兑现的 Promise 的 `then` | 微任务会先执行 |
+| `await Promise.resolve()` | 后面的代码仍在微任务里继续 |
+| `setTimeout(fn, 0)` | 有机会，不保证一定绘制 |
+| 分成多个任务计算 | 每批结束后都可能有机会 |
+
+所以开头的「搜索中」确实写进了页面。下次再遇到这种情况，除了检查有没有改对 DOM，还要多问一句，**两次修改之间，浏览器有机会把第一句话画出来吗？**
 
 </LessonScene>
 

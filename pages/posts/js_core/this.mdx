@@ -1,241 +1,243 @@
-# 彻底搞懂 JavaScript `this`：从“谁在打电话”说起
+import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { Receiver, Repair } from '../../../src/component/posts/js-core/Receiver'
 
-`this` 是 JS 里最像“口头禅”的东西：写的时候顺手，用的时候迷糊。很多 bug 不是你逻辑错了，而是 **`this` 指向变了**。
+# JavaScript this：同一个点赞函数，怎么给另一篇文章加了赞？
 
-这篇不背规则表，我们用一个类比讲清楚：**`this` 就是“电话里说的‘我’”——关键不在“我是谁”，而在“谁打来的这通电话”。**
+<Reading>
 
----
+[上一篇](/posts/js_core/closure/)，我们用闭包给每篇文章各存了一份点赞数。要是文章对象上已经有个 `count` 属性，能不能直接改它？
 
-## 1. 为什么 `this` 这么让人头疼？
+下面的例子按浏览器里的 **ES 模块**运行，也就是 `<script type="module">` 里的代码。模块默认使用严格模式，这一点很快就会用到。
 
-因为 `this` **不是在函数定义时决定的**，而是大多在**调用时决定**：
+<Heading2 id="heading-1">少写一个 article，结果怎么变了？</Heading2>
 
-- 同一个函数，放在不同地方调用，`this` 可能完全不同
-- 一旦函数被“拎出来”单独调用，`this` 很容易丢
+用闭包时，点赞函数可以直接读写外层的 `count`。现在，点赞数放在文章对象上，我们试着用 `this.count` 来改它。
 
-所以理解 `this` 的关键是：**看调用形式（call-site）**。
-
----
-
-## 2. 类比：打电话时的“我”是谁？
-
-你在电话里说“我现在很忙”。
-
-- 如果是你妈打来的，“我”是你
-- 如果你把手机给朋友接着说，“我”就变成朋友了
-- 如果你开了免提让 Siri 代接，“我”可能又不是人类了
-
-JS 也是一样：函数里写的 `this`，要看“是谁用什么方式调用了它”。
-
----
-
-## 3. 4 条核心规则：`this` 到底指向谁？
-
-把复杂问题压缩成 4 条优先级规则（从高到低）：
-
-### 规则 1：`new` 调用（`this` 指向新对象）
-````js
-function Person(name) {
-  this.name = name
-}
-const p = new Person('Alice')
-console.log(p.name) // Alice
-````
-
-`new` 做了几件事：创建新对象、绑定原型、把 `this` 指向这个新对象、执行函数、返回对象。
-
----
-
-### 规则 2：显式绑定 `call/apply/bind`
-````js
-function say() {
-  console.log(this.name)
-}
-
-const obj = { name: 'Bob' }
-
-say.call(obj)  // Bob
-say.apply(obj) // Bob
-
-const fn = say.bind(obj)
-fn() // Bob
-````
-
-- `call(thisArg, ...args)`：立刻调用
-- `apply(thisArg, argsArray)`：立刻调用（参数数组）
-- `bind(thisArg, ...args)`：返回一个“绑定了 this 的新函数”
-
----
-
-### 规则 3：隐式绑定（“点”左边是谁，`this` 就是谁）
-````js
-const obj = {
-  name: 'Cindy',
-  say() {
-    console.log(this.name)
+```js
+const article = {
+  title: '闭包',
+  count: 0,
+  like() {
+    this.count++
   },
 }
 
-obj.say() // Cindy
-````
+article.like()
+console.log(article.count) // 1
+```
 
-注意：这条最容易“丢”。
+假如嫌 `article.like` 太长，我们给它起个短一点的名字。
 
-#### 隐式丢失经典坑
-````js
-const obj = {
-  name: 'Cindy',
-  say() {
-    console.log(this.name)
+```js
+const like = article.like
+
+console.log(like === article.like) // true
+like() // TypeError
+```
+
+函数还是那个函数。再看一遍里面唯一的一行 `this.count++`。要加一，总得先知道给谁的 `count` 加一。两次调用，区别就在这里。
+
+<Heading2 id="heading-6">把同一个函数交给两篇文章</Heading2>
+
+这次把 `like` 单独写出来，顺便给它加个参数，一次可以加好几个赞。以下是新的一版，替换前面的代码。
+
+```js
+function like(n = 1) {
+  this.count += n
+}
+
+const a = { title: '作用域', count: 0, like }
+const b = { title: '闭包', count: 0, like }
+
+a.like()
+b.like(2)
+
+console.log(a.count, b.count) // 1 2
+console.log(a.like === b.like) // true
+```
+
+`a.like()` 这次调用，`this` 是 `a`。`b.like(2)` 这次调用，`this` 是 `b`。同一个普通函数可以今天给 A 点赞，明天给 B 点赞。函数存在哪些对象上，并不能单独决定这次用谁。
+
+用 `a['like']()` 也一样。关键是调用时还带着 `a`。
+
+<Heading3 id="heading-7">单独调用 like() 呢？</Heading3>
+
+在这个模块里，直接调用 `like()`，函数里的 `this` 是 `undefined`。接下来相当于要读 `undefined.count`，自然会抛出 `TypeError`。出错的是读取属性这一步。
+
+如果是非严格模式下定义的普通函数，直接调用时 `this` 通常是 `globalThis`。在浏览器里，这样写可能改到全局对象上。没报错也不代表文章收到了赞。
+
+<Heading2 id="heading-2">title 和 this.title 去哪里找？</Heading2>
+
+```js
+const title = '页面标题'
+
+const post = {
+  title: '文章标题',
+  print() {
+    console.log(title)
+    console.log(this.title)
   },
 }
 
-const f = obj.say
-f() // this 丢了：非严格模式可能是 window/globalThis，严格模式是 undefined
-````
+post.print() // 依次打印 页面标题、文章标题
+```
 
-因为调用点变成了 `f()`，已经不是 `obj.say()` 了。
+第一行用的是变量名。`print` 里没声明 `title`，沿着[作用域链](/posts/js_core/scope/)向外找，找到文件里的 `title`。写对象字面量时的那对大括号，并没有替每个属性声明一个局部变量。
 
----
+第二行先看这次调用。`post.print()` 让 `this` 指向 `post`，于是读的是 `post.title`。
 
-### 规则 4：默认绑定（没人管时 `this` 是谁？）
-- **严格模式**：`this === undefined`
-- **非严格模式**：`this === globalThis`（浏览器里通常是 `window`）
+第三种写法更直接。要是写死 `post.title`，即使把 `print` 借给别的对象，它读的也一直是 `post` 的标题。
 
-````js
-'use strict'
-function foo() {
-  console.log(this)
+<Heading2 id="heading-5">不把函数挂到文章上，也能给它点赞吗？</Heading2>
+
+可以。普通函数的 `call` 和 `apply` 允许你在调用时明确告诉它，这回用哪个对象。
+
+```js
+like.call(a, 2)
+like.apply(b, [2])
+```
+
+两次都是立即调用。第一个参数指定 `this`。后面的参数，`call` 一个个传，`apply` 把它们放进数组里传。
+
+如果只是想先准备好一个按钮，等读者点了才加赞呢？
+
+```js
+const bound = like.bind(a)
+bound()        // 给 a 加 1
+bound.call(b)  // 仍给 a 加 1
+```
+
+`bind` 交回一个新函数，并没有立刻加赞。新函数已经绑定了 `a`，普通调用时再用 `call` 传入 `b` 也换不掉它。原来的 `like` 仍然可以给 `b` 用。
+
+下面两篇文章从零开始。先试 `a.like()`、`b.like()`，再试 `like()` 和 `bound.call(b)`。最后 A 有 2 个赞，B 有 1 个。中间那次直接调用出了错，谁也没加。
+
+<Receiver />
+
+<Heading2 id="heading-10">按钮点了，文章为什么没变？</Heading2>
+
+现在把点赞方法交给浏览器。假设页面上有一个 `button`。
+
+```js
+button.addEventListener('click', a.like)
+```
+
+这一行只把函数交了出去。等到点击时，浏览器并不会替我们写回 `a.like()`。对这里的普通监听函数，浏览器让 `this` 指向注册监听的按钮，也就是回调执行时的 `event.currentTarget`。
+
+还有个小麻烦。浏览器传进来的第一个参数是点击事件。`like(n = 1)` 收到的 `n` 就是事件对象，默认的 1 也用不上了。只写 `like.bind(a)` 虽然选对了文章，数量还是错的。
+
+<Repair />
+
+如果只是每次加一，最简单的是让按钮调用一个不接收参数的函数。用它替换上面那行监听代码。
+
+```js
+const onClick = () => a.like()
+button.addEventListener('click', onClick)
+
+// 不再使用这个按钮时
+button.removeEventListener('click', onClick)
+```
+
+点击时真正执行的是 `a.like()`。这里的箭头函数甚至没有用到 `this`。把它换成 `function () { a.like() }`，效果完全一样。
+
+<Heading2 id="heading-8">箭头函数什么时候才有用？</Heading2>
+
+如果要给好几篇文章装按钮，不方便每次都写死 `a`，可以让文章自己创建回调。
+
+```js
+function makeHandler() {
+  return () => this.like()
 }
-foo() // undefined
-````
 
----
+const onLikeA = makeHandler.call(a)
+const onLikeB = makeHandler.call(b)
 
-## 4. 箭头函数：它压根没有自己的 `this`
+onLikeA()        // 给 a 点赞
+onLikeB.call(a)  // 给 b 点赞
+```
 
-箭头函数的 `this` 不是调用时绑定，而是**定义时从外层继承**（词法 `this`）。
+调用 `makeHandler.call(b)` 时，`makeHandler` 里的 `this` 是 `b`。里面的箭头函数没有自己的 `this`，用的就是外层这一个。以后即使用 `call(a)` 执行它，里面写的 `this.like()` 仍然相当于 `b.like()`。
 
-````js
-const obj = {
-  name: 'Daisy',
-  say: function () {
-    const inner = () => {
-      console.log(this.name)
-    }
-    inner()
-  },
+<Heading3 id="heading-9">为什么不能把 like 也直接改成箭头函数？</Heading3>
+
+```js
+const post = {
+  count: 0,
+  like: () => this.count++,
 }
 
-obj.say() // Daisy
-````
+post.like() // ES 模块顶层，TypeError
+```
 
-如果 `inner` 是普通函数，`inner()` 默认绑定会让 `this` 丢；箭头函数则会“抓住外层的 this”。
+对象字面量没有给箭头函数提供一个新的 `this`。这次往外找，找到的是模块顶层的 `undefined`。因此访问 `this.count` 会报错。可以把箭头函数放在对象里，只是别指望通过 `post.like()` 给它指定 `this`。
 
-### 箭头函数的一个误区：不能拿来当方法
-````js
-const obj = {
-  name: 'Evan',
-  say: () => {
-    console.log(this.name)
-  },
+<Heading2 id="heading-4">new Article 时，谁来提供 this？</Heading2>
+
+假如每次发表文章都手写一遍对象，多少有点重复。我们可以把创建文章的代码放进构造函数。
+
+```js
+function Article(title) {
+  this.title = title
+  this.count = 0
+  this.like = like
 }
 
-obj.say() // 通常是 undefined（因为箭头函数 this 来自定义时的外层，而不是 obj）
-````
+const post = new Article('作用域')
+post.like()
+console.log(post.count) // 1
+```
 
-结论：**对象方法尽量用普通函数；需要继承外层 this 时再用箭头函数。**
+执行 `new Article(...)` 时，JavaScript 为这次构造准备一个新对象，让 `Article` 里的 `this` 指向它。这里没有显式返回另一个对象，所以 `post` 拿到的就是它。接着 `post.like()` 又是一次普通的方法调用。
 
----
+<Heading2 id="heading-11">换成 class，能直接把方法传出去吗？</Heading2>
 
-## 5. DOM 事件里的 `this`：你以为是你，其实是元素
+普通的类方法也不会自动绑定实例。假如类里的点赞方法每次固定加一，常用的写法有两种。
 
-````js
-button.addEventListener('click', function () {
-  console.log(this) // button 元素
-})
-````
+<Heading3 id="heading-12">在构造函数里绑定</Heading3>
 
-因为监听器回调是由浏览器以“元素作为调用者”触发的。
-
-但如果你写箭头函数：
-
-````js
-button.addEventListener('click', () => {
-  console.log(this) // 外层 this（通常不是 button）
-})
-````
-
-想在事件里用元素本身，更通用的方式是用事件对象：
-
-````js
-button.addEventListener('click', (e) => {
-  console.log(e.currentTarget) // 总是当前绑定监听的元素
-})
-````
-
----
-
-## 6. 类（class）里最常见的 `this` 坑：方法被当回调传走
-
-````js
-class Counter {
+```js
+class Article {
   constructor() {
     this.count = 0
+    this.like = this.like.bind(this)
   }
-  inc() {
-    this.count++
-  }
+  like() { this.count++ }
 }
 
-const c = new Counter()
-setTimeout(c.inc, 0) // this 丢了
-````
+const post = new Article()
+const click = post.like
+click()
+console.log(post.count) // 1
+```
 
-修正方式：
+<Heading3 id="heading-13">把回调写成箭头函数类字段</Heading3>
 
-### A. 构造器里 bind（最传统）
-````js
-class Counter {
-  constructor() {
-    this.count = 0
-    this.inc = this.inc.bind(this)
-  }
-  inc() {
-    this.count++
-  }
-}
-````
-
-### B. 用箭头函数类字段（更常见）
-````js
-class Counter {
+```js
+class Article {
   count = 0
-  inc = () => {
-    this.count++
-  }
+  like = () => { this.count++ }
 }
-````
+```
 
----
+初始化实例字段时，外层的 `this` 就是正在创建的实例。这和刚才在模块顶层写对象字面量不同。两种写法都会给每个实例创建各自的函数。
 
-## 7. 一眼定位 `this` 的实用步骤（排查法）
+<Heading2 id="heading-3">下次再看到 this，先看哪儿？</Heading2>
 
-遇到 `this` 不对，按这个顺序看：
+<span className="lesson-anchor" id="heading-14" />先认出正在执行的函数，再看它怎样被调用。
 
-1. 这次调用是不是 `new`？
-2. 有没有 `call/apply/bind` 显式指定？
-3. 调用点是不是 `obj.fn()` 这种“点调用”？点左边是谁？
-4. 都不是：默认绑定（严格模式 undefined / 非严格 globalThis）
-5. 如果是箭头函数：跳过以上规则，直接看它定义时外层的 `this`
+| 看到的写法 | 这个例子里怎么判断 |
+| --- | --- |
+| `() => this.like()` | 箭头函数沿用外层的 this |
+| `new Article()` | 普通构造函数里用新实例 |
+| `bound.call(b)` | 普通调用时沿用先前绑定的 a |
+| `like.apply(b, [2])` | 第一个参数指定 b |
+| `a.like()` | 通过 a 调用这个普通方法 |
+| `like()` | 模块里直接调用普通函数，得到 undefined |
 
----
+<span className="lesson-anchor" id="heading-15" />如果只看见 `addEventListener('click', fn)`，还得去看浏览器以后怎么调用 `fn`。传递一个函数和调用它，常常隔着好几行代码，甚至隔着用户的一次点击。
 
-## 总结：`this` 不是“我是谁”，是“谁在调用我”
+还有个有趣的问题。能不能让每篇文章只保存自己的标题和点赞数，连 `this.like = like` 这一行也省掉？
 
-把 `this` 牢记成一句话：
+[下一篇，沿着原型链找一找 like。](/posts/js_core/prototype/)
 
-- **普通函数：`this` 看调用点**
-- **箭头函数：`this` 看定义点（继承外层）**
-- **最容易出事：方法当回调传走导致隐式丢失**
-- **最稳的解决：bind 或箭头函数类字段 / 在事件里用 `currentTarget`**
+</Reading>

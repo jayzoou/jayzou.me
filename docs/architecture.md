@@ -82,6 +82,8 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 知识导出按分类分片：`export-knowledge.mjs` 从 catalog 选择 published 文章、从静态 HTML 的 main 提取正文和 h1–h3 锚点（排除 AI 导读、导航、复制控件与图表源码），分类内按 gzip 50 KiB 贪心打包成 `build/api/server/data/knowledge/<分类-slug>[-N].json` 分片，逐片原子替换；manifest `knowledge.json`（version + 分片文件/篇数/路径）最后提交，是读取端的提交点（commit point），提交后清理未列出的旧分片。内容哈希生成 version，分片与 manifest 分别通过 Zod 校验。服务端启动只解析 manifest（`KnowledgeStore`），正文分片按需懒加载并缓存：`/health` 与计数不触发分片读取，搜索/导读加载全量快照，单篇点拨只加载所在分片。生产启动要求 manifest 存在。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
 
+JS 核心的《值与类型》《作用域》《闭包》《this》《原型》和《Promise》在连续正文中插入实验。组件位于 `src/component/posts/js-core/`。每篇只导入自己的实验和共用的 `Reading`，不阻断目录、文章导读和上下篇导航。`?mode=read` 隐藏实验，同页切换保留实验状态。题目解析和示例结果保留在静态正文中，实验面板与阅读开关不进入知识快照。作用域声明使用预设推导，Promise 链使用手动完成的本地请求，并发时间线按固定耗时计算。
+
 《事件循环》的正文和解析由同一个 MDX 文件渲染。交互阅读按预设步骤显示场景，分支选择保存在本机。直接阅读展开完整正文，指向未揭晓章节的文章锚点可直接打开对应章节。模式切换保留练习状态，两道顺序题分别使用固定推演步骤和浏览器原生回调。可交互面板用 `data-knowledge-exclude` 标记，知识快照保留代码和解析。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。Mock 返回作者提示，离线判题和正文解析在浏览器本地完成。
 
 逐幕推进与折叠解析共用 `ContentReveal`。文章控制何时播放，样式控制入场节奏并遵循系统的减少动态效果设置。恢复阅读进度时直接显示已揭晓的正文。

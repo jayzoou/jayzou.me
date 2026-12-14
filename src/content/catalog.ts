@@ -63,43 +63,43 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/js_core/type",
         "title": "值与类型",
-        "description": "数据类型与隐式转换",
+        "description": "购物车里有 1 件商品，点加号却变成了 11 件。从输入框的值讲到类型转换、相等比较和对象复制。",
         "status": "published"
       },
       {
         "path": "/posts/js_core/scope",
         "title": "作用域",
-        "description": "变量的“地盘”谁说了算？",
+        "description": "全店九折，会员八折。跟着同一个 discount 找出函数实际用的折扣，再试试 var、let 和 const。",
         "status": "published"
       },
       {
         "path": "/posts/js_core/closure",
         "title": "闭包",
-        "description": "函数与其词法环境的组合体",
+        "description": "两篇文章各有一个点赞按钮。创建计数器的函数已经执行完了，点赞数怎么还在？",
         "status": "published"
       },
       {
         "path": "/posts/js_core/this",
         "title": "this",
-        "description": "函数执行时的上下文对象",
+        "description": "同一个点赞函数，换一种调用方式，更新的可能就是另一篇文章。试试 call、bind 和箭头函数。",
         "status": "published"
       },
       {
         "path": "/posts/js_core/prototype",
         "title": "原型",
-        "description": "对象的继承与共享机制",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/event_loop",
-        "title": "Event Loop",
-        "description": "JavaScript 事件循环的交互练习：推导任务与微任务，观察 DOM 更新和页面渲染",
+        "description": "两篇文章可以共用点赞方法，为什么不能共用评论数组？沿着原型链找一遍就明白了。",
         "status": "published"
       },
       {
         "path": "/posts/js_core/promise",
         "title": "Promise",
-        "description": "JavaScript 异步编程的利器",
+        "description": "加载文章再找作者，少写一个 return 会怎样？逐步观察 Promise 的结果、错误传递和并发请求。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/js_core/event_loop",
+        "title": "Event Loop",
+        "description": "搜索时明明改了两次 DOM，为什么只看到「完成」？用浏览器推演事件循环，观察微任务和绘制时机。",
         "status": "published"
       },
       {
