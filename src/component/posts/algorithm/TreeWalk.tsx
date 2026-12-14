@@ -26,9 +26,15 @@ function Walker({ bfs }: { bfs: boolean }) {
     <div className="lesson-controls">
       <button type="button" onClick={step} disabled={!frontier.length}>走一步</button>
     </div>
+    <p>{bfs ? '队列从左边取' : '栈从右边取'}{!frontier.length && '，已经走完了'}</p>
+    <ol className="algorithm-prices" aria-label={bfs ? '待访问的队列' : '待访问的栈'}>
+      {frontier.map((item, index) => {
+        const next = index === (bfs ? 0 : frontier.length - 1)
+        return <li key={item.id} data-state={next ? 'selected' : undefined}>{item.id}{next && ' · 下一步'}</li>
+      })}
+    </ol>
     <dl>
       <div className="lesson-experiment-primary"><dt>已访问</dt><dd>{visited.join(' → ') || '—'}</dd></div>
-      <div><dt>{bfs ? '队列内' : '栈内'}</dt><dd>{frontier.map(n => n.id).join('、') || '空'}</dd></div>
     </dl>
   </>
 }

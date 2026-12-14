@@ -7,6 +7,7 @@ export interface Article {
   status: 'published' | 'planned' | 'reserved'
   reason?: string
   headingOffset?: number
+  partTitle?: string
 }
 
 export interface Category {
@@ -184,80 +185,102 @@ export const categories: readonly Category[] = [
     "articles": [
       {
         "path": "/posts/algorithm/algorithm_analysis",
-        "title": "算法分析基础",
-        "description": "给订单查商品名，数一数扫描、建表和反复查找分别要做多少工作。",
+        "partTitle": "一 · 代码为什么会慢？",
+        "title": "算法分析基础 · 写出来的代码为什么越来越慢？",
+        "description": "给订单补上商品名。只查一次和连查十批，值得先建一张表吗？",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/frequency_count",
-        "title": "频率计数法",
-        "description": "给前端代码的循环数步数：顺序相加、嵌套相乘，认出数组方法里隐藏的循环。",
+        "title": "一行代码到底执行了多少次？",
+        "description": "拆开 map 和 find，用频率计数法算出一万条数据去重要比多少次。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/asymptotic_notation",
-        "title": "渐近记号",
-        "description": "O 到底承诺什么：增长形状、常见量级，和数据翻十倍时工作量翻几倍。",
+        "title": "O(n) 到底是什么意思？",
+        "description": "数据变成原来的十倍，遍历两次和嵌套查找各要多做多少事？从这里读懂渐近记号。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/hash",
-        "title": "Map 与 Set",
-        "description": "用重复返回的分页订单，比较跳过旧编号和更新同编号记录的效果。",
+        "title": "Map 与 Set 为什么这么好用？",
+        "description": "两页订单都有 A02。怎样只留一行，又能看到刚更新的发货状态？",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/array",
-        "title": "数组",
-        "description": "从共享引用的原地去重出发，看快慢指针怎样分工，再延伸到对撞与滑动窗口。",
+        "partTitle": "二 · 数组里的规律",
+        "title": "数组去重为什么要用两个下标？",
+        "description": "边读边写，看看快慢指针为什么不会盖掉还没读到的数，再试试从两头找。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/sliding_window",
+        "title": "滑动窗口，为什么不用从头再算？",
+        "description": "从连续三天的销售额，到一段没有重复字符的字符串。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/binary_search",
         "title": "二分查找",
-        "description": "在有序商品中一步步找价格区间的左右边界，验证重复价格与空结果。",
+        "description": "猜数字时一次排除一半。价格有重复，怎样找全 100 到 200 元的商品？",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_base",
-        "title": "栈与队列(基础篇)",
-        "description": "从撤销重做看栈的后进先出，两个栈怎样让重做回来，再对比队列的排队规矩。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/stack_advanced",
-        "title": "栈与队列(进阶篇)",
-        "description": "单调栈解下一个更大元素，单调队列解滑动窗口最大值，为什么是 O(n)。",
+        "partTitle": "三 · 数据怎么存，先取哪一个？",
+        "title": "撤销和重做是怎么实现的？",
+        "description": "连续撤销两笔，先恢复哪一笔？用画板认识栈和队列。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_practice",
-        "title": "栈与队列(实战篇)",
-        "description": "任务排队加并发上限：工人池怎样管住同时请求数，失败与结果归位怎么办。",
+        "title": "20 个文件，怎么同时只上传 3 个？",
+        "description": "从任务队列领取文件，让先完成的人接着上传，失败也能按原顺序返回结果。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/chain",
-        "title": "链表",
-        "description": "缓存逐出谁：从插入顺序到最近使用，链表管顺序、Map 管快查的 LRU 两件套。",
+        "title": "有了数组，为什么还需要链表？",
+        "description": "在双向链表中挪动一个节点，再用 Map 找到它，实现 LRU 缓存。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/stack_advanced",
+        "title": "下一次升温要等几天？",
+        "description": "一天的气温能回答好几天的问题。跟着还在等升温的日期推导单调栈。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/monotonic_queue",
+        "title": "窗口里的最大值怎么找？",
+        "description": "有些数字还没离开窗口就可以删掉。看看单调队列为什么敢这么做。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/algorithm/recursion",
+        "partTitle": "四 · 从递归到树",
+        "title": "递归，自己调用自己怎么就算出来了？",
+        "description": "统计公司人数，看看函数在哪儿停下，又怎样一层层把结果送回来。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree",
-        "title": "树结构基础",
-        "description": "DOM 就是一棵树：深度优先用栈、广度优先用队列，选路还是选层。",
+        "title": "一棵树，应该从哪里开始遍历？",
+        "description": "同一棵 DOM 树，换用栈和队列，比较深度优先和广度优先。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree_binary",
-        "title": "二叉搜索树",
-        "description": "左小右大让查找插入都快，有序插入会退化，平衡树来解决。",
+        "title": "二叉搜索树每次都能排除一半吗？",
+        "description": "同样七个数，换个插入顺序，查找可能要走七层，也可能只走三层。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/heap",
-        "title": "堆与堆排序",
-        "description": "只保最值的完全二叉树：上浮下沉、Top-K 的小顶堆门槛、优先队列。",
+        "title": "堆与堆排序 · 找前三名为什么用小顶堆？",
+        "description": "从三份成绩推导上浮和下沉，再用优先队列选出最热门的十个搜索词。",
         "status": "published"
       }
     ]

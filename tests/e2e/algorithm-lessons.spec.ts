@@ -71,6 +71,11 @@ test('after pagination and retry, Set keeps the first state and Map updates it',
 test('binary search guides both inclusive boundaries and handles empty ranges', async ({ page }) => {
   await page.goto(`${category}binary_search/`)
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const guess = page.getByRole('region', { name: '猜数字' })
+  await guess.getByRole('button', { name: '8', exact: true }).click()
+  await expect(guess.getByRole('button', { name: '7', exact: true })).toBeDisabled()
+  for (const value of ['12', '10', '11']) await guess.getByRole('button', { name: value, exact: true }).click()
+  await expect(guess.getByRole('status')).toContainText('已猜 4 次。猜对了')
   await page.getByRole('button', { name: '逐条筛选 100–200 元' }).click()
   await expect(page.getByRole('region', { name: '逐条筛选价格' }).getByRole('status')).toContainText('检查 9 件，找到 5 件')
   await page.getByRole('button', { name: '看看排好序的列表能省掉什么' }).click()
@@ -117,8 +122,14 @@ test('two pointers dedup in place and compare costs on the same list', async ({ 
   await challenge.getByRole('button', { name: '跑一遍去重' }).click()
   await expect(challenge.getByText('7 项，仍有重复', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: '让两个下标各管一摊' }).click()
+  await page.getByRole('button', { name: '第二个 1 还有用吗？' }).click()
   await expect(page.locator('[data-lesson-beat="idea"] pre code')).toBeVisible()
+  const walk = page.getByRole('region', { name: '逐个去重' })
+  await walk.getByRole('button', { name: '写到第 2 格' }).click()
+  await expect(walk.getByRole('status')).toContainText('再看看')
+  await walk.getByRole('button', { name: '跳过' }).click()
+  await walk.getByRole('button', { name: '写到第 2 格' }).click()
+  await expect(walk.getByRole('status')).toHaveText('已留下 1、2')
   await page.getByRole('button', { name: '用同一份数据对照' }).click()
   const compare = page.locator('[data-lesson-beat="compare"]').getByRole('region', { name: '有序列表去重' })
   const before = compare.getByRole('group', { name: '改写前' })
@@ -130,7 +141,7 @@ test('two pointers dedup in place and compare costs on the same list', async ({ 
   await expect(after.getByText('0 个', { exact: true })).toBeVisible()
   await expect(after.getByText('1、2、3、4（原地生效）', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: '窗口是快慢指针的变体' }).click()
+  await page.getByRole('button', { name: '如果从两头开始呢？' }).click()
   const practice = page.locator('[data-lesson-beat="practice"]')
   const answers = practice.locator('.lesson-choices').getByRole('button')
   await answers.first().click()
@@ -147,7 +158,7 @@ test('undo redo keeps discarded ops in a second stack', async ({ page }) => {
   for (const action of ['画圆', '画方', '撤销一步']) await initial.getByRole('button', { name: action }).click()
   await expect(initial.getByText('圆', { exact: true }).first()).toBeVisible()
 
-  await page.getByRole('button', { name: '产品要加「重做」' }).click()
+  await page.getByRole('button', { name: '试试把方块画回来' }).click()
   const challenge = page.locator('[data-lesson-beat="challenge"]').getByRole('region', { name: '撤销重做栈' })
   for (const action of ['画圆', '画方', '撤销一步', '重做一步']) await challenge.getByRole('button', { name: action }).click()
   await expect(challenge.getByText('撤销时已丢弃', { exact: true })).toBeVisible()
@@ -188,7 +199,13 @@ test('LRU keeps the recently used item and evicts the coldest', async ({ page })
   await expect(challenge.getByText('未命中', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: '让缓存记住使用顺序' }).click()
-  await expect(page.locator('[data-lesson-beat="idea"] pre code')).toBeVisible()
+  const links = page.getByRole('region', { name: '移动节点' })
+  await links.getByRole('button', { name: '摘下 B' }).click()
+  await expect(links.getByRole('status')).toHaveText('旧端 ↔ A ↔ C ↔ 新端')
+  await links.getByRole('button', { name: '接到末尾 B' }).click()
+  await expect(links.getByRole('status')).toHaveText('旧端 ↔ A ↔ C ↔ B ↔ 新端')
+  await expect(page.locator('[data-lesson-beat="idea"] pre code').filter({ hasText: 'function detach' })).toBeVisible()
+  await expect(page.locator('[data-lesson-beat="idea"] pre code').filter({ hasText: 'function makeCache' })).toBeVisible()
   await page.getByRole('button', { name: '用同一组操作对照' }).click()
   const compare = page.locator('[data-lesson-beat="compare"]').getByRole('region', { name: 'LRU 缓存' })
   const before = compare.getByRole('group', { name: '改写前' })
@@ -246,6 +263,8 @@ test('tree walk contrasts depth-first stack with breadth-first queue', async ({ 
 
 test('the three samples appear in the category and old anchors open direct reading', async ({ page }) => {
   await page.goto(category)
+  await expect(page.getByRole('list', { name: '已发布文章' }).getByRole('link')).toHaveCount(16)
+  await expect(page.getByText('四 · 从递归到树')).toBeVisible()
   for (const name of ['算法分析基础', 'Map 与 Set', '二分查找']) {
     await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible()
   }

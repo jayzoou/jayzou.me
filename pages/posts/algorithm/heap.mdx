@@ -1,102 +1,127 @@
-import ArticleDiagram from '../../../src/component/ArticleDiagram'
+import Podium from '../../../src/component/posts/algorithm/Podium'
 
-# 堆与 Top-K：只关心最值
+# 找前三名，为什么要用小顶堆？
 
-> 进阶篇。先读过[树遍历](/posts/algorithm/tree/)和[频率计数](/posts/algorithm/frequency_count/)再来。
+假设班上有 50 个同学，老师念成绩，请你记下最高的三个分数。
 
-一百万个搜索词，要取出现次数最多的 10 个上热搜。全排序是 n log n——可你只想要前 10 个，何必把一百万个全排好？这一篇看一种「不排全局、只保最值」的结构：堆。
+刚念了三份，80、90、85。第四份是 70。你会把它写在纸上吗？
 
-## 堆：随时能拿到最值的完全二叉树
+大概不会。纸上最低的都有 80 分。
 
-堆是一棵完全二叉树（除最后一层外都满，最后一层从左往右填），满足一条规矩：每个节点都 ≥ 它的孩子（大顶堆）。于是根永远是最大值。
+第五份是 95。擦掉 80，写上 95。第六份 88，这次该擦掉谁？
 
-完全二叉树能用数组紧凑存储，下标就是指针：节点 i 的孩子是 2i+1 和 2i+2，父节点是 (i-1)/2 取整。不用真的建节点对象。
+<Podium />
 
-<ArticleDiagram label="大顶堆：父节点不小于孩子" style={{maxWidth: '26rem', margin: '1.5rem auto', minBlockSize: '12rem'}}>{`flowchart TD
-    A["90"] --> B["70"]
-    A --> C["80"]
-    B --> D["30"]
-    B --> E["50"]
-    C --> F["60"]
-`}</ArticleDiagram>
+是 85。留下来的是 90、95、88。接下来哪怕还有几百份，你手里这张纸上也只需要留三个数。
 
-注意堆只保证「父 ≥ 子」，不保证左右有序——它不是 BST，中序遍历也不是升序。它只承诺一件事：最值在根，随时可取。
+有意思的是，我们明明要找最高的三个分数，每次听到新成绩，却都在找纸上**最低的那一个**。
 
-## 两个动作维持规矩
+## 让最小的数待在最上面
 
-插入和弹出都只动一条路径，O(log n)：
+三个数扫一眼就知道谁最小。要是选前一万名，每听到一份新成绩就把一万个分数从头比到尾，可太费事了。
 
-- **插入（上浮）**：新值放数组末尾，比父节点大就交换，一路浮到合适位置。
-- **弹出最值（下沉）**：拿走根，把末尾值放到根，比最大的孩子小就交换，一路沉下去。
+把 80、90、85 画成一棵树。
 
-````js
-class MaxHeap {
-  data = []
-  push(val) {
-    this.data.push(val)
-    let i = this.data.length - 1
-    while (i > 0) {
-      const p = (i - 1) >> 1
-      if (this.data[p] >= this.data[i]) break
-      ;[this.data[p], this.data[i]] = [this.data[i], this.data[p]]
-      i = p
-    }
+```text
+     80
+    /  \
+   90   85
+```
+
+只约定一件事，每个数都不大于自己的孩子。沿着任何一条路往下走，数字只会变大或不变。最上面自然就是最小的数。至于 90 和 85 谁在左边，没关系。
+
+再约定按层从左往右填满，上一层没满就不开下一层。这样的形状叫完全二叉树。配上刚才的大小关系，就得到了**小顶堆**。
+
+## 换掉 80，接下来怎么办？
+
+先把 95 写在原来 80 的位置上。下面是 90 和 85，应该和谁换？
+
+如果跟 90 换，90 下面还有个更小的 85，规矩就破了。跟 85 换，三个数一次就摆好了。
+
+```text
+     95             85
+    /  \    →      /  \
+   90   85        90   95
+```
+
+这叫**下沉**。原来两个孩子下面都排得好好的，换完位置，只有 95 刚去的那一边可能需要再调。沿着这一条路走就够了。
+
+刚开始还没凑齐三个人时，新成绩先接在最后。比父节点小就往上换，一直换到合适的位置，叫**上浮**。把开头的前三份换个顺序，先念 90，再念 85。85 会先落到 90 的左下方，然后一路换到堆顶。
+
+## 把前 K 名写成代码
+
+按层读刚才的树，得到数组 `[85, 90, 95]`。下标从 0 开始，第 0 项的孩子在 1、2，第 1 项的孩子在 3、4。每个位置预留两个孩子，所以第 `i` 项的孩子在 `2*i+1` 和 `2*i+2`。反过来，孩子减一再除以二向下取整，就是父节点的下标。
+
+```js
+function topK(items, k, score = item => item) {
+  if (!Number.isInteger(k) || k < 1) return []
+  const heap = []
+  function swap(i, j) {
+    const temp = heap[i]
+    heap[i] = heap[j]
+    heap[j] = temp
   }
-  pop() {
-    const top = this.data[0]
-    const last = this.data.pop()
-    if (this.data.length) {
-      this.data[0] = last
-      let i = 0
-      for (;;) {
-        const l = 2 * i + 1, r = l + 1
-        let big = i
-        if (l < this.data.length && this.data[l] > this.data[big]) big = l
-        if (r < this.data.length && this.data[r] > this.data[big]) big = r
-        if (big === i) break
-        ;[this.data[big], this.data[i]] = [this.data[i], this.data[big]]
-        i = big
+
+  for (const item of items) {
+    if (heap.length < k) {
+      heap.push(item)
+      let i = heap.length - 1
+      while (i > 0) {
+        const parent = Math.floor((i - 1) / 2)
+        if (score(heap[parent]) <= score(heap[i])) break
+        swap(i, parent)
+        i = parent
       }
+      continue
     }
-    return top
+
+    if (score(item) <= score(heap[0])) continue
+    heap[0] = item
+    let i = 0
+    while (2 * i + 1 < heap.length) {
+      let child = 2 * i + 1
+      const right = child + 1
+      if (right < heap.length && score(heap[right]) < score(heap[child])) {
+        child = right
+      }
+      if (score(heap[i]) <= score(heap[child])) break
+      swap(i, child)
+      i = child
+    }
   }
+  return heap
 }
-````
 
-## Top-K：维护一个 K 大小的小顶堆
+topK([80, 90, 85, 70, 95, 88], 3) // [88, 90, 95]
+```
 
-取最大的 K 个，用**小顶堆**（根是最小值），容量 K：
+为什么跳过 70 以后再也不用考虑它？当时已经有三份成绩不低于它。后来能换进来的只会更高。与最低分同分时，这里保留原来的那一份。要是并列第三全都要，三格纸就不够了。
 
-1. 先把前 K 个建堆，堆顶是这 K 个里最小的
-2. 之后每个新值，比堆顶大就替换堆顶并下沉——它挤掉了当前 Top-K 里最弱的
-3. 比堆顶小就跳过——它进不了 Top-K
+<h2 id="hot-words">回到热门搜索词</h2>
 
-一百万个词，每个最多 log K 次调整，总共 O(n log K)。K=10 时 log K 约 3，比全排序的 log n 约 20 便宜得多。[Map 与 Set 篇](/posts/algorithm/hash/)数完词频，接这一步就出热搜。
+还记得 [Map 那篇](/posts/algorithm/hash/)的词频表吗？表里的每一项是 `[搜索词, 次数]`，把次数当成绩就行。
 
-<mark>Top-K 的诀窍：堆里只留 K 个，堆顶是门槛，比门槛弱的连进都不进。</mark>
+```js
+const counts = new Map()
+for (const word of searches) {
+  counts.set(word, (counts.get(word) ?? 0) + 1)
+}
+const hot = topK(counts, 10, entry => entry[1])
+hot.sort((a, b) => b[1] - a[1])
+```
 
-## 优先队列与堆排序
+最后怎么又排了一次序？堆只保证最小的在上面，其他名次还没排好。现在只需排十项。
 
-把「值」换成「优先级」，堆就是优先队列：每次弹出优先级最高的任务。[异步任务队列篇](/posts/algorithm/stack_practice/)的 FIFO 队列讲究先来先服务；需要「急事先办」时，换成优先队列。浏览器的定时器管理、操作系统的任务调度，底层都是堆。
+一百万次搜索，可能只有一千个不同的词。假设总共 $n$ 次搜索、$u$ 个不同的词，按哈希表平均常数成本估算，计数花 $O(n)$ 时间，存 $u$ 项。选前 $k$ 名时，每个词最多沿树走一条路，$k$ 至少为 2 时最多花 $O(u\log k)$ 时间，另存至多 $k$ 项。只选第一名，直接扫一遍就好。
 
-堆排序则是：把数组建堆，反复弹出最值放到末尾，O(n log n)、原地。它不如快排常用（缓存不友好），但最坏情况稳定，是「堆能排序」的证明。
+<h2 id="heading-4">如果每次都想取最大的呢？</h2>
 
-## 边界与练习
+把大小关系反过来，最大的就到了堆顶。给[上传队列](/posts/algorithm/stack_practice/)加上优先级，每次取出最紧急的任务，就可以用这样的大顶堆实现优先队列。
 
-堆不擅长查找任意值（O(n)），也不擅长有序遍历——它只为「反复取最值」而生。要有序用 BST 或排序，要按 key 查用 Map，要最值用堆，各管一摊。
+还可以把整个数组建成大顶堆。把堆顶和最后一项交换，最大的就到了最终位置。把它排除在堆外，让换上来的数下沉。再做一次，第二大的也就位了。这就是堆排序。用原数组和循环完成这些操作，最坏时间 $O(n\log n)$，额外空间 $O(1)$。
 
-<details>
-<summary>思考：Top-K 为什么用小顶堆而不是大顶堆？</summary>
+<h2 id="heading-5">再看一眼手里的纸</h2>
 
-要淘汰的是 Top-K 里最弱的那个，得随时拿到它当门槛。小顶堆的根正是当前 K 个里的最小值，新值比它大才有资格进。大顶堆的根是最大值，帮不上淘汰。
+从[第一篇的订单](/posts/algorithm/algorithm_analysis/)到这张成绩单，我们反复在做一件很平常的事。找过的商品，下次能不能直接拿到名字？听过的成绩，哪些可以放心忘掉？
 
-</details>
-
-<details>
-<summary>思考：数组下标 i 的父节点为什么是 (i-1)/2 取整？</summary>
-
-孩子是 2i+1 和 2i+2，反解回去：(2i+1-1)/2 = i，(2i+2-1)/2 = i+0.5 取整也是 i。左右孩子共享同一个父下标，取整正好统一。
-
-</details>
-
-算法系列到这里走完。回到[算法分析基础](/posts/algorithm/algorithm_analysis/)那张地图：数工作量、选增长形状、挑对结构——三件事，是所有算法题和工程优化的共同底座。
+下次碰到一道没见过的题，不妨也先拿张纸，写三五个数。等下一个数来的时候，看看你想擦掉谁，又舍不得擦掉谁。

@@ -118,6 +118,10 @@ a.article-row[data-pending="true"] { background-color: var(--color-press); }
 .page-list ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
 .page-list > ul > li { animation: fade-in var(--motion-panel) ease-out both; }
 .page-list li { border-bottom: 1px solid var(--color-border); }
+.page-list .article-part {
+  margin: 0; padding: 1.2rem .65rem .35rem;
+  font-size: .9rem; font-weight: 650; color: var(--color-brand);
+}
 .article-row {
   display: flex; justify-content: space-between; align-items: center; gap: .75rem;
   min-height: 4.2rem; padding: .6rem .65rem;

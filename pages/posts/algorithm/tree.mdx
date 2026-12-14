@@ -3,9 +3,22 @@ import { treeWalk } from '../../../src/component/posts/algorithm/episodes'
 import TreeWalk from '../../../src/component/posts/algorithm/TreeWalk'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 树遍历：DOM 就是一棵树
+# 一棵树，应该从哪里开始遍历？
 
-打开开发者工具看 Elements 面板，一层套一层——DOM 是一棵树，组件树也是。要收集所有节点、统计深度、找某个元素，都得「走一遍」。怎么走，有两种规矩。
+打开浏览器的 Elements 面板，展开一层，再展开一层。一个元素里面有几个子元素，每个子元素又可以有自己的子元素。像不像[上一回统计人数的公司](/posts/algorithm/recursion/)？
+
+我们把这个页面简写成六个名字。
+
+```text
+page
+├─ header
+│  ├─ logo
+│  └─ nav
+└─ main
+   └─ article
+```
+
+最上面的 page 叫根，下面的 header 和 main 是它的孩子。没有孩子的 logo、nav 和 article 叫叶子。挨个访问这些节点，就叫遍历。
 
 <Theater episode={treeWalk}>
 
@@ -13,7 +26,7 @@ import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 <h2 id="heading-1">一条路走到底：深度优先</h2>
 
-page 下有 header 和 main，header 下有 logo 和 nav，main 下有 article。深度优先的规矩：进了一个节点，先把它的子树走完，再回头走兄弟。一步步走，看访问顺序。
+读完 page 和 header，接下来你想看什么？如果像读目录一样，先把 header 展开读完，就会先读 logo。main 虽然早就看到了，还得等一会儿。
 
 <Interaction>
   <TreeWalk stage="initial" />
@@ -21,7 +34,7 @@ page 下有 header 和 main，header 下有 logo 和 nav，main 下有 article�
 
 <Answer summary="查看第一版的写法和结果">
 
-顺序是 page → header → logo → nav → main → article。一条路扎到底，回头再走下一条。递归写出来最自然：
+依次读到 page → header → logo → nav → main → article。进了 header，就先读完它下面的所有内容，再回来读 main。这叫**深度优先遍历**，简称 DFS。把上一回“统计人数”换成“访问节点”，递归的写法几乎没变。
 
 ```js
 function walk(node, visit) {
@@ -30,7 +43,7 @@ function walk(node, visit) {
 }
 ```
 
-递归之所以是深度优先，是因为[函数调用栈](/posts/algorithm/stack_base/)：走进子节点时，父节点还在栈里等着，子树走完才轮到它。
+调用 `walk(header, visit)` 时，page 的循环停在那里，等 header 返回才会接着处理 main。这里一进门就访问当前节点，叫先序遍历。要是想先算好每个子目录的大小，再算整个文件夹，把 `visit(node)` 挪到循环后面，就成了后序遍历。
 
 </Answer>
 
@@ -42,7 +55,7 @@ function walk(node, visit) {
 
 <h2 id="challenge-tree">按层渲染时，深度优先的顺序不对</h2>
 
-需求变了：骨架屏要按层显示，先出第一层所有节点，再出第二层。深度优先的顺序是扎到底的，层与层交错。换广度优先的规矩：一层走完，再走下一层。一步步走，对比顺序。
+假如我们在做一个大纲，先列出顶层的 header 和 main，再列它们下面的内容。刚才第三个读的是 logo，这次应该轮到谁？
 
 <Interaction>
   <TreeWalk stage="challenge" />
@@ -50,7 +63,7 @@ function walk(node, visit) {
 
 <Answer summary="核对新需求下的结果">
 
-顺序变成 page → header → main → logo → nav → article。第一层 page，第二层 header、main，第三层 logo、nav、article——整层整层地出。<mark>深度优先关心「一条路」，广度优先关心「一层」。</mark>按层渲染、逐层懒加载、找离根最近的节点，都要后者。
+第三个是 main。整个顺序是 page → header → main → logo → nav → article。每层全看完再去下一层，这叫**广度优先遍历**，简称 BFS。
 
 </Answer>
 
@@ -62,7 +75,7 @@ function walk(node, visit) {
 
 <h2 id="heading-2">DFS 用栈，BFS 用队列</h2>
 
-把递归改成显式结构，区别一目了然：深度优先用栈（后进先出，最新的子节点先走），广度优先用队列（先进先出，同层的先走）。
+读完 header，手边有早就等着的 main，又多了 logo 和 nav。让新来的排在 main 后面，取队首就会先读 main。要先读 logo 呢？把 nav 和 logo 依次压在 main 上面，再从栈顶取。
 
 <ArticleDiagram label="组件树与两种遍历顺序" style={{maxWidth: '30rem', margin: '1.5rem auto', minBlockSize: '14rem'}}>{`flowchart TD
     P["page（第 1 层）"] --> H["header（第 2 层）"]
@@ -72,27 +85,28 @@ function walk(node, visit) {
     M --> A["article（第 3 层）"]
 `}</ArticleDiagram>
 
-````js
+```js
 function dfs(root, visit) {
   const stack = [root]
   while (stack.length) {
     const node = stack.pop()
     visit(node)
-    stack.push(...[...(node.children ?? [])].reverse())
+    const children = node.children ?? []
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i])
   }
 }
 
 function bfs(root, visit) {
   const queue = [root]
-  while (queue.length) {
-    const node = queue.shift()
+  for (let head = 0; head < queue.length; head++) {
+    const node = queue[head]
     visit(node)
-    queue.push(...(node.children ?? []))
+    for (const child of node.children ?? []) queue.push(child)
   }
 }
-````
+```
 
-DFS 里 children 反转再压栈，是为了让左边的子节点先被弹出。BFS 不用反转，同层按顺序排队。[栈与队列篇](/posts/algorithm/stack_base/)的两条规矩，在这里决定了遍历的形状。
+如果把 logo 先压栈，nav 就压在它上面了，弹出来的顺序正好反过来。所以 DFS 倒着放孩子。BFS 按顺序排队，`head` 往后挪一格就能取下一位。
 
 <Continue beat="idea">同一棵树，两种顺序</Continue>
 
@@ -116,7 +130,7 @@ DFS 里 children 反转再压栈，是为了让左边的子节点先被弹出。
 | 形状 | 一条路走到底 | 一层走完再下一层 |
 | 适合 | 全量收集、深度统计、路径 | 按层处理、最近节点 |
 
-节点一个不多一个不少，变的只是顺序。选哪种，看你要「路」还是要「层」。
+如果每次访问只做固定的事，两种写法走完 $n$ 个节点都要 $O(n)$ 时间。上面的队列保留了访问过的位置，最多占 $O(n)$ 空间。
 
 </Answer>
 
@@ -128,9 +142,7 @@ DFS 里 children 反转再压栈，是为了让左边的子节点先被弹出。
 
 <h2 id="heading-3">找最近的，用哪种</h2>
 
-要在树里找「离根最近的那个满足条件的节点」——比如第一个损坏的组件。找到就停，不想多走。
-
-该用哪种遍历？
+假如 logo 和 main 都有错误标记，想先找到离根最近的一个，看到第一个错误就停。用哪种走法能保证先看到 main？
 
 <SceneQuestion beat="practice" options={[
   {
@@ -146,11 +158,13 @@ DFS 里 children 反转再压栈，是为了让左边的子节点先被弹出。
 
 </Scene>
 
-<Scene beat="complete" label="树在前端无处不在">
+<Scene beat="complete" label="为什么可以一找到就停？">
 
-<h2 id="heading-4">树在前端无处不在</h2>
+<h2 id="heading-4">为什么可以一找到就停？</h2>
 
-按层找，第 2 层的答案一定先于第 5 层被碰到。DOM 操作、组件树渲染、JSON 扁平化、级联选择器、虚拟 DOM 的 diff，全是树遍历。<mark>认出树，再选「路」还是「层」，遍历就不难。</mark>下一篇看一种特殊的树：[二叉搜索树](/posts/algorithm/tree_binary/)——让查找变快。
+main 在第二层，logo 在第三层。按层找的时候，第三层的任何一个节点都得排在第二层所有节点后面。即使有好几个错误，最先碰到的那个也一定在最近的一层。
+
+不过，要是想找一个具体的数字，有没有办法只走一条路，其他分支连看都不用看？[把二分查找画成一棵树试试](/posts/algorithm/tree_binary/)。
 
 </Scene>
 

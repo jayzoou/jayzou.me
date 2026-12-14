@@ -71,6 +71,7 @@ const PageList = ({ category, progress }: {
       {published.map((page, index) => {
         const returning = origin?.articlePath === page.path
         return <li key={page.path} style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}>
+          {!terms.length && page.partTitle && <p className="article-part">{page.partTitle}</p>}
           <Link to={page.path} className="article-row" ref={returning ? returnRow : undefined}
             data-return-highlight={returning && highlight || undefined} data-pending={pendingPath === page.path || undefined}
             state={{ articleList: { path: category.path, search: location.search, articlePath: page.path } }}>

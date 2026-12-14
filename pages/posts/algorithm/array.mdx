@@ -1,13 +1,14 @@
 import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
 import { twoPointers } from '../../../src/component/posts/algorithm/episodes'
-import TwoPointers from '../../../src/component/posts/algorithm/TwoPointers'
+import TwoPointers, { PointerWalk } from '../../../src/component/posts/algorithm/TwoPointers'
 import ArticleImage from '../../../src/component/ArticleImage'
 import twoPointersSvg from './assets/two-pointers.svg'
-import slidingWindowSvg from './assets/sliding-window.svg'
 
-# 双指针与滑动窗口：让两个位置各管一摊
+# 数组去重为什么要用两个下标？
 
-接口返回一批有序的商品 ID，里面混着重复。列表渲染前要去重。最自然的写法是开一个新数组，逐个检查「见过没有」，没见过就收进去。
+去掉一串商品编号里的重复项，写一句 `[...new Set(ids)]` 就够了。
+
+可如果编号已经排好序了呢？看见第一个 3 的时候，你还会担心后面又冒出一个 1 吗？
 
 <Theater episode={twoPointers}>
 
@@ -15,7 +16,7 @@ import slidingWindowSvg from './assets/sliding-window.svg'
 
 <h2 id="heading-1">先把有序列表去重</h2>
 
-列表是 1、1、2、2、3、4、4。新数组加 `includes`，一眼就能读懂。跑一遍，看看结果和花了多少次比较。
+我们再用[之前的办法](/posts/algorithm/frequency_count/)试一次。依次读 1、1、2、2、3、4、4。每读到一个数，用 `includes` 去已经留下的数里找一遍。有没有哪一次查找，其实一眼就知道答案？
 
 <Interaction>
   <TwoPointers stage="initial" />
@@ -23,7 +24,7 @@ import slidingWindowSvg from './assets/sliding-window.svg'
 
 <Answer summary="查看第一版的写法和结果">
 
-结果对：1、2、3、4。代价是 13 次比较——每个新值都要把已收下的结果从头问一遍。数据量小无所谓，列表长了这就是平方级的工作量。
+留下的是 1、2、3、4。`includes` 每次都从结果开头找，七轮分别比较了 0、1、1、2、2、3、4 次，加起来 13 次。最后那个 4，明明上一个就是 4，我们却又从 1 找起。
 
 ```js
 function unique(list) {
@@ -45,7 +46,7 @@ function unique(list) {
 
 <h2 id="challenge-array">要求原地去重，新数组帮不上忙</h2>
 
-情况变了：列表组件和导出功能拿的是同一个数组引用，产品要求去重直接改这份数据，谁拿到的都是去重后的。新数组版把结果放在了别处——跑一遍，看原数组动了没有。
+假设页面和导出功能拿到的是同一个数组。我们希望整理完以后，两边都能读到去重的结果。把刚才的函数跑一遍，再看看原数组。
 
 <Interaction>
   <TwoPointers stage="challenge" />
@@ -53,41 +54,54 @@ function unique(list) {
 
 <Answer summary="核对新需求下的结果">
 
-去重结果还是对的，但原数组纹丝不动，7 项里重复还在。导出功能拿到的仍是旧数据。<mark>新数组版的问题不是算错，而是结果放错了地方——共享引用看不见别处的结果。</mark>要原地生效，就得在原数组上动手。
+函数返回了四项，导出时读到的却还是七项。如果约定要修改原数组，而且不另外开一块地方存结果，我们可以把新数字写到哪儿？
 
 </Answer>
 
-<Continue beat="challenge">让两个下标各管一摊</Continue>
+<Continue beat="challenge">第二个 1 还有用吗？</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="快慢指针：一个读，一个写">
+<Scene beat="idea" label="把 2 写到哪里？">
 
-<h2 id="heading-2">快慢指针：一个读，一个写</h2>
+<h2 id="heading-2">把 2 写到哪里？</h2>
 
-在原数组上开两个下标。`slow` 指向「已去重部分的末尾」，`fast` 负责往前读。`fast` 读到和 `slow` 不同的值，说明遇到了新值：把 `slow` 前挪一格，写进去；读到相同的值，`fast` 自己跳过，`slow` 不动。
+第一个 1 留下。第二个也是 1，跳过。接下来读到 2，正好可以写在第二个 1 的位置上。
+
+| 刚读到 | 数组此时的样子 | 已经整理好的部分 |
+| --- | --- | --- |
+| 第一个 2 | 1 2 2 2 3 4 4 | 1 2 |
+| 第二个 2 | 1 2 2 2 3 4 4 | 1 2 |
+| 3 | 1 2 3 2 3 4 4 | 1 2 3 |
+
+中间剩下的那个 2 不用管。我们只需要记住两件事，**读到哪儿了，整理到哪儿了**。
+
+<Interaction>
+  <PointerWalk />
+</Interaction>
+
+用 `read` 记正在读的位置，`write` 记最后留下的位置。新数和最后留下的数不同，才往后多写一格。
 
 ```js
 function uniqueInPlace(list) {
-  let slow = 0
-  for (let fast = 1; fast < list.length; fast++) {
-    if (list[fast] !== list[slow]) {
-      slow++
-      list[slow] = list[fast]
+  if (list.length === 0) return list
+  let write = 0
+  for (let read = 1; read < list.length; read++) {
+    if (list[read] !== list[write]) {
+      write++
+      list[write] = list[read]
     }
   }
-  list.length = slow + 1
+  list.length = write + 1
   return list
 }
 ```
 
-两个下标各管一摊：`fast` 只管读，`slow` 只管写。因为列表有序，重复必然相邻，所以只比相邻的一对就够，不用回头问整个结果。最后把 `length` 截到 `slow + 1`，尾部残留的旧值就丢掉了。
+这样写，会不会把后面还没读到的数据盖掉？
 
-双指针不止这一种分工。两个下标从两端往中间走，叫对撞指针——校验回文优惠码时，左右各一个，逐对比较，碰到不同立刻收工：
+每读一个数，最多留下一个。即使一个重复的都没有，`write` 也只能赶上 `read`，这时无非是把一个数写回原位。只要跳过一次，写的位置就落在后面了。
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={twoPointersSvg} width={900} height={500} alt="对撞指针：两个下标从列表两端向中间移动，逐对比较" style={{maxWidth: '100%'}} />
-</div>
+一个每次都往前走，一个偶尔才动。大家常把这两个下标叫作**快慢指针**。最后留下的 4 在下标 3，长度就改成 4。空数组里连第一个数都没有，直接返回就好。
 
 <Continue beat="idea">用同一份数据对照</Continue>
 
@@ -97,7 +111,7 @@ function uniqueInPlace(list) {
 
 <h2 id="comparison-array">同一份列表，两种去重</h2>
 
-还是 1、1、2、2、3、4、4。两版各跑一遍，先比次数，再看原数组——这次导出功能能不能拿到去重后的数据？
+还是这七个数。两种办法留下的数都一样，比较次数差了多少？导出时拿到的又是哪一份？
 
 <Interaction>
   <TwoPointers stage="compare" />
@@ -111,45 +125,42 @@ function uniqueInPlace(list) {
 | 原数组 | 7 项，仍有重复 | 1、2、3、4，原地生效 |
 | 额外数组 | 1 个 | 0 个 |
 
-快慢指针只比相邻，6 次走完；结果直接写在原数组上，共享引用立刻看到。注意前提：<mark>「有序」让重复必然相邻，相邻比较才够用。</mark>无序列表去重，还是 [Map 与 Set](/posts/algorithm/hash/) 更直接。
+每次只跟最后留下的数比，一共比了六次。换成 $n$ 个数，扫一遍花 $O(n)$ 时间，额外只记两个下标，占 $O(1)$ 空间。
+
+试试 `[1, 2, 1]` 就知道为什么要先说明有序。最后那个 1 跟 2 不同，也会留下来。无序时还想保留原来的顺序，可以用[上一篇的 Set](/posts/algorithm/hash/)。
 
 </Answer>
 
-<Continue beat="compare">窗口是快慢指针的变体</Continue>
+<Continue beat="compare">如果从两头开始呢？</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="滑动窗口：会收缩的快慢指针">
+<Scene beat="practice" label="从两头向中间走">
 
-<h2 id="heading-3">滑动窗口：会收缩的快慢指针</h2>
+<h2 id="heading-3">从两头向中间走</h2>
 
-找「最长不重复子串」时，两个下标之间的这一段就叫窗口。`fast` 向右扩张窗口；一旦窗口里出现重复字符，`slow` 向右收缩，直到重复消失。扩张和收缩交替，窗口就在字符串上滑起来。
+想知道一个词倒过来读是否一样，比如 `level`。只要两头都是 l，就把两头暂时拿掉，接着看 `eve`。再拿掉两个 e，只剩一个 v，自然就读完了。这两个下标越走越近，叫对撞指针。
 
-<div style={{margin: '1rem 0'}}>
-  <ArticleImage src={slidingWindowSvg} width={1200} height={850} alt="滑动窗口：右指针扩张、左指针收缩，窗口在字符串上滑动找最长不重复子串" style={{maxWidth: '100%'}} />
-</div>
+<ArticleImage src={twoPointersSvg} width={900} height={500} alt="左右下标从两端向中间移动，逐对比较" style={{maxWidth: '100%'}} />
 
-窗口里出现重复字符时，谁移动？
+上图用五个位置表示这两个下标怎么走。要是让它们一左一右，圈住中间连续的一段，就能用来找[最长的不重复子串](/posts/algorithm/sliding_window/#heading-2)。
+
+先换个问题。在排好序的 `[1, 3, 5, 8]` 里找两个和为 11 的数。两头加起来只有 9，下一步可以排除谁？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "fast 往回退，重新读一遍",
-    "hint": "回想快慢指针的分工：fast 只管往前读。窗口里的旧字符该由谁负责丢掉？"
-  },
-  {
-    "value": "apply",
-    "label": "slow 向右收缩，直到重复消失"
-  }
+  { value: 'retry', label: '排除 8', hint: '8 换个搭档，和 3 加起来是多少？' },
+  { value: 'apply', label: '排除 1' }
 ]} />
 
 </Scene>
 
-<Scene beat="complete" label="两个位置，各管一摊">
+<Scene beat="complete" label="为什么能放心跳过 1？">
 
-<h2 id="heading-4">两个位置，各管一摊</h2>
+<h2 id="heading-4">为什么能放心跳过 1？</h2>
 
-`slow` 收缩到重复消失，窗口继续右滑。双指针不是一个算法，是一类分工：对撞（回文、有序两数之和）、快慢（原地去重、链表找环）、窗口（最长子串、定长区间最大值）。前端里的列表去重、输入校验、滚动区间统计，都是同一句话——<mark>找两个位置，让它们各管一摊，别用一个下标扛所有事。</mark>
+1 加上最大的 8 都不够，换谁来都不够。把左边移到 3，刚好得到 11。反过来，如果和太大，最右边那个数和最小的搭档都超了，只好让右边往回走。
+
+两个下标还可以标出一段连续的范围。比如想找连续三天卖得最多的是哪三天，这段范围该怎么挪？[下一篇来试试滑动窗口](/posts/algorithm/sliding_window/)。
 
 </Scene>
 

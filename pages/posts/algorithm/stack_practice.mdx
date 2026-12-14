@@ -1,77 +1,95 @@
-import ArticleDiagram from '../../../src/component/ArticleDiagram'
+import UploadPool from '../../../src/component/posts/algorithm/UploadPool'
 
-# 异步任务队列：管住并发
+# 20 个文件，怎么同时只上传 3 个？
 
-一次上传 20 个文件，`Promise.all` 一把梭，20 个请求同时冲出去——浏览器连接数有限，服务端也可能限流，结果是谁都慢，甚至超时。逐个 `await` 又太慢：20 个文件串行排队，总时间是所有文件之和。
+写一个批量上传功能，选好文件，点一下按钮。
 
-这一篇用[队列](/posts/algorithm/stack_base/)解决这个两难：<mark>任务排队，同时只放固定数量进去跑，跑完一个补一个。</mark>
+```js
+await Promise.all(files.map(file => upload(file)))
+```
 
-## 两难：全并发 vs 全串行
+想把同时上传的文件数限制在三个，应该改哪里？
 
-| 做法 | 问题 |
-| --- | --- |
-| `Promise.all` 全并发 | 连接挤爆、触发限流、内存峰值高 |
-| 逐个 `await` 串行 | 总时间 = 所有任务之和，太慢 |
-| 并发上限 N | 总时间 ≈ 总量 / N，连接数可控 |
+不妨把这行代码拆开。
 
-并发上限就是「同时最多 N 个在跑」。N 取 3 到 6 常见，看服务端承受能力。
+## 请求什么时候就发出去了？
 
-## 任务队列 + 工人池
+```js
+const requests = files.map(file => upload(file))
+await Promise.all(requests)
+```
 
-把任务排成队列（FIFO，先来先跑），开 N 个「工人」。每个工人干完手头的事，就去队首领下一个；队列空了就收工。
+假设 `upload` 一调用就开始上传。第一行执行完，20 个文件的上传就都已经发起了。至于网络上同时传几个，还得看浏览器和服务器。
 
-<ArticleDiagram label="三个工人从任务队列领任务" style={{maxWidth: '32rem', margin: '1.5rem auto', minBlockSize: '14rem'}}>{`flowchart LR
-    Q["任务队列：T4 T5 T6 …"] --> W1["工人 1：跑 T1"]
-    Q --> W2["工人 2：跑 T2"]
-    Q --> W3["工人 3：跑 T3"]
-    W1 -->|跑完领下一个| Q
-    W2 -->|跑完领下一个| Q
-    W3 -->|跑完领下一个| Q
-`}</ArticleDiagram>
+第二行才轮到 `Promise.all` 出场。哪怕删掉这一行，第一行发起的请求也不会少。
 
-````js
+所以，想控制并发，得让后面那 17 个文件先别调用 `upload`。
+
+```js
+const tasks = files.map(file => () => upload(file))
+```
+
+只多了一个 `() =>`。现在数组里装着 20 个函数。什么时候调用，什么时候才开始传。
+
+<h2 id="batch">分成几批，每批三个，行不行？</h2>
+
+当然行。不过，假如前三个文件分别要传 8 秒、2 秒和 3 秒，第二个文件传完，明明空出了一个位置，第四个却还得等 6 秒。
+
+试着给六个文件安排上传时间。假定每个文件的耗时固定，彼此不抢带宽。
+
+<UploadPool />
+
+同时传三个，A、B、C 从第 0 秒开始。第 2 秒 B 传完，D 就可以接上。第 3 秒 C 传完，E 接上。第 6 秒 D 传完，F 接上。最后一份在第 8 秒传完。
+
+这跟银行排队差不多。开三个窗口，谁空下来，谁就叫下一位。
+
+<h2 id="heading-2">三个窗口怎么拿到不同的文件？</h2>
+
+只要共用一个号码 `next`。领了号先加一，再去等上传完成。
+
+```js
 async function runPool(tasks, limit) {
-  const queue = [...tasks]
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError('并发数必须是正整数')
+  }
+
+  const results = new Array(tasks.length)
+  let next = 0
+
   async function worker() {
-    while (queue.length) {
-      const task = queue.shift() // 队首领任务
-      await task()
+    while (next < tasks.length) {
+      const index = next++
+      try {
+        const value = await tasks[index]()
+        results[index] = { status: 'fulfilled', value }
+      } catch (reason) {
+        results[index] = { status: 'rejected', reason }
+      }
     }
   }
-  await Promise.all(Array.from({ length: limit }, worker))
+
+  const count = Math.min(limit, tasks.length)
+  await Promise.all(Array.from({ length: count }, worker))
+  return results
 }
+```
 
-// 用法：20 个上传任务，同时最多跑 3 个
-await runPool(files.map(f => () => upload(f)), 3)
-````
+```js
+const results = await runPool(files.map(file => () => upload(file)), 3)
+```
 
-`queue.shift()` 是队首出队——先来的任务先跑，没人被插队。N 个 worker 各自循环领任务，`Promise.all` 等它们全部收工。同一时刻最多 N 个 `task()` 在 await，并发就被管住了。
+这里又用到了 `Promise.all`，这次它等的是三个 `worker`。每个 `worker` 在自己的 `await` 结束前都不会再领一个任务。三个加在一起，同时等着的上传就不会超过三个。
 
-<mark>队列管顺序，工人数量管并发，两件事分开管。</mark>
+在同一个 JavaScript 线程里，从检查 `next` 到把它加一，中间没有暂停。下一个窗口来拿号时，号码已经变了。
 
-## 工程里的样子
+<h2 id="heading-3">第二个先传完，结果放在哪儿？</h2>
 
-这个模式前端处处都是：上传队列、批量请求的并发池、爬虫限速、 IndexedDB 批量写入。生产环境直接用 `p-limit` 这类库，它们多处理了两件本文骨架没管的事：
+B 虽然先完成，依然写进 `results[1]`。假如用 `push`，第一个显示成功的很可能是 A 那一行，用户就看糊涂了。
 
-- **失败不卡队**：一个任务 reject，worker 不能跟着退出，否则队列里剩下的任务没人领。骨架里要给 `await task()` 包 try/catch。
-- **结果按序收**：任务完成顺序不等于提交顺序，结果要按原下标归位，不能按完成先后 push。
+某个文件传失败了，也把失败原因放回它自己的位置，然后继续领下一个。这是这里选定的处理方式。要是业务要求一出错就停，还得另外决定已经开始的请求要不要取消。
 
-需要「重要的先跑」时，队列换成[优先队列（堆）](/posts/algorithm/heap/)；需要「最近用过的留下」时，是另一套结构——[链表与 LRU](/posts/algorithm/chain/)。
+<h2 id="heading-4">窗口开得越多越好吗？</h2>
 
-## 边界与练习
+把并发数改成 1，所有任务就会依次执行。调大也未必更快，带宽有限，单个大文件也可能拖到最后。
 
-并发上限不是越大越好：超过服务端承受能力，限流和重试反而更慢。N 是调出来的，不是猜最大的。另外，CPU 密集任务别用这个池——JS 单线程，async 池管的是等待（网络、IO），不是计算；计算密集要 Web Worker。
-
-<details>
-<summary>思考：limit 取 1 时，runPool 退化成什么？取 tasks.length 呢？</summary>
-
-limit 1 只有一个工人，逐个领任务，就是串行；limit 等于任务数，每个任务一个工人，就是全并发。两个极端正是开头那两难，池是它们之间的可调档位。
-
-</details>
-
-<details>
-<summary>思考：为什么用 shift 而不是 pop 领任务？</summary>
-
-shift 取队首，先来先服务；pop 取队尾，后来的先跑，先提交的任务可能一直等。上传队列讲究公平，用 FIFO。
-
-</details>
+刚才我们总是取最早排队的任务。可是缓存满了，也该删掉最早放进去的那条吗？[假设它刚刚才被读过呢？](/posts/algorithm/chain/)

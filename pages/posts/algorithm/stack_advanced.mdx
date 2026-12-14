@@ -1,92 +1,56 @@
-import ArticleDiagram from '../../../src/component/ArticleDiagram'
+import Temperatures from '../../../src/component/posts/algorithm/Temperatures'
 
-# 单调栈与单调队列：让栈里只留有用的人
+# 下一次升温要等几天？
 
-> 进阶篇。先读过[栈与队列基础](/posts/algorithm/stack_base/)和[双指针](/posts/algorithm/array/)再来。
+周一 23 度，周二 21 度，周三 22 度，周四 24 度。站在周一看，要等三天才会更暖和。站在周二看，只要等一天。
 
-价格曲线上的每一天，都想知道「下一个比今天贵的日子是哪天」。最笨的办法：每天往右逐天找，找到就停。n 天就是 n² 次比较——[频率计数](/posts/algorithm/frequency_count/)里数过的嵌套陷阱。
+如果想知道每天要等多久，你大概会从当天开始，一天一天往后找。碰上一整个月都在降温，每天都得翻到月底才肯罢休。
 
-这一篇看一个能把 n² 降到 n 的技巧：<mark>栈里只留「还没找到答案」的元素，而且保持单调。</mark>
+试着把天气预报收起来。一天只告诉你一个温度，能不能照样算？
 
-## 单调栈：下一个更大元素
+## 今天升温，谁等到了？
 
-换个角度想：与其为每天往右找，不如让每个新日子「向左认领」——新日子比谁贵，谁的答案就是它。
+周一，23 度。记下周一，等消息。
 
-栈里存下标，对应的值从栈底到栈顶递减。新值来了，比栈顶大，就弹出栈顶并记下答案（新值就是栈顶等的那个「下一个更大」）；一直弹到栈顶比新值大或栈空，再把新值压进去。
+周二，21 度。周一还得等。把周二也记下来。
 
-拿 `[3, 1, 2, 4]` 走一遍（答案记距离）：
+周三，22 度。周二终于等到了，写下 1 天，划掉周二。再看周一，它要等的是超过 23 度的日子，还不能划。
 
-| 步骤 | 新值 | 弹出并记答案 | 栈内下标（值） |
-| --- | --- | --- | --- |
-| 1 | 3 | — | [0]（3） |
-| 2 | 1 | — | [0, 1]（3, 1） |
-| 3 | 2 | 1 → 距离 1 | [0, 2]（3, 2） |
-| 4 | 4 | 2 → 距离 1；0 → 距离 3 | [3]（4） |
+周四，24 度。你会先划掉谁？
 
-````js
-function nextGreater(nums) {
-  const answer = new Array(nums.length).fill(0)
-  const stack = [] // 存下标，对应值递减
-  for (let i = 0; i < nums.length; i++) {
-    while (stack.length && nums[i] > nums[stack[stack.length - 1]]) {
-      const j = stack.pop()
-      answer[j] = i - j
+<Temperatures />
+
+先划周三，它等了 1 天。接着划周一，它等了 3 天。周四自己还得记上。到这里数据用完了，我们用 0 表示还没等到，四天的答案就是 `[3, 1, 1, 0]`。
+
+**为什么周四一定是周一之后第一次升温？** 假如中间哪一天超过了 23 度，周一早就被划掉了。
+
+<h2 id="last-day">为什么只看最后记下的那天？</h2>
+
+周三结束时，纸上剩周一 23 度、周三 22 度。如果周四只有 21 度，连排在最后的 22 度都没超过，还需要去问前面的 23 度吗？
+
+每次记下今天之前，末尾比今天冷的日子都已经划掉了。所以纸上的温度从前往后只会越来越低，或者相等。我们只在末尾添加和删除，恰好是个[栈](/posts/algorithm/stack_base/)。又因为里面的温度有这样的顺序，叫它**单调栈**。
+
+```js
+function warmerDays(temps) {
+  const waits = new Array(temps.length).fill(0)
+  const pending = []
+  for (let today = 0; today < temps.length; today++) {
+    while (pending.length && temps[today] > temps[pending.at(-1)]) {
+      const day = pending.pop()
+      waits[day] = today - day
     }
-    stack.push(i)
+    pending.push(today)
   }
-  return answer
+  return waits
 }
-````
+```
 
-<ArticleDiagram label="单调栈的弹出决策" style={{maxWidth: '28rem', margin: '1.5rem auto', minBlockSize: '14rem'}}>{`flowchart TD
-    A["新值到来"] --> B{"比栈顶大？"}
-    B -->|是| C["弹出栈顶，新值就是它的答案"]
-    C --> B
-    B -->|否 / 栈空| D["新值下标入栈"]
-`}</ArticleDiagram>
+栈里存日期下标。拿它既能查温度，也能算等了几天。一天最多被记下一次、划掉一次。即使某天一口气划掉几十条，把所有天合起来，划掉的次数也不会超过天数。时间和最坏额外空间都是 $O(n)$。
 
-为什么是 O(n)？每个下标入栈一次、出栈一次，while 看着吓人，总弹出次数不超过 n。<mark>「下一个更大 / 更小」这类问题，是单调栈的信号。</mark>每日温度、接雨水、柱状图最大矩形，都是它。
+<h2 id="heading-3">连着两天 22 度呢？</h2>
 
-## 单调队列：滑动窗口最大值
+如果三天是 22、22、23，第二天能把第一天划掉吗？不能。一样暖和还不算升温。所以代码里用严格大于，两个 22 都要等到第三天，答案是 `[2, 1, 0]`。
 
-[双指针篇](/posts/algorithm/array/)的窗口会收缩。窗口里的最大值怎么随时拿到？维护一个递减的双端队列：
+<h2 id="heading-2">如果只看最近三天呢？</h2>
 
-- 新值从队尾进，先把队尾比它小的都弹掉——它们又老又小，永远不可能当最大值了
-- 队首下标滑出窗口时，从队首弹掉——过期了
-- 队首永远是当前窗口的最大值
-
-````js
-function maxInWindow(nums, k) {
-  const queue = [] // 存下标，对应值递减
-  const result = []
-  for (let i = 0; i < nums.length; i++) {
-    while (queue.length && nums[i] >= nums[queue[queue.length - 1]]) queue.pop()
-    queue.push(i)
-    if (queue[0] <= i - k) queue.shift() // 队首过期
-    if (i >= k - 1) result.push(nums[queue[0]])
-  }
-  return result
-}
-````
-
-和单调栈同一个思想：<mark>把「不可能再成为答案」的元素及时丢掉，留下的自然有序。</mark>栈管「下一个」，队列管「窗口内」，区别只在过期规则。
-
-## 边界与练习
-
-单调栈不是万能排序：它只解决「下一个更大/更小」和「区间最值」这类有单调性的问题。认出模式比背代码重要——题目里出现「下一个」「最近一个比它…」「窗口最大」，先想单调结构。
-
-<details>
-<summary>思考：栈里为什么存下标而不是值？</summary>
-
-答案常常要距离（i - j）或位置，下标既能取值又能算距离。存值会丢掉位置信息。
-
-</details>
-
-<details>
-<summary>思考：单调队列里比新值小的队尾为什么能直接丢？</summary>
-
-它们比新值老（先入队）又比新值小。新值在窗口里待得更久、值更大，任何窗口只要包含老元素就一定包含新值，老元素永远选不上。
-
-</details>
-
-下一篇回到工程：[异步任务队列](/posts/algorithm/stack_practice/)——队列怎样管住并发。
+把气温换成价格，就是找右边第一个更大的数。假如改问最近三天的最高气温，我们还得从纸的另一头划掉过期的日期。[这就用到了单调队列](/posts/algorithm/monotonic_queue/)。

@@ -105,3 +105,40 @@ export function PriceBoundaries() {
     </div>
   </section>
 }
+
+export function GuessNumber() {
+  const [min, setMin] = useState(1)
+  const [max, setMax] = useState(15)
+  const [result, setResult] = useState('试着用四次以内猜中。')
+  const [count, setCount] = useState(0)
+  const [won, setWon] = useState(false)
+  const target = 11
+  function guess(value: number) {
+    setCount(count + 1)
+    if (value === target) {
+      setWon(true)
+      setResult(`猜对了，是 ${value}。`)
+    } else if (value < target) {
+      setMin(value + 1)
+      setResult(`${value} 小了，${value} 和它左边的数都可以排除。`)
+    } else {
+      setMax(value - 1)
+      setResult(`${value} 大了，${value} 和它右边的数都可以排除。`)
+    }
+  }
+  return <section className="lesson-panel" aria-label="猜数字">
+    <p>从 1 到 15 里猜一个整数。先猜 1 和先猜 8，哪种更快？</p>
+    <div className="lesson-controls">
+      {Array.from({ length: 15 }, (_, i) => i + 1).map(value =>
+        <button key={value} disabled={won || value < min || value > max} onClick={() => guess(value)}>{value}</button>)}
+      <button onClick={() => {
+        setMin(1)
+        setMax(15)
+        setCount(0)
+        setWon(false)
+        setResult('还是同一个数，换个猜法试试。')
+      }}>再猜一次</button>
+    </div>
+    <p role="status">已猜 {count} 次。{result}</p>
+  </section>
+}

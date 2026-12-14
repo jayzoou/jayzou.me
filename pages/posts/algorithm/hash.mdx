@@ -1,10 +1,15 @@
 import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
 import { mapSet } from '../../../src/component/posts/algorithm/episodes'
 import DeliveryPages from '../../../src/component/posts/algorithm/DeliveryPages'
+import Buckets from '../../../src/component/posts/algorithm/Buckets'
 
-# Map 与 Set：分页订单该去重，还是更新？
+# Map 和 Set 为什么这么好用？
 
-订单列表往下滚会加载下一页。第一版很简单，接口回一页，就把这一页接在列表末尾。直到两页都返回同一个订单编号。
+前面我们用 `Map` 记住了每个商品的名字。给它一个编号，就能拿到对应的名字。
+
+你可能会想，数组不也可以吗？把 3 号商品放在 `products[3]` 里，取起来一样方便。
+
+可订单编号长得像 `A02`。我们还想按下单顺序把它们列出来。更麻烦的是，翻到下一页，刚刚看过的 A02 又出现了。
 
 <Theater episode={mapSet}>
 
@@ -12,7 +17,7 @@ import DeliveryPages from '../../../src/component/posts/algorithm/DeliveryPages'
 
 <h2 id="heading-1">先把两页直接接起来</h2>
 
-<span id="heading-2" className="lesson-anchor" /><span id="heading-5" className="lesson-anchor" />依次加载两页。第 1 页有 A01、A02，第 2 页有 A02、A03。看列表一共出现几行，以及 A02 的两行有什么不同。
+<span id="heading-2" className="lesson-anchor" /><span id="heading-5" className="lesson-anchor" />第一页是 A01、A02，第二页是 A02、A03。要是直接拼起来，顾客大概会以为自己买了两次。删掉后面那条行不行？先看看这两条记录。
 
 <Interaction>
   <DeliveryPages stage="initial" />
@@ -32,7 +37,7 @@ import DeliveryPages from '../../../src/component/posts/algorithm/DeliveryPages'
 
 <h2 id="deduplicate-orders">只留第一次，订单还没变成「已发货」</h2>
 
-<span id="heading-11" className="lesson-anchor" /><span id="heading-14" className="lesson-anchor" />如果只想让每个编号出现一次，可以用 `Set` 记「已经见过哪些编号」。再跑两页，然后重试第 2 页。列表有几行？A02 显示哪个状态？
+<span id="heading-11" className="lesson-anchor" /><span id="heading-14" className="lesson-anchor" />我们在手边放一张纸，每显示一条订单，就把它的编号写下来。以后再见到这个编号，跳过去就好了。`Set` 就是这张纸。
 
 <Interaction>
   <DeliveryPages stage="challenge" />
@@ -51,7 +56,7 @@ const uniqueOrders = incoming.filter(order => {
 })
 ```
 
-把整个订单对象放进 `Set` 是另一回事。两份对象即使写着相同编号，也是分别收到的两份对象。这里要问的是「这个订单编号见过吗？」所以记的是 `order.id`。
+这里的 `incoming` 包含两页按顺序收到的记录。如果改成 `new Set(incoming)` 呢？即使两次收到的对象内容一模一样，只要它们是分别创建的对象，`Set` 也会把它们都留下。我们认的是编号，所以记下 `order.id` 就够了。
 
 </Answer>
 
@@ -63,7 +68,9 @@ const uniqueOrders = incoming.filter(order => {
 
 <h2 id="heading-6">要保留订单内容，就按编号存整条记录</h2>
 
-<span id="heading-3" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" /><span id="heading-12" className="lesson-anchor" />`Set` 能回答「有没有 A02」。现在还要能回答「A02 对应哪条记录」。用 `Map` 把编号和订单放在一起。新的 A02 到了，把这个编号对应的记录换掉。
+<span id="heading-3" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" /><span id="heading-12" className="lesson-anchor" />纸上光写一个 A02，我们只知道它出现过。假如在旁边再写上订单内容，第二次看到 A02，就可以擦掉旁边的“待发货”，填上“已发货”。
+
+在 `Map` 里，左边的编号叫键，右边的订单叫值。键没变，改的是值。
 
 ```js
 const byId = new Map()
@@ -112,7 +119,7 @@ const rows = [...byId.values()]
 
 <span id="heading-24" className="lesson-anchor" /><span id="heading-25" className="lesson-anchor" />列表的多选状态只想记「勾过哪个编号」，`Set` 就合适。订单状态、按编号读取用户资料、按商品编号记录数量，这些还要保存一个对应的值，可以用 `Map`。
 
-<span id="heading-4" className="lesson-anchor" /><span id="heading-26" className="lesson-anchor" /><span id="heading-35" className="lesson-anchor" />同样的思路也能做搜索词计数。每出现一次词，就把这个词对应的次数加一。先数再取最常见的几条，可以继续看[堆与优先队列](/posts/algorithm/heap/)。
+<span id="heading-4" className="lesson-anchor" /><span id="heading-26" className="lesson-anchor" /><span id="heading-35" className="lesson-anchor" />再想想刚才的发货状态。
 
 如果实时订单列表收到了两次 A02，第二条只是旧消息晚到了，应该凭哪条信息决定是否覆盖？
 
@@ -131,21 +138,42 @@ const rows = [...byId.values()]
 
 <h3 id="heading-18">查东西快，代价放在哪里？</h3>
 
-<span id="heading-19" className="lesson-anchor" /><span id="heading-20" className="lesson-anchor" /><span id="heading-21" className="lesson-anchor" /><span id="heading-28" className="lesson-anchor" /><span id="heading-29" className="lesson-anchor" /><span id="heading-30" className="lesson-anchor" /><span id="heading-40" className="lesson-anchor" />数组逐条找要检查多条候选。这里换成按键访问，需要额外存下每个不同编号，空间随不同编号的个数增长。JavaScript 规范对 `Map` 的要求是平均访问成本比线性增长慢。分析典型哈希表时，常在合适的哈希和负载条件下按平均常数时间估计。继续看[算法分析里的建表与查找对照](/posts/algorithm/algorithm_analysis/)。
+<span id="heading-19" className="lesson-anchor" /><span id="heading-20" className="lesson-anchor" /><span id="heading-21" className="lesson-anchor" /><span id="heading-28" className="lesson-anchor" /><span id="heading-29" className="lesson-anchor" /><span id="heading-30" className="lesson-anchor" /><span id="heading-40" className="lesson-anchor" />假设我们有十个抽屉，编号从 0 到 9。把订单放进去的时候，约好看编号的最后一位。A02 放 2 号抽屉，A03 放 3 号抽屉。
 
-<h3 id="heading-8">想往下看哈希表的实现</h3>
+下次找 A02，直接拉开 2 号抽屉就行。能省掉前面那些查找，全靠存和取用的是同一条规则。
 
-<span id="heading-9" className="lesson-anchor" /><span id="heading-13" className="lesson-anchor" /><span id="heading-41" className="lesson-anchor" />一种实现是先用哈希函数把键分到不同桶。不同键分进同一个桶叫冲突，可以在桶里继续比较键。数据增多时扩容能让桶里少挤一些键。用这些原理实现一张教学哈希表，能看出为什么分析前要先说清假设。
+<h3 id="heading-8">A12 也要放进 2 号抽屉，怎么办？</h3>
 
-<span id="heading-23" className="lesson-anchor" />缓存还需要记住访问顺序。JS 的 `Map` 会记插入顺序，更新已有键不会挪位置，所以一种短写法是在命中后删掉再插入。想比较数据结构如何分工，可看[链表篇的 LRU 示例](/posts/algorithm/chain/)。
+<span id="heading-9" className="lesson-anchor" /><span id="heading-13" className="lesson-anchor" /><span id="heading-41" className="lesson-anchor" />放在一起就好。拉开抽屉后，再核对完整编号，别把 A12 当成 A02。
 
-<span id="heading-31" className="lesson-anchor" />给 DOM 对象关联临时数据时还可以了解 `WeakMap`。它适用于跟着对象寿命走的关联数据。分页订单按编号读取并导出列表，这里仍用 `Map`。
+<Interaction>
+  <Buckets />
+</Interaction>
 
-<h3 id="heading-32">再用键做三件小事</h3>
+把键换算成抽屉编号的规则叫**哈希函数**，抽屉叫桶。不同的键落进同一个桶，叫冲突。这就是一种简单的哈希表。
 
-<span id="heading-15" className="lesson-anchor" /><span id="heading-16" className="lesson-anchor" /><span id="heading-17" className="lesson-anchor" /><span id="heading-33" className="lesson-anchor" /><span id="heading-34" className="lesson-anchor" />查找两数之和时，可以记前面遇到的数。想找首个只出现一次的字符，可以先计数，再按原顺序找次数为 1 的字符。字母异位词分组则需要先做出一个相同字符会得到相同键的表示，再按键归组。
+如果所有订单都以 2 结尾呢？我们又得挨个找了。所以要尽量分得均匀，装得太满还得多准备些桶，重新分配。我们说哈希表平均查一次只要 $O(1)$，用的就是分布合理、桶里平均只有少数几项的假设。JavaScript 要求 `Map` 平均访问成本低于线性增长，具体实现可以不同。
 
-<span id="heading-42" className="lesson-anchor" />按编号查一个精确的键，可以用表。如果数据已经按价格排好，要找的是整个价格区间，可以继续读[二分查找](/posts/algorithm/binary_search/)。
+有 $u$ 个不同的编号，索引要多存 $u$ 项。按前面的平均成本估算，给 $n$ 件商品建表，再查 $m$ 条订单，合起来是 $O(n+m)$。这就是[第一篇](/posts/algorithm/algorithm_analysis/)省下重复扫描的办法。
+
+<h3 id="heading-32">同一张表还能记什么？</h3>
+
+<span id="heading-15" className="lesson-anchor" /><span id="heading-16" className="lesson-anchor" /><span id="heading-17" className="lesson-anchor" /><span id="heading-33" className="lesson-anchor" /><span id="heading-34" className="lesson-anchor" />把键换成搜索词，值换成出现次数。每搜一次，就把原来的次数加一。没见过的词从零算起。
+
+```js
+const counts = new Map()
+for (const word of searches) {
+  counts.set(word, (counts.get(word) ?? 0) + 1)
+}
+```
+
+到[最后一篇](/posts/algorithm/heap/)，我们会用这张表选出最热门的十个词。
+
+<span id="heading-23" className="lesson-anchor" />如果想让刚读过的记录排到最后，直接更新值可不够，要先删掉再插入。[链表篇](/posts/algorithm/chain/)会用到这一点。
+
+<span id="heading-31" className="lesson-anchor" />如果键是 DOM 对象，希望对象不再被使用时关联信息也能被回收，可以了解 `WeakMap`。
+
+<span id="heading-42" className="lesson-anchor" />再想想开头的去重。假如编号已经排好了，所有 A02 都挨在一起，我们还需要记住见过的每一个编号吗？[下一篇只用两个下标试试](/posts/algorithm/array/)。
 
 </Scene>
 

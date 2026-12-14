@@ -30,6 +30,11 @@ function StackModel({ discard, showRedo }: { discard: boolean; showRedo: boolean
       <button type="button" onClick={undo}>撤销一步</button>
       {showRedo && <button type="button" onClick={redoOp}>重做一步</button>}
     </div>
+    <div className="lesson-controls" aria-hidden="true">
+      {history.map((op, index) => <svg width="32" height="32" key={index} viewBox="0 0 32 32" stroke="currentColor" fill="none" strokeWidth="2">
+        {op === '圆' ? <circle cx="16" cy="16" r="13"/> : op === '方' ? <rect x="4" y="4" width="24" height="24"/> : <path d="M16 3L30 28H2Z"/>}
+      </svg>)}
+    </div>
     <dl>
       <div className="lesson-experiment-primary"><dt>画布</dt><dd>{history.join('、') || '空'}</dd></div>
       <div><dt>历史栈顶</dt><dd>{history[history.length - 1] ?? '空'}</dd></div>

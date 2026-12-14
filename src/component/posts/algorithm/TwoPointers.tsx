@@ -18,6 +18,7 @@ function withCopy(list: readonly number[]) {
 
 function inPlace(list: number[]) {
   let comparisons = 0
+  if (!list.length) return { comparisons, result: [] }
   let slow = 0
   for (let fast = 1; fast < list.length; fast++) {
     comparisons++
@@ -54,12 +55,45 @@ export default function TwoPointers({ stage }: { stage: 'initial' | 'challenge' 
         {inplace && <div role="group" aria-label="改写后">
           <strong>改写后：快慢指针</strong>
           <dl>
-            <div className="lesson-experiment-primary"><dt>相邻比较</dt><dd>{inplace.comparisons} 次</dd></div>
+            <div className="lesson-experiment-primary"><dt>与末项比较</dt><dd>{inplace.comparisons} 次</dd></div>
             <div><dt>原数组</dt><dd>{inplace.result.join('、')}（原地生效）</dd></div>
             <div><dt>额外数组</dt><dd>0 个</dd></div>
           </dl>
         </div>}
       </div> : <p>等待运行</p>}
     </div>
+  </section>
+}
+
+export function PointerWalk() {
+  const [list, setList] = useState(source)
+  const [read, setRead] = useState(1)
+  const [write, setWrite] = useState(0)
+  const [hint, setHint] = useState('')
+  function choose(keep: boolean) {
+    if (keep !== (list[read] !== list[write])) {
+      setHint(`再看看，最后留下的是 ${list[write]}，现在读到的是 ${list[read]}。`)
+      return
+    }
+    if (keep) {
+      const next = [...list]
+      next[write + 1] = list[read]
+      setList(next)
+      setWrite(write + 1)
+    }
+    setHint('')
+    setRead(read + 1)
+  }
+  return <section className="lesson-panel" aria-label="逐个去重">
+    <ul className="algorithm-prices">{list.map((number, i) =>
+      <li key={i} data-state={i <= write ? 'selected' : 'outside'}>{number}{i === read && ' 读'}{i === write && ' 写'}</li>)}</ul>
+    <div className="lesson-controls">
+      {read < list.length && <>
+        <button onClick={() => choose(false)}>跳过</button>
+        <button onClick={() => choose(true)}>写到第 {write + 2} 格</button>
+      </>}
+      <button onClick={() => { setList(source); setRead(1); setWrite(0); setHint('') }}>重来</button>
+    </div>
+    <p role="status">{hint || '已留下 ' + list.slice(0, write + 1).join('、')}</p>
   </section>
 }

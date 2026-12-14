@@ -1,11 +1,14 @@
 import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
 import { lruList } from '../../../src/component/posts/algorithm/episodes'
 import LruCache from '../../../src/component/posts/algorithm/LruCache'
+import Links from '../../../src/component/posts/algorithm/Links'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 链表与 LRU：记住「最近用过谁」
+# 有了数组，为什么还需要链表？
 
-商品详情查一次库挺贵，加个缓存，容量 3。满了就得逐出一个。逐出谁？最省事的是逐出最早进来的——按插入顺序，队列头就是。
+假设我们把刚看过的三件商品缓存在本地。再点进去，直接从缓存里读，省得重新请求。等你点开第四件，就得腾个位置了。
+
+你会删掉哪一件？
 
 <Theater episode={lruList}>
 
@@ -21,12 +24,12 @@ import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 <Answer summary="查看第一版的写法和结果">
 
-A 被逐出。按插入顺序，A 最早进来，排在队首。用 Map 记插入序，取第一个 key 删掉就行。
+删掉 A。按放进来的顺序，它确实最早。`Map` 会保留插入顺序，取出第一个键就能找到它。已有的键只更新值，不必腾位置。
 
 ```js
 const cache = new Map()
 function put(key, val) {
-  if (cache.size >= 3) cache.delete(cache.keys().next().value)
+  if (!cache.has(key) && cache.size >= 3) cache.delete(cache.keys().next().value)
   cache.set(key, val)
 }
 ```
@@ -41,7 +44,7 @@ function put(key, val) {
 
 <h2 id="challenge-chain">刚用过的也被逐出</h2>
 
-注意上一步：存 D 之前刚读过 A，A 是热数据。可它还是被逐出了——接着再读 A，看命中没有。
+可我们刚刚才看过 A。假如正在对比 A 和 D，下一次回头点开 A，还能直接读到吗？
 
 <Interaction>
   <LruCache stage="challenge" />
@@ -49,7 +52,11 @@ function put(key, val) {
 
 <Answer summary="核对新需求下的结果">
 
-再读 A，未命中，又得查一次库。<mark>插入顺序不等于使用热度：最早进来的可能一直在被用，逐出它等于把热数据扔了。</mark>该逐出的是「最久没被碰过」的那个，不是「最早进来」的那个。
+得重新请求。试着把顺序写在纸上，从左到右，越往右，最后一次访问的时间就越近。
+
+存好三件是 A、B、C。读一次 A，把它移到最后，变成 B、C、A。这次再存 D，自然就轮到 B 离开了。
+
+每次删掉最久没有使用的那一项，叫作 LRU。哪怕 B 昨天被读了一百次，只要它最后一次被读的时间最早，还是要删它。
 
 </Answer>
 
@@ -57,37 +64,81 @@ function put(key, val) {
 
 </Scene>
 
-<Scene beat="idea" label="链表按热度排队，Map 负责快查">
+<Scene beat="idea" label="把中间的 B 挪到最后">
 
-<h2 id="heading-2">链表按热度排队，Map 负责快查</h2>
+<h2 id="heading-2">把中间的 B 挪到最后</h2>
 
-要按「最近使用」排序，还要随时把命中的项挪到最前。数组挪一项要搬动后面所有元素，O(n)；双向链表改几个指针就挪好，O(1)。于是经典 LRU 用两件套：
+先不管缓存，单看“挪一下”这个动作。如果是数组 `[A, B, C, D]`，拿走 B 以后，C、D 得各往前挪一格，才能空出末尾。B 后面要是还有一万项呢？
 
-<ArticleDiagram label="LRU 的双向链表加 Map" style={{maxWidth: '34rem', margin: '1.5rem auto', minBlockSize: '12rem'}}>{`flowchart LR
-    H["最近使用端"] --> A["A"] --> B["B"] --> C["C"] --> T["最久未用端"]
-    M["Map：key 到节点"] -.-> A
-    M -.-> B
-    M -.-> C
+换个存法。每件商品都记住下一件是谁。A 记着 B，B 记着 C。现在让 A 直接指向 C，B 就从中间摘下来了。C 和 D 待在原地就好。这就是链表。
+
+可如果手里只有 B，我们怎么知道前面是谁？给每个节点再加一个 `prev`，记住前一位。有来有回，就是双向链表。
+
+<ArticleDiagram label="双向链表两端各有一个固定的空节点" style={{maxWidth: '36rem', margin: '1rem auto'}}>{`flowchart LR
+  H[旧端] <--> A <--> B <--> C <--> T[新端]
+  M[Map 里的 B] -.-> B
 `}</ArticleDiagram>
 
-双向链表按热度排队：命中就把节点摘下来挂到最近端，满了就摘最久端的节点。Map 存 key 到节点的指针，查节点 O(1)，不用遍历链表。两件套各管一摊：链表管顺序，Map 管快查。
+<Interaction>
+  <Links />
+</Interaction>
 
-JS 里有个短写法：Map 本身记插入序，命中后「删掉再插入」就等于挪到最新端，逐出时删第一个 key。[Map 与 Set 篇](/posts/algorithm/hash/)提过这招。
+用两个固定的空节点 `head` 和 `tail` 夹住所有商品。这样即使摘的是第一件，也有前一位可以接手。下面两段操作合在一起，就能把 B 从 A 和 C 中间挪到 C 后面。
 
 ```js
-const cache = new Map()
-function get(key) {
-  if (!cache.has(key)) return undefined
-  const val = cache.get(key)
-  cache.delete(key); cache.set(key, val) // 挪到最新端
-  return val
+function detach(node) {
+  node.prev.next = node.next
+  node.next.prev = node.prev
 }
-function put(key, val) {
-  if (cache.has(key)) cache.delete(key)
-  else if (cache.size >= 3) cache.delete(cache.keys().next().value)
-  cache.set(key, val)
+
+function append(node, tail) {
+  node.prev = tail.prev
+  node.next = tail
+  tail.prev.next = node
+  tail.prev = node
 }
 ```
+
+不管链表有多长，**已经拿到节点**，改这几个引用只花 $O(1)$ 时间。要是还得从头找 B，最坏要走完整条链。所以我们让 `Map` 按编号保存节点本身。
+
+```js
+function makeCache(capacity) {
+  if (!Number.isInteger(capacity) || capacity < 1) throw new RangeError()
+  const nodes = new Map()
+  const head = {}
+  const tail = { prev: head }
+  head.next = tail
+
+  function get(key) {
+    const node = nodes.get(key)
+    if (!node) return undefined
+    detach(node)
+    append(node, tail)
+    return node.value
+  }
+
+  function put(key, value) {
+    let node = nodes.get(key)
+    if (node) {
+      detach(node)
+    } else {
+      if (nodes.size === capacity) {
+        const oldest = head.next
+        detach(oldest)
+        nodes.delete(oldest.key)
+      }
+      node = { key }
+      nodes.set(key, node)
+    }
+    node.value = value
+    append(node, tail)
+  }
+
+  return { get, put }
+}
+```
+
+按 `Map` 平均常数成本估算，读和写平均都是 $O(1)$。在 JavaScript 里还有个简便写法，命中时从 `Map` 删除这个键，再插回去，它就排到最后了。只对已有键调用 `set` 不会改变顺序。
 
 <Continue beat="idea">用同一组操作对照</Continue>
 
@@ -111,7 +162,7 @@ function put(key, val) {
 | 缓存 | B、C、D | C、D、A |
 | 再读 A | 未命中 | 命中 |
 
-LRU 把热数据 A 留下了，逐出的是冷数据 B。读 A 那一下「挪到最新端」是关键——它让使用顺序代替了插入顺序。
+第一次读完 A，顺序是 B、C、A，存入 D 后变成 C、A、D。最后再读一次 A，才得到表里的 C、D、A。
 
 </Answer>
 
@@ -119,11 +170,11 @@ LRU 把热数据 A 留下了，逐出的是冷数据 B。读 A 那一下「挪�
 
 </Scene>
 
-<Scene beat="practice" label="命中不是白读的">
+<Scene beat="practice" label="只读一次，顺序也要变吗？">
 
-<h2 id="heading-3">命中不是白读的</h2>
+<h2 id="heading-3">只读一次，顺序也要变吗？</h2>
 
-LRU 的 get 不只是返回值，还要更新热度。漏了这一步，缓存就退化回插入顺序。
+假如把 `get` 里的 `detach` 和 `append` 都删掉，第一次读 A 仍然能返回正确的内容。问题什么时候才会暴露？
 
 缓存命中时，除了返回值还必须做什么？
 
@@ -141,11 +192,13 @@ LRU 的 get 不只是返回值，还要更新热度。漏了这一步，缓存�
 
 </Scene>
 
-<Scene beat="complete" label="链表管顺序，Map 管快查">
+<Scene beat="complete" label="等到缓存满了">
 
-<h2 id="heading-4">链表管顺序，Map 管快查</h2>
+<h2 id="heading-4">等到缓存满了</h2>
 
-挪到最新端，A 就留下来了。链表在前端不止 LRU：React 的 fiber 用链表串组件，浏览器历史记录、编辑器的操作链也是链表。<mark>需要「频繁在中间挪动、又按顺序走」时，链表比数组顺手。</mark>下一篇换一种结构：[树](/posts/algorithm/tree/)——DOM 就是一棵。
+直到存 D，刚读过的 A 又被删掉了。只检查读取结果，还真看不出这个错误。
+
+这里为了下一次能找到最久没用的商品，每次访问都要更新顺序。换个问题，记下一串气温，能不能在升温的那天，顺手算出前面几天各等了多久？[再拿出我们的栈来试试](/posts/algorithm/stack_advanced/)。
 
 </Scene>
 

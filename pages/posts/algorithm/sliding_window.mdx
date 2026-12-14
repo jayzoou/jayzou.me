@@ -1,0 +1,77 @@
+import SalesWindow from '../../../src/component/posts/algorithm/SalesWindow'
+
+# 滑动窗口，为什么不用从头再算？
+
+小店开张六天，每天的销售额分别是 3、5、2、8、4、6 万元。哪三个连续的日子卖得最多？
+
+头三天是 3 加 5 加 2，一共 10 万。第二天到第四天呢？
+
+刚要写下 5 加 2 加 8，你可能就发现了，5 和 2 刚才已经加过一遍了。
+
+## 拿掉第一天，添上第四天
+
+| 哪几天 | 怎么算 | 合计（万元） |
+| --- | --- | ---: |
+| 1 到 3 | 3 + 5 + 2 | 10 |
+| 2 到 4 | 10 − 3 + 8 | 15 |
+| 3 到 5 | 15 − 5 + 4 | 14 |
+| 4 到 6 | 14 − 2 + 6 | 18 |
+
+<SalesWindow />
+
+想象拿张纸，挖个刚好能看见三个数字的方框。每往右挪一格，左边少一个数，右边多一个数。这个方框就是**滑动窗口**。
+
+```js
+function bestSales(sales, days) {
+  if (!Number.isInteger(days) || days < 1 || days > sales.length) return null
+
+  let sum = 0
+  for (let i = 0; i < days; i++) sum += sales[i]
+  let best = sum
+
+  for (let right = days; right < sales.length; right++) {
+    sum -= sales[right - days]
+    sum += sales[right]
+    best = Math.max(best, sum)
+  }
+  return best
+}
+```
+
+假如改成连续 30 天，窗口每挪一次，依然只做一次减法和一次加法。把第一段也算进去，每天的钱加进来一次，最多减出去一次，总共花 $O(n)$ 时间。
+
+## 窗口一定要一样宽吗？
+
+看看 `abcbd`。想在里面截一段连续的字母，越长越好，但每个字母只能出现一次。
+
+读到 `abc`，一切顺利。再来一个 b，变成 `abcb`。从左边拿走 a，剩下 `bcb`，怎么还有两个 b？那就继续拿，直到把旧的 b 拿走。剩下 `cb`，接上 d 就是 `cbd`。
+
+所以最长有三个字母，`abc` 和 `cbd` 都行。不能只把中间那个 b 挖掉，拼成 `acbd`，题目要的是连续的一段。
+
+```js
+function longestUnique(text) {
+  const letters = Array.from(text)
+  const seen = new Set()
+  let left = 0
+  let best = 0
+  for (let right = 0; right < letters.length; right++) {
+    while (seen.has(letters[right])) {
+      seen.delete(letters[left])
+      left++
+    }
+    seen.add(letters[right])
+    best = Math.max(best, right - left + 1)
+  }
+  return best
+}
+```
+
+## 左边为什么不用退回去？
+
+刚才为了留下第二个 b，开头的 a 和第一个 b 都被移出去了。将来再接多少字母，只要从 a 或第一个 b 开始，里面还是有两个 b。这两个起点以后都不用试了。
+
+再看代码，`for` 里面还有个 `while`，会不会是平方级？右边最多走完整串，左边也最多走完整串。按集合操作平均常数时间估算，合起来仍是 $O(n)$。这里把字符串按 Unicode 码点拆开，数组和集合最多占 $O(n)$ 空间。
+
+回到销售额。要找每三天里**最高的一天**，原来的最高值一旦移出去，该拿什么补上？留着这个问题，到[单调队列](/posts/algorithm/monotonic_queue/)再试。
+
+刚才我们一次跳过了两个不可能的起点。假如数字有序，有时一眼就能排除一半。[猜个数试试](/posts/algorithm/binary_search/)。
