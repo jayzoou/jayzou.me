@@ -167,10 +167,10 @@ test('the slot assembly enforces slot rules and the pronoun judge checks anteced
   await expect(assembly.getByText('装配正确：that flower shop。')).toBeVisible()
   await assembly.getByRole('button', { name: '下一个短语' }).click()
   await expect(assembly.getByText(/目标意思：一个五岁大的男孩/)).toBeVisible()
-  for (const label of ['可数与不可数', '形容词的两种位置', '代名词：省略的代价']) {
+  for (const label of ['可数与不可数', '形容词的两种位置', '代词：省略的代价']) {
     await page.getByRole('button', { name: label }).click()
   }
-  const judge = page.getByRole('region', { name: '代名词判题' })
+  const judge = page.getByRole('region', { name: '代词判题' })
   await judge.getByRole('button', { name: '人称不一致' }).click()
   await expect(judge.getByText('判断正确。')).toBeVisible()
   await expect(judge.getByText(/people 是第三人称/)).toBeVisible()

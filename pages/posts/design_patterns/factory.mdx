@@ -4,176 +4,187 @@ import ToastFactoryExperiment from '../../../src/component/posts/design-patterns
 
 # 工厂模式（Factory Pattern）
 
-工厂模式是最接地气的一个模式，它的想法你在生活里早就用上了。
+你刚写完一篇文章，点了保存。屏幕右上角冒出一个绿色的对勾，旁边写着「文章已保存」。过了三秒，提示自己消失了。
 
 <Theater episode={factory}>
 
-<Scene beat="intro" label="奶茶店点单，你不用进后厨">
+<Scene beat="intro" label="如果保存失败了呢？">
 
-<h2 id="intro-factory">奶茶店点单，你不用进后厨</h2>
+<h2 id="intro-factory">如果保存失败了呢？</h2>
 
-点一杯珍珠奶茶，你只说「一杯珍珠奶茶，少糖」。你不用知道后厨怎么煮茶、怎么加奶、怎么舀珍珠。后厨换了茶叶、改了配方，你点单的方式一个字都不用变。
+要是红色的「保存失败」也只停三秒，我低头喝口水就可能错过。再顺手关掉网页，刚写的文章可就白写了。
 
-写代码也一样：页面只说「我要一条成功提示」，提示写什么、停多久，该由做提示的人决定。<mark>把创建对象的细节交给一个共同的入口，调用方只说需要哪一种，这就是工厂模式</mark>。那个入口，就叫工厂。
+就这么定。<mark>成功提示三秒后消失，失败提示一直留着。</mark>
 
-它的作用：把「怎么做」收拢到一处。需求变了只改那一处，所有调用方自动拿到新结果。
-
-<Continue beat="intro">去看两个保存按钮</Continue>
+<Continue beat="intro">先写两条提示</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="在两个页面分别保存">
+<Scene beat="initial" label="一个绿色对勾，一个红色叉号">
 
-<h2 id="heading-1">在两个页面分别保存</h2>
+<h2 id="heading-1">一个绿色对勾，一个红色叉号</h2>
 
-文档编辑页和设置页都能保存，保存成功时各弹一条「保存成功」，停 2 秒。只有两个页面时，最省事的做法就是在两个保存按钮旁各写一条。先在编辑页保存，再在设置页保存，看看两处提示各留多久。
+假设页面上已经有一个 `showToast` 函数。把要显示的内容、颜色、图标和停留时间交给它，就能弹出一条提示。这里约定 `duration` 用秒表示，填 0 就不自动消失。除非加上 `closable: true`，否则提示上没有关闭按钮。
 
 <Interaction>
   <ToastFactoryExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-两页都显示「保存成功」，都停 2 秒。两段代码各管各的，眼下看起来没什么问题。
+<Answer reveal summary="看看传给 showToast 的两个对象">
 
 ```js
-// 编辑页
-showToast({ message: '保存成功', duration: 2 })
-
-// 设置页
-showToast({ message: '保存成功', duration: 2 })
+const success = {
+  message: '文章已保存', color: 'green', icon: 'check', duration: 3,
+}
+const error = {
+  message: '保存失败', color: 'red', icon: 'cross', duration: 0,
+}
 ```
 
+保存成功就调用 `showToast(success)`，失败就调用 `showToast(error)`。两条提示各有自己的样式和停留时间。
 </Answer>
 
-<Continue beat="initial">用户说提示消失得太快</Continue>
+<Continue beat="initial">给失败提示加个关闭按钮</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="先把一处默认值改成 3 秒">
+<Scene beat="challenge" label="一直留着，怎么关掉？">
 
-<h2 id="challenge-factory">先把一处默认值改成 3 秒</h2>
+<h2 id="challenge-factory">一直留着，怎么关掉？</h2>
 
-有用户还没读完，「保存成功」就消失了。团队决定让所有成功提示多停 1 秒。你正在维护编辑页，就先改了它。改完到两个页面各保存一次，看看结果。
+同事断网时点了保存。「保存失败」一直挡着右上角的按钮，怎么也关不掉。
+
+你给编辑页的失败提示添了 `closable: true`。同事又试了试修改资料和上传头像。这两处也会弹出红色提示，能关掉吗？
 
 <Interaction>
   <ToastFactoryExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="哪两处还少了关闭按钮？">
 
-编辑页停 3 秒，设置页还是 2 秒。同一种提示，默认值却写在两个地方，改了一处就得记得改另一处。这次漏了设置页，下次多一个保存入口，还得把它也找出来。本来只是「改一个默认值」，结果变成了「找出所有抄过这个默认值的地方」。
-
+编辑页有了关闭按钮，修改资料和上传头像的失败提示却还关不掉。这两处当初各抄了一份配置，只改了提示文案。
 </Answer>
 
-<Continue beat="challenge">默认值能不能只维护一处</Continue>
+如果三处只是共用一个时长，定义一个常量就够了。可现在，每个页面都得记住成功配什么图标、失败用什么颜色、哪一种可以关。页面能不能只提供两样东西，提示类型和要显示的文字？
+
+<Continue beat="challenge">试试只传类型和文案</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="让页面只说明需要哪种提示">
+<Scene beat="idea" label="谁来创建提示对象？">
 
-<h2 id="heading-2">让页面只说明需要哪种提示</h2>
+<h2 id="heading-2">谁来创建提示对象？</h2>
 
-想想页面真正知道的是什么：只有这次保存成功还是失败。成功提示写什么、停多久，不该由每个页面各自操心。写一个函数，传入类型，交回一条做好的提示。<mark>把对象的创建细节交给一个共同的入口，页面只说需要哪一种，这就是工厂模式。</mark>
+编辑页知道文章有没有保存，上传页知道头像有没有传上去。让各个页面自己写提示文字，至于同一类提示长什么样，交给一个函数统一处理。
 
-<h3 id="heading-3">用简单工厂创建一条提示</h3>
+<h3 id="heading-3">创建和显示分开</h3>
 
 ```js
-const successDuration = 3
-
-function createToast(kind) {
+function createToast(kind, message) {
   if (kind === 'success') {
-    return { message: '保存成功', duration: successDuration }
+    return { message, color: 'green', icon: 'check', duration: 3 }
   }
   if (kind === 'error') {
-    return { message: '保存失败', duration: 4 }
+    return {
+      message, color: 'red', icon: 'cross',
+      duration: 0, closable: true,
+    }
   }
   throw new Error('未知提示类型')
 }
 
-// 编辑页与设置页都使用这个入口
-showToast(createToast('success'))
+const toast = createToast('error', '上传头像失败')
+showToast(toast)
 ```
 
-页面只说「来一条成功提示」，文案和时长都在 `createToast` 里决定，时长取自同一个 `successDuration`。编辑页保存一次，它做一条；设置页再保存一次，它再做一条。两条提示是分开的，但做法出自同一处。
+试着把最后一行 `showToast(toast)` 删掉。提示对象依然会创建，屏幕上却什么都不会弹出来。这就能看清两个函数各自做了什么。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+我们把负责创建对象的函数叫作**工厂函数**。这里，页面告诉 `createToast` 要哪一类提示，它根据 `kind` 选择相应的配置，返回一个新对象。这是一种**简单工厂**的写法。
+
+<Continue beat="idea">再断一次网</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="同样改一次默认值，再保存两次">
+<Scene beat="compare" label="同样是失败，文案还可以不同吗？">
 
-<h2 id="comparison-factory">同样改一次默认值，再保存两次</h2>
+<h2 id="comparison-factory">同样是失败，文案还可以不同吗？</h2>
 
-两版都从 2 秒开始，也都只改一次。两处各保存一次后，先看「设置页提示时长」——它就是上一轮漏改的那一项。
+让三个页面都用刚才的工厂函数。它们传入的类型都是 `'error'`，各自要显示的文字却不同。
+
+```js
+createToast('error', '保存失败')
+createToast('error', '修改资料失败')
+createToast('error', '上传头像失败')
+```
 
 <Interaction>
   <ToastFactoryExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="对照三处失败提示">
 
-| 同一次需求变更 | 页面各自创建 | 通过工厂创建 |
+| 提示 | 只改编辑页 | 改工厂里的失败配置 |
 | --- | --- | --- |
-| 设置页提示时长 | 2 秒 | 3 秒 |
-| 编辑页提示时长 | 3 秒 | 3 秒 |
+| 保存失败 | 可关闭 | 可关闭 |
+| 修改资料失败 | 不可关闭 | 可关闭 |
+| 上传头像失败 | 不可关闭 | 可关闭 |
 
-原写法补改设置页也能修好，但两处共要改两次，而且每次都得记得。提示都从工厂创建后，只改工厂里的一处默认值，两页新弹出的提示就都是 3 秒。「不漏改」不再靠记性，而是靠结构保证。
-
+三个页面新建的失败提示都有了关闭按钮。成功提示仍然是绿色对勾，三秒后消失。
 </Answer>
 
-<Continue beat="compare">看看表单里的同一个问题</Continue>
+<Continue beat="compare">如果还要提醒用户呢？</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="表单只说要什么控件">
+<Scene beat="practice" label="再加一种黄色提醒">
 
-<h2 id="heading-4">表单只说要什么控件</h2>
+<h2 id="heading-4">再加一种黄色提醒</h2>
 
-编辑资料和注册表单都需要日期控件。两张表单各说一句「这里需要日期」，同一个创建函数就能为它们配好日期选择器和提示文案。以后要调整默认提示，只去创建函数里找。
-
-<h3 id="heading-5">一处提示可以直接创建</h3>
-
-只有一处提示时，直接写在那里就很清楚。两处只是共用同一个秒数，提一个共用常量也够了。等到成功和失败各有文案、停留时长，还会有更多页面用到这些提示，再把组装对象的工作交给工厂。
-
-现在两张表单的日期控件都要采用「请选择日期」作为默认提示。这句话放在哪里？
+<span id="heading-5" className="lesson-anchor" />如果文章还有改动没保存，编辑页就显示一条黄色提醒，五秒后消失。头像太大时，上传页也想用同样的样式。怎么做才能让两处只管填自己的文案？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "在两张表单分别写一遍",
-    "hint": "回想设置页为什么还停留在 2 秒。下次改公共文案时，你想去几个地方找？"
-  },
-  {
-    "value": "apply",
-    "label": "在日期控件的创建入口设置默认值"
-  }
+  { value: "retry", label: "在两个页面各写一套黄色警告配置", hint: "以后警告要多显示两秒，希望去几个地方改？" },
+  { value: "apply", label: "工厂增加 warning 类型，页面各自传文案" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，工厂长什么样">
+<Scene beat="scenarios" label="把黄色警告加进去">
 
-<h2 id="scenarios-factory">日常开发里，工厂长什么样</h2>
+<h2 id="scenarios-factory">把黄色警告加进去</h2>
 
-认出工厂的诀窍，是找「多处都在创建同一种东西，细节本该一致」的地方：
+在 `createToast` 里，紧挨着 `throw` 之前加上这个分支。
 
-- <mark>弹窗与通知</mark>：页面只说「弹一条成功提示」「弹一个确认框」，文案、时长、按钮由创建入口统一决定。
-- <mark>按环境创建客户端</mark>：开发时用 mock 客户端，上线用真实接口。业务代码只说「给我一个客户端」，环境差异留在工厂里。
-- <mark>表单控件</mark>：日期、地区、上传控件，各表单声明需要什么，默认配置在创建入口统一维护。
-- <mark>消息通知类型</mark>：站内信、短信、邮件，都回答「这条通知怎么发」，业务方只挑类型。
+```js
+if (kind === 'warning') {
+  return { message, color: 'yellow', icon: 'warning', duration: 5 }
+}
+```
 
-下次你发现同一段创建代码被抄在好几个文件里，改一个默认值要全局搜索，就是工厂在敲门。
+编辑页传「文章还没保存」，上传页传「图片太大了」。工厂不用知道文章写到哪儿了，也不用知道头像有多大。
 
-<Continue beat="scenarios">收个尾</Continue>
+<Continue beat="scenarios">比较两次创建的结果</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="默认值跟着创建走">
+<Scene beat="complete" label="同一个工厂，做出来的是同一个对象吗？">
 
-<h2 id="heading-6">默认值跟着创建走</h2>
+<h2 id="heading-6">同一个工厂，做出来的是同一个对象吗？</h2>
 
-两张表单都声明自己需要日期控件。创建入口填好默认提示，页面有特殊要求时再显式提供自己的值。工厂做的事不神秘：把「怎么做」从每个调用方手里，收进一个共同的入口。
+```js
+const a = createToast('error', '保存失败')
+const b = createToast('error', '保存失败')
+
+a === b // false
+```
+
+这里每次调用 `createToast` 都会新建一个对象。哪怕文案一模一样，改了第一条的文字，第二条也不会变。
+
+当然，几组固定样式也可以存在配置表里，让 `createToast` 查表，再把文案填进去。页面照旧传类型和文字，根本不用知道里面换了写法。
+
+这篇讲到简单工厂就够了。设计模式书里另有两个相近的名字，「工厂方法模式」和「抽象工厂模式」。比如，工厂方法模式会把创建哪种对象的决定留给子类。这里的 `createToast` 自己就能决定，并没有用到继承。
+
+有时候，我们恰好希望每次都拿到同一个对象。[比如，网站上的登录框。](/posts/design_patterns/singleton/)
 
 </Scene>
 

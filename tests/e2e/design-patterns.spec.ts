@@ -30,28 +30,29 @@ const cases: readonly {
   },
   {
     slug: 'factory', label: '提示预览',
-    first: ['在编辑页保存', '在设置页保存'], firstResult: ['设置页提示时长', '2 秒'],
-    changed: ['把提示默认值改成 3 秒', '在编辑页保存', '在设置页保存'],
-    before: [['设置页提示时长', '2 秒'], ['编辑页提示时长', '3 秒']],
-    after: [['设置页提示时长', '3 秒'], ['编辑页提示时长', '3 秒']],
+    first: ['保存文章', '模拟保存失败'], firstResult: ['保存失败', '红色叉号 · 无关闭按钮'],
+    changed: ['保存文章', '模拟保存失败', '模拟修改资料失败', '模拟上传头像失败'],
+    before: [['上传头像失败', '红色叉号 · 无关闭按钮'], ['修改资料失败', '红色叉号 · 无关闭按钮'], ['保存失败', '红色叉号 · 有关闭按钮']],
+    after: [['上传头像失败', '红色叉号 · 有关闭按钮'], ['修改资料失败', '红色叉号 · 有关闭按钮'], ['保存失败', '红色叉号 · 有关闭按钮']],
+    checkpoint: { afterAction: 1, before: ['文章已保存', '绿色对勾 · 3 秒后消失'], after: ['文章已保存', '绿色对勾 · 3 秒后消失'] },
     applicationAnchor: 4, lastAnchor: 6,
   },
   {
-    slug: 'singleton', label: '提示队列',
-    first: ['先从正文发提示', '再从页头发提示'], firstResult: ['正文队列', '正文已保存'],
-    changed: ['先从正文发提示', '再从页头发提示', '显示第一条提示', '显示第二条提示'],
-    before: [['已显示顺序', '设置已保存 → 正文已保存']],
-    after: [['已显示顺序', '正文已保存 → 设置已保存']],
-    checkpoint: { afterAction: 3, before: ['已显示顺序', '设置已保存'], after: ['已显示顺序', '正文已保存'] },
+    slug: 'singleton', label: '登录弹窗',
+    first: ['点击登录', '关闭登录框'], firstResult: ['当前可见', '0 个'],
+    changed: ['点击登录', '关闭登录框', '收藏文章', '关闭登录框', '发表评论'],
+    before: [['创建数量', '3 个'], ['历次打开的编号', '1 → 2 → 3'], ['当前可见', '1 个']],
+    after: [['创建数量', '1 个'], ['历次打开的编号', '1 → 1 → 1'], ['当前可见', '1 个']],
+    checkpoint: { afterAction: 4, before: ['当前可见', '0 个'], after: ['当前可见', '0 个'] },
     applicationAnchor: 4, lastAnchor: 6,
   },
   {
-    slug: 'observer', label: '上传通知',
-    first: ['完成第一次上传'], firstResult: ['列表刷新', '1 次'],
-    firstExcludes: '谁管列表关闭',
-    changed: ['完成第一次上传', '关闭文件列表', '完成第二次上传'],
-    before: [['谁管列表关闭', '上传工具检查列表状态'], ['列表刷新', '1 次'], ['显示提示', '2 次']],
-    after: [['谁管列表关闭', '列表在关闭时取消订阅'], ['列表刷新', '1 次'], ['显示提示', '2 次']],
+    slug: 'observer', label: '视频通知',
+    first: ['小明关注 Jay', '小红关注 Jay', '发布第一集'], firstResult: ['小明收到', '第一集'],
+    changed: ['小明关注 Jay', '小红关注 Jay', '发布第一集', '小明取消关注', '发布第二集'],
+    before: [['小明收到', '第一集、第二集'], ['小红收到', '第一集、第二集'], ['当前粉丝', '1 人']],
+    after: [['小明收到', '第一集'], ['小红收到', '第一集、第二集'], ['当前粉丝', '1 人']],
+    checkpoint: { afterAction: 3, before: ['当前粉丝', '2 人'], after: ['当前粉丝', '2 人'] },
     applicationAnchor: 4, lastAnchor: 11,
   },
   {
@@ -66,19 +67,19 @@ const cases: readonly {
   },
   {
     slug: 'adapter', label: '商品接口',
-    first: ['打开商品页', '打开购物车'], firstResult: ['购物车', '杯子'],
+    first: ['打开商品页', '打开购物车'], firstResult: ['购物车', '杯子 · 29.9 元'],
     changed: ['切到新接口', '打开商品页', '打开购物车'],
-    before: [['购物车', '名称缺失'], ['接口字段', 'title'], ['商品页', '杯子']],
-    after: [['购物车', '杯子'], ['接口字段', 'title'], ['商品页', '杯子']],
+    before: [['购物车', '名称和价格缺失'], ['接口字段', 'title、priceInCents'], ['商品页', '杯子 · 29.9 元']],
+    after: [['购物车', '杯子 · 29.9 元'], ['接口字段', 'title、priceInCents'], ['商品页', '杯子 · 29.9 元']],
     applicationAnchor: 5, lastAnchor: 6,
   },
   {
-    slug: 'decorator', label: '商品查询记录',
-    first: ['在后台查杯子', '在客服页查杯子'], firstResult: ['客服页', '杯子'],
-    firstExcludes: '客服页计时',
-    changed: ['在后台查杯子', '在客服页查杯子'],
-    before: [['客服页计时', '120 ms'], ['后台计时', '120 ms'], ['后台', '杯子 · 2 条日志'], ['客服页', '杯子 · 2 条日志']],
-    after: [['客服页计时', '未计时'], ['后台计时', '120 ms'], ['后台', '杯子 · 2 条日志'], ['客服页', '杯子 · 2 条日志']],
+    slug: 'decorator', label: '奶茶点单',
+    first: ['加珍珠'], firstResult: ['总价', '12 元'],
+    changed: ['加珍珠', '加椰果', '再加一份珍珠'],
+    before: [['总价', '菜单上没有这个组合'], ['点单', '原味奶茶 + 珍珠 + 椰果 + 珍珠']],
+    after: [['总价', '17 元'], ['点单', '原味奶茶 + 珍珠 + 椰果 + 珍珠']],
+    checkpoint: { afterAction: 2, before: ['总价', '15 元'], after: ['总价', '15 元'] },
     applicationAnchor: 5, lastAnchor: 11,
   },
   {
@@ -123,6 +124,7 @@ for (const article of cases) {
     await expect(highlight).toHaveCSS('color', 'rgb(255, 191, 112)')
     const initial = scene(page, 'initial').getByRole('region', { name: article.label })
     await expect(scene(page, 'challenge')).toBeHidden()
+    await expect(scene(page, 'initial').locator('details pre code')).toBeVisible()
     await run(initial, article.first)
     await checkRows(initial, [article.firstResult])
     if (article.firstExcludes) await expect(initial.getByText(article.firstExcludes, { exact: true })).toHaveCount(0)
@@ -134,7 +136,7 @@ for (const article of cases) {
     await checkRows(challenge, article.before)
 
     await continueFrom(page, 'challenge')
-    await expect(scene(page, 'idea').locator('pre code')).toBeVisible()
+    await expect(scene(page, 'idea').locator('pre code').last()).toBeVisible()
     await continueFrom(page, 'idea')
     const comparison = scene(page, 'compare').getByRole('region', { name: article.label })
     const before = comparison.getByRole('group', { name: '改写前' })
@@ -152,9 +154,16 @@ for (const article of cases) {
     await expect(after.getByRole('term').first()).toHaveText(article.after[0][0])
     await continueFrom(page, 'compare')
     await expect(scene(page, 'practice')).toBeVisible()
+    if (article.slug === 'decorator') {
+      const order = page.getByRole('region', { name: '自己配一杯' })
+      await run(order, ['加布丁（4 元）', '加布丁（4 元）', '加珍珠（2 元）'])
+      await expect(order.getByRole('status')).toHaveText('原味奶茶 + 布丁 + 布丁 + 珍珠，共 20 元，包了 3 层')
+      await run(order, ['重新点单'])
+      await expect(order.getByRole('status')).toHaveText('原味奶茶，共 10 元，包了 0 层')
+    }
     const answers = scene(page, 'practice').locator('.lesson-choices').getByRole('button')
     await answers.first().click()
-    await expect(scene(page, 'practice').getByRole('status')).not.toBeEmpty()
+    await expect(scene(page, 'practice').getByRole('status').filter({ has: page.locator('.bench-feedback') })).not.toBeEmpty()
     await expect(scene(page, 'complete')).toBeHidden()
     await answers.last().click()
     await expect(scene(page, 'scenarios')).toBeFocused()

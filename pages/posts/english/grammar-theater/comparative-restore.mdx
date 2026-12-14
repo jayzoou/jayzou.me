@@ -16,6 +16,7 @@ import { comparativeRestore } from '../../../../src/component/posts/english/gram
 这句哪里不对？（原文例句，原书标注「误」）
 
 > My car is bigger than you.
+> (我的车比你大。)
 
 <Choices beat="hook" options={[
   { value: 'object', label: 'A. 比较的对象不对称' },
@@ -42,15 +43,15 @@ bigger 形式没错。问题在比较对象：「我的车」和「你的人」�
 
 </Scene>
 
-<Scene beat="structure" label="第一幕 · 比较句 = 主句 + 副词子句">
+<Scene beat="structure" label="第一幕 · 比较句 = 主句 + 副词从句">
 
-## 1. 表面六个词，底层两个句子
+## 表面一个短句，底层两个句子
 
-比较级句子无论形容词副词，都是主句 + 从属子句的复句：than / as 引导的是**副词子句**，修饰那个重复的比较点（原文例句）：
+比较级句子无论形容词副词，都是主句 + 从属从句的复句：than / as 引导的是**副词从句**，修饰那个重复的比较点（原文例句）：
 
-> Unit 3 is longer than Unit 4.
+> Unit 3 is longer than Unit 4.（第三单元比第四单元长。）
 
-切入点是两个对称的单句：Unit 3 is long. / Unit 4 is not so long. 两句在 long 上有交集，用 longer than 连接，than 子句里重复的比较点 long **必须省略**。
+切入点是两个对称的单句：Unit 3 is long. / Unit 4 is not so long.（第三单元长。/ 第四单元没那么长。）两句在 long 上有交集，用 longer than 连接，than 从句里重复的比较点 long 要省去。
 
 拖动滑杆，亲手把表面句一步步还原回两个单句：
 
@@ -58,7 +59,7 @@ bigger 形式没错。问题在比较对象：「我的车」和「你的人」�
   <RestoreSlider />
 </Interaction>
 
-还原就是检验：任何拿不准的比较句，还原成两个平行对称、没有省略的子句，问题立刻现形。
+还原就是检验：任何拿不准的比较句，还原成两个平行对称、没有省略的从句，问题立刻现形。
 
 <Continue beat="structure">省略与倒装</Continue>
 
@@ -66,17 +67,17 @@ bigger 形式没错。问题在比较对象：「我的车」和「你的人」�
 
 <Scene beat="ellipsis" label="第一幕 · 省略与倒装">
 
-## 2. 省到只剩连接词和主语
+## 省到只剩连接词和主语
 
-than 子句的动词与主句重复（都是 be）时可以再省，省到只剩连接词 + 主语——这是一般从属子句没有、比较句才有的特色（原文例句）：
+than 从句的动词与主句重复（都是 be）时可以再省，省到只剩连接词 + 主语——这是一般从属从句没有、比较句才有的特色（原文例句）：
 
-> Unit 3 is longer [than Unit 4 is]. → Unit 3 is longer [than Unit 4].
+> Unit 3 is longer [than Unit 4 is]. → Unit 3 is longer [than Unit 4].（第三单元比第四单元长。省掉重复的 is。）
 > 还可以倒装：Unit 3 is longer [than is Unit 4].
 
 「等于」用 as … as：第一个 as 是程度副词修饰形容词，第二个 as 才是连接词（原文例句）：
 
-> Unit 4 is as boring as Unit 3.
-> 倍数插在前：Unit 4 is twice as difficult as Unit 3.（大于）/ Unit 3 is half as difficult as Unit 4.（小于）
+> Unit 4 is as boring as Unit 3.（第四单元和第三单元一样无聊。）
+> 倍数插在前：Unit 4 is twice as difficult as Unit 3.（第四单元的难度是第三单元的两倍。）/ Unit 3 is half as difficult as Unit 4.（第三单元的难度是第四单元的一半。）
 
 「小于」另可用 less … than 或 not so … as（后者就是「等于」句法的否定）。
 
@@ -86,19 +87,19 @@ than 子句的动词与主句重复（都是 be）时可以再省，省到只剩
 
 <Scene beat="pseudo" label="第二幕 · 准关系代名词的误会">
 
-## 3. 看起来像关系子句，其实是省略
+## 看起来像关系从句，其实是省略
 
-比较点重复的样子很像关系子句，所以 than / as 被人叫「准关系代名词」。但还原一下就清楚（原文例句）：
+比较点重复的样子很像关系从句，所以 than / as 被人叫「准关系代名词」。但还原一下就清楚（原文例句）：
 
-> His father left him more money [than he can ever spend].
+> His father left him more money [than he can ever spend].（父亲留给他的钱，多到他一辈子都花不完。）
 
-拆成两句：His father left him much money. / He can spend not so much money. 重复点是宾语 money，被省略；than 只是外加的连接词，子句修饰限定词 more，**不是**修饰 money 的关系子句。
+拆成两句：His father left him much money. / He can spend not so much money.（父亲留给他很多钱。/ 他花不了那么多钱。）重复点是宾语 money，被省略；than 只是外加的连接词，从句修饰限定词 more，**不是**修饰 money 的关系从句。
 
-重复点哪怕在主词位置也照样省（原文例句）：
+重复点哪怕在主语位置也照样省（原文例句）：
 
-> This university cannot possibly take in as many students [as meet its requirements].
+> This university cannot possibly take in as many students [as meet its requirements].（这所大学不可能录取所有符合它要求的学生。）
 
-as 子句的主词 many students 是重复的比较点被省，不是改写成关系词 as。误认成关系子句，就会错误地允许「保留关系词」之类的操作。
+as 从句的主语 many students 是重复的比较点被省，不是改写成关系词 as。误认成关系从句，就会错误地允许「保留关系词」之类的操作。
 
 <Continue beat="pseudo">对称检查</Continue>
 
@@ -106,21 +107,21 @@ as 子句的主词 many students 是重复的比较点被省，不是改写成�
 
 <Scene beat="symmetry" label="第三幕 · 对称与替代">
 
-## 4. 不宜重复、又不能省略时，用 that / those
+## 不宜重复、又不能省略时，用 that / those
 
 比较时先检查两边的对象是否对应。看一组自写例句：
 
-> Lamps with metal shades are heavier than those with paper shades.
+> Lamps with metal shades are heavier than those with paper shades.（金属灯罩的灯比纸灯罩的灯重。）
 
 两边都是灯，区别在于灯罩的材质。those with paper shades 表示带纸灯罩的灯，省去重复的 lamps。
 
 再看一句需要改写的例子：
 
-> Prices at the corner shop are much lower than the weekend market.
+> Prices at the corner shop are much lower than the weekend market.（街角小店的价格比周末市场低得多。）
 
-原句把 prices 和 the weekend market 放在比较的两端。补全是 than prices at the weekend market are，可以改成 than those at the weekend market，再简写为 than at the weekend market。保留 at，读者才能看出比较的是两边的价格。
+原句把 prices 和 the weekend market 放在比较的两端。补全是 than prices at the weekend market are（比周末市场的价格），可以改成 than those at the weekend market，再简写为 than at the weekend market。保留 at，读者才能看出比较的是两边的价格。
 
-冠词也看位置：在 The library is busiest in summer. 里，busiest 作补语，可以不加 the。John is the shorter of the twins. 要指明双胞胎中较矮的那位，用 the。
+冠词也看位置：在 The library is busiest in summer.（图书馆夏天最忙。）里，busiest 作补语，可以不加 the。John is the shorter of the twins.（John 是双胞胎中较矮的那个。）要指明双胞胎中较矮的那位，用 the。
 
 <Continue beat="symmetry">动手判断</Continue>
 
@@ -128,7 +129,7 @@ as 子句的主词 many students 是重复的比较点被省，不是改写成�
 
 <Scene beat="drill" label="第四幕 · 对称判题">
 
-## 5. 五句对称与冠词判断
+## 五句对称与冠词判断
 
 <Interaction>
   <JudgeDrill items={symmetryJudgeItems} label="比较句判题" />
@@ -136,13 +137,13 @@ as 子句的主词 many students 是重复的比较点被省，不是改写成�
 
 <Answer>
 
-检查顺序：① 还原成两个无省略的对称子句，看比较对象是否同类；② 替代形式是否指对（yours / that / those，不用 it / they）；③ 省略是否省掉了区分比较对象的关键介词；④ 冠词看指示性与名词短语位置，不死背级别。
+检查顺序：① 还原成两个无省略的对称从句，看比较对象是否同类；② 替代形式是否指对（yours / that / those，不用 it / they）；③ 省略是否省掉了区分比较对象的关键介词；④ 冠词看指示性与名词短语位置，不死背级别。
 
 </Answer>
 
 ## 动手改写｜两台电脑的续航
 
-改写 `The battery life of the loaner laptop is longer than the demo laptop.`，保留「借用电脑的续航比展示电脑的续航长」的意思。写一句英文，并说明 `than` 两边各在比较什么。
+改写 `The battery life of the loaner laptop is longer than the demo laptop.`（借用电脑的续航比展示电脑长。），保留「借用电脑的续航比展示电脑的续航长」的意思。写一句英文，并说明 `than` 两边各在比较什么。
 
 **自查**
 
@@ -158,16 +159,11 @@ as 子句的主词 many students 是重复的比较点被省，不是改写成�
 
 <Scene beat="complete" label="终幕 · 还原即检验">
 
-本集卡片：
-
-- 比较句 = 主句 + than / as 副词子句；重复的比较点必须省略。
-- 还原两句是对称的万能检验；省到连接词 + 主语、倒装，都是比较句的特色。
-- than / as 不是关系词；「准关系代名词」只是省略造成的错觉。
-- 替代用 yours / that / those；关键介词不能省；冠词看指示性。
+比较句 = 主句 + than / as 副词从句，重复的比较点要省去（或替代）。还原两句是对称的万能检验；省到连接词 + 主语、倒装，都是比较句的特色。than / as 不是关系词，「准关系代名词」只是省略造成的错觉。替代用 yours / that / those，关键介词不能省，冠词看指示性。
 
 广读微任务：找 2 个含 than / as 的长句，各还原成两个单句，检查比较对象是否同类。
 
-第一季完结。上一集：[修饰语的位置](/posts/english/grammar-theater/modifier-position/) · [系列导读](/posts/english/grammar-theater/introduction/)（第二季「动词系统」待发布）
+第一季完结。上一集：[修饰语的位置](/posts/english/grammar-theater/modifier-position/) · 下一集：[时态与参照点](/posts/english/grammar-theater/tense-reference/) · [系列导读](/posts/english/grammar-theater/introduction/)
 
 </Scene>
 

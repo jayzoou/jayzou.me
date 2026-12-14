@@ -1,191 +1,212 @@
 import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
 import { observer } from '../../../src/component/posts/design-patterns/episodes'
-import UploadEventExperiment from '../../../src/component/posts/design-patterns/UploadEventExperiment'
+import VideoSubscriptionExperiment from '../../../src/component/posts/design-patterns/VideoSubscriptionExperiment'
 
 # 发布-订阅（Pub/Sub）模式
 
-发布-订阅可能是你用得最多、却最没察觉的一个模式。先从一次上传说起。
+假如你是 UP 主 Jay。看完你刚发的预告片，小明和小红都点了关注。
 
 <Theater episode={observer}>
 
-<Scene beat="intro" label="关注 UP 主，你早就用过发布订阅">
+<Scene beat="intro" label="第一集拍好了">
 
-<h2 id="intro-observer">关注 UP 主，你早就用过发布订阅</h2>
+<h2 id="intro-observer">第一集拍好了</h2>
 
-你关注了一个 UP 主。他发布新视频时，所有关注他的人都会收到通知。UP 主不认识每一个粉丝，也不知道粉丝有多少，更不用挨个去通知——平台按名单推送。
+你花了一个星期剪完第一集，想告诉他们，「正片终于来了！」
 
-代码里模块之间传消息，也是同一个形状：一个模块做完一件事，另外几个模块各自想响应。<mark>做完事的模块只宣布「发生了」，想响应的模块自己登记，事件中心按当时的名单发通知——这就是发布-订阅模式</mark>。宣布叫发布，登记叫订阅。
+假设他们都开了更新提醒。咱们来写一小段程序，<mark>每次发视频，顺便给关注你的人发个通知。</mark>
 
-它的作用：发消息的一方不用认识收消息的一方。增减接收方，不用改发消息的代码。
-
-<Continue beat="intro">去看看一次文件上传</Continue>
+<Continue beat="intro">给两个人发通知</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="先完成一次上传">
+<Scene beat="initial" label="只有两个粉丝，好办">
 
-<h2 id="heading-1">先完成一次上传</h2>
+<h2 id="heading-1">只有两个粉丝，好办</h2>
 
-在文件管理页传完一份文档，要刷新文件列表，再弹一条成功提示。最初列表总开着，直接调用这两个功能就够了。点「完成第一次上传」，看看第一版做了哪几件事。
+先用两行 `console.log` 模拟发通知。把视频标题传给 `notifyMing`，就算小明收到了一条消息。小红也一样。
 
 <Interaction>
-  <UploadEventExperiment stage="initial" />
+  <VideoSubscriptionExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-列表刷新一次，成功提示显示一次。两个接收方一直在场时，直接调用容易跟踪，也足以应付需求。
+<Answer reveal summary="看看两人的收件箱">
 
 ```js
-function onUploadFinished() {
-  refreshList()
-  showSuccess()
+const notifyMing = title => console.log('小明收到', title)
+const notifyHong = title => console.log('小红收到', title)
+
+function publishVideo(title) {
+  notifyMing(title)
+  notifyHong(title)
 }
+
+publishVideo('第一集')
 ```
 
+小明和小红各收到一条「第一集」的通知。
 </Answer>
 
-<Continue beat="initial">列表现在可以关掉了</Continue>
+<Continue beat="initial">小明取消了关注</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="上传继续跑，列表可能已经关了">
+<Scene beat="challenge" label="每少一个粉丝，就删一行代码？">
 
-<h2 id="challenge-observer">上传继续跑，列表可能已经关了</h2>
+<h2 id="challenge-observer">每少一个粉丝，就删一行代码？</h2>
 
-文件列表后来放进了一个可以关掉的侧栏。用户关了侧栏，上传还会继续，成功提示也要照弹。旧写法在完成时先问一句「列表还开着吗？」先上传一次，关掉列表，再完成一次上传。
+小明看完第一集，觉得这系列不合胃口，取关了。等你发第二集时，原来的程序还会通知他吗？
 
 <Interaction>
-  <UploadEventExperiment stage="challenge" />
+  <VideoSubscriptionExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="小明为什么还会收到第二集？">
 
-第二次提示照弹，列表没有再刷，结果是对的。但看看这段判断住在哪里：上传工具里。以后上传成功还要更新「最近上传」，如果那个面板也能关闭，就得再进上传代码加一次检查。上传工具只管传文件，却被迫认识每一个接收方，还要操心它们在不在场。
+会。小明点了取关，页面上的粉丝数也从 2 变成了 1。可 `publishVideo` 压根儿没看谁还在关注你，每次都会执行 `notifyMing(title)`。
 
-```js
-function onUploadFinished() {
-  if (isListOpen()) refreshList()
-  showSuccess()
-}
-```
-
+删掉这一行倒也容易。可万一明天小明又关注了你呢？总不能他点一下按钮，你就去改一次代码吧。
 </Answer>
 
-<Continue beat="challenge">把通知名单交给事件中心</Continue>
+每次发视频时，你要做的事都一样，通知所有还在关注你的人。经常变的只有名单。干脆把名单单独存起来。
+
+<Continue beat="challenge">把名字从函数里挪出来</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="上传模块只负责宣布完成">
+<Scene beat="idea" label="谁来保管这份名单？">
 
-<h2 id="heading-2">上传模块只负责宣布完成</h2>
+<h2 id="heading-2">谁来保管这份名单？</h2>
 
-让上传工具只做一件事：发出一条「上传完成」消息。文件列表想收到，打开时就到事件中心登记「请叫我刷新」，关掉时自己撤掉登记；提示组件也登记自己的动作。<mark>发消息叫发布，登记自己要收消息叫订阅，事件中心按当时的名单发通知。</mark>
-
-<h3 id="heading-3">用一个事件的订阅名单说明分工</h3>
+先让 Jay 自己管这份名单。用一个 `Set` 存收通知的函数，关注时用 `add` 加进去，取关时用 `delete` 删掉。同一个函数加两次，集合里也只有一份。
 
 ```js
-const subscribers = new Set()
+const followers = new Set()
 
-function subscribe(handler) {
-  subscribers.add(handler)
-  return () => subscribers.delete(handler)
+function publishVideo(title) {
+  for (const notify of followers) notify(title)
 }
 
-function publishUploadFinished() {
-  for (const handler of [...subscribers]) handler()
-}
+followers.add(notifyMing)
+followers.add(notifyHong)
 
-const stopRefreshing = subscribe(refreshList)
-subscribe(showSuccess)
-
-publishUploadFinished() // 刷新列表，弹出提示
-stopRefreshing()        // 列表关闭
-publishUploadFinished() // 弹出提示
+publishVideo('第一集')       // 小明、小红都收到
+followers.delete(notifyMing) // 小明取关
+publishVideo('第二集')       // 只有小红收到
 ```
 
-上传工具两次都调用同一个 `publishUploadFinished`。关列表时，列表用 `stopRefreshing` 把自己的刷新函数从名单里删掉，名单里就只剩弹提示的函数。名单由事件中心保管，这也是它和由被观察对象自己保管名单的观察者模式的区别。
+第二次发视频时，循环只会取到 `notifyHong`。这样一来，小明再怎么关注、取关，`publishVideo` 都不用改了。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+这就是一种典型的**观察者模式**。Jay 是被观察的对象，粉丝是观察者。Jay 自己保存名单，有更新就直接通知他们。
+
+<h3 id="heading-3">小红还关注了别的 UP 主</h3>
+
+小红除了关注 Jay，还关注了一位教做饭的 UP 主。她要是想取消其中一个人的更新提醒，平台怎么知道该从哪份名单里删掉她？
+
+试着把名单交给平台。平台用一张 `Map` 表保存所有频道，每个频道名对应一个 `Set`。假设做饭的频道叫 `Cook`，第一集发布前，表里有这两行。
+
+| 频道 | 收通知的人 |
+| --- | --- |
+| Jay | 小明、小红 |
+| Cook | 小红 |
+
+现在，发视频和关注都得带上频道名。看看平台上的两个函数怎么用这张表。
+
+```js
+const channels = new Map()
+
+function subscribe(channel, notify) {
+  if (!channels.has(channel)) channels.set(channel, new Set())
+  const followers = channels.get(channel)
+  followers.add(notify)
+  return () => followers.delete(notify)
+}
+
+function publish(channel, title) {
+  const followers = channels.get(channel)
+  if (!followers) return
+  for (const notify of followers) notify(title)
+}
+
+const unfollowJay = subscribe('Jay', notifyMing)
+subscribe('Jay', notifyHong)
+subscribe('Cook', notifyHong)
+
+publish('Jay', '第一集')
+unfollowJay()
+publish('Jay', '第二集')
+```
+
+`subscribe` 做的是**订阅**。第一次有人关注某个频道，平台先给它建一份空名单，再把收通知的函数加进去。`publish` 做的是**发布**。平台按频道名找到名单，逐个通知。没人关注的频道，直接返回就行。
+
+小红虽然在两份名单上，Jay 发一集视频，她也只会收到一次通知。因为 `publish('Jay', ...)` 根本不会去读 `Cook` 那一行。
+
+UP 主把消息发到指定频道，粉丝向平台订阅感兴趣的频道，由平台负责转发。这样的做法叫作**发布-订阅模式**。
+
+<Continue beat="idea">发两集试试</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="再完成两次上传，中间关闭列表">
+<Scene beat="compare" label="第二集发给了谁？">
 
-<h2 id="comparison-observer">再完成两次上传，中间关闭列表</h2>
+<h2 id="comparison-observer">第二集发给了谁？</h2>
 
-仍然是上传、关列表、再上传。两版都应该弹两次提示、只刷新一次。先看两栏的「谁管列表关闭」，区别就在这里。
+现在只看 Jay 这个频道。把最初那段每次都通知两个人的代码，和平台按名单发送的写法放在一起比一比。小明在两集之间取关，小红一直关注。
 
 <Interaction>
-  <UploadEventExperiment stage="compare" />
+  <VideoSubscriptionExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="对一下两个人收到的通知">
 
-| 第二次上传完成后 | 直接调用 | 通过事件中心 |
+| 收件人 | 每次通知两个人 | 平台按订阅发送 |
 | --- | --- | --- |
-| 谁管列表关闭 | 上传工具检查列表状态 | 列表关闭时取消订阅 |
-| 列表刷新累计 | 1 次 | 1 次 |
-| 成功提示累计 | 2 次 | 2 次 |
+| 小明 | 第一集、第二集 | 第一集 |
+| 小红 | 第一集、第二集 | 第一集、第二集 |
 
-结果一模一样，变的是谁操心这件事。原写法每次上传完都要检查列表；改写后，列表关闭时自己从名单上退出，上传工具照常发消息。下次接入「最近上传」，让它自己登记，就不用再进上传工具补一段调用。
-
+小明关注时，`subscribe` 返回了一个函数。我们把它存进 `unfollowJay`，取关时再调用。它还记得当时的 `followers` 是 Jay 的名单，`notify` 是 `notifyMing`，所以只删掉这一项。小红的两份订阅都不受影响。
 </Answer>
 
-<Continue beat="compare">看看后加的模块怎么接进来</Continue>
+<Continue beat="compare">让小明重新关注</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="让独立的功能响应同一件事">
+<Scene beat="practice" label="错过的那一集会补发吗？">
 
-<h2 id="heading-4">让独立的功能响应同一件事</h2>
+<h2 id="heading-4">错过的那一集会补发吗？</h2>
 
-<span id="heading-5" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />可以让「最近上传」订阅上传完成事件，收到后更新自己的记录。
-
-<span id="heading-6" className="lesson-anchor" /><span id="heading-9" className="lesson-anchor" />编辑器的统计插件也可以订阅「文档已保存」，启动时登记，停用时取消。
-
-<h3 id="heading-10">打开页面时，先从哪里拿数据？</h3>
-
-后来打开的列表需要先加载当前文件。订阅适合接收接下来发生的事件。只有一个固定接收方时，沿用一次直接调用也很好读。
-
-<span id="heading-8" className="lesson-anchor" />现在要记录上传成功次数，统计模块可以独立启停。它该在哪里接入？
+<span id="heading-5" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />小红说第二集拍得挺好，小明又关注了你。此时第三集还没发，按刚才写的程序，小明会立刻收到第二集的通知吗？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "让上传模块认识统计模块并主动调用它",
-    "hint": "列表关闭时是谁取消订阅？统计模块也知道自己什么时候启用和停用。"
-  },
-  {
-    "value": "apply",
-    "label": "让统计模块自己订阅「上传完成」"
-  }
+  { value: "retry", label: "会，第二集还在频道里", hint: "再看看 channels 里存了什么。哪里保存了第二集的标题？" },
+  { value: "apply", label: "不会，重新关注只把他加回名单" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，发布订阅长什么样">
+<Scene beat="scenarios" label="关注名单里没有视频">
 
-<h2 id="scenarios-observer">日常开发里，发布订阅长什么样</h2>
+<h2 id="scenarios-observer">关注名单里没有视频</h2>
 
-认出发布订阅的诀窍，是找「一件事发生，多处各自响应，而且响应方会增减」的地方：
+<span id="heading-6" className="lesson-anchor" /><span id="heading-9" className="lesson-anchor" />不会补发。`subscribe` 只做登记，只有调用 `publish` 才会发通知。第二集发布时小明已经取关，等到第三集发布，他才会再次收到消息。
 
-- <mark>DOM 事件</mark>：浏览器就是现成的事件中心，click、input，谁想响应谁注册监听。
-- <mark>EventBus</mark>：跨组件通信，发送方不用认识接收方，新组件自己订阅。
-- <mark>Node 的 EventEmitter</mark>：服务端同样的形状，connection、data、error 各有人订阅。
-- <mark>消息推送</mark>：服务端事件到达，聊天窗口、未读角标、提示音各自响应。
+<h3 id="heading-10">那他怎么补看第二集？</h3>
 
-下次你发现一个模块开始「认识」越来越多别的模块，每加一个功能都要回头改它的调用名单，就是发布订阅在敲门。
+打开你的主页，查一下已经发布的视频就行。平台可以保存视频，也可以保存通知历史。咱们写的这几十行代码只管发通知，没做这两件事。
 
-<Continue beat="scenarios">收个尾</Continue>
+<Continue beat="scenarios">两种写法，谁在发通知？</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="增加响应，从增加订阅开始">
+<Scene beat="complete" label="观察者和发布订阅，差在哪儿？">
 
-<h2 id="heading-11">增加响应，从增加订阅开始</h2>
+<h2 id="heading-11">观察者和发布订阅，差在哪儿？</h2>
 
-统计模块开启时登记处理函数，停用时撤销。上传模块继续在上传成功时发布同一个事件。发消息的一方保持不变，收消息的一方自由增减——这就是这个模式给你的自由。
+<span id="heading-8" className="lesson-anchor" />回想一下，最初把两个名字换成 `Set` 时，你已经不用为小明的取关修改发布函数了。后来加上平台，又解决了什么问题？
+
+在前一种写法里，粉丝向 UP 主登记，UP 主自己挨个通知。后一种写法里，粉丝向平台订阅频道。Jay 发视频时只要指定频道名，既不用保存粉丝名单，也不用调用小明和小红的收信函数。
+
+实际开发中，这两个名字有时会混用。碰到拿不准的情况，先看看谁向谁登记，消息又经过了谁。如果只想解决小明取关后还会收到通知的问题，前面那份 `Set` 就够了。
 
 </Scene>
 

@@ -19,7 +19,7 @@ The build failed.
 The build produced an artifact.
 ```
 
-都有主语、都有动词，但第二句后面必须跟着 an artifact——删掉它，句子就不成立。为什么？
+意思是「构建失败了」和「构建产出了一个产物」。都有主语、都有动词，但第二句后面必须跟着 an artifact——删掉它，句子就不成立。为什么？
 
 <Choices beat="hook" options={[
   { value: 'verb', label: 'A. 两个动词的性质不同' },
@@ -48,23 +48,40 @@ The build produced an artifact.
 
 <Scene beat="elements" label="第一幕 · 句子的骨架">
 
-## 1. 句子 = 主部 + 述部
+## 句子 = 主部 + 述部
 
 一个完整的句子要表达完整的意思，至少需要两部分：**主部**介绍主角（主语，必须是名词类），**述部**负责叙述主角「怎么样」，核心是**限定动词**——会随人称、时态变化的动词（第三人称单数现在式加 -s 的那种）。
 
 分词、动名词、不定式这些**非限定动词**不算动词，传统语法叫它们「动状词」。必须有限定动词，才能构成独立的句子。
 
-英文单句只有五种基本句型，全部由动词的性质决定：
+英文单句只有五种基本句型，全部由动词的性质决定。五种骨架各举一句原文例句：
 
-| 句型 | 骨架 | 原文例句 |
-| --- | --- | --- |
-| S + V | 主语 + 动词 | The dog barked at the mailman. |
-| S + V + O | 主语 + 动词 + 宾语 | The dog bit the mailman. |
-| S + V + O + O | 主语 + 动词 + 宾语 + 宾语 | The man's wife gave him a jar of honey. |
-| S + V + C | 主语 + 动词 + 补语 | The dog was mean. |
-| S + V + O + C | 主语 + 动词 + 宾语 + 补语 | The man's wife called him Honey. |
+主谓（S + V）：
 
-S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的两对性质：**及物 / 不及物**（要不要宾语）、**完全 / 不完全**（要不要补语）。
+> **<span className="text-rose font-semibold">The dog</span> <span className="text-emerald-400 font-semibold">barked</span> at the mailman.**
+> (狗对着邮差叫。)
+
+主谓宾（S + V + O）：
+
+> **<span className="text-rose font-semibold">The dog</span> <span className="text-emerald-400 font-semibold">bit</span> <span className="text-sky-400 font-semibold">the mailman</span>.**
+> (狗咬了邮差。)
+
+主谓双宾（S + V + O + O）：
+
+> **<span className="text-rose font-semibold">The man's wife</span> <span className="text-emerald-400 font-semibold">gave</span> <span className="obj-wrapper"><span className="obj-text text-sky-400 font-semibold">him</span><span className="obj-index">1</span></span> <span className="obj-wrapper"><span className="obj-text text-sky-400 font-semibold">a jar of honey</span><span className="obj-index">2</span></span>.**
+> (此人的老婆给他一瓶蜂蜜。)
+
+主系表（S + V + C）：
+
+> **<span className="text-rose font-semibold">The dog</span> <span className="text-emerald-400 font-semibold">was</span> <span className="text-fuchsia-400 font-semibold">mean</span>.**
+> (那只狗很凶。)
+
+主谓宾补（S + V + O + C）：
+
+> **<span className="text-rose font-semibold">The man's wife</span> <span className="text-emerald-400 font-semibold">called</span> <span className="text-sky-400 font-semibold">him</span> <span className="text-fuchsia-400 font-semibold">Honey</span>.**
+> (他老婆叫他 Honey。)
+
+S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的两对性质：**及物 / 不及物**（要不要宾语）、**完全 / 不完全**（要不要补语）。第一句的 at the mailman 没有着色——它是修饰语，不是句型必需的元素。
 
 <Continue beat="elements">先看及物与不及物</Continue>
 
@@ -72,12 +89,12 @@ S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的�
 
 <Scene beat="transitive" label="第一幕 · 及物与不及物">
 
-## 2. 及物动词必须有宾语
+## 及物动词必须有宾语
 
 对比这两句（原文例句）：
 
-- The dog barked at the mailman. —— bark 是**不及物动词**，动作可以独立完成。at the mailman 是介词短语当副词用，修饰动词，属于可有可无的修饰语。
-- The dog bit the mailman. —— bite 是**及物动词**，必须有东西「被咬」，the mailman 就是接受动作的宾语。
+- The dog barked at the mailman.（狗对着邮差叫。）—— bark 是**不及物动词**，动作可以独立完成。at the mailman 是介词短语当副词用，修饰动词，属于可有可无的修饰语。
+- The dog bit the mailman.（狗咬了邮差。）—— bite 是**及物动词**，必须有东西「被咬」，the mailman 就是接受动作的宾语。
 
 同一个动词经常两种用法都有（原文例句）：
 
@@ -85,7 +102,7 @@ S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的�
 
 这里的 bite 没有宾语，就是不及物用法。所以判断句型要看**这一句里**动词的用法，不是给动词贴死标签。
 
-一个诚实的边界：语法只告诉你有哪五种句型，**不告诉你某个动词及物与否**。后者要靠广读——大量阅读英文句子，逐渐积累对常用动词的把握。这也是[系列导读](/posts/english/grammar-theater/introduction/)把广读放在方法论一半位置的原因。
+一个诚实的边界：语法只告诉你有哪五种句型，**不告诉你某个动词及物与否**。后者要靠广读——大量阅读英文句子，逐渐积累对常用动词的把握。这也是[系列导读](/posts/english/grammar-theater/introduction/)反复强调广读的原因。
 
 <Continue beat="transitive">能带两个宾语的动词</Continue>
 
@@ -93,7 +110,7 @@ S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的�
 
 <Scene beat="dative" label="第二幕 · 授与动词">
 
-## 3. S + V + O + O：对象在前，东西在后
+## S + V + O + O：对象在前，东西在后
 
 有一类及物动词带「授与」意思，可以接两个宾语：第一个是**给的对象**，第二个是**给的东西**（原文例句）：
 
@@ -101,8 +118,8 @@ S = 主语，V = 动词，O = 宾语，C = 补语。决定句型的是动词的�
 
 顺序和中文一致：给「谁」「什么东西」。如果对象的位置从缺，句型自动退回 S + V + O，对象只能改用介词短语交代（原文例句）：
 
-> The man's wife gave a jar of honey to him.
-> I teach my son English. → I teach English to my son.
+> The man's wife gave a jar of honey to him.（此人的老婆把一瓶蜂蜜给了他。）
+> I teach my son English. → I teach English to my son.（我教我儿子英语。→ 我把英语教给我儿子。）
 
 to him 是介词短语当副词用，修饰 gave——它不再是主要元素。
 
@@ -112,7 +129,7 @@ to him 是介词短语当副词用，修饰 gave——它不再是主要元素�
 
 <Scene beat="linking" label="第二幕 · 各种各样的「是」">
 
-## 4. 不完全动词 = 各种各样的「是」
+## 不完全动词 = 各种各样的「是」
 
 及物动词要宾语，**不完全动词**要补语。最简单的理解：如果动词可以解释为「是」，它就是空的、没有叙述能力，真正的叙述全在后面的**补语**里。这类动词叫**连缀动词**（原文例句）：
 
@@ -135,7 +152,7 @@ was 什么都不叙述，只把主语和补语连起来。look「看起来是」
 
 <Scene beat="complement" label="第三幕 · 宾语补语">
 
-## 5. S + V + O + C：宾语后面拖个「是」的尾巴
+## S + V + O + C：宾语后面拖个「是」的尾巴
 
 S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（原文例句）：
 
@@ -143,7 +160,7 @@ S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（�
 
 检验方法：**把宾语和补语拿出来，中间加 be**，能成句且意思差不多，就是宾语补语（原文例句）：
 
-> I find the purse pretty. → The purse is pretty. ✓
+> I find the purse pretty. → The purse is pretty. ✓（我觉得这个钱包漂亮。→ 钱包是漂亮的。）
 
 补语不限于形容词。名词、时间副词、地点副词、介副词都可以当补语（原文例句）：
 
@@ -151,7 +168,7 @@ S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（�
 > The key is there.（钥匙在那里。）
 > The plane is down.（飞机着陆了。）
 
- tonight、there、down 都不是名词，但都在补语位置交代主语「是什么 / 在哪 / 怎么样」。
+tonight、there、down 都不是名词，但都在补语位置交代主语「是什么 / 在哪 / 怎么样」。
 
 <Continue beat="complement">动手：句型工作台</Continue>
 
@@ -159,7 +176,7 @@ S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（�
 
 <Scene beat="drill" label="第四幕 · 句型工作台">
 
-## 6. 先减修饰语，再认句型
+## 先减修饰语，再认句型
 
 下面五句都出自原书「基本句型分辨」一节（原文例句）。步骤：先点掉可有可无的修饰语，数剩下的主要元素，再判断句型。拿不准就用两招：**换 be**（分辨宾语和主语补语）、**加 be**（分辨双宾语和宾语补语）。
 
@@ -171,19 +188,17 @@ S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（�
 
 五句核对结果：
 
-| 原句 | 句型 | 检验 |
-| --- | --- | --- |
-| The cat meowed pitifully. | S + V | pitifully 是修饰语，剩两个元素 |
-| The cat caught a mouse. | S + V + O | The cat was a mouse. 意思不同 → 宾语 |
-| The cat looked elegant. | S + V + C | The cat was elegant. 意思差不多 → 补语 |
-| The man fed the cat canned food. | S + V + O + O | The cat was canned food. 不通 → 双宾语 |
-| The man called the cat "Fatty". | S + V + O + C | The cat was Fatty. 成立 → 宾语补语 |
+- **The cat meowed pitifully.**（猫可怜地叫。）→ S + V：pitifully 是修饰语，剩两个主要元素。
+- **The cat caught a mouse.**（猫抓到一只老鼠。）→ S + V + O：The cat was a mouse. 意思不同，mouse 是宾语。
+- **The cat looked elegant.**（猫看起来优雅。）→ S + V + C：The cat was elegant. 意思差不多，elegant 是补语。
+- **The man fed the cat canned food.**（那人给猫喂罐头食品。）→ S + V + O + O：The cat was canned food. 不通，是双宾语。
+- **The man called the cat "Fatty".**（那人管猫叫「胖胖」。）→ S + V + O + C：The cat was Fatty. 成立，Fatty 是宾语补语。
 
 </Answer>
 
 ## 动手改写｜评审记录
 
-读这条评审记录：`The reviewers found the draft useful during the meeting.` 去掉可以省略的时间信息，写出剩下的英文句子，再标出句型。用「加 be」说明 `useful` 在描述谁。
+读这条评审记录：`The reviewers found the draft useful during the meeting.`（评审者在会上觉得草稿有用。）去掉可以省略的时间信息，写出剩下的英文句子，再标出句型。用「加 be」说明 `useful` 在描述谁。
 
 **自查**
 
@@ -199,11 +214,7 @@ S + V + O 后面如果还拖着「是什么」的尾巴，就是宾语补语（�
 
 <Scene beat="complete" label="终幕 · 动词决定一切">
 
-本集卡片：
-
-- 单句必须符合五种句型之一；句型由动词的**及物性 × 完全性**决定。
-- 两招检验：主语补语——**换 be** 意思不变；宾语补语——宾语和补语之间**加 be** 能成句。
-- 语法不告诉你某个动词及物与否，那是广读的任务。
+单句必须符合五种句型之一，句型由动词的**及物性 × 完全性**决定。拿不准就用两招检验：主语补语——**换 be** 意思不变；宾语补语——宾语和补语之间**加 be** 能成句。语法不告诉你某个动词及物与否，那是广读的任务。
 
 广读微任务：读一页你常用库的英文 README，挑 3 个句子，先划掉修饰语，再标出句型。
 

@@ -128,49 +128,49 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/design_patterns/strategy",
         "title": "策略模式",
-        "description": "从导航选路线说起，用小店运费的三张账单，看策略怎样把易变的规则请出结账流程。",
+        "description": "普通配送满百包邮，加急按重量收费。结账时，怎么选出这一单该用的运费算法？",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/factory",
         "title": "工厂模式",
-        "description": "从奶茶店点单说起，用两个页面的保存提示，看工厂怎样把创建细节收拢到一处。",
+        "description": "保存文章、修改资料、上传头像都要弹提示。页面只提供结果和文案，颜色、图标和关闭方式由谁来定？",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/singleton",
         "title": "单例模式",
-        "description": "从办公室的一台打印机说起，用页面提示的合并，看单例怎样让两处共用同一条队列。",
+        "description": "登录、收藏、评论都能打开登录框。关掉再打开，怎么知道用的还是刚才那一个？",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/observer",
         "title": "发布-订阅模式",
-        "description": "从关注 UP 主说起，用上传中途关闭列表，看发布订阅怎样让发消息的不认识收消息的。",
+        "description": "小明取关以后，谁来把他从通知名单里删掉？从 UP 主发视频说起，聊聊发布订阅和观察者的区别。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/iterator",
         "title": "迭代器模式",
-        "description": "从遥控器换台说起，用订单分页导出，看迭代器怎样把换页留给数据来源。",
+        "description": "订单 A、B 在第一页，C 在第二页。跟着四次 next()，看看 for...of 怎么知道还有没有下一条。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/adapter",
         "title": "适配器模式",
-        "description": "从电源转换头说起，用切换商品接口，看适配器怎样在交接处消化字段差异。",
+        "description": "一只 29.9 元的杯子，换个接口怎么就成了 2990 元？让商品页和购物车继续用原来的字段和单位。",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/decorator",
         "title": "装饰器模式",
-        "description": "从给手机戴壳说起，用两个查询入口的不同记录，看装饰器怎样让调用方自己选包装。",
+        "description": "奶茶加珍珠、加椰果，还想再加一份珍珠。每种搭配都要在菜单上单独定价吗？",
         "status": "published"
       },
       {
         "path": "/posts/design_patterns/proxy",
         "title": "代理模式",
-        "description": "从助理挡事说起，用两处查同一件商品，看缓存代理怎样省下一次读库。",
+        "description": "商品页刚查过杯子，购物车还要再查一次吗？用同一个查询函数比较缓存代理和日志装饰器。",
         "status": "published"
       }
     ]

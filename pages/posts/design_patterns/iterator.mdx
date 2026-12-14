@@ -4,179 +4,259 @@ import NextItemExperiment from '../../../src/component/posts/design-patterns/Nex
 
 # 迭代器模式（Iterator）
 
-迭代器是八个模式里最「隐形」的一个——你天天在用，只是没注意。这次把它看清楚。
+小店今天收到了三笔订单。打烊前，你想把订单导出成表格。先把每一条都打印到控制台，看看顺序对不对。
 
 <Theater episode={iterator}>
 
-<Scene beat="intro" label="遥控器换台，从不问频道怎么存">
+<Scene beat="intro" label="不用下标，怎么逐条读订单？">
 
-<h2 id="intro-iterator">遥控器换台，从不问频道怎么存</h2>
+<h2 id="intro-iterator">不用下标，怎么逐条读订单？</h2>
 
-看电视时你按「下一个频道」。你不用知道频道是存在数组里还是链表里，也不用知道信号来自有线电视还是网络。遥控器只给你一个承诺：按一下，给你下一个频道；到头了，告诉你没有了。
+用刚学 JavaScript 时最熟悉的 `for` 循环，大概会这么写。
 
-代码里读一批数据也是这样：你只关心「给我下一条」，不关心数据怎么存、怎么取。<mark>把「怎么找到下一条」留给数据来源，读的人只管要下一条——这就是迭代器模式。</mark>
+```js
+const orders = ['订单 A', '订单 B', '订单 C']
 
-它的作用：数据来源怎么变——数组、分页、嵌套目录——读取的代码都不用跟着变。
+for (let i = 0; i < orders.length; i++) {
+  console.log(orders[i])
+}
+```
 
-<Continue beat="intro">去看看一次订单导出</Continue>
+换成 `for...of`，短了不少。
+
+```js
+for (const order of orders) {
+  console.log(order)
+}
+```
+
+下标没了，`length` 也没了。那它怎么知道<mark>下一条是哪一条，又该在哪里停下来？</mark>
+
+<Continue beat="intro">拆开 for...of 看看</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="从一份现成的订单数组逐条导出">
+<Scene beat="initial" label="有三笔订单，为什么要问四次？">
 
-<h2 id="heading-1">从一份现成的订单数组逐条导出</h2>
+<h2 id="heading-1">有三笔订单，为什么要问四次？</h2>
 
-店主想把订单导出成表格。订单少时，点导出就能一次拿到一整个数组，按顺序把每条订单写进表格就行。这次有订单 A、B 和 C。连续导出三条，再试着取一次，看看什么时候结束。
+想象一下，负责导出的程序每写完一行，就会来要下一条订单。你依次交给它 A、B、C。它怎么知道 C 是最后一条？再问一次，你告诉它「没有了」，它才会停下来。
 
 <Interaction>
   <NextItemExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-前三次依次取出 A、B 和 C。第四次，数组里已经没有下一条，导出结束。
+<Answer reveal summary="自己写一个记得位置的对象">
 
 ```js
-const orders = ['订单 A', '订单 B', '订单 C']
-let index = 0
+function createIterator(orders) {
+  let index = 0
+  return {
+    next() {
+      if (index >= orders.length) return { done: true }
+      return { value: orders[index++], done: false }
+    },
+  }
+}
 
-function takeNext() {
-  return orders[index++]
+const it = createIterator(['订单 A', '订单 B', '订单 C'])
+it.next() // { value: '订单 A', done: false }
+it.next() // { value: '订单 B', done: false }
+it.next() // { value: '订单 C', done: false }
+it.next() // { done: true }
+```
+
+`value` 是这次取到的订单。`done` 为 `true`，表示这次已经没有订单可交了。第三次取到了 C，所以 `done` 仍然是 `false`。第四次才是 `true`。
+</Answer>
+
+刚才的 `it` 就是一个**迭代器**。它用 `index` 记住下次该读哪一条。只要还有订单，`next()` 就会按当前下标取出一条，再把下标加一。
+
+数组已经提供了创建迭代器的方法，`orders[Symbol.iterator]()`。开头那段 `for...of` 循环，展开来大致是这样。
+
+```js
+const iterator = orders[Symbol.iterator]()
+let result = iterator.next()
+
+while (!result.done) {
+  console.log(result.value)
+  result = iterator.next()
 }
 ```
 
-</Answer>
+原来下标还在，只是改由迭代器来记了。
 
-<Continue beat="initial">订单多了，接口改成分批提供</Continue>
+<Continue beat="initial">订单分成了两页</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="导出第三条时，第一批刚好读完">
+<Scene beat="challenge" label="读完 B 就结束了吗？">
 
-<h2 id="challenge-iterator">导出第三条时，第一批刚好读完</h2>
+<h2 id="challenge-iterator">读完 B 就结束了吗？</h2>
 
-订单多了，一次把所有订单取回来太慢，服务端改成分批提供。第一批只有 A 和 B，C 在第二批。照刚才的顺序点。读完 B 之后，看看导出页还得做什么，才能拿到 C。
+后来店里一天有了几千笔订单，导出表格时得分批取。为方便看清换页的那一步，我们还用 A、B、C 三笔，假装一页只能放两笔。
 
 <Interaction>
   <NextItemExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="第三次取订单时发生了什么？">
 
-点到第三次时，已读取的批次从 1 变成了 2。原来的「读下一个下标」不够用了，导出代码得先问「这一批读完了没，还有下一批吗？」导出页本来只管写表格，现在被迫学会了换页。要是以后接口改用一个续读标记来拿下一批，这些判断还得再改一遍。
+A 和 B 都来自第一页。第三次再取，第一页已经到底了，可要是这时就停，表格里会少一笔 C。
 
+让导出页自己处理也行。它得记着读的是第几页、页内第几条。一页读完，还得判断有没有下一页，换页后再从头读。
 </Answer>
 
-<Continue beat="challenge">把换页交给一个专门的对象</Continue>
+打印和导出都要按顺序读完整批订单，难道这套换页的代码也得各写一遍？
+
+<Continue beat="challenge">让 next 自己换页</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="导出页只提一个请求，取下一条">
+<Scene beat="idea" label="把两页订单连起来读">
 
-<h2 id="heading-2">导出页只提一个请求：取下一条</h2>
+<h2 id="heading-2">把两页订单连起来读</h2>
 
-把找订单这件事交给一个专门的对象。每问一次，它给一条订单，或者告诉你已经读完。它自己记住读到哪一批、哪一条。<mark>把「取下一条」和「怎么找到下一条」分开，就是迭代器模式。</mark>
+让迭代器记住两个数。`page` 记当前读的是哪一页，`index` 记这一页里下一条订单的位置。两个数都从 0 开始。
 
-<h3 id="heading-3">把换页放到迭代器里</h3>
+<h3 id="heading-3">换页时，继续找下一条</h3>
 
 ```js
-function* iterateOrders(pageCount, readPage) {
-  for (let page = 0; page < pageCount; page++) {
-    yield* readPage(page)
+function pagedOrders(pages) {
+  return {
+    [Symbol.iterator]() {
+      let page = 0
+      let index = 0
+      return {
+        next() {
+          while (page < pages.length) {
+            const rows = pages[page]
+            if (index < rows.length) {
+              return { value: rows[index++], done: false }
+            }
+            page++
+            index = 0
+          }
+          return { done: true }
+        },
+      }
+    },
   }
 }
 
-const orders = iterateOrders(2, readPage)
-let item = orders.next()
-while (!item.done) {
-  exportOrder(item.value)
-  item = orders.next()
+const pages = [['订单 A', '订单 B'], ['订单 C']]
+for (const order of pagedOrders(pages)) {
+  console.log(order)
 }
 ```
 
-先看代码下面的导出循环：`next()` 给出一条订单，`done` 表示已经读完。上面的 `function*` 是生成器，`yield*` 会把一批订单逐条交出来，这一批交完，下一次取订单时才会读取下一批。示例用本地数据模拟分批。
+换页发生在第几次调用？看清楚那个 `return` 就明白了。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+- 第二次调用取出 B，`index` 加到 2，函数随即返回。这时 `page` 还是 0。
+- 第三次调用才发现第一页读完了。于是 `page` 加到 1，`index` 回到 0。`while` 接着跑，在这次调用里取出了 C。
+- 第四次调用发现第二页也读完了，再往后已经没有下一页，这才返回 `{ done: true }`。
+
+这里有两个容易混淆的对象。`pagedOrders(pages)` 返回的对象提供了 `[Symbol.iterator]()` 方法，叫作**可迭代对象**。`for...of` 调用这个方法，才拿到有 `next()` 的**迭代器**。这里每次都会创建一个新的迭代器，所以打印完一遍，还能从头导出一遍。
+
+无论订单分几页，导出程序都只管逐条写入。这就是**迭代器模式**在这里的用处。
+
+<Continue beat="idea">只导出前两条试试</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="导出相同三条订单，再检查是否读完">
+<Scene beat="compare" label="第二页什么时候才用得上？">
 
-<h2 id="comparison-iterator">导出相同三条订单，再检查是否读完</h2>
+<h2 id="comparison-iterator">第二页什么时候才用得上？</h2>
 
-同样导出 A、B、C，再试着取一条。两版都只读两批，订单顺序也一样。先看「谁负责换页」，第三次取 C 时最容易看出来。
+如果只导出 A 和 B，读第一页就够了。再要一条，才需要读第二页。实验用本地数组模拟分批读取。
 
 <Interaction>
   <NextItemExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="逐次核对读取的批次">
 
-| 同一组操作 | 导出页自己换页 | 由迭代器换页 |
+| 第几次取 | 导出页自己换页 | 迭代器换页 |
 | --- | --- | --- |
-| 谁负责换页 | 导出页记页码和位置 | 迭代器记页码和位置 |
-| 取前两条 | A、B，已读 1 批 | A、B，已读 1 批 |
-| 取第三条 | C，累计 2 批 | C，累计 2 批 |
-| 再取一次 | 已导出完毕 | 已导出完毕 |
+| 1 | A，已读 1 批 | A，已读 1 批 |
+| 2 | B，已读 1 批 | B，已读 1 批 |
+| 3 | C，已读 2 批 | C，已读 2 批 |
+| 4 | 已结束 | 已结束 |
 
-导出结果一模一样，变的是谁记页码。以后服务端调整分批的规则，改找下一批的那一段即可，导出代码照旧问 `next()`，取到订单就写入表格。
-
+两种写法读的批次一样多。有了迭代器，打印和导出就可以共用一份换页代码。
 </Answer>
 
-<Continue beat="compare">把分页换成多层目录</Continue>
+<Continue beat="compare">每页改成十条</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="让文件预览逐个读出目录里的文件">
+<Scene beat="practice" label="每页十条，要改打印代码吗？">
 
-<h2 id="heading-4">让文件预览逐个读出目录里的文件</h2>
+<h2 id="heading-4">每页十条，要改打印代码吗？</h2>
 
-<span id="heading-5" className="lesson-anchor" /><span id="heading-8" className="lesson-anchor" />文件预览页既能读普通文件列表，也能读嵌套目录。目录迭代器决定何时进入子目录，预览只拿到下一个文件。
-
-<span id="heading-6" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />临时生成编号时也可以逐个交付，需要哪个才算哪个。
-
-<h3 id="heading-9">手里已经有数组时</h3>
-
-用 JavaScript 的 `for...of` 就能遍历现成数组——数组自带迭代器。需要分批获取、动态生成或者走特殊顺序时，再把这些工作封装到专用的迭代器里。
-
-现在预览页要支持多层目录，谁应该决定要不要进下一层？
+<span id="heading-5" className="lesson-anchor" /><span id="heading-8" className="lesson-anchor" />现在 A、B、C 都在第一页，拿到的数据变成了 `[['订单 A', '订单 B', '订单 C']]`。原来的打印循环怎么办？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "让预览页自己判断目录怎么走",
-    "hint": "回想导出页为什么可以只调用取下一项。预览页要显示的是文件，还是目录结构？"
-  },
-  {
-    "value": "apply",
-    "label": "让目录迭代器找到下一个文件"
-  }
+  { value: "retry", label: "每打印十条，手动把下标归零", hint: "打印循环里还有记录页内位置的变量吗？" },
+  { value: "apply", label: "继续逐条打印，页内有几条由迭代器处理" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，迭代器长什么样">
+<Scene beat="scenarios" label="用生成器把换页写得更简单">
 
-<h2 id="scenarios-iterator">日常开发里，迭代器长什么样</h2>
+<h2 id="scenarios-iterator">用生成器把换页写得更简单</h2>
 
-认出迭代器的诀窍，是找「读取方不该关心数据怎么来」的地方：
+<span id="heading-6" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" />打印循环一行都不用改。现在前三次都从第一页取订单，第四次仍然返回 `{ done: true }`。
 
-- <mark>for...of 与 Symbol.iterator</mark>：数组、字符串、Map、Set 都能用 for...of 遍历，因为它们实现了同一套迭代协议。
-- <mark>生成器</mark>：`function*` 逐个交出值，天然适合「需要哪个才算哪个」的序列。
-- <mark>分页拉取</mark>：接口分批给数据，迭代器负责换页，业务代码逐条读。
-- <mark>树形遍历</mark>：多层目录、评论楼，迭代器决定怎么进下一层，读取方只拿下一个节点。
+再看看上面那段代码。为了记住两个下标，里里外外套了好几层。JavaScript 还提供了一种更短的写法。
 
-下次你发现读取代码开始关心「数据是怎么存、怎么取的」，就是该把这份工作交给迭代器的信号。
+```js
+function* iterateOrders(pages) {
+  for (const page of pages) {
+    yield* page
+  }
+}
 
-<Continue beat="scenarios">收个尾</Continue>
+for (const order of iterateOrders(pages)) {
+  console.log(order)
+}
+```
+
+`function*` 定义的是生成器函数。`yield* page` 把这一页的订单逐条交出来，每次交一条就暂停，等下一次 `next()` 再接着走。刚才自己写的那一大段，现在只剩几行。
+
+<Continue beat="scenarios">如果下一页得去服务器拿呢？</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="把寻找下一项留给数据来源">
+<Scene beat="complete" label="本地数组和网络请求差在哪儿？">
 
-<h2 id="heading-10">把寻找下一项留给数据来源</h2>
+<h2 id="heading-10">本地数组和网络请求差在哪儿？</h2>
 
-找文件和显示文件有了各自的位置。来源改变时，换新的迭代器，预览仍能依次拿到文件并识别结束。
+<span id="heading-9" className="lesson-anchor" />前面的例子里，两页订单都已经在内存里了。实际导出时，我们可能连第二页的数据都还没拿到。能不能读完 B，发现还要下一条，再向服务器请求第二页？
+
+可以。把生成器改成异步生成器就行。这里用一个异步函数模拟分页接口。
+
+```js
+async function readPage(page) {
+  const batches = [['订单 A', '订单 B'], ['订单 C']]
+  return batches[page - 1]
+}
+
+async function* fetchOrders(pageCount, readPage) {
+  for (let page = 1; page <= pageCount; page++) {
+    const orders = await readPage(page)
+    yield* orders
+  }
+}
+
+for await (const order of fetchOrders(2, readPage)) {
+  console.log(order)
+}
+```
+
+这里假设接口的页码从 1 开始，一共有两页。`await readPage(page)` 等这一页的数据回来，`yield* orders` 再逐条交出订单。外面的 `for await...of` 每次等待下一条订单。如果读到 B 就用 `break` 跳出循环，第二页的请求根本不会发出去。
+
+要是店里还像开头那样，一次就拿到了完整的订单数组，直接用 `for...of` 吧。你已经在用数组的迭代器了。
 
 </Scene>
 

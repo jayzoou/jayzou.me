@@ -4,174 +4,195 @@ import ProductAdapterExperiment from '../../../src/component/posts/design-patter
 
 # 适配器模式（Adapter Pattern）
 
-适配器的想法是八个模式里最直白的一个。看穿它之后，你会发现它无处不在。
+商品接口换了。你在商品页改了两个字段名，刷新一看，原来 29.9 元的杯子，标价竟然成了 2990 元。
 
 <Theater episode={adapter}>
 
-<Scene beat="intro" label="电源转换头，两头都不改">
+<Scene beat="intro" label="一只杯子要 2990 元？">
 
-<h2 id="intro-adapter">电源转换头，两头都不改</h2>
+<h2 id="intro-adapter">一只杯子要 2990 元？</h2>
 
-带着国内的吹风机出国，插头插不进插座。你不会改吹风机的插头，也不会改墙上的插座——中间加一个转换头，就能用了。转换头只做一件事：把一头的形状，转成另一头认识的形状。
+你赶紧问后端同事，「杯子的价格是不是传错了？」
 
-代码对接外部服务时，常遇到同样的错位：接口给的字段名，不是页面习惯用的那个。<mark>把外部接口给的东西，转成调用方能用的样子，差异在交接处消化——这就是适配器模式。</mark>
+「没错啊，2990 分，二十九块九。」
 
-它的作用：页面保持自己的约定，接口保持自己的返回，中间的差异由一层转换负责。
+问题就出在这个「分」上。<mark>接口给的是分，页面还在按元显示。</mark>
 
-<Continue beat="intro">去看看一个商品页</Continue>
+<Continue beat="intro">翻出旧接口</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="用旧接口打开两个页面">
+<Scene beat="initial" label="商品页和购物车原来怎么显示价格？">
 
-<h2 id="heading-1">用旧接口打开两个页面</h2>
+<h2 id="heading-1">商品页和购物车原来怎么显示价格？</h2>
 
-商品页和购物车都要显示「杯子」。旧接口把商品名放在 `name` 里，两页都从这里读。先打开商品页，再打开购物车，看两处能不能认出杯子。
+以前，商品页和购物车拿到的是同样的数据。两处都约好了，`name` 是商品名，`price` 是以元为单位的价格。
 
 <Interaction>
   <ProductAdapterExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-旧接口给的是 `name`，两页都能读到「杯子」。接口给什么，页面就读什么，两边的约定一致，相安无事。
+<Answer reveal summary="看看原来的商品数据">
 
 ```js
-// 商品页和购物车都读这个字段
-const product = { name: '杯子' }
-display(product.name)
+const oldProduct = { name: '杯子', price: 29.9 }
+
+function display(product) {
+  return product.name + ' · ' + product.price + ' 元'
+}
+
+display(oldProduct) // 杯子 · 29.9 元
 ```
 
+两处都显示「杯子 · 29.9 元」。光看 `price` 这个名字，可看不出单位，全靠大家遵守约定。
 </Answer>
 
-<Continue beat="initial">换一个返回字段不同的接口</Continue>
+<Continue beat="initial">换上新接口</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="商品页修好了，购物车呢？">
+<Scene beat="challenge" label="修好了商品页，购物车呢？">
 
-<h2 id="challenge-adapter">商品页修好了，购物车呢？</h2>
+<h2 id="challenge-adapter">修好了商品页，购物车呢？</h2>
 
-商品目录换了服务。新接口也返回「杯子」，只是把这个值放进了 `title`。你先改了商品页，让它也能读 `title`。切到新接口，再按刚才的顺序打开两页，看看哪一处还缺名字。
+新接口返回的是下面这个对象。
+
+```js
+const raw = { title: '杯子', priceInCents: 2990 }
+```
+
+你把商品页里的 `name` 换成 `title`，把 `price` 换成 `priceInCents`，忘了换算单位。开头那只 2990 元的杯子就是这么来的。
+
+```js
+raw.title + ' · ' + raw.priceInCents + ' 元'       // 杯子 · 2990 元
+raw.title + ' · ' + raw.priceInCents / 100 + ' 元' // 杯子 · 29.9 元
+```
+
+商品页改好了。把杯子放进购物车，再去看一眼呢？
 
 <Interaction>
   <ProductAdapterExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="打开购物车看看">
 
-商品页已经有名字，购物车还显示「名称缺失」。可以再修购物车一次，但搜索页和收藏页也读 `name` 的话，每一处都得跟着改。本来是「接口换了一个字段」，结果变成「所有读这个字段的页面都要改」。要是服务方明年再换一次字段名，这一切还得重来一遍。
-
-```js
-// 商品页先加了一处兼容
-display(product.name ?? product.title)
-
-// 购物车还按之前的约定取值
-display(product.name)
-```
-
+购物车还在读 `name` 和 `price`。新接口里这两个字段都没有，直接调用 `display(raw)` 会得到「undefined · undefined 元」。实验里把这种情况标成了「名称和价格缺失」。
 </Answer>
 
-<Continue beat="challenge">找到两个页面都经过的接入处</Continue>
+再改一次购物车倒也不难。可收藏夹里也有这只杯子，搜索结果里也有。要不先搜一遍整个项目，看看还有多少地方得除以 100？
+
+<Continue beat="challenge">找出两页都要做的那一步</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="在接入时把 title 转成 name">
+<Scene beat="idea" label="只在拿到商品时换算一次">
 
-<h2 id="heading-2">在接入时把 title 转成 name</h2>
+<h2 id="heading-2">只在拿到商品时换算一次</h2>
 
-想想商品页和购物车要的是什么：同一个 `name`。这个约定不该因为接口换了服务就跟着变。那就在新接口返回后，先用 `title` 里的值准备好 `name`，再交给页面。<mark>把接口给的东西转成调用处能用的样子，这一步就是适配。</mark>
+反过来想，原来的 `display` 明明能正常显示 29.9 元的杯子。只要交给它的对象还和以前一样，它就能接着用。
 
-<h3 id="heading-3"><span id="heading-4" className="lesson-anchor" />让接入处交付页面认识的对象</h3>
+<h3 id="heading-3">让新数据符合旧约定</h3>
+
+<span id="heading-4" className="lesson-anchor" />先拿刚才的 `raw` 试一试。把新接口的商品交给 `adaptProduct`，看看原来的 `display` 能不能直接用。
 
 ```js
-function toPageProduct(fromNewApi) {
-  return { name: fromNewApi.title }
+function adaptProduct(raw) {
+  return {
+    name: raw.title,
+    price: raw.priceInCents / 100,
+  }
 }
 
-const raw = { title: '杯子' }
-const pageProduct = toPageProduct(raw)
-display(pageProduct.name)
+const product = adaptProduct(raw)
+display(product) // 杯子 · 29.9 元
 ```
 
-`toPageProduct` 就是这一处转换。新接口仍然提供 `title`，两个页面拿到的是有 `name` 的商品——页面甚至不知道接口换了服务。
+`adaptProduct` 做了两件事。把 `title` 里的商品名放进 `name`，再把分换算成元，放进 `price`。它把新接口的数据转成了旧页面能直接使用的格式。这样的转换函数就是一个**适配器**。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+接下来，找一个商品页和购物车都会经过的地方调用它。假设两个页面都通过 `getProduct` 取商品，实际请求由 `fetchProduct` 负责，那就把转换放在这里。
+
+```js
+async function getProduct(id) {
+  const raw = await fetchProduct(id)
+  return adaptProduct(raw)
+}
+```
+
+<Continue beat="idea">两处各看一眼</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="切到新接口，再打开同样两个页面">
+<Scene beat="compare" label="新接口没变，购物车怎么好了？">
 
-<h2 id="comparison-adapter">切到新接口，再打开同样两个页面</h2>
+<h2 id="comparison-adapter">新接口没变，购物车怎么好了？</h2>
 
-切到新接口后，各打开一次商品页和购物车。看两栏第一行的「购物车」：同一个 `title`，能不能让只读 `name` 的购物车显示杯子？
+商品页也可以撤掉临时改动，和购物车一样调用 `display(product)`。这时 `product.price` 已经是 29.9 元，再除以 100 就只剩 0.299 元了。
 
 <Interaction>
   <ProductAdapterExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="两个页面各自拿到了什么？">
 
-| 使用新接口 | 商品页补兼容 | 接入处加适配器 |
+| 页面 | 只改商品页 | 取商品时统一转换 |
 | --- | --- | --- |
-| 购物车 | 名称缺失 | 杯子 |
-| 接口提供的字段 | title | title |
-| 商品页 | 杯子 | 杯子 |
+| 商品页 | 杯子 · 29.9 元 | 杯子 · 29.9 元 |
+| 购物车 | 名称和价格缺失 | 杯子 · 29.9 元 |
 
-逐页补兼容时，购物车还得再补一遍。把转换放在共用的取商品入口后，两处都读到了杯子。以后再加搜索页，也可以继续读 `name`，适配器一行都不用改。
-
+页面仍然只读 `name` 和 `price`。搜索页也能照旧显示商品，只要它从同一个入口取数据。
 </Answer>
 
-<Continue beat="compare">看看迁移第三方服务时怎么用</Continue>
+<Continue beat="compare">再换一个字段</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="换埋点服务，页面继续用原来的上报方式">
+<Scene beat="practice" label="商品图片从一张变成了好几张">
 
-<h2 id="heading-5">换埋点服务，页面继续用原来的上报方式</h2>
+<h2 id="heading-5">商品图片从一张变成了好几张</h2>
 
-页面本来用 `report(type, data)` 记录点击事件，新服务却只收一个对象。可以在 `report` 入口把两个参数拼成新服务要的对象。换组件库也是一样：原来的页面传 `visible`，就让转接组件把它交给新弹窗的 `open`。
-
-如果差异只影响一个调用点，直接转换也很清楚。多个页面开始重复兼容时，集中处理更容易维护。
-
-现在又加了商品搜索页，它也需要 name。你会让搜索页在哪里拿到转换后的结果？
+旧页面读 `image`，新接口给的是 `images` 数组。商品页和购物车暂时只显示第一张，没有图片时用默认图。放在哪儿处理最省心？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "让搜索页读到接口数据后自己转换",
-    "hint": "如果服务方再给名称换一个字段，几个页面会跟着改？"
-  },
-  {
-    "value": "apply",
-    "label": "使用各页面共用的商品接口接入处"
-  }
+  { value: "retry", label: "让每个页面各取一次 images[0]", hint: "两处连没有图片时的处理都一样，放在哪儿能只写一遍？" },
+  { value: "apply", label: "在 adaptProduct 里准备好 image" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，适配器长什么样">
+<Scene beat="scenarios" label="没拍照片的杯子也能显示吗？">
 
-<h2 id="scenarios-adapter">日常开发里，适配器长什么样</h2>
+<h2 id="scenarios-adapter">没拍照片的杯子也能显示吗？</h2>
 
-认出适配器的诀窍，是找「两边都改不了，只能在中间转」的地方：
+给返回的对象加上 `image`。如果没有第一张图，就用店里的默认图。
 
-- <mark>第三方 SDK 封装</mark>：埋点、支付、地图 SDK 各有各的接口，包一层自己项目习惯的用法，换 SDK 时只改包的那层。
-- <mark>新旧接口兼容</mark>：服务迁移时字段名、结构变了，适配器在接入处消化差异，页面不跟着改。
-- <mark>多端 API 统一</mark>：同一个功能在小程序和 Web 上接口不同，适配器转成同一套形状，业务代码写一份。
-- <mark>组件库迁移</mark>：老组件传 `visible`，新组件收 `open`，转接组件负责换算，页面不改用法。
+```js
+function adaptProduct(raw) {
+  return {
+    name: raw.title,
+    price: raw.priceInCents / 100,
+    image: raw.images?.[0] ?? 'default.png',
+  }
+}
+```
 
-适配器不解决「哪个更好」，它解决「两个都已经存在，谁也改不了」。两头都动不了的时候，就在中间加一层。
+`raw.images?.[0]` 尝试取第一张图。如果接口没给 `images`，或者给了个空数组，取到的都是 `undefined`，这时 `??` 就会选用后面的默认图。
 
-<Continue beat="scenarios">收个尾</Continue>
+```js
+adaptProduct({ ...raw, images: [] }).image // 'default.png'
+adaptProduct({ ...raw, images: ['正面.png', '背面.png'] }).image // '正面.png'
+```
+
+<Continue beat="scenarios">商品页想看所有图片呢？</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="接口的差异在交接处处理">
+<Scene beat="complete" label="旧约定也可以改">
 
-<h2 id="heading-6">接口的差异在交接处处理</h2>
+<h2 id="heading-6">旧约定也可以改</h2>
 
-页面知道怎样显示名称，接入处知道怎样从外部数据取出它。同一件商品还可以遇到不同的包装需求。[继续看代理怎样控制读库。](/posts/design_patterns/proxy/)
+以后商品页想做相册，只给一张图显然不够。可以在返回值里保留完整的 `images`，同时给只需要封面的购物车一个 `image`。
+
+如果只有一处在用数据，直接改那一处也很方便。眼下值得单独写个适配器，是因为同一只杯子会出现在好几个地方，而「2990 分等于 29.9 元」这件事，我们只想解释一次。
 
 </Scene>
 

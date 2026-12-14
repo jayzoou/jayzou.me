@@ -4,181 +4,196 @@ import ProductLookupExperiment from '../../../src/component/posts/design-pattern
 
 # 代理模式（Proxy Pattern）
 
-代理和装饰器长得很像。读完这一篇，你就能分清它们。
+你看中一只杯子，点了「加入购物车」，紧接着又打开购物车，看看刚才有没有加进去。
 
 <Theater episode={proxy}>
 
-<Scene beat="intro" label="助理挡事，不用每次都打扰老板">
+<Scene beat="intro" label="刚查过的杯子，还要再查吗？">
 
-<h2 id="intro-proxy">助理挡事，不用每次都打扰老板</h2>
+<h2 id="intro-proxy">刚查过的杯子，还要再查吗？</h2>
 
-找老板问事，先过助理这一关。问过的事，助理凭记忆直接答；没问过的，才去打扰老板，顺便把答案记下来，下次就不用再跑了。你面对助理的方式和面对老板一样，只是更快拿到答案。
+商品页要显示杯子的名字，购物车也要。假如你能看到这家店的查询记录，会发现<mark>同一个商品编号，几秒钟内查了两次。</mark>
 
-代码里访问对象也是这样：在原对象前面加一层，调用方照常使用，由这一层决定要不要省一趟、晚一趟，或者先检查再放行。<mark>调用方照常访问，由中间这一层决定什么时候真正访问原对象——这就是代理模式。</mark>
+假设这几秒里商品名不会变，购物车能不能用刚查到的结果？
 
-它的作用：不改调用方的用法，就能控制对原对象的访问——缓存、延后、过滤。
-
-<Continue beat="intro">去看看一次商品查询</Continue>
+<Continue beat="intro">数一数查询次数</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="两处都查一次杯子">
+<Scene beat="initial" label="一个页面查一次">
 
-<h2 id="heading-1">两处都查一次杯子</h2>
+<h2 id="heading-1">一个页面查一次</h2>
 
-用户在商品页看到一只杯子，加入购物车后，购物车也要显示它的名字。第一版两个页面都直接凭商品编号读商品库。先在商品页查杯子，再在购物车查杯子。两处拿到同一件商品，商品库读了几次？
+先约定一下，商品页和购物车都在同一个应用里，切换时不会重新加载整个网页。咱们用一个 `Map` 模拟商品库，只查商品名称。每调用一次 `readProduct`，就算读了一次库。
 
 <Interaction>
   <ProductLookupExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-两处都显示杯子，商品库一共读了 2 次。第一版很好懂：每查一次就读一次库。
+<Answer reveal summary="两个页面分别查了什么？">
 
 ```js
-function getProduct(id) {
-  return readProduct(id)
+const products = new Map([['cup', '杯子'], ['plate', '盘子']])
+
+function readProduct(id) {
+  return products.get(id)
 }
+
+const getProduct = readProduct
 
 getProduct('cup') // 商品页
 getProduct('cup') // 购物车
 ```
 
+两次都拿到了「杯子」，也的确读了两次库。读本地的 `Map` 很快。换成一次要等几百毫秒的远程查询，你大概就不愿意为同一个名字再等一遍了。
 </Answer>
 
-<Continue beat="initial">业务允许短时间复用商品详情</Continue>
+<Continue beat="initial">再挑一只盘子</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="同一个杯子可以复用，盘子还得另查">
+<Scene beat="challenge" label="三次查询，省哪一次？">
 
-<h2 id="challenge-proxy">同一个杯子可以复用，盘子还得另查</h2>
+<h2 id="challenge-proxy">三次查询，省哪一次？</h2>
 
-用户刚把杯子放进购物车，两次查的都是同一个编号。商品名和图片几秒内可以用刚查到的那份。现在沿用直接查询，先在两处查杯子，再查一只盘子。看看哪一次读库可以省下来。
+你又回到店里，看中了一只盘子。假设这次逛店期间，商品名都不会改。
 
 <Interaction>
   <ProductLookupExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="看看三次查询的编号">
 
-读了 3 次库，能省的是购物车那次——它刚才要的是同一个杯子。盘子编号不同，仍要查一次。把杯子的结果记在商品页里？那购物车还得找商品页去拿，两个页面反而纠缠在一起。两边都经过同一个查询入口，把结果记在入口处才方便共用。
-
+先查 `cup`，再查 `cup`，最后查 `plate`。一共读了三次库。第二次要的正是刚刚查过的杯子，第三次要的盘子可没查过。
 </Answer>
 
-<Continue beat="challenge">让查询入口决定这一趟要不要读库</Continue>
+只记住最后一次查到的商品，能省掉第二次查询。可一查盘子，杯子的记录就被覆盖了。等你回头再看杯子，又得查一遍。干脆按商品编号分别存起来。
+
+<Continue beat="challenge">把查过的商品记下来</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="页面还是查商品，入口先看看手上有没有结果">
+<Scene beat="idea" label="先查自己的记录">
 
-<h2 id="heading-2">页面还是查商品，入口先看看手上有没有结果</h2>
+<h2 id="heading-2">先查自己的记录</h2>
 
-两页还是调用 `getProduct`。新的查询入口拿到编号时先翻自己的记录：有就直接交回，没有才去读库，再记下结果。<mark>页面照常查商品，由这个入口决定什么时候调用原来的读库函数。这一层就是代理。</mark>
+两个页面都通过 `getProduct` 查商品。我们就在这里放一份记录，让它们共用。
 
-<h3 id="heading-4"><span id="heading-3" className="lesson-anchor" />用一个共用的缓存代理</h3>
+<h3 id="heading-4">编号相同，直接返回上次的结果</h3>
+
+<span id="heading-3" className="lesson-anchor" />下面这段替换掉前面的 `const getProduct = readProduct`。
 
 ```js
-function withCache(readProduct) {
+function withCache(read) {
   const cache = new Map()
 
   return function getProduct(id) {
     if (cache.has(id)) return cache.get(id)
-    const product = readProduct(id)
-    cache.set(id, product)
+
+    const product = read(id)
+    if (product !== undefined) cache.set(id, product)
     return product
   }
 }
 
 const getProduct = withCache(readProduct)
-// 商品页和购物车调用同一个 getProduct
 ```
 
-两处用的是同一个 `getProduct`，所以购物车能拿到商品页那次留在 `cache` 里的杯子。实验每轮重跑会清掉这份记录。实际使用时，还要约定什么时候过期，商品更新后什么时候去重查。
+注意这里有两个 `Map`。`products` 模拟店里原有的商品库，`cache` 是我们另外准备的缓存，开始时里面什么都没有。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+第一次查杯子，`cache.has('cup')` 返回 `false`，于是调用 `readProduct`，把查到的「杯子」存进缓存。购物车再查 `cup`，第一行 `return` 就把结果交回去了，根本走不到下面的 `read(id)`。
+
+两个页面照旧传编号、拿商品名。至于这次要不要真的去读库，交给中间这层函数决定。这就是一个**缓存代理**。
+
+<Continue beat="idea">让购物车再查一次</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="按杯子、杯子、盘子的顺序再查一次">
+<Scene beat="compare" label="查了两次杯子，为什么只读了一次库？">
 
-<h2 id="comparison-proxy">按杯子、杯子、盘子的顺序再查一次</h2>
+<h2 id="comparison-proxy">查了两次杯子，为什么只读了一次库？</h2>
 
-还是依次查杯子、杯子、盘子。第二次点完时，停一下看「累计读库次数」。两边都拿到了杯子，哪边的次数没有增加？
+这段代码里，`new Map()` 写在 `withCache` 里面。每调用一次 `withCache`，就新建一份缓存。所以两个页面要共用它返回的那个 `getProduct`。如果各建一份，购物车就找不到商品页存下的杯子了。
 
 <Interaction>
   <ProductLookupExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="看看每一步累计读了几次库">
 
-| 操作 | 直接查询累计读库 | 经过代理累计读库 |
-| --- | ---: | ---: |
+| 操作 | 直接查询累计读库次数 | 使用代理累计读库次数 |
+| --- | --- | --- |
 | 商品页查杯子 | 1 | 1 |
 | 购物车查杯子 | 2 | 1 |
 | 商品页查盘子 | 3 | 2 |
 
-购物车第二次查杯子时，改写前读库次数从 1 变成 2，改写后仍是 1。再查盘子时两边都加 1。省下的正是那次重复读库，而调用方什么都没改。
+三次查询结束，缓存里有 `cup` 和 `plate` 两条记录。再回去查杯子，累计读库次数仍然是 2。
 
+这里的 `readProduct` 同步返回商品名。如果换成异步请求，`read(id)` 返回的是 Promise。照抄这段代码，连失败的 Promise 也会留在缓存里，下一次查询就没机会重试了。实际使用时，记得在请求失败后移除对应记录。
 </Answer>
 
-<Continue beat="compare">看看代理除了缓存还能做什么</Continue>
+<Continue beat="compare">假如杯子卖完了</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="把访问成本留到真的需要时">
+<Scene beat="practice" label="下单时，能相信缓存里的库存吗？">
 
-<h2 id="heading-5">把访问成本留到真的需要时</h2>
+<h2 id="heading-5">下单时，能相信缓存里的库存吗？</h2>
 
-<span id="heading-7" className="lesson-anchor" /><mark>字典查询。</mark> 同一个订单页的多个地方会查地区名称。允许短时间复用时，可以按地区编号缓存，过期后再查。
-
-<span id="heading-6" className="lesson-anchor" /><mark>按需加载。</mark> 报表渲染器占用较多资源，可以等用户第一次打开预览再加载。
-
-<span id="heading-8" className="lesson-anchor" /><mark>权限检查。</mark> 服务端可以用代理先检查调用者权限，再决定是否把请求交给导出服务。
-
-<h3 id="heading-11">有时每次直查才符合要求</h3>
-
-页面只查一次，或者每次都需要最新库存时，直接查询就很清楚。
-
-<span id="heading-9" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" />现在商品页默认显示缩略图，用户点「查看大图」才下载原图。负责这一步的对象应该做什么？
+<span id="heading-7" className="lesson-anchor" /><span id="heading-6" className="lesson-anchor" />假设商品页还把库存也存了下来。你打开页面时，店里只剩最后一只杯子。你犹豫了一会儿，别人先买走了。现在点「提交订单」，能凭页面上那句「还剩 1 件」就让你下单成功吗？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "每次先下载原图，再缩成缩略图",
-    "hint": "可以先想一下，如果用户一直不点开，原图需要被下载吗？"
-  },
-  {
-    "value": "apply",
-    "label": "等用户点开，再请求原图"
-  }
+  { value: "retry", label: "能，只要商品编号没变就可以", hint: "刚才的记录里有别人买走杯子这件事吗？" },
+  { value: "apply", label: "不能，提交时要由服务端核实并扣减库存" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，代理长什么样">
+<Scene beat="scenarios" label="这份记录能留多久？">
 
-<h2 id="scenarios-proxy">日常开发里，代理长什么样</h2>
+<h2 id="scenarios-proxy">这份记录能留多久？</h2>
 
-认出代理的诀窍，是找「这一趟访问可以省、可以晚、可以先检查」的地方：
+<span id="heading-8" className="lesson-anchor" />不能。商品名晚几秒更新，通常无伤大雅。库存却可能在你点下按钮前就变了。提交订单时，服务端需要核实并扣减库存，确保两个人同时下单时，最后一只杯子只能卖出一次。
 
-- <mark>图片懒加载</mark>：先给缩略图，用户点开才请求原图，把下载延后到真的需要时。
-- <mark>缓存代理</mark>：常查又少变的数据，代理记住结果，省下重复访问。
-- <mark>Vue3 的响应式</mark>：Proxy 拦截属性的读写，读时收集依赖、写时触发更新，页面照常使用对象。
-- <mark>请求代理</mark>：开发服务器转发接口请求解决跨域，页面不知道请求绕了一趟。
+<h3 id="heading-11">商品改了名，缓存怎么办？</h3>
 
-代理和装饰器的区别：装饰器替调用方「多做一件事」，代理替原对象「把关这一趟访问」。问一句——这一层是在加行为，还是在决定这次访问要不要发生？
+<span id="heading-9" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" />实验每次重跑都会清空缓存，刚才的代码本身却没有设置过期时间。店主把「杯子」改成「白瓷杯」后，只要还用着这份缓存，页面就会一直显示「杯子」。
 
-<Continue beat="scenarios">收个尾</Continue>
+如果应用能收到改名通知，可以让代理提供一个清除缓存的方法，收到通知就删掉 `cup` 这一项。收不到通知，也可以给缓存设个有效期，过期后再查。要是每件商品都只查一次，或每次都必须拿到最新结果，直接查往往更省事。
+
+<Continue beat="scenarios">和记录日志的函数比一比</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="找到那一次可以省下或延后的访问">
+<Scene beat="complete" label="同样包一层，和装饰器有什么区别？">
 
-<h2 id="heading-12">找到那一次可以省下或延后的访问</h2>
+<h2 id="heading-12">同样包一层，和装饰器有什么区别？</h2>
 
-缓存代理省下一次重复读库，图片代理延后一次下载。顺着调用看一遍，找到由谁决定何时访问原对象，就能看清代理这一层的职责。
+[给奶茶算价时](/posts/design_patterns/decorator/)，我们给函数加过日志。现在把这招用在查杯子上。
+
+```js
+function withLog(read) {
+  return id => {
+    console.log('查询商品', id)
+    return read(id)
+  }
+}
+
+const loggedRead = withLog(readProduct)
+const cachedRead = withCache(readProduct)
+```
+
+`loggedRead` 和 `cachedRead` 都能像 `readProduct` 一样接收编号、返回商品名。分别用它们连查两次 `cup`，从空缓存开始。
+
+| 调用 | 加日志 | 加缓存 |
+| --- | --- | --- |
+| 第一次 | 记日志，读库 | 读库，记住结果 |
+| 第二次 | 记日志，读库 | 直接返回杯子 |
+| 实际读库 | 2 次 | 1 次 |
+
+写日志装饰器时，我们关心的是怎样给原来的查询添一项工作。写缓存代理时，我们关心的是这一次有没有必要访问商品库。两段代码看起来很像，区别在于加这一层的目的。
+
+两者甚至可以一起用。`withLog(withCache(readProduct))` 连查两次杯子，日志里有两条记录，商品库却只读了一次。把内外顺序换过来呢？日志放到了缓存里面，只有真的去读库时才会记一笔。
 
 </Scene>
 

@@ -1,36 +1,36 @@
 import Experiment, { type ExperimentRows, type ExperimentStage, type ExperimentStep } from './Experiment'
 
-type Action = 'editor' | 'settings' | 'update'
-type Toast = { message: string; duration: number }
-
-const saves: readonly ExperimentStep<Action>[] = [
-  { label: '在编辑页保存', action: 'editor' },
-  { label: '在设置页保存', action: 'settings' },
+type Action = '保存文章' | '保存失败' | '修改资料失败' | '上传头像失败'
+const first: readonly ExperimentStep<Action>[] = [
+  { label: '保存文章', action: '保存文章' },
+  { label: '模拟保存失败', action: '保存失败' },
 ]
-const changed: readonly ExperimentStep<Action>[] = [{ label: '把提示默认值改成 3 秒', action: 'update' }, ...saves]
+const changed: readonly ExperimentStep<Action>[] = [
+  ...first,
+  { label: '模拟修改资料失败', action: '修改资料失败' },
+  { label: '模拟上传头像失败', action: '上传头像失败' },
+]
 
-function describe(actions: readonly Action[], shared: boolean): ExperimentRows {
-  let duration = 2
-  const shown: Partial<Record<'editor' | 'settings', Toast>> = {}
-  const createToast = (): Toast => ({ message: '保存成功', duration })
-  for (const action of actions) {
-    if (action === 'update') {
-      duration = 3
-    } else if (shared) {
-      shown[action] = createToast()
-    } else {
-      shown[action] = { message: '保存成功', duration: action === 'editor' ? duration : 2 }
-    }
-  }
-  const text = (toast?: Toast) => toast ? toast.duration + ' 秒' : '尚未保存'
-  return [
-    ['编辑页提示时长', text(shown.editor)], ['设置页提示时长', text(shown.settings)],
-    ['默认值设置', duration === 2 ? '初始为 2 秒' : shared ? '已修改工厂的默认值' : '已修改编辑页的默认值'],
-  ]
+function createToast(kind: 'success' | 'error', message: string) {
+  return kind === 'success'
+    ? { message, icon: '绿色对勾', duration: 3, closable: false }
+    : { message, icon: '红色叉号', duration: 0, closable: true }
+}
+
+function describe(actions: readonly Action[], stage: ExperimentStage, shared: boolean): ExperimentRows {
+  return actions.map(action => {
+    const success = action === '保存文章'
+    const message = success ? '文章已保存' : action
+    const toast = shared ? createToast(success ? 'success' : 'error', message)
+      : success ? { message, icon: '绿色对勾', duration: 3, closable: false }
+      : { message, icon: '红色叉号', duration: 0, closable: stage !== 'initial' && action === '保存失败' }
+    const behavior = toast.duration ? toast.duration + ' 秒后消失' : toast.closable ? '有关闭按钮' : '无关闭按钮'
+    return [toast.message, toast.icon + ' · ' + behavior]
+  })
 }
 
 export default function ToastFactoryExperiment({ stage }: { stage: ExperimentStage }) {
-  return <Experiment label="提示预览" steps={stage === 'initial' ? saves : changed} compareBy="设置页提示时长"
-    before={actions => describe(actions, false)}
-    after={stage === 'compare' ? actions => describe(actions, true) : undefined} />
+  return <Experiment label="提示预览" steps={stage === 'initial' ? first : changed} compareBy="上传头像失败"
+    before={actions => describe(actions, stage, false)}
+    after={stage === 'compare' ? actions => describe(actions, stage, true) : undefined} />
 }

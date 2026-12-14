@@ -1,198 +1,214 @@
 import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/english/grammar-theater/Theater'
 import { decorator } from '../../../src/component/posts/design-patterns/episodes'
-import ProductDecoratorExperiment from '../../../src/component/posts/design-patterns/ProductDecoratorExperiment'
+import TeaExperiment, { TeaOrder } from '../../../src/component/posts/design-patterns/TeaExperiment'
 
 # 装饰器模式（Decorator）
 
-装饰器的想法很像给手机戴壳。先从一个两个页面共用的查询函数说起。
+一杯原味奶茶 10 元，加珍珠 2 元，加椰果 3 元。两样都加，多少钱？
 
 <Theater episode={decorator}>
 
-<Scene beat="intro" label="给手机戴壳，手机还是那部手机">
+<Scene beat="intro" label="15 元，怎么算出来的？">
 
-<h2 id="intro-decorator">给手机戴壳，手机还是那部手机</h2>
+<h2 id="intro-decorator">15 元，怎么算出来的？</h2>
 
-给手机戴上壳，手机还是那部手机，打电话照旧，只是多了防摔。再贴张膜，又多了防刮。想戴几层戴几层，随时能摘，手机本身一点没变。
+10 加 2 再加 3，心算一下就出来了。
 
-代码里给功能加附加行为也是这样：查询还是那个查询，只是多了日志；再包一层，又多了计时。<mark>在原函数外面包一层行为，参数和返回值照旧兑现约定——这就是装饰器模式。</mark>
+可要是让你给奶茶店写个点单程序，你会照着刚才心算的顺序一项项加，还是把<mark>每一种搭配的价格</mark>都列在菜单上，点单时直接查？
 
-它的作用：附加行为变成可以随时加、随时摘的一层。谁需要谁自己包，不改原函数，也不打扰别的调用方。
-
-<Continue beat="intro">去看看一个共用的查询函数</Continue>
+<Continue beat="intro">写一张价目表</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="从两个入口查询同一件商品">
+<Scene beat="initial" label="菜单上有四种奶茶">
 
-<h2 id="heading-1">从两个入口查询同一件商品</h2>
+<h2 id="heading-1">菜单上有四种奶茶</h2>
 
-后台和客服页共用一个查询函数。传进去杯子的编号，两处都会拿到杯子的资料。在后台和客服页各查一次杯子，看看两个入口拿到的是什么。
+店里暂时只有两种小料，每样最多加一份。连原味算在内，一共四种选择。
 
 <Interaction>
-  <ProductDecoratorExperiment stage="initial" />
+  <TeaExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-两个地方都能拿到杯子。此时共用查询函数只负责查商品，调用方也只关心返回的商品，各守本分，很干净。
+<Answer reveal summary="查一下珍珠奶茶的价格">
 
 ```js
-function readProduct(id) {
-  return productStore.get(id)
+const menu = {
+  原味奶茶: 10,
+  珍珠奶茶: 12,
+  椰果奶茶: 13,
+  珍珠椰果奶茶: 15,
 }
 
-readProduct('cup')
+menu.珍珠奶茶 // 12
 ```
 
+如果店里只卖这四款，我觉得这张表就挺好。哪天珍珠奶茶单独做特价，也方便改。
 </Answer>
 
-<Continue beat="initial">后台和客服要记录不同的信息</Continue>
+<Continue beat="initial">遇到一位爱吃珍珠的顾客</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="共用函数加了计时，两个页面都会计时">
+<Scene beat="challenge" label="珍珠能不能加两份？">
 
-<h2 id="challenge-decorator">共用函数加了计时，两个页面都会计时</h2>
+<h2 id="challenge-decorator">珍珠能不能加两份？</h2>
 
-客服想在日志里确认一次查询有没有走完，只需要记开始和结束。后台还要排查慢查询，多记一个耗时。第一版先在共用函数里加日志和计时。在后台和客服页各查一次，看看客服页记录了什么。
+有位顾客要了珍珠和椰果，又补了一句，「珍珠再来一份。」
 
 <Interaction>
-  <ProductDecoratorExperiment stage="challenge" />
+  <TeaExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
+<Answer summary="为什么算不出这杯的价钱？">
 
-两个入口都拿到了杯子，但客服只要两条日志，却也带上了一个它没要的 120 ms 计时。可以给查询函数加个「是否计时」的参数，可再来一个选项，就再加一个参数。这个原本只管查商品的函数，会知道越来越多的记录规则，每个调用方都被迫跟着掺和。
-
-```js
-function readProduct(id) {
-  log('查询开始')
-  const start = clock()
-  const product = productStore.get(id)
-  logTime(clock() - start)
-  log('查询结束')
-  return product
-}
-```
-
+前两次加料，菜单上都能查到价格。第三次就查不到了。明明再加 2 元就行，咱们却得给这杯奶茶起个新名字，添一行价钱。
 </Answer>
 
-<Continue beat="challenge">把日志和计时拆成可以选择的两层</Continue>
+明天店里还要进布丁。原来四款奶茶，每款都能做成加布丁和不加布丁两种，菜单一下就变成了八款。这还没算双份珍珠呢。
+
+<Continue beat="challenge">按刚才心算的办法来写</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="在查询外面加动作，再交回查询结果">
+<Scene beat="idea" label="一份珍珠只管加两元">
 
-<h2 id="heading-2">在查询外面加动作，再交回查询结果</h2>
+<h2 id="heading-2">一份珍珠只管加两元</h2>
 
-换个思路：不改查询函数，在它外面加层。写个接收查询函数的 `withLog`，它返回一个新函数，新函数照样接收商品编号、返回商品，只是在调用原函数前后各记一笔。计时也写成一层。<mark>像这样在原来的功能外加一层行为，就是装饰器</mark>。让后台选两层、客服只选日志。
+照刚才心算的办法试试。先把原味奶茶写成一个对象。收银员用 `getName()` 打印品名，用 `getPrice()` 算价钱。
 
-<h3 id="heading-3"><span id="heading-4" className="lesson-anchor" />让两个入口自己选包装</h3>
+加了珍珠以后，收银员还是要用这两个方法。那就让 `addPearl` 接收一杯饮料，返回一个也有这两个方法的新对象。椰果照办。
 
 ```js
-function withLog(read) {
-  return id => {
-    log('查询开始')
-    const product = read(id)
-    log('查询结束')
-    return product
+const milkTea = {
+  getName: () => '原味奶茶',
+  getPrice: () => 10,
+}
+
+function addPearl(tea) {
+  return {
+    getName: () => tea.getName() + ' + 珍珠',
+    getPrice: () => tea.getPrice() + 2,
   }
 }
 
-function withTiming(read) {
-  return id => {
-    const start = clock()
-    const product = read(id)
-    logTime(clock() - start)
-    return product
+function addCoconut(tea) {
+  return {
+    getName: () => tea.getName() + ' + 椰果',
+    getPrice: () => tea.getPrice() + 3,
   }
 }
 
-const adminRead = withLog(withTiming(readProduct))
-const supportRead = withLog(readProduct)
+const pearlTea = addPearl(milkTea)
+const mixedTea = addCoconut(pearlTea)
+const myTea = addPearl(mixedTea)
+
+myTea.getName()  // 原味奶茶 + 珍珠 + 椰果 + 珍珠
+myTea.getPrice() // 17
 ```
 
-`readProduct` 还是第一版查询，一行没改。先读最后两行就能看出每个入口选了什么：后台把计时包在查询外，再包日志；客服只包日志。
+<h3 id="heading-3">最后那份珍珠怎么知道前面加过什么？</h3>
 
-<Continue beat="idea">用同一组操作对照</Continue>
+<span id="heading-4" className="lesson-anchor" />它只知道怎么向里面那一层要价格。调用 `myTea.getPrice()` 时，最外层得先算出 `mixedTea.getPrice()`，才能加上自己的 2 元。
+
+这样一层层问到原味奶茶，拿到 10 元，再一层层往回加。第一份珍珠加 2 元，得到 12 元。椰果加 3 元，得到 15 元。最后一份珍珠再加 2 元，正好 17 元。
+
+加过料的饮料依然能回答原来那两个问题，所以还可以接着加料。像这样，给一个对象包上一层，保留原来的用法，又添了一点功能，就是**装饰器模式**。
+
+<Continue beat="idea">再点一次，珍珠要双份</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="同样查杯子，核对结果和记录">
+<Scene beat="compare" label="一杯奶茶，两份珍珠">
 
-<h2 id="comparison-decorator">同样查杯子，核对结果和记录</h2>
+<h2 id="comparison-decorator">一杯奶茶，两份珍珠</h2>
 
-在后台和客服页各查一次杯子，先看「客服页计时」。后台应该仍有计时，两处也都应该拿到杯子。这里用 120 ms 模拟一次查询时间。
+给同一杯奶茶依次加珍珠、椰果、珍珠。
 
 <Interaction>
-  <ProductDecoratorExperiment stage="compare" />
+  <TeaExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="看看收银员拿到的价格">
 
-| 查询入口 | 两版返回 | 直接写进共用查询 | 按入口包装 |
-| --- | --- | --- | --- |
-| 客服页 | 杯子 | 日志和耗时 | 只有日志 |
-| 后台 | 杯子 | 日志和耗时 | 日志和耗时 |
+| 加完这一份 | 查菜单 | 逐层加价 |
+| --- | --- | --- |
+| 珍珠 | 12 元 | 12 元 |
+| 椰果 | 15 元 | 15 元 |
+| 再一份珍珠 | 查不到 | 17 元 |
 
-两处都保留了查询结果和两条日志，客服页少了多余的计时。以后某个入口只要计时，直接用 `withTiming` 包一层就够了。原函数保持干净，附加行为由每个调用方自己选。
-
+原味奶茶的价格仍然是 10 元。`addPearl` 返回了一个新对象，原来的配方还可以拿来做下一杯。
 </Answer>
 
-<Continue beat="compare">把同样的做法用到报表导出</Continue>
+<Continue beat="compare">自己配一杯</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="给需要统计的导出加一层计时">
+<Scene beat="practice" label="布丁到了，奶盖也快了">
 
-<h2 id="heading-5">给需要统计的导出加一层计时</h2>
+<h2 id="heading-5">布丁到了，奶盖也快了</h2>
 
-<span id="heading-6" className="lesson-anchor" /><span id="heading-9" className="lesson-anchor" />几种报表都要统计导出耗时时，可以复用同一个计时包装，让不同导出函数继续生成各自的报表。
+<span id="heading-6" className="lesson-anchor" /><span id="heading-9" className="lesson-anchor" />布丁每份 4 元。一杯原味加两份布丁就是 18 元，想再加什么，接着点就行。
 
-<span id="heading-7" className="lesson-anchor" /><span id="heading-8" className="lesson-anchor" />按钮需要记录点击次数时，可以把已有处理函数包一层，先记一次点击，再执行按钮原来的动作。
+<Interaction>
+  <TeaOrder />
+</Interaction>
 
-<h3 id="heading-10">包装仍然要兑现原来的约定</h3>
-
-把参数和返回结果传下去、带回来。给异步导出计时时，要等导出结束再记耗时。如果所有调用总要做同一项操作，写在共用流程里也很直观。
-
-现在只有后台的导出按钮需要点击日志，你会在哪里加？
+<span id="heading-7" className="lesson-anchor" /><span id="heading-8" className="lesson-anchor" />假设奶盖也卖 4 元，任何饮料都能加。照刚才的写法，要改哪些代码？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "在共用导出函数里给所有调用加日志",
-    "hint": "回想客服页那条多出来的耗时记录。这个需求只涉及哪个入口？"
-  },
-  {
-    "value": "apply",
-    "label": "只包装后台按钮使用的导出函数"
-  }
+  { value: "retry", label: "给珍珠和椰果各加一个带奶盖的版本", hint: "加珍珠之前，addPearl 需要知道杯子里有没有椰果吗？" },
+  { value: "apply", label: "写一个 addCream，把它加到可选小料里" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，装饰器长什么样">
+<Scene beat="scenarios" label="真开奶茶店，我会这么写吗？">
 
-<h2 id="scenarios-decorator">日常开发里，装饰器长什么样</h2>
+<h2 id="scenarios-decorator">真开奶茶店，我会这么写吗？</h2>
 
-认出装饰器的诀窍，是找「附加行为只属于部分调用方」的地方：
+<span id="heading-10" className="lesson-anchor" />只要添一个 `addCream`，珍珠和椰果的函数都不用动。
 
-- <mark>日志与埋点</mark>：给需要统计的函数包一层，先记录再执行原逻辑，不需要的函数保持干净。
-- <mark>防抖与节流</mark>：给输入处理函数包一层，把「每次都执行」变成「停下来才执行一次」，原函数不改。
-- <mark>权限校验</mark>：给需要鉴权的操作包一层，先查权限，再决定执不执行原函数。
-- <mark>React 高阶组件</mark>：给组件包一层，加上 loading、错误边界或埋点，组件本身不变。
+```js
+function addCream(tea) {
+  return {
+    getName: () => tea.getName() + ' + 奶盖',
+    getPrice: () => tea.getPrice() + 4,
+  }
+}
 
-装饰器和直接改函数的区别，就在一个问题：这个附加行为是所有人都要，还是只有部分调用方要？只有部分人要，就让他们自己包。
+addCream(myTea).getPrice() // 21
+myTea.getPrice()           // 原来那杯还是 17 元
+```
 
-<Continue beat="scenarios">收个尾</Continue>
+不过，要是店里只按份数加价，我会用一个数组记下顾客点了哪些小料，再把单价加起来。这样也能处理双份珍珠，代码还短些。
+
+那什么时候值得在外面包一层呢？假如你正在排查一笔错账，想在每次算完总价时打印一条日志。把日志写进每种小料的 `getPrice`，一杯奶茶会打出好几个中间价。你只想看最后的 17 元，而且只在调试时看。
+
+<Continue beat="scenarios">看看函数怎么加一层</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="谁需要附加行为，谁来选择包装">
+<Scene beat="complete" label="给算价函数加一条日志">
 
-<h2 id="heading-11">谁需要附加行为，谁来选择包装</h2>
+<h2 id="heading-11">给算价函数加一条日志</h2>
 
-后台使用带日志的导出函数，其他入口照常调用。装饰器让同一个操作可以按需多做一件事。[继续看缓存代理怎样决定一次查询是否要读库。](/posts/design_patterns/proxy/)
+```js
+function withLog(getPrice) {
+  return () => {
+    const price = getPrice()
+    console.log('本杯价格', price)
+    return price
+  }
+}
+
+const getPrice = withLog(myTea.getPrice)
+getPrice() // 打印价格，仍然返回 17
+```
+
+`withLog` 只包住最外面的算价函数。里面算了几次都没关系，等总价算完才打印一次。最后那句 `return price` 不能漏，否则日志里能看到 17，收银员拿到的却是 `undefined`。
+
+这里每次都算价，只是顺便记一笔。如果包在外面的函数有时连里面的函数都不用调用呢？[下一篇聊聊缓存代理。](/posts/design_patterns/proxy/)
 
 </Scene>
 

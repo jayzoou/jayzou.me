@@ -4,91 +4,114 @@ import ShippingExperiment from '../../../src/component/posts/design-patterns/Shi
 
 # 策略模式（Strategy）
 
-先不急着看代码。这个模式你其实每天都在用，只是可能没叫过它的名字。
+假如你开了一家网店，运费一律 6 元。有人买了 80 元的商品，一共该付多少钱？
 
 <Theater episode={strategy}>
 
-<Scene beat="intro" label="导航 App 早就教会了你这个模式">
+<Scene beat="intro" label="一道加法题">
 
-<h2 id="intro-strategy">导航 App 早就教会了你这个模式</h2>
+<h2 id="intro-strategy">一道加法题</h2>
 
-打开导航去机场，输好目的地，App 会给你几个方案：时间最短、躲避拥堵、少收费。目的地始终是同一个，变的只是「怎么去」的算法。你随时可以换一个方案，导航不用为每种方案重新做一遍。
+86 元。把商品金额和运费加起来就行。
 
-写代码时你也会遇到同样的局面：一件事有好几种做法，做法各有各的变化，但要做的事本身不变。<mark>把每种做法单独写成一份，用的时候挑一份出来，这就是策略模式</mark>。每份可以互相替换的做法，就叫一个策略。
+```js
+function checkout(price) {
+  return price + 6
+}
+```
 
-它的作用一句话就能说完：让「怎么算」可以独立地改、独立地加，而不惊动「要做什么」的流程。
+后来有顾客问，「明天是我女朋友的生日，能不能寄加急？多出几块钱也行。」
 
-<Continue beat="intro">去一家小店的结账页看看</Continue>
+你问了快递员，<mark>普通件 6 元，加急件 12 元。</mark> 这下就不能一律加 6 了。
+
+<Continue beat="intro">再加一种配送方式</Continue>
 
 </Scene>
 
-<Scene beat="initial" label="先按两档固定运费结算">
+<Scene beat="initial" label="两个价钱，写个判断就够了">
 
-<h2 id="heading-1">先按两档固定运费结算</h2>
+<h2 id="heading-1">两个价钱，写个判断就够了</h2>
 
-<span id="heading-4" className="lesson-anchor" />你在给一家小店做结账页。店里只有两种配送：普通收 6 元，加急收 12 元。规则这么少，最自然的写法就是直接写在结账里。用同一张 80 元的订单分别走两种配送，看看总额怎么算出来。
+同样是 80 元的商品，选择加急要多付 6 元。
 
 <Interaction>
   <ShippingExperiment stage="initial" />
 </Interaction>
 
-<Answer summary="查看第一版的写法和结果">
-
-同一张 80 元的订单，普通配送付 86 元，加急配送付 92 元。两条规则一眼就能读完，这时的结账函数很单纯：算出运费，加到小计上，没有别的事。
+<Answer reveal summary="算算两种配送各付多少">
 
 ```js
-function checkout(subtotal, delivery) {
+function checkout(price, delivery) {
   const fee = delivery === 'standard' ? 6 : 12
-  return subtotal + fee
+  return price + fee
 }
 ```
 
+普通配送 86 元，加急 92 元。只提供这两种选择的话，写到这里就可以了。
 </Answer>
 
-<Continue beat="initial">店里要改运费规则了</Continue>
+<span id="heading-4" className="lesson-anchor" />为了这么一行判断，值得把两种运费各写成一个函数吗？我觉得还早。
+
+<Continue beat="initial">快递改成称重收费了</Continue>
 
 </Scene>
 
-<Scene beat="challenge" label="普通按金额免邮，加急按重量加价">
+<Scene beat="challenge" label="满 100 元包邮，加急怎么算？">
 
-<h2 id="challenge-strategy">普通按金额免邮，加急按重量加价</h2>
+<h2 id="challenge-strategy">满 100 元包邮，加急怎么算？</h2>
 
-店里做活动：普通配送满 100 元包邮；加急改成按重量收费，首公斤 12 元，每多一公斤加 4 元；还新增了到店自提，免费。规则多了，但你还是沿用刚才的思路——都写进结账函数。先试算这三单。
+这回店里做活动，三种配送方式各有各的算法。
+
+- 普通配送还是 6 元，商品满 100 元免运费。
+- 加急配送不参加满百包邮。首公斤 12 元，以后每公斤加 4 元，不足一公斤按一公斤算。
+- 附近的顾客可以到店自提，免运费。
+
+只知道商品金额和配送方式，已经算不出加急费了。把这两项和计费重量放到同一张订单里，交给 `checkout`。比如一件 1.6 公斤的包裹按 2 公斤计费，`weight` 就填 2。
 
 <Interaction>
   <ShippingExperiment stage="challenge" />
 </Interaction>
 
-<Answer summary="核对新需求下的结果">
-
-三笔单都算对了，功能上没毛病。难受的是以后：快递涨价，加急每公斤要从 4 元改成 5 元，你得钻进结账函数，在一串 if 里找到加急那一段，还得小心别碰坏旁边的分支。
-
-仔细想想，三种规则各有各的变化理由——免邮门槛是运营定的，重量加价是快递定的——而结账真正要做的事从头到尾只有一件：把运费加到小计上。算总价的那行加法，为什么要陪着运费规则一起改？
+<Answer reveal summary="三张账单是怎么算的？">
 
 ```js
 function checkout(order) {
   let fee
-  if (order.delivery === 'standard') fee = order.subtotal >= 100 ? 0 : 6
-  else if (order.delivery === 'express') fee = 12 + 4 * Math.max(0, order.weight - 1)
-  else if (order.delivery === 'pickup') fee = 0
-  else throw new Error('未知配送方式')
+  if (order.delivery === 'standard') {
+    fee = order.subtotal >= 100 ? 0 : 6
+  } else if (order.delivery === 'express') {
+    fee = 12 + 4 * Math.max(0, order.weight - 1)
+  } else if (order.delivery === 'pickup') {
+    fee = 0
+  } else {
+    throw new Error('未知配送方式')
+  }
   return order.subtotal + fee
 }
+
+checkout({ subtotal: 80, delivery: 'express', weight: 2 }) // 96
 ```
 
+120 元的普通件包邮。80 元的加急件重 2 公斤，要加 12 元首重和 4 元续重，共 96 元。80 元的自提单，付 80 元就行。
 </Answer>
 
-<Continue beat="challenge">把运费规则请出结账流程</Continue>
+现在想单独试一下，3 公斤的加急件，运费是不是 20 元？
+
+用 `checkout` 也能试。比如填 80 元，算出总价是 100 元，再减去 80 元。可我明明只想算运费，怎么还得先编个商品价格？
+
+<Continue beat="challenge">单独算算加急费</Continue>
 
 </Scene>
 
-<Scene beat="idea" label="结账只问这单要收多少运费">
+<Scene beat="idea" label="把运费单独拿出来算">
 
-<h2 id="heading-2">结账只问一句：这单收多少运费？</h2>
+<h2 id="heading-2">把运费单独拿出来算</h2>
 
-换个角度想：结账其实不关心运费是怎么算出来的，它只要一个数字。那就让每种配送自己回答这个问题——普通、加急、自提各写一个函数，接收订单，返回运费。结账时按配送方式取出对应的那个函数，调用它，把结果加到小计上。这三个可以互相替换的运费函数，就是三个策略。
+把加急费的算法单独写成一个函数，叫 `express`。普通配送和自提也各写一个。
 
-<h3 id="heading-3"><span id="heading-5" className="lesson-anchor" />让每种配送自己算运费</h3>
+<h3 id="heading-3">一种配送方式，一个函数</h3>
+
+<span id="heading-5" className="lesson-anchor" />结账时，把订单传给选中的函数，就能拿到运费。自提的运费永远是零，所以 `pickup` 可以忽略传进来的订单。
 
 ```js
 const rules = {
@@ -97,93 +120,90 @@ const rules = {
   pickup: () => 0,
 }
 
+rules.express({ weight: 3 }) // 20
+
 function checkout(order) {
+  if (!Object.hasOwn(rules, order.delivery)) {
+    throw new Error('未知配送方式')
+  }
   const calculateFee = rules[order.delivery]
   return order.subtotal + calculateFee(order)
 }
 ```
 
-`rules[order.delivery]` 就是「挑一个策略」的动作：订单选了加急，取到的就是 `express` 那个函数，它只管自己的重量规则。想单独验证加急算得对不对，拿一张订单直接调用它就行，不用跑整个结账。
+`Object.hasOwn` 先检查有没有这种配送方式。接下来两行，一行选算法，一行算总价。
 
-<Continue beat="idea">用同一组订单对照两种写法</Continue>
+顾客选了加急，`order.delivery` 就是 `'express'`，取出来的 `calculateFee` 就是 `rules.express`。换成自提，取出来的就是 `rules.pickup`。最后那行加法不用变。
+
+这三个运费函数都能回答同一个问题，「这笔订单收多少运费？」每一种算法都是一个**策略**。把它们分开写，让结账程序按需选择，这就是**策略模式**。
+
+<Continue beat="idea">核对三张账单</Continue>
 
 </Scene>
 
-<Scene beat="compare" label="三笔订单，核对账单和改动位置">
+<Scene beat="compare" label="加急涨价，哪一行要改？">
 
-<h2 id="comparison-strategy">三笔订单，核对账单和改动位置</h2>
+<h2 id="comparison-strategy">加急涨价，哪一行要改？</h2>
 
-再结算一遍刚才的三笔订单。两边的钱数应该一模一样——重构不该改变结果。然后假设明天加急每公斤涨到 5 元，看看左右两栏各要你改哪里。
+先别涨价。刚才只调整了代码的写法，三张账单上的金额应该和原来一样。
 
 <Interaction>
   <ShippingExperiment stage="compare" />
 </Interaction>
 
-<Answer summary="查看完整对比">
+<Answer summary="对照两种写法的应付总额">
 
-| 对照项 | 改写前 | 改写后 |
-| --- | ---: | ---: |
-| 下次改加急费 | 在结账函数里找加急分支 | 直接改加急规则 |
-| 普通配送，120 元 | 120 元 | 120 元 |
-| 加急配送，80 元，2 公斤 | 96 元 | 96 元 |
-| 到店自提，80 元 | 80 元 | 80 元 |
+| 订单 | 写在结账里 | 单独算运费 |
+| --- | --- | --- |
+| 普通，120 元 | 120 元 | 120 元 |
+| 加急，80 元，2 公斤 | 96 元 | 96 元 |
+| 自提，80 元 | 80 元 | 80 元 |
 
-钱数完全一致，变的只是改动的位置：以前要在结账函数里翻出加急分支，现在直接改 `express` 一个函数，结账那行加法一个字都不用动。这就是策略模式给你的东西：规则的变化被关在各自的策略里，流程保持稳定。
-
+如果续重涨到每公斤 5 元，原来要到 `checkout` 里找加急那一段，现在只要把 `rules.express` 里的 4 换成 5。两种写法都只改一个数字。区别在于，现在直接调用 `rules.express({ weight: 3 })` 就能验证新运费是 22 元。
 </Answer>
 
-<Continue beat="compare">换一道优惠券的题试试</Continue>
+<Continue beat="compare">附近的顾客想要送货上门</Continue>
 
 </Scene>
 
-<Scene beat="practice" label="结账页也可以换一种优惠算法">
+<Scene beat="practice" label="再加一种同城配送">
 
-<h2 id="heading-6">结账页也可以换一种优惠算法</h2>
+<h2 id="heading-6">再加一种同城配送</h2>
 
-你已经见过运费的策略了。优惠券是同一个形状：满减券和折扣券都接收商品小计，各自算出要减多少钱，结账拿到数字统一扣减。排序也一样——列表负责渲染，按价格还是按销量，是另一个可以替换的策略。
-
-<h3 id="heading-7">只有两个固定价格时，值得用策略吗？</h3>
-
-不一定。两档费用都固定时，一个条件或一张价格表就够了，硬拆成策略反而多绕一层。各档开始有自己的算法、并且经常独立变化时，拆策略才有回报。
-
-现在要新增一张「满 100 元减 10 元」的券。门槛和金额应该写在哪里？
+3 公里以内收 5 元，超过的部分每公里加 2 元。假设订单里已经有计费公里数 `km`，结账时该怎么处理？
 
 <SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "写进结账的扣减步骤",
-    "hint": "回想结账页只做了一次加法。这里无论哪张券，最后都怎么扣钱？"
-  },
-  {
-    "value": "apply",
-    "label": "写在这张满减券的计算规则里"
-  }
+  { value: "retry", label: "先调用原来的 checkout，再补一笔同城费", hint: "同城配送还要付普通快递费吗？原来的 checkout 认识这个新选项吗？" },
+  { value: "apply", label: "在 rules 里增加同城配送的算法，让结账页选它" },
 ]} />
 
 </Scene>
 
-<Scene beat="scenarios" label="日常开发里，策略长什么样">
+<Scene beat="scenarios" label="5 公里收多少？">
 
-<h2 id="scenarios-strategy">日常开发里，策略长什么样</h2>
+<h2 id="scenarios-strategy">5 公里收多少？</h2>
 
-认出策略的诀窍，是找「同一个问题，多种可替换的回答」。前端日常里这样的地方很多：
+新算法只关心距离。把它登记到 `rules` 里，再给顾客一个「同城配送」的选项就行。
 
-- <mark>表单校验</mark>：同一个输入框，邮箱、手机号、密码各有校验规则。提交逻辑只问「合不合法」，规则各自增删。
-- <mark>优惠计算</mark>：满减、折扣、立减券，都回答「这单减多少」，结账只管扣。
-- <mark>排序与筛选</mark>：列表渲染不变，按价格、按销量、按上架时间，是可替换的比较规则。
-- <mark>支付渠道</mark>：微信、支付宝、银行卡，都回答「怎么把这笔钱收进来」，下单流程不关心渠道细节。
+```js
+rules.local = order => 5 + 2 * Math.max(0, order.km - 3)
 
-下次你发现一个函数里的 if 分支各自跟着不同的需求变，多半就是策略在敲门。
+rules.local({ km: 5 }) // 9
+```
 
-<Continue beat="scenarios">收个尾</Continue>
+前 3 公里 5 元，多出来的 2 公里一共 4 元。假如明天店里把包邮门槛降到 80 元，这条算法也不受影响。
+
+<Continue beat="scenarios">回头看看最早的判断</Continue>
 
 </Scene>
 
-<Scene beat="complete" label="需要变化的是规则">
+<Scene beat="complete" label="那个条件判断去哪儿了？">
 
-<h2 id="heading-8">需要变化的是规则</h2>
+<h2 id="heading-8">那个条件判断去哪儿了？</h2>
 
-满减券算出 10 元或 0 元，结账页拿到数字就能继续。策略模式做的就是这样一次分工：先找出所有做法共同回答的那个问题，把问题留给流程，把各自的做法留给策略。
+<span id="heading-7" className="lesson-anchor" />我们仍然要选配送方式，仍然要判断满没满 100 元。就算用 `if` 来选 `express` 或 `standard`，只要每种算法可以单独修改、互相替换，也一样能用上策略模式。
+
+要是你的小店从头到尾就只有 6 元和 12 元两档固定运费，我还是会用开头那一行判断。等到一种看金额，一种看重量，还有一种看距离，再让它们各算各的，读起来就轻松多了。
 
 </Scene>
 
