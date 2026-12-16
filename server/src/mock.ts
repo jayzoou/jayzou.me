@@ -1,7 +1,9 @@
+import type { ReportTrace } from '../../shared/ai/trace.js'
+import { lookup, fixedSources } from './chatTrace.js'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { UIMessageChunk } from 'ai'
-import { articleSource, searchArticles, type KnowledgeReader } from './knowledge.js'
+import { articleSource, type KnowledgeReader } from './knowledge.js'
 import { debounceDemo } from './demo.js'
 import { contractVersion, insightSchema } from '../../shared/ai/contracts.js'
 import type { Knowledge, Profile, Section, Source } from '../../shared/ai/contracts.js'
@@ -38,17 +40,18 @@ function resumeSection(question: string): Section | undefined {
 }
 
 export async function* chatEvents(query: string, context: MockContext, signal: AbortSignal, options: {
-  previousQuery?: string; source?: Source; notice?: string; simulated?: boolean
+  report?: ReportTrace; previousQuery?: string; source?: Source; notice?: string; simulated?: boolean
 } = {}): AsyncGenerator<UIMessageChunk> {
-  const knowledge = await context.knowledge.snapshot()
-  const { previousQuery = '', source, notice, simulated = true } = options
+  const { previousQuery = '', source, notice, simulated = true, report } = options
   yield { type: 'start', messageId: randomUUID(), messageMetadata: { simulated, contractVersion } }
   yield { type: 'start-step' }
+  report?.({ stage: 'route', mode: simulated ? 'mock' : 'rule' })
   const question = /继续|刚才|这篇|它的/.test(query) ? `${previousQuery} ${query}` : query
   const section = resumeSection(question)
   if (notice) {
     yield* textEvents(notice, context.delayMs, signal)
   } else if (source) {
+    fixedSources(report, source)
     const sectionLabel = source.heading && source.heading !== source.title ? `的「${source.heading}」一节` : ''
     const excerpt = source.excerpt.match(/^.{1,150}?[。！？]/u)?.[0] ?? source.excerpt.slice(0, 150)
     const quote = excerpt ? `\n\n原文提到：\n\n> ${excerpt}${excerpt.length < source.excerpt.length && !/[。！？]$/.test(excerpt) ? '…' : ''}` : ''
@@ -75,7 +78,8 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     yield* toolEvents('openInteractiveDemo', { topic: question }, debounceDemo)
   } else {
     const generic = /^(?:请(?:帮我|给我)?|帮我|给我)?(?:推荐(?:几篇|一些)?|有(?:哪些|什么)|看看)?(?:站内)?(?:博客文章|文章|博客|笔记)[？?！!。\s]*$/.test(question)
-    const found = generic ? knowledge.articles.slice(0, 3).map(article => articleSource(article)) : searchArticles(knowledge, question)
+    const knowledge = await context.knowledge.snapshot()
+    const found = generic ? fixedSources(report, undefined, knowledge) : lookup(knowledge, question, report)
     if (found.length) {
       yield* textEvents('我找到了这些站内文章。下面是匹配到的原文摘录，可以打开来源继续阅读。', context.delayMs, signal)
       yield* toolEvents('recommendArticles', { query: question }, { articles: found, simulated: true })

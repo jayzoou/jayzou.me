@@ -373,3 +373,99 @@ test('model deadlines abort stalled requests and return a safe stream error', as
   assert.match(await response.text(), /模型回复超时/)
   assert.equal(aborted, true)
 })
+
+test('live exploration grounds the assistant in recomputed geometry without profile or tools', async () => {
+  const previous = { axis: 'vertical', first: 50, second: 50, guides: true }
+  const explore = { feature: 'skill-connections', version: 1, revision: 1, operation: 'set',
+    previous, values: { ...previous, first: 100 }, target: '首页技能预览', mode: '实验', compare: true }
+  const app = appWith(async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    const sent = JSON.stringify(body.messages)
+    assert.match(sent, /首页技能预览/)
+    assert.match(sent, /起点控制距离 50% → 100%/)
+    assert.match(sent, /当前为控制点 \(30.0, 139.0\)/)
+    assert.match(sent, /解释刚才的变化/)
+    assert.doesNotMatch(sent, /公开测试资料|闭包可保存私有状态/)
+    assert.equal(body.tools, undefined)
+    return sse(chunk({ role: 'assistant', content: '控制点沿纵轴移动。' }), chunk({}, 'stop'))
+  })
+  const result = await readReply(app, [message('解释刚才的变化')], '/api/chat', { explore })
+  assert.equal(result.metadata?.simulated, false)
+  assert.ok(result.parts.some(p => p.type === 'text' && p.text.includes('控制点沿纵轴移动')))
+})
+
+test('the live planner exposes only a proposal tool and rejects invalid or multiple tool calls', async () => {
+  const values = { rotation: 8, shift: 1.8, radius: 3.2, guides: true, direction: 'toward' }
+  const explore = { feature: 'interactive-cat', version: 1, revision: 0, operation: 'initial', previous: values,
+    values, target: '页头小猫', mode: '实验', compare: false, spot: { x: 100, y: -38 } }
+  const valid = { type: 'set', values: { rotation: 15 }, compare: true }
+  for (const plans of [[valid], [valid, valid], [{ type: 'set', values: { first: 90 } }],
+    [{ type: 'set', values: { rotation: 50 } }], [{ type: 'set', values: { rotation: 10 }, script: 'untrusted' }]]) {
+    const app = appWith(async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { tools: { function: { name: string } }[] }
+      assert.deepEqual(body.tools.map(t => t.function.name), ['proposeExperiment'])
+      return sse(chunk({ role: 'assistant', tool_calls: plans.map((plan, index) => ({
+        index, id: 'p' + index, type: 'function', function: { name: 'proposeExperiment', arguments: JSON.stringify(plan) },
+      })) }), chunk({}, 'tool_calls'))
+    })
+    const response = await readReply(app, [message('转头调到15度并对比')], '/api/chat', { explore, agent: true })
+    const proposals = response.parts.filter(part => String(part.type) === 'data-proposal')
+    assert.equal(proposals.length, plans.length === 1 && plans[0] === valid ? 1 : 0)
+    assert.ok(!response.parts.some(part => part.type.startsWith('tool-')))
+  }
+})
+
+test('guide uses a bounded model itinerary and falls back for unknown or duplicate steps', async () => {
+  const goal = '请重点讲 AI 工程'
+  for (const steps of [['guard', 'stream'], ['guard', 'guard'], ['bad-url']]) {
+    const app = appWith(async (_url, init) => {
+      assert.match(String(init?.body), /请重点讲 AI 工程/)
+      return completion({ steps })
+    })
+    const response = await app.request('/api/explore/guide', json({ goal }))
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), steps[1] === 'stream'
+      ? { steps, source: 'model' } : { steps: ['stream', 'retrieval', 'guard'], source: 'fallback' })
+    assert.equal((await app.request('/api/explore/guide', json({ goal, url: '/outside' }))).status, 400)
+  }
+})
+
+test('home trace emits only public lookup and provider milestones, in order, before text', async () => {
+  const app = appWith(async () => sse(chunk({ role: 'assistant', content: '私有回复' }), chunk({}, 'stop')))
+  const question = message('闭包')
+  const response = await app.request('/api/chat', json({ messages: [question], trace: true }))
+  const payload = await response.text()
+  const events = payload.split('\n').filter(line => line.includes('"type":"data-chatTrace"'))
+  assert.equal(events.length, 3)
+  assert.match(events[0] ?? '', /"mode":"live"/)
+  assert.match(events[1] ?? '', /"paths":\["\/posts\/js\/closure\/"\]/)
+  assert.match(events[2] ?? '', /"stage":"model"/)
+  assert.ok(payload.indexOf('"stage":"model"') < payload.indexOf('"type":"text-delta"'))
+  for (const event of events) {
+    assert.match(event, /"transient":true/)
+    assert.doesNotMatch(event, /私有回复|闭包|公开测试资料|server-test-key/)
+  }
+  const normal = await app.request('/api/chat', json({ messages: [question] }))
+  assert.doesNotMatch(await normal.text(), /data-chatTrace/)
+})
+
+test('traced article tool distinguishes prefetch, ranked tool lookup and the next model call without exposing inputs', async () => {
+  let calls = 0
+  const app = appWith(async () => ++calls === 1
+    ? sse(chunk({ tool_calls: [{ index: 0, id: 'opaque-example', type: 'function',
+      function: { name: 'recommendArticles', arguments: '{"query":"closure sensitive"}' } }] }), chunk({}, 'tool_calls'))
+    : sse(chunk({ content: '继续回答' }), chunk({}, 'stop')))
+  const response = await app.request('/api/chat', json({ messages: [message('查找前端资料')], trace: true }))
+  const payload = await response.text()
+  const events = payload.split('\n').filter(line => line.includes('"type":"data-chatTrace"'))
+  assert.equal(calls, 2)
+  assert.equal(events.length, 5)
+  assert.match(events[1] ?? '', /"matched":0/)
+  assert.match(events[2] ?? '', /"stage":"model"/)
+  assert.match(events[3] ?? '', /"method":"tool"/)
+  assert.match(events[3] ?? '', /"score":14/)
+  assert.match(events[3] ?? '', /"required":1/)
+  assert.match(events[4] ?? '', /"stage":"model"/)
+  assert.doesNotMatch(events.join(''), /opaque-example|sensitive|私有状态|查找前端资料/)
+  assert.match(payload, /"type":"tool-output-available"/)
+})

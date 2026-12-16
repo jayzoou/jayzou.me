@@ -1,3 +1,4 @@
+import type { Proposal } from '../explore/proposal.js'
 import { z } from 'zod'
 import type { UIMessage } from 'ai'
 
@@ -136,3 +137,5 @@ export type PortfolioMessage = UIMessage<
   { insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
   PortfolioTools
 >
+
+export type ExploreMessage = UIMessage<PortfolioMessage['metadata'], { proposal: Proposal }, PortfolioTools>

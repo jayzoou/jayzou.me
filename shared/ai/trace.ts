@@ -1,0 +1,25 @@
+import { z } from 'zod'
+
+export const chatStepLimit = 3
+const path = z.string().regex(/^\/posts\/[\w/-]+$/).max(512)
+const count = z.int().nonnegative()
+const ranking = z.strictObject({
+  scanned: count, matched: count, groups: count, required: count,
+  candidates: z.array(z.strictObject({
+    path, title: count, description: count, heading: count, body: count,
+    score: count, related: z.boolean(), section: count,
+  })).max(9),
+})
+export type Ranking = z.infer<typeof ranking>
+
+export const traceSchema = z.discriminatedUnion('stage', [
+  z.strictObject({ stage: z.literal('route'), mode: z.enum(['mock', 'live', 'rule']) }),
+  z.strictObject({
+    stage: z.literal('search'), method: z.enum(['search', 'reference', 'list', 'tool']),
+    paths: z.array(path).max(5), ranking: ranking.optional(), viaTool: z.literal(true).optional(),
+    duration: z.int().nonnegative(),
+  }),
+  z.strictObject({ stage: z.literal('model') }),
+])
+export type TraceEvent = z.infer<typeof traceSchema>
+export type ReportTrace = (event: TraceEvent) => void

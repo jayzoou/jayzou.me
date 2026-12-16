@@ -1,3 +1,5 @@
+import { qualifies, threshold, weights, sourceLimit } from '../../shared/ai/ranking.js'
+import type { Ranking } from '../../shared/ai/trace.js'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { knowledgeIndexSchema, knowledgeShardSchema, profileSchema } from '../../shared/ai/contracts.js'
@@ -108,28 +110,43 @@ function matchingTerms(query: string) {
   return { required: groups.length ? groups : remaining.map(term => [term]), terms: [...groups, ...remaining.map(term => [term])] }
 }
 
-export function searchArticles(knowledge: Knowledge, query: string): Source[] {
+export function searchArticles(knowledge: Knowledge, query: string, observe?: (ranking: Ranking) => void): Source[] {
   const { required, terms } = matchingTerms(query)
-  if (!required.length) return []
+  const scanned = required.length ? knowledge.articles.length : 0
   const score = (value: string) => {
     const lower = value.toLowerCase()
     return terms.reduce((total, group) => total + Number(group.some(term => lower.includes(term))), 0)
   }
-  const ranked = knowledge.articles.flatMap(article => {
+  const ranked = (scanned ? knowledge.articles : []).flatMap(article => {
     const corpus = [article.title, article.description, ...article.sections.flatMap(section => [section.heading, section.text])].join(' ').toLowerCase()
     if (!required.every(group => group.some(term => corpus.includes(term)))) return []
-    const sections = article.sections.map(section => ({ section, score: score(section.heading) * 4 + score(section.text) * 2 }))
-      .sort((a, b) => b.score - a.score)
-    const titleScore = score(article.title)
+    const sections = article.sections.map((section, i) => {
+      const heading = score(section.heading) * weights.heading
+      const body = score(section.text) * weights.body
+      return { section, index: i + 1, heading, body, score: heading + body }
+    }).sort((a, b) => b.score - a.score)
+    const best = sections[0]
+    const title = score(article.title) * weights.title
+    const description = score(article.description) * weights.description
     return [{
-      source: articleSource(article, sections[0]?.section, required.flat()),
-      category: article.category,
-      titleScore,
-      score: titleScore * 12 + score(article.description) * 5 + (sections[0]?.score || 0),
+      article, best, title, description, score: title + description + (best?.score ?? 0),
     }]
   }).sort((a, b) => b.score - a.score)
   const top = ranked[0]
-  const threshold = Math.max(2, (top?.score ?? 0) * .125)
-  return ranked.filter(item => item.score >= threshold || (top?.titleScore && item.category === top.category && item.score >= 2))
-    .slice(0, 3).map(item => item.source)
+  const cutoff = threshold(top?.score ?? 0)
+  const related = (item: typeof ranked[number]) => !!top?.title && item.article.category === top.article.category
+  const selected = ranked.filter(item => qualifies({ score: item.score, related: related(item) }, cutoff)).slice(0, sourceLimit)
+  if (observe) {
+    // Keep the leading candidates plus any lower-ranked same-category selections.
+    const sample = new Set([...ranked.slice(0, 6), ...selected])
+    observe({
+      scanned, matched: ranked.length, required: required.length, groups: terms.length,
+      candidates: Array.from(sample, item => ({
+        path: item.article.path, title: item.title, description: item.description, score: item.score,
+        heading: item.best?.heading ?? 0, body: item.best?.body ?? 0, section: item.best?.index ?? 0,
+        related: related(item),
+      })),
+    })
+  }
+  return selected.map(item => articleSource(item.article, item.best?.section, required.flat()))
 }

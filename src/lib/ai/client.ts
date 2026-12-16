@@ -1,7 +1,8 @@
+import type { ChatTrace } from './chatTrace'
 import { DefaultChatTransport, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
 import { artifactSchema, contactFormSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema } from '../../../shared/ai/contracts'
-import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 
 export function apiUrl(path: string) {
@@ -38,11 +39,15 @@ async function chatFetch(input: RequestInfo | URL, init?: RequestInit) {
   throw new ChatRequestError({ kind: response.status >= 500 ? 'unavailable' : 'request' })
 }
 
-class PortfolioChatTransport extends DefaultChatTransport<PortfolioMessage> {
+class PortfolioChatTransport<T extends PortfolioMessage | ExploreMessage> extends DefaultChatTransport<T> {
+  readonly observers = new WeakMap<ReadableStream<Uint8Array>, ReturnType<ChatTrace['receiver']>>()
   protected override processResponseStream(stream: ReadableStream<Uint8Array>): ReadableStream<UIMessageChunk> {
+    const observer = this.observers.get(stream)
     let finished = false
     return super.processResponseStream(stream).pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
       transform(chunk, controller) {
+        observer?.chunk(chunk)
+        if (chunk.type === 'data-chatTrace') return
         if (chunk.type === 'error') {
           const kind = /超时|timeout/i.test(chunk.errorText) ? 'timeout'
             : /暂时不可用/.test(chunk.errorText) ? 'unavailable' : 'interrupted'
@@ -59,10 +64,18 @@ class PortfolioChatTransport extends DefaultChatTransport<PortfolioMessage> {
   }
 }
 
-export function createChatTransport(api = '/api/chat', body: Record<string, string> = {}) {
-  return new PortfolioChatTransport({
+export function createChatTransport<T extends PortfolioMessage | ExploreMessage = PortfolioMessage>(api = '/api/chat', body: Record<string, string> = {}, trace?: ChatTrace) {
+  const transport: PortfolioChatTransport<T> = new PortfolioChatTransport<T>({
     api: apiUrl(api), body: { ...body, contractVersion },
-    fetch: chatFetch,
+    fetch: async (input, init): Promise<Response> => {
+      const observer = trace?.receiver()
+      const response = await chatFetch(input, init)
+      if (observer && response.body) {
+        observer.headers()
+        transport.observers.set(response.body, observer)
+      }
+      return response
+    },
     prepareSendMessagesRequest: ({ messages, id, trigger, messageId, body }) => {
       const recent = messages.slice(-20).flatMap(({ id, role, parts }) => {
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
@@ -75,7 +88,10 @@ export function createChatTransport(api = '/api/chat', body: Record<string, stri
         return parsed.success ? [parsed.data.articles] : []
       })).find(articles => articles.length)
       const previousSources = latestSources?.map(({ path, anchor }) => ({ path, anchor }))
-      return { body: { ...body, id, trigger, messageId, previousSources, messages: recent.slice(Math.max(start, 0)) } }
+      const outgoing = recent.slice(Math.max(start, 0))
+      trace?.request(outgoing.length)
+      return { body: { ...body, id, trigger, messageId, previousSources, messages: outgoing, trace: trace ? true : undefined } }
     },
   })
+  return transport
 }

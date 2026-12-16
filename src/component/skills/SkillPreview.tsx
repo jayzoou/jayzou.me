@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { skillDirections } from '../../content/skillDirections'
 import { skillTopics } from '../../content/skills'
 import { skillsPath } from '../../lib/pageRoutes'
+import { skillCurve } from '../../lib/skillCurve'
+import { useExploreTarget } from '../../lib/explore/targets'
 import styles from './SkillPreview.module.css'
 
 const previewLimit = 3
@@ -20,8 +22,7 @@ function branchPaths(origin: DOMRect, cards: DOMRect[], frame: DOMRect) {
     const endX = (card.left + card.right) / 2 - frame.left
     const endY = card.top - frame.top
     if (card.top === first.top) {
-      const middleY = (startY + endY) / 2
-      return `M${startX} ${startY} C${startX} ${middleY} ${endX} ${middleY} ${endX} ${endY}`
+      return skillCurve({ x: startX, y: startY }, { x: endX, y: endY }, true).path
     }
 
     // Keep the lower branches between the upper cards until the row gap.
@@ -34,6 +35,8 @@ function branchPaths(origin: DOMRect, cards: DOMRect[], frame: DOMRect) {
 }
 
 export default function SkillPreview() {
+  const preview = useRef<HTMLElement>(null)
+  const { publish } = useExploreTarget('skill-connections', '首页技能预览', preview)
   const center = useRef<HTMLAnchorElement>(null)
   const connections = useRef<SVGSVGElement>(null)
   const directions = useRef<HTMLUListElement>(null)
@@ -47,16 +50,22 @@ export default function SkillPreview() {
 
     const cards = Array.from(list.children)
     const observer = new ResizeObserver(() => {
-      const next = branchPaths(origin.getBoundingClientRect(), cards.map(card => card.getBoundingClientRect()), frame.getBoundingClientRect())
+      const boxes = cards.map(card => card.getBoundingClientRect())
+      const area = frame.getBoundingClientRect()
+      const next = branchPaths(origin.getBoundingClientRect(), boxes, area)
+      publish(() => ({
+        '预览宽度': `${Math.round(area.width)} px`, '每行方向': String(boxes.filter(b => b.top === boxes[0].top).length),
+        '连线数': String(next.length), '首张卡片宽度': `${Math.round(boxes[0].width)} px`,
+      }))
       setPaths(current => current.length === next.length && current.every((path, index) => path === next[index]) ? current : next)
     })
     observer.observe(origin)
     observer.observe(list)
     cards.forEach(card => observer.observe(card))
     return () => observer.disconnect()
-  }, [])
+  }, [publish])
 
-  return <nav className={styles.preview} aria-label="技能图谱预览" data-skill-palette data-connected={paths.length > 0 || undefined}>
+  return <nav ref={preview} className={styles.preview} aria-label="技能图谱预览" data-skill-palette data-connected={paths.length > 0 || undefined}>
     <svg className={styles.connections} ref={connections} aria-hidden="true" focusable="false">
       {paths.map((path, index) => <path key={skillDirections[index].id} d={path} pathLength={1} />)}
     </svg>

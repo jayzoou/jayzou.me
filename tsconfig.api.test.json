@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.api.json",
-  "compilerOptions": { "noEmit": true },
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true },
   "include": ["server/src/**/*.ts", "server/tests/**/*.ts", "shared/ai/**/*.ts"]
 }

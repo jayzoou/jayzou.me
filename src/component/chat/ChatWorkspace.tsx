@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { Link } from 'react-router-dom'
@@ -9,6 +9,8 @@ import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import { createChatTrace, homeChat } from '../../lib/ai/chatTrace'
+import { ExploreEntry } from '../../lib/explore/entry'
 import { mainLinks } from '../../lib/navLinks'
 import ToolCard from './ToolCard'
 import type { OpenArtifact } from './OpenDemoButton'
@@ -25,7 +27,11 @@ const prompts = [
 ]
 
 const ChatWorkspace = () => {
-  const transport = useMemo(() => createChatTransport(), [])
+  const explore = useContext(ExploreEntry)
+  const [trace] = useState(createChatTrace)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => trace.clear, [trace])
+  const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
   const saved = useRef(emptyChatSession)
   const [session, setSession] = useState(emptyChatSession)
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
@@ -54,6 +60,7 @@ const ChatWorkspace = () => {
         : current.issue ?? (result.isDisconnect && !navigator.onLine ? { kind: 'offline' }
           : result.isError || result.isDisconnect || result.finishReason === 'interrupted' || result.finishReason === 'length' || result.finishReason === 'error'
             ? { kind: 'interrupted' } : undefined)
+      trace.finish(current.id, issue)
       const snapshot = issue && current.previous ? current.previous : result.messages
       if (issue && current.previous) setMessages(snapshot)
       const issues = { ...saved.current.issues }
@@ -72,9 +79,19 @@ const ChatWorkspace = () => {
   const focusAfterReset = useRef(false)
   const busy = !!session.pending || status === 'submitted' || status === 'streaming'
   const displayed = retrySnapshot ?? messages
+  const conversation = displayed.length > 0
+  useEffect(() => {
+    if (form.current) return homeChat.mount({ trace, form: form.current, conversation })
+  }, [trace, conversation])
   const turns = chatTurns(displayed)
   const lastQuestionId = turns[turns.length - 1]?.question.id
   const lastReply = displayed.slice().reverse().find(message => message.role === 'assistant')
+  useEffect(() => {
+    const latest = turns.at(-1)
+    if (!busy && latest && lastReply && latest.replies.includes(lastReply) &&
+      !lastReply.parts.some(part => part.type === 'text') &&
+      lastReply.parts.some(part => part.type.startsWith('tool-'))) trace.committed(latest.question.id, true)
+  }, [busy, lastReply, turns, trace])
   const input = session.draft
   const sendLabel = busy ? '停止生成' : '发送'
 
@@ -105,6 +122,7 @@ const ChatWorkspace = () => {
   const submit = (text: string, focusInput = true) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
     const question: PortfolioMessage = { id: generateId(), role: 'user', parts: [{ type: 'text', text: text.trim() }] }
+    trace.begin(question.id, text.trim().length, false)
     attempt.current = { id: question.id }
     preferredSources.current = question.id
     resumeFollow()
@@ -119,6 +137,8 @@ const ChatWorkspace = () => {
   const retry = (questionId: string) => {
     if (attempt.current || busy || resetting) return
     const previous = messages.some((message, index) => message.id === questionId && messages[index + 1]?.role === 'assistant') ? messages : undefined
+    const question = messages.find(item => item.id === questionId)
+    trace.begin(questionId, question?.parts.reduce((total, part) => total + (part.type === 'text' ? part.text.length : 0), 0) ?? 0, true)
     attempt.current = { id: questionId, previous }
     preferredSources.current = questionId
     setRetrySnapshot(previous)
@@ -135,6 +155,7 @@ const ChatWorkspace = () => {
       ? { ...previous, issues: { ...previous.issues, [pending]: { kind: 'stopped' } } }
       : previous
     focusAfterReset.current = true
+    trace.clear()
     setResetting(true)
     attempt.current = undefined
     preferredSources.current = undefined
@@ -167,6 +188,7 @@ const ChatWorkspace = () => {
   return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     {!!displayed.length && <div className="chat-toolbar">
       {lastReply?.metadata?.simulated && <span className="chat-mode">演示模式</span>}
+      <button type="button" className="chat-inspect" onClick={event => explore(event.currentTarget, 'trace')}>拆解回复</button>
       <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
       </button>
@@ -191,7 +213,7 @@ const ChatWorkspace = () => {
               return <article key={message.id} className="chat-message chat-message-assistant" aria-label="助手回复">
                 <span className="sr-only">Jay 的助手</span>
                 {message.parts.map((part, index) => part.type === 'text'
-                  ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown text={part.text} /></Suspense>
+                  ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown text={part.text} trace={retrySnapshot ? undefined : trace} questionId={question.id} final={!streaming} /></Suspense>
                   : <ToolCard key={index} part={part} pending={streaming} onArtifact={setArtifact} />)}
                 {!streaming && text && <CopyReply text={text} />}
               </article>
@@ -207,7 +229,7 @@ const ChatWorkspace = () => {
       {undo && <div className="chat-undo"><span>已开始新对话</span>
         <button className="chat-undo-button" type="button" onClick={restoreChat}>撤销</button>
       </div>}
-      <form className="chat-composer" onSubmit={event => { event.preventDefault(); submit(input) }}>
+      <form ref={form} className="chat-composer" onSubmit={event => { event.preventDefault(); submit(input) }}>
         <label className="sr-only" htmlFor="chat-input">向 Jay 的助手提问</label>
         <textarea ref={textarea} id="chat-input" value={input} onChange={event => {
           setUndo(undefined)
@@ -234,7 +256,12 @@ const ChatWorkspace = () => {
             <span aria-hidden="true">{icon}</span>{text}
           </button>)}
         </div>
-        <Link className="chat-browse" to={mainLinks[0].to}>浏览文章 <span aria-hidden="true">→</span></Link>
+        <div className="chat-links">
+          <Link className="chat-browse" to={mainLinks[0].to}>浏览文章 <span aria-hidden="true">→</span></Link>
+          <button type="button" className="chat-browse" onClick={event => explore(event.currentTarget)}>
+            <span aria-hidden="true">◇</span>这个网站怎么做的？
+          </button>
+        </div>
       </>}
     </div>
     <span className="sr-only" role="status">{notice}</span>

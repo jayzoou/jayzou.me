@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import type { Readings } from '../../lib/explore/targets'
 import type { Bounds, Point, Size } from '../../lib/skillLayout'
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -18,7 +19,7 @@ function distance(first: Point, second: Point) {
 
 export function useSkillCamera(
   viewport: RefObject<HTMLDivElement | null>, world: RefObject<HTMLDivElement | null>,
-  size: Size, bounds: Bounds, compact: boolean, touchPan: boolean,
+  size: Size, bounds: Bounds, compact: boolean, touchPan: boolean, publish: (read: () => Readings) => void,
 ) {
   const view = useRef<Camera>({ ...center, scale: 1 })
   const frame = useRef<number>(0)
@@ -42,9 +43,13 @@ export function useSkillCamera(
         world.current.toggleAttribute('data-animate', animate)
         world.current.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`
       }
+      publish(() => ({
+        '画布宽度': `${size.width} px`, '缩放': `${Math.round(zoom * 100)}%`,
+        '横向平移': `${Math.round(x)} px`, '纵向平移': `${Math.round(y)} px`,
+      }))
       setScale(zoom)
     })
-  }, [bounds, size, world])
+  }, [bounds, size, world, publish])
 
   const fit = useCallback((animate = true) => {
     if (!size.width || !size.height) return

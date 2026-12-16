@@ -4,6 +4,7 @@ import type { SkillDirection } from '../../content/skillDirections'
 import { getSkillDestination, type SkillTopic } from '../../content/skills'
 import { curve, getSkillLayout, type Point, type Size } from '../../lib/skillLayout'
 import { useSkillCamera } from './useSkillCamera'
+import { useExploreTarget } from '../../lib/explore/targets'
 import styles from './SkillMap.module.css'
 
 function boxStyle({ x, y, width, height }: Point & Size): CSSProperties {
@@ -48,12 +49,13 @@ export default function SkillCanvas({ direction, topic, select }: {
   direction?: SkillDirection; topic?: SkillTopic; select: (id?: string) => void
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const { publish } = useExploreTarget('skill-connections', '技能图谱画布', viewport)
   const world = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
   const [touchPan, setTouchPan] = useState(false)
   const compact = size.width < 700
   const layout = useMemo(() => getSkillLayout(direction, compact), [direction, compact])
-  const camera = useSkillCamera(viewport, world, size, layout.bounds, compact, touchPan)
+  const camera = useSkillCamera(viewport, world, size, layout.bounds, compact, touchPan, publish)
 
   useEffect(() => {
     const element = viewport.current

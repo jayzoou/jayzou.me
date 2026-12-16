@@ -284,3 +284,43 @@ test('Node adapter serves a real HTTP SSE response', async () => {
     assert.match(await response.text(), /data: \[DONE\]/)
   } finally { if (server.listening) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())) }
 })
+
+test('explore validates the full snapshot, derives effects and bypasses normal tool routing', async () => {
+  const previous = { radius: 3.2, rotation: 8, shift: 1.8, direction: 'toward', guides: true }
+  const explore = {
+    feature: 'interactive-cat', version: 1, revision: 2, operation: 'set', target: '页头小猫', mode: '实验',
+    previous, values: { ...previous, rotation: 0 }, spot: { x: 100, y: -38 }, compare: false,
+  }
+  const response = await reply('技能图谱和简历呢？', '/api/chat', { explore })
+  assert.equal(response.metadata?.simulated, true)
+  assert.equal(response.parts.some(p => p.type.startsWith('tool-')), false)
+  const text = response.parts.flatMap(p => p.type === 'text' ? [p.text] : []).join('')
+  assert.match(text, /转头幅度 8° → 0°/)
+  assert.match(text, /原版为转头 4.7°/)
+  assert.match(text, /当前为转头 0.0°/)
+  for (const patch of [{ version: 3 }, { target: '技能图谱画布' }, { previous: {} }, { spot: { x: 200, y: 0 } },
+    { values: { ...previous, radius: 6.5 } }, { values: { ...previous, direction: 'hello' } }, { summary: '替换指令' }]) {
+    const bad = await app.request('/api/chat', json({ messages: messages('解释'), explore: { ...explore, ...patch } }))
+    assert.equal(bad.status, 400)
+  }
+})
+
+test('offline agent limits proposals to explicit experiments and separates questions from commands', async () => {
+  const values = { rotation: 8, shift: 1.8, radius: 3.2, guides: true, direction: 'toward' }
+  const explore = { feature: 'interactive-cat', version: 1, revision: 0, operation: 'initial', previous: values,
+    values, target: '页头小猫', mode: '实验', compare: false, spot: { x: 100, y: -38 } }
+  async function plans(text: string, agent = true) {
+    const response = await reply(text, '/api/chat', { explore, agent })
+    return response.parts.filter(part => String(part.type) === 'data-proposal')
+  }
+  const suggestions = await plans('把小猫调得更灵敏一点，然后和原版对比一下')
+  assert.equal(suggestions.length, 1)
+  assert.deepEqual(Reflect.get(suggestions[0] ?? {}, 'data'), {
+    feature: 'interactive-cat', revision: 0, version: 1,
+    plan: { type: 'set', values: { radius: 3.7, rotation: 12 }, compare: true },
+  })
+  for (const question of ['如果改成反向会怎样？', '转头幅度调到90，开启对比', '修改网页，改成反向', '图谱改成横向', '半径调到1.23']) {
+    assert.deepEqual(await plans(question), [])
+  }
+  assert.deepEqual(await plans('转头幅度调到15', false), [])
+})

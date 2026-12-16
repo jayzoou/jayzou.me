@@ -1,3 +1,4 @@
+import { traceSchema, type ReportTrace } from '../../shared/ai/trace.js'
 import { createUIMessageStreamResponse, type UIMessageChunk } from 'ai'
 import { contractVersion } from '../../shared/ai/contracts.js'
 
@@ -5,12 +6,17 @@ type Events = AsyncGenerator<UIMessageChunk>
 
 // Pass the combined signal into upstream work so canceling a browser response
 // also stops model requests, including while waiting for the next token.
-export function eventResponse(source: Events | ((signal: AbortSignal) => Events), requestSignal: AbortSignal, onClose = () => {}) {
+export function eventResponse(source: Events | ((signal: AbortSignal, report: ReportTrace) => Events), requestSignal: AbortSignal, onClose = () => {}) {
   const controller = new AbortController()
   const signal = AbortSignal.any([requestSignal, controller.signal])
-  const events = typeof source === 'function' ? source(signal) : source
   let stopped = false
   let output: ReadableStreamDefaultController<UIMessageChunk>
+  // SDK callbacks can fire while the next text chunk is still pending.
+  const events = typeof source === 'function' ? source(signal, event => {
+    if (stopped || signal.aborted || !output) return
+    const data = traceSchema.safeParse(event)
+    if (data.success) output.enqueue({ type: 'data-chatTrace', transient: true, data: data.data })
+  }) : source
   let cleaned = false
   const cleanup = () => {
     if (cleaned) return

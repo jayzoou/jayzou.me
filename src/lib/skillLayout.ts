@@ -1,7 +1,7 @@
 import { skillDirections, type SkillDirection } from '../content/skillDirections'
 import { skillTopics } from '../content/skills'
-
-export interface Point { x: number; y: number }
+import { skillCurve, type Point } from './skillCurve'
+export type { Point } from './skillCurve'
 export interface Size { width: number; height: number }
 export interface Bounds { left: number; right: number; top: number; bottom: number }
 interface Box extends Point, Size {}
@@ -44,8 +44,5 @@ export function getSkillLayout(direction: SkillDirection | undefined, compact: b
 }
 
 export function curve(from: Point, to: Point, vertical: boolean) {
-  const midX = (from.x + to.x) / 2
-  const midY = (from.y + to.y) / 2
-  const controls = vertical ? `${from.x} ${midY} ${to.x} ${midY}` : `${midX} ${from.y} ${midX} ${to.y}`
-  return `M${from.x} ${from.y} C${controls} ${to.x} ${to.y}`
+  return skillCurve(from, to, vertical).path
 }

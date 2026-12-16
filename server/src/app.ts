@@ -1,3 +1,7 @@
+import { guideRequest, guidePath, guidePlan, localRoute } from '../../shared/explore/guide.js'
+import { mockPlan, mockProposal } from './exploreAgent.js'
+import { exploreSchema } from '../../shared/explore/context.js'
+import { explainFacts } from '../../shared/explore/facts.js'
 import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -56,21 +60,43 @@ export function createApp(context: MockContext, config: Config, service?: AIServ
     const knowledge = await context.knowledge.snapshot()
     return c.json({ articles: query ? searchArticles(knowledge, query) : knowledge.articles.slice(0, 5).map(article => articleSource(article)), simulated: !live })
   })
+  app.post(guidePath, async c => {
+    c.header('Cache-Control', 'no-store')
+    const { goal } = guideRequest.parse(await jsonBody(c.req.raw))
+    if (!live) return c.json({ steps: localRoute(goal), source: 'local' })
+    const release = acquireModelSlot()
+    try {
+      const result = await live.guide(goal, c.req.raw.signal)
+      return c.json({ ...guidePlan.parse(result), source: 'model' })
+    } catch {
+      return c.json({ steps: localRoute(goal), source: 'fallback' })
+    } finally { release() }
+  })
   app.post('/api/chat', async c => {
-    const request = chatRequest.parse(await jsonBody(c.req.raw))
+    const request = chatRequest.extend({ explore: exploreSchema.optional(), agent: z.boolean().optional(), trace: z.boolean().optional() }).parse(await jsonBody(c.req.raw))
     const turns = request.messages.map(message => ({ role: message.role, content: message.parts.flatMap(part => {
       const parsed = textPart.safeParse(part)
       return parsed.success ? [parsed.data.text] : []
     }).join('\n') })).filter(message => message.content.trim())
     const userMessages = turns.filter(message => message.role === 'user').map(message => message.content)
     const query = z.string().trim().min(1).max(2000).parse(userMessages.at(-1))
+    if (request.explore) {
+      if (turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
+      const facts = explainFacts(request.explore)
+      if (live) return liveResponse(signal => live.chat(turns, signal, undefined, facts, request.agent), c.req.raw.signal)
+      const plan = request.agent ? mockPlan(query, request.explore) : undefined
+      if (plan !== undefined) return eventResponse(mockProposal(request.explore, plan), c.req.raw.signal)
+      const extra = /源码|实现/.test(query) ? facts.file + ' · ' + facts.note : facts.hint
+      return eventResponse(signal => chatEvents(query, context, signal, { notice: facts.summary + '\n\n' + extra }), c.req.raw.signal)
+    }
     const followUp = followUpSource(await context.knowledge.snapshot(), query, request.previousSources ?? [])
     if (live && turns.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
     if (live && !followUp.notice && !isSiteProjectQuestion(query)) {
-      return liveResponse(signal => live.chat(turns, signal, followUp.source), c.req.raw.signal)
+      return liveResponse((signal, report) => live.chat(turns, signal, followUp.source, undefined, false,
+        request.trace ? report : undefined), c.req.raw.signal)
     }
-    return eventResponse(signal => chatEvents(query, context, signal, {
-      previousQuery: userMessages.at(-2), ...followUp, simulated: !live,
+    return eventResponse((signal, report) => chatEvents(query, context, signal, {
+      report: request.trace ? report : undefined, previousQuery: userMessages.at(-2), ...followUp, simulated: !live,
     }), c.req.raw.signal)
   })
   app.post('/api/articles/insights', async c => {
