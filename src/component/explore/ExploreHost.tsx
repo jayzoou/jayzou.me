@@ -1,3 +1,5 @@
+import { readShare, type Shared } from '../../lib/explore/share'
+import { getArticle } from '../../content/catalog'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { homeChat } from '../../lib/ai/chatTrace'
 import type { ExploreRequest } from '../../lib/explore/entry'
@@ -14,12 +16,14 @@ import Playground from './Playground'
 import styles from './Explore.module.css'
 
 type Subject = Feature & { id: FeatureId }
+const ArticleFlow = lazy(() => import('./ArticleFlow'))
 const ChatFlow = lazy(() => import('./ChatFlow'))
 const Guide = lazy(() => import('./Guide'))
 const ExploreChat = lazy(() => import('./ExploreChat'))
 type View = '观察' | '实验' | '源码'
 type Mode = View | '问助手'
-type Selection = { feature: Subject; instance?: string }
+type Selection = { feature: Subject; instance?: string; seed?: Shared<'feature'> }
+type Tour = string | Shared<'guide'>
 
 function Readout({ target }: { target: Target }) {
   const [values, setValues] = useState<Readings>({})
@@ -50,13 +54,14 @@ function Source({ feature }: { feature: Subject }) {
   </>
 }
 
-function FeaturePanel({ feature, target, folded, mode, setMode, guide }: {
-  guide: (goal: string) => void
+function FeaturePanel({ feature, target, folded, mode, setMode, guide, seed }: {
+  guide: (goal: Tour) => void
+  seed?: Shared<'feature'>
   feature: Subject; target?: Target; folded: boolean; mode: Mode; setMode: (mode: Mode) => void
 }) {
-  const [experiment] = useState(() => createExperiment(feature, `${feature.id}-${performance.now()}`))
+  const [experiment] = useState(() => createExperiment(feature, `${feature.id}-${performance.now()}`, seed))
   const [view, setView] = useState<View | null>(null)
-  const [spot, setSpot] = useState({ x: 100, y: -38 })
+  const [spot, setSpot] = useState(seed?.spot ?? { x: 100, y: -38 })
   return <>
     <div className={styles.tabs} role="group" aria-label="拆解视图">
       {(['观察', '实验', '源码', '问助手'] as const).map(tab =>
@@ -82,15 +87,18 @@ function FeaturePanel({ feature, target, folded, mode, setMode, guide }: {
         {feature.link && <Link to={feature.link.path}>{feature.link.label} →</Link>}
       </>}
       {mode === '实验' && <Suspense fallback={<p role="status">正在准备实验…</p>}>
-        <Playground feature={feature} experiment={experiment} view={adapters[feature.id].view} spot={spot} setSpot={setSpot} />
+        <Playground steps={seed?.steps} resume={() => {
+          if (seed?.steps) guide({ kind: 'guide', steps: seed.steps, start: 0 })
+        }} feature={feature} experiment={experiment} view={adapters[feature.id].view} spot={spot} setSpot={setSpot} />
       </Suspense>}
       {mode === '源码' && <Source feature={feature} />}
     </div>}
   </>
 }
 
-function FeatureList({ mounted, choose, guide, inspect }: { inspect: () => void; guide: () => void; mounted: Target[]; choose: (value: Selection) => void }) {
+function FeatureList({ mounted, choose, guide, inspect, article }: { article: () => void; inspect: () => void; guide: () => void; mounted: Target[]; choose: (value: Selection) => void }) {
   const { pathname } = useLocation()
+  const post = getArticle(pathname)
   const topic = Object.values(skillTopics).flat().find(t => t.reference && 'article' in t.reference &&
     normalizeRoute(t.reference.article) === normalizeRoute(pathname) && getSkillDestination(t))
   return <div className={styles.content}>
@@ -118,17 +126,32 @@ function FeatureList({ mounted, choose, guide, inspect }: { inspect: () => void;
         <span className={styles.prompt}>从 RAG 检索、工具调用到逐段显示</span></span>
       <span aria-hidden="true">→</span>
     </button>
+    <button type="button" className={styles.item} onClick={article}>
+      <span className={styles.index}>04</span>
+      <span><strong>文章生成</strong><small>MDX · Shiki · 目录</small>
+        <span className={styles.prompt}>{post?.status === 'published' ? '拆解《' + post.title + '》' : '一篇文章如何变成静态页面？'}</span></span>
+      <span aria-hidden="true">→</span>
+    </button>
   </div>
 }
 
 export default function ExploreHost({ onClose, request }: { request: ExploreRequest; onClose: () => void }) {
   const mounted = useSyncExternalStore(targets.subscribe, targets.snapshot)
   const home = useSyncExternalStore(homeChat.subscribe, homeChat.snapshot)
-  const [tracing, inspect] = useState(request.intent === 'trace')
-  const [tour, guide] = useState<string>()
+  const [seed, setSeed] = useState(() => request.link && readShare(request.link.hash, request.link.path))
+  const [notice, setNotice] = useState(request.link ? seed
+    ? '已打开分享副本 · 可以继续调整' : '链接无效或版本不兼容，请重新选择实验。' : '')
+  const chat = seed && (seed.kind === 'stream' || seed.kind === 'rag' || seed.kind === 'agent') ? seed : undefined
+  const [flow, inspect] = useState<ExploreRequest['intent']>(chat ? 'trace' : seed?.kind === 'article' ? 'article' : request.intent)
+  const tracing = !!flow
+  const [tour, guide] = useState<Tour | undefined>(seed?.kind === 'guide' ? seed : undefined)
   const touring = tour !== undefined
-  const [selection, choose] = useState<Selection>()
-  const [mode, setMode] = useState<Mode>('观察')
+  const [selection, choose] = useState<Selection | undefined>(() => {
+    if (seed?.kind !== 'feature') return
+    const feature = features.find(item => item.id === seed.feature)
+    if (feature) return { feature, seed }
+  })
+  const [mode, setMode] = useState<Mode>(selection ? '实验' : '观察')
   const [folded, fold] = useState(false)
   const [expanded, expand] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -136,11 +159,11 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   const selected = selection?.feature
 
   useEffect(() => {
-    if (request.intent === 'trace') { inspect(true); fold(false) }
+    if (request.intent) { inspect(request.intent); fold(false) }
   }, [request])
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
-  }, [selection, touring, tracing])
+  }, [selection, touring, flow])
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) onClose()
@@ -149,7 +172,15 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
     return () => document.removeEventListener('keydown', escape)
   }, [onClose])
 
+  function back() {
+    if (tracing) inspect(undefined)
+    else if (touring) guide(undefined)
+    else choose(undefined)
+    setSeed(undefined)
+    setNotice('')
+  }
   function select(value: Selection) {
+    setNotice('')
     const el = mounted.find(t => t.instance === value.instance)?.element
     if (el) {
       const rect = el.getBoundingClientRect()
@@ -161,7 +192,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
 
   return createPortal(<>
     {home && !touring && !folded && !selected && !tracing && !home.conversation &&
-      <ExploreOverlay number={3} target={{ element: home.form, label: '助手输入框' }} select={() => inspect(true)} />}
+      <ExploreOverlay number={3} target={{ element: home.form, label: '助手输入框' }} select={() => inspect('trace')} />}
     {!tracing && !touring && !folded && (!selected || mode === '观察') && mounted.map(target => {
       const index = features.findIndex(f => f.id === target.feature)
       const feature = features[index]
@@ -169,25 +200,31 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       return <ExploreOverlay key={target.instance} target={target} number={index + 1}
         select={selected ? undefined : () => select({ feature, instance: target.instance })} />
     })}
-    <aside className={styles.panel} aria-label="拆开看看" data-flow={tracing} data-folded={folded} data-expanded={expanded}>
+    <aside className={styles.panel} aria-label="拆开看看" data-flow={flow === 'trace'} data-folded={folded} data-expanded={expanded}>
       <div className={styles.header}>
-        {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={() => tracing ? inspect(false) : touring ? guide(undefined) : choose(undefined)}>←</button>}
-        <h2 ref={heading} tabIndex={-1}>{tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
+        {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={back}>←</button>}
+        <h2 ref={heading} tabIndex={-1}>{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
         {!folded && <button type="button" className={styles.expand} onClick={() => expand(!expanded)}>{expanded ? '半屏' : '展开'}</button>}
         <button type="button" onClick={() => fold(!folded)}>{folded ? '继续探索' : '收起'}</button>
         <button type="button" aria-label="退出探索" onClick={onClose}>×</button>
       </div>
-      {tracing && !folded && <div className={styles.body}>
-        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow onFocus={() => expand(false)} home={home} /></Suspense>
+      {notice && !folded && <div className={styles.shared} role="status">
+        {notice} <button type="button" aria-label="关闭分享提示" onClick={() => setNotice('')}>×</button>
+      </div>}
+      {flow === 'article' && <div hidden={folded} className={styles.body}>
+        <Suspense fallback={<p role="status">正在打开文章记录…</p>}><ArticleFlow seed={seed?.kind === 'article' ? seed : undefined} /></Suspense>
+      </div>}
+      {flow === 'trace' && <div hidden={folded} className={styles.body}>
+        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow seed={chat} onFocus={() => expand(false)} home={home} /></Suspense>
       </div>}
       {touring && <div hidden={folded || tracing} className={styles.body}>
         <Suspense fallback={<p role="status">正在准备导览…</p>}>
-          <Guide inspect={() => inspect(true)} initial={tour} mounted={mounted} folded={folded || tracing} exit={() => guide(undefined)} />
+          <Guide inspect={() => inspect('trace')} initial={typeof tour === 'string' ? tour : ''} seed={typeof tour === 'string' ? undefined : tour} mounted={mounted} folded={folded || tracing} exit={back} />
         </Suspense>
       </div>}
       <div hidden={folded || touring || tracing} className={styles.body}>
-        {selected ? <FeaturePanel key={selected.id} feature={selected} target={current} folded={folded || touring || tracing} guide={guide} mode={mode} setMode={setMode} />
-          : <FeatureList inspect={() => inspect(true)} mounted={mounted} choose={select} guide={() => guide('')} />}
+        {selected ? <FeaturePanel seed={selection?.seed} key={selected.id} feature={selected} target={current} folded={folded || touring || tracing} guide={guide} mode={mode} setMode={setMode} />
+          : <FeatureList article={() => inspect('article')} inspect={() => inspect('trace')} mounted={mounted} choose={select} guide={() => guide('')} />}
       </div>
     </aside>
   </>, document.body)

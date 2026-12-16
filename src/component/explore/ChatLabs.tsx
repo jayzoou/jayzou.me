@@ -1,3 +1,5 @@
+import { example, type Shared } from '../../lib/explore/share'
+import ShareLink from './ShareLink'
 import { useState } from 'react'
 import { getArticle } from '../../content/catalog'
 import { qualifies, sourceLimit, threshold, weights } from '../../../shared/ai/ranking'
@@ -8,20 +10,10 @@ import styles from './Explore.module.css'
 
 export type Search = Extract<TraceEvent, { stage: 'search' }>
 type Candidate = Ranking['candidates'][number]
-const example: Ranking = {
-  scanned: 5, matched: 4, groups: 1, required: 1,
-  candidates: [
-    { path: '示例 A', score: 23, title: 12, description: 5, heading: 4, body: 2, related: true, section: 1 },
-    { path: '示例 B', score: 6, title: 0, description: 0, heading: 4, body: 2, related: false, section: 3 },
-    { path: '示例 C', score: 2, title: 0, description: 0, heading: 0, body: 2, related: true, section: 2 },
-    { path: '示例 D', score: 2, title: 0, description: 0, heading: 0, body: 2, related: false, section: 1 },
-  ],
-}
-
-export function RankingLab({ search }: { search?: Search }) {
-  const [limit, setLimit] = useState(sourceLimit)
-  const [minimum, setMinimum] = useState(2)
-  const ranking = search?.ranking ?? example
+export function RankingLab({ search, seed }: { search?: Search; seed?: Shared<'rag'> }) {
+  const [limit, setLimit] = useState(seed?.limit ?? sourceLimit)
+  const [minimum, setMinimum] = useState(seed?.minimum ?? 2)
+  const ranking = search?.ranking ?? seed?.ranking ?? example
   const { candidates, groups, required, matched, scanned } = ranking
   const best = candidates[0]?.score ?? 0
   const cutoff = threshold(best)
@@ -29,7 +21,7 @@ export function RankingLab({ search }: { search?: Search }) {
   const eligible = (item: Candidate) => qualifies(item, cutoff) && item.score >= minimum
   const selected = candidates.filter(eligible).slice(0, limit)
   return <section className={styles.lab} aria-label="RAG 检索实验">
-    <strong>{search ? '本次检索 · 本地试算' : '本地样本 · 关键词检索'}</strong>
+    <strong>{seed?.ranking ? '分享的检索副本 · 本地试算' : search ? '本次检索 · 本地试算' : '本地样本 · 关键词检索'}</strong>
     <p>{groups} 组关键词中有 {required} 组必须命中，同义词任一匹配即可。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>
     {!matched ? <p>{required ? '没有文章满足全部必选组。可以在首页减少限定词后重试。' : '没有可检索的关键词，试试「闭包」。'}</p> : <>
       <small>每组在各字段最多计分一次。标题 ×{weights.title}、摘要 ×{weights.description}，再取章节标题 ×{weights.heading} 与正文 ×{weights.body} 合计最高的一节。</small>
@@ -54,14 +46,15 @@ export function RankingLab({ search }: { search?: Search }) {
       {matched > candidates.length && <small>仅展示前六名与实际入选项。试算只收紧条件。</small>}
     </>}
     <p>试算不会改变原回复或重新请求模型。</p>
+    <ShareLink data={{ kind: 'rag', limit, minimum, ranking: search?.ranking ?? seed?.ranking }} />
   </section>
 }
 
-export function AgentLab({ call }: { call?: ToolEvent }) {
-  const [mode, setMode] = useState('成功')
-  const [step, setStep] = useState(1)
-  const [cursor, setCursor] = useState(0)
-  const name = call?.name ?? 'recommendArticles'
+export function AgentLab({ call, seed }: { call?: ToolEvent; seed?: Shared<'agent'> }) {
+  const [mode, setMode] = useState<Shared<'agent'>['mode']>(seed?.mode ?? '成功')
+  const [step, setStep] = useState(seed?.step ?? 1)
+  const [cursor, setCursor] = useState(seed?.cursor ?? 0)
+  const name = call?.name ?? seed?.name ?? 'recommendArticles'
   const [label, field, card] = tools[name]
   const path = ['模型提出调用 ' + name]
   if (step >= chatStepLimit) path[0] = '最后一步禁用工具，模型只能直接回答。'
@@ -80,12 +73,13 @@ export function AgentLab({ call }: { call?: ToolEvent }) {
     <small>首页实时模型最多 {chatStepLimit} 步，工具串行执行。这里仅推演分支，不执行工具或发送请求。</small>
     <label className={styles.range}>起始步骤<input type="range" min="1" max={chatStepLimit} value={step}
       onChange={e => { setStep(e.target.valueAsNumber); setCursor(0) }} /><span>{step} / {chatStepLimit}</span></label>
-    <div className={styles.suggestions}>{['成功', '参数错误', '执行失败'].map(value =>
+    <div className={styles.suggestions}>{(['成功', '参数错误', '执行失败'] as const).map(value =>
       <button type="button" key={value} disabled={step === chatStepLimit || name === 'unknown'} aria-pressed={mode === value}
         onClick={() => { setMode(value); setCursor(0) }}>{value}</button>)}</div>
     <div className={styles.readout} aria-live="polite">{path.slice(0, cursor + 1).map((line, index) =>
       <p key={line}>{index + 1}. {line}</p>)}</div>
     <button type="button" onClick={() => setCursor(last ? 0 : cursor + 1)} disabled={path.length === 1}>
       {last ? '重新推演' : '下一步 →'}</button>
+    <ShareLink data={{ kind: 'agent', step, mode, cursor, name }} />
   </section>
 }

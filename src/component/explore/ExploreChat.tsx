@@ -1,3 +1,4 @@
+import ShareLink from './ShareLink'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useChat } from '@ai-sdk/react'
 import type { ExploreMessage } from '../../../shared/ai/contracts'
@@ -120,5 +121,7 @@ export default function ExploreChat({ feature, experiment, target, mode, openExp
       {busy ? <button key="stop" type="button" onClick={() => void stop()}>停止</button>
         : <button key="send" type="submit" disabled={!draft.trim()}>发送</button>}
     </form>
+    <ShareLink data={{ kind: 'feature', feature: feature.id, version: feature.version, compare, values,
+      spot: feature.id === 'interactive-cat' ? spot : undefined }} />
   </section>
 }

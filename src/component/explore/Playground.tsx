@@ -1,3 +1,5 @@
+import ShareLink from './ShareLink'
+import type { LessonId } from '../../../shared/explore/guide'
 import { useRef, useSyncExternalStore, type ComponentType } from 'react'
 import type { Control, Feature } from '../../../shared/explore/features'
 import type { Experiment, Values } from '../../lib/explore/experiment'
@@ -25,7 +27,8 @@ function Parameter({ control, value, experiment }: { control: Control; value: Va
   </label>
 }
 
-export default function Playground({ feature, experiment, view: View, spot, setSpot }: {
+export default function Playground({ feature, experiment, view: View, spot, setSpot, steps, resume }: {
+  steps?: LessonId[]; resume: () => void
   feature: Feature; view: ComponentType<ViewProps>
 } & Omit<ViewProps, 'values' | 'compare'>) {
   const { values, compare, canUndo, canRedo } = useSyncExternalStore(experiment.subscribe, experiment.snapshot)
@@ -39,5 +42,8 @@ export default function Playground({ feature, experiment, view: View, spot, setS
       <button type="button" onClick={() => experiment.run({ type: 'reset' })}>恢复原版</button>
       <button type="button" aria-pressed={compare} onClick={() => experiment.run({ type: 'set', values: {}, compare: !compare })}>对比原版</button>
     </div>
+    <ShareLink data={{ kind: 'feature', feature: feature.id, version: feature.version, values, compare, steps,
+      spot: feature.id === 'interactive-cat' ? spot : undefined }} />
+    {steps && <button type="button" className={styles.primary} onClick={resume}>继续分享的导览 · {steps.length} 站 →</button>}
   </>
 }

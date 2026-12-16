@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, type MouseEvent } from 'react'
-import { articleHeadingsContext, type Heading } from './articleHeadingsContext'
+import { articleHeadingsContext, visibleHeadings, type Heading } from './articleHeadingsContext'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
 
 function revealCurrent(panel: HTMLElement | null) {
@@ -17,8 +17,7 @@ const TableOfContents = ({ compact = false }: { compact?: boolean }) => {
   const disclosure = useDetailsDismissal()
   const panel = useRef<HTMLElement>(null)
   const scrollFrame = useRef<number>(0)
-  const activeHeading = headings.find(heading => heading.id === activeId)
-  const activeSection = activeHeading?.parentId || activeId
+  const { activeSection, visible } = visibleHeadings(headings, activeId, compact)
 
   useEffect(() => {
     if (!compact) revealCurrent(panel.current)
@@ -53,7 +52,6 @@ const TableOfContents = ({ compact = false }: { compact?: boolean }) => {
       className={activeSection === heading.id ? 'toc-current-section' : undefined}
       onClick={event => jump(event, heading.id)}>{heading.text}</a>
   </li>
-  const visible = compact ? headings : headings.filter(heading => !heading.parentId || heading.parentId === activeSection)
   const links = <ul className="toc-list">{visible.map(renderHeading)}</ul>
 
   return compact ? <details className="toc-compact" {...disclosure} onToggle={event => {

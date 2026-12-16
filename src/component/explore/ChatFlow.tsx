@@ -1,3 +1,5 @@
+import { streamLimit, streamParts as sample, type SharedChat, type Shared } from '../../lib/explore/share'
+import ShareLink from './ShareLink'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { getArticle } from '../../content/catalog'
@@ -152,22 +154,23 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
   </>
 }
 
-const sample = ['回答', '可以', '分段', '到达。', '显示', '多久', '一次，', '由界面', '决定。']
-function Labs() {
-  const [lab, select] = useState('流式传输')
+function Labs({ seed }: { seed?: SharedChat }) {
+  const [lab, select] = useState(seed?.kind === 'rag' ? 'RAG 检索' : seed?.kind === 'agent' ? 'Agent 工具' : '流式传输')
   return <>
     <div className={styles.suggestions}>{['流式传输', 'RAG 检索', 'Agent 工具'].map(item =>
       <button type="button" key={item} aria-pressed={item === lab} onClick={() => select(item)}>{item}</button>)}</div>
-    {lab === '流式传输' ? <Simulator /> : lab === 'RAG 检索' ? <RankingLab /> : <AgentLab />}
+    {lab === '流式传输' ? <Simulator seed={seed?.kind === 'stream' ? seed : undefined} /> :
+      lab === 'RAG 检索' ? <RankingLab seed={seed?.kind === 'rag' ? seed : undefined} /> :
+        <AgentLab seed={seed?.kind === 'agent' ? seed : undefined} />}
   </>
 }
 
-function Simulator() {
-  const [ending, setEnding] = useState('正常完成')
-  const [display, setDisplay] = useState('逐段')
-  const [count, setCount] = useState(0)
+function Simulator({ seed }: { seed?: Shared<'stream'> }) {
+  const [ending, setEnding] = useState<Shared<'stream'>['ending']>(seed?.ending ?? '正常完成')
+  const [display, setDisplay] = useState<Shared<'stream'>['display']>(seed?.display ?? '逐段')
+  const [count, setCount] = useState(seed?.count ?? 0)
   const [playing, play] = useState(false)
-  const limit = ending === '正常完成' ? sample.length : 5
+  const limit = streamLimit(ending)
   const done = count === limit
   useEffect(() => {
     if (!playing || done) return
@@ -180,14 +183,14 @@ function Simulator() {
   return <>
     <h2>收到就显示，还是攒完再显示？</h2>
     <p>本地模拟 · 使用固定示例，不改变首页对话或发送请求。</p>
-    <div className={styles.suggestions}>{['正常完成', '主动停止', '意外断流'].map(label =>
+    <div className={styles.suggestions}>{(['正常完成', '主动停止', '意外断流'] as const).map(label =>
       <button type="button" key={label} aria-pressed={ending === label} onClick={() => {
         play(false); setCount(0); setEnding(label)
       }}>{label}</button>)}</div>
     <div className={styles.readout}>
       <small>接收缓冲区 · {count} 段</small>
       <p>{text || '等待数据…'}</p>
-      <div className={styles.suggestions}>{['逐段', '按句', '整段'].map(label =>
+      <div className={styles.suggestions}>{(['逐段', '按句', '整段'] as const).map(label =>
         <button type="button" key={label} aria-pressed={display === label} onClick={() => setDisplay(label)}>{label}</button>)}</div>
       <small>页面已显示</small>
       <p>{output || '等待提交…'}</p>
@@ -198,6 +201,7 @@ function Simulator() {
       }}>{done ? '重新模拟' : playing ? '暂停' : '播放模拟'}</button>
       <button type="button" disabled={done} onClick={() => { play(false); setCount(count + 1) }}>下一段 →</button>
     </div>
+    <ShareLink data={{ kind: 'stream', ending, display, count }} />
     {done && <div className={styles.snapshot} role="status">{ending} · {ending === '正常完成' ? '收到了 finish，可以提交完整回答。' :
       ending === '主动停止' ? '用户取消接收，不再等待后面的片段。' : '连接已关闭，但缺少 finish。已有文字也可能不完整。'}</div>}
   </>
@@ -257,15 +261,15 @@ function Current({ home, replay, onFocus }: { onFocus: () => void; home: NonNull
   return <Timeline key={trace.turn} trace={trace} replay={replay} />
 }
 
-export default function ChatFlow({ home, onFocus }: { home: Home; onFocus: () => void }) {
-  const [view, select] = useState<View>('观察')
+export default function ChatFlow({ home, onFocus, seed }: { seed?: SharedChat; home: Home; onFocus: () => void }) {
+  const [view, select] = useState<View>(seed ? '实验' : '观察')
   return <>
     <div className={styles.tabs} role="group" aria-label="对话拆解视图">
       {(['观察', '回放', '实验', '源码'] as const).map(tab =>
         <button type="button" key={tab} aria-pressed={tab === view} onClick={() => select(tab)}>{tab}</button>)}
     </div>
     <div className={styles.content} key={view}>
-      {view === '实验' ? <Labs /> : view === '源码' ? <Source /> : home
+      {view === '实验' ? <Labs seed={seed} /> : view === '源码' ? <Source /> : home
         ? <Current onFocus={onFocus} home={home} replay={view === '回放'} />
         : <><h2>观察一次首页对话</h2><p>打开首页发送消息，或切换到「实验」在本地模拟流式回复。</p>
           <Link to="/">前往首页 →</Link></>}

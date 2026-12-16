@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router-dom'
+import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
-import { ExploreEntry, type ExploreRequest } from '../lib/explore/entry'
+import { sharePrefix, ExploreEntry, type ExploreRequest } from '../lib/explore/entry'
 import ExploreBoundary from './explore/ExploreBoundary'
 import NavBar from './NavBar'
 import TableOfContents from './TableOfContents'
@@ -18,14 +18,21 @@ import { normalizeRoute } from '../lib/pageRoutes'
 const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
 const Layout = () => {
-  const { pathname } = useLocation()
+  const { pathname, hash, key, search, state } = useLocation()
+  const navigate = useNavigate()
   const [request, setRequest] = useState<ExploreRequest>()
-  const open = useCallback((trigger: HTMLElement, intent?: 'trace') => setRequest({ trigger, intent }), [])
+  const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent']) => {
+    setRequest(previous => ({ trigger, intent, link: previous?.link }))
+  }, [])
+  useEffect(() => {
+    if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
+  }, [hash, pathname, key])
   const exit = useCallback(() => {
     const trigger = request?.trigger
     setRequest(undefined)
+    if (hash.startsWith(sharePrefix)) void navigate({ pathname, search, hash: '' }, { replace: true, state, preventScrollReset: true })
     if (trigger?.isConnected) trigger.focus({ preventScroll: true })
-  }, [request])
+  }, [request, hash, pathname, search, navigate, state])
   const navigation = useNavigation()
   const destination = navigation.location?.pathname
   const loadingPath = destination && normalizeRoute(destination) !== normalizeRoute(pathname) ? destination : undefined
@@ -72,10 +79,10 @@ const Layout = () => {
     <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
       <NavBar />
       <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
-      {published ? <ArticleHeadings key={published.article.path}>{content}</ArticleHeadings> : content}
+      {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>{content}</ArticleHeadings> : content}
       <ScrollRestoration storageKey="jay-scroll-positions" />
     </div>
-    {request && <ExploreBoundary request={request} onClose={exit} />}
+    {request && <ExploreBoundary key={request.link && request.link.key + request.link.hash} request={request} onClose={exit} />}
   </ExploreEntry.Provider>
 }
 

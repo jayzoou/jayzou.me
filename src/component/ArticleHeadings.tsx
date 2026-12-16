@@ -1,7 +1,8 @@
+import { articleReading } from '../lib/explore/articleReading'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { articleHeadingsContext, type Heading } from './articleHeadingsContext'
 
-export default function ArticleHeadings({ children }: { children: ReactNode }) {
+export default function ArticleHeadings({ children, path }: { children: ReactNode; path: string }) {
   const [headings, setHeadings] = useState<Heading[]>([])
   const [activeId, setActiveId] = useState('')
   const [showTop, setShowTop] = useState(false)
@@ -40,7 +41,7 @@ export default function ArticleHeadings({ children }: { children: ReactNode }) {
       setHeadings(elements.map(element => {
         const subsection = element.tagName === 'H3'
         if (!subsection) sectionId = element.id
-        return { id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
+        return { level: subsection ? 3 : 2, id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
       }))
       updateViewport()
     }
@@ -60,6 +61,11 @@ export default function ArticleHeadings({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', updateViewport)
     }
   }, [])
+
+  useEffect(() => {
+    articleReading.publish({ path, headings, activeId })
+  }, [path, headings, activeId])
+  useEffect(() => () => articleReading.publish(), [])
 
   const backToTop = () => {
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })

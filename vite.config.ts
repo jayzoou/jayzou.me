@@ -1,3 +1,4 @@
+import { articleTrace } from './scripts/article-trace.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv, type UserConfig } from "vite";
@@ -20,6 +21,7 @@ interface StaticSiteConfig extends UserConfig {
 export default defineConfig(({ mode }) => {
 const env = loadEnv(mode, process.cwd(), '')
 const proxy = { '/api': { target: env.AI_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: true } }
+const trace = articleTrace()
 const config: StaticSiteConfig = {
   base: "/",
   build: { target: 'es2022', manifest: true },
@@ -64,8 +66,9 @@ const config: StaticSiteConfig = {
       jsxImportSource: "react",
       providerImportSource: "@mdx-js/react",
       remarkPlugins: [remarkGfm, remarkMath],
-      rehypePlugins: [rehypeKatex, [rehypeShiki, { theme: 'github-dark', fallbackLanguage: 'text' }], rehypeHeadings, rehypeArticleTables, rehypeImages],
+      rehypePlugins: [trace.before, rehypeKatex, [rehypeShiki, { theme: 'github-dark', fallbackLanguage: 'text' }], rehypeHeadings, rehypeArticleTables, rehypeImages, trace.after],
     }),
+    trace.plugin,
   ],
   server: {
     proxy,

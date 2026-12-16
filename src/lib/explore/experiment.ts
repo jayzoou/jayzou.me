@@ -15,7 +15,7 @@ export function valid(control: Control, value: unknown) {
 }
 
 // One synchronous store per isolated experiment. A request can apply several parameters atomically.
-export function createExperiment(feature: Feature & { id: FeatureId }, session: string) {
+export function createExperiment(feature: Feature & { id: FeatureId }, session: string, seed?: { values: Values; compare: boolean }) {
   const initial: Values = Object.freeze(Object.fromEntries(feature.controls.map(c => [c.key, c.initial])))
   const identity = { feature: feature.id, version: feature.version, session }
   type Frame = { values: Values; compare: boolean }
@@ -84,6 +84,10 @@ export function createExperiment(feature: Feature & { id: FeatureId }, session: 
     state = { ...identity, revision: state.revision + 1, previous: previousValues, compare, operation: action.type, values, canUndo: !!past.length, canRedo: !!future.length }
     listeners.forEach(notify => notify())
     return { ok: true as const, before, state }
+  }
+  if (seed) {
+    const restored = preview({ ...identity, revision: 0, action: { type: 'set', values: seed.values, compare: seed.compare } })
+    if (restored.ok) state = { ...start('set'), revision: 1, values: restored.values, compare: restored.compare }
   }
   return {
     initial, preview, dispatch, snapshot: () => state,

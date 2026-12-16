@@ -1,3 +1,5 @@
+import ShareLink from './ShareLink'
+import type { Shared } from '../../lib/explore/share'
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -124,6 +126,7 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
   const View = frame && adapters[frame.feature].view
   const done = receipts[index]
   const exhausted = state.actions >= limits.actions
+  const remaining = task.steps.slice(done ? index + 1 : index)
   return <div className={styles.content} ref={card}>
     <div className={styles.row}>
       <strong>{finished ? '探索总结' : '第 ' + (index + 1) + ' / ' + task.steps.length + ' 站'}</strong>
@@ -184,19 +187,26 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
         </details>
       </>}
     </>}
+    {frame && lab && !finished && <ShareLink label="分享本站实验" data={{
+      kind: 'feature', feature: frame.feature, version: frame.version, values: frame.values, compare: frame.compare,
+      spot: frame.feature === 'interactive-cat' ? guideSpot : undefined,
+      steps: remaining.length ? remaining : undefined,
+    }} />}
+    <ShareLink label="分享路线" data={{ kind: 'guide', steps: task.steps, start: finished ? 0 : index }} />
   </div>
 }
 
-export default function Guide({ initial, mounted, folded, exit, inspect }: {
+export default function Guide({ initial, mounted, folded, exit, inspect, seed }: {
+  seed?: Shared<'guide'>
   inspect: () => void
   initial: string; mounted: Target[]; folded: boolean; exit: () => void
 }) {
-  const [goal, setGoal] = useState(initial || presets[0])
-  const [steps, change] = useState<LessonId[]>(() => localRoute(initial || presets[0]))
+  const [goal, setGoal] = useState(seed ? '' : initial || presets[0])
+  const [steps, change] = useState<LessonId[]>(() => seed ? seed.steps.slice(seed.start) : localRoute(initial || presets[0]))
   const [task, start] = useState<GuideTask>()
   const [history, setHistory] = useState(readRoutes)
   const [pending, setPending] = useState(readBookmark)
-  const [notice, setNotice] = useState('本地推荐 · 可调整顺序和内容')
+  const [notice, setNotice] = useState(seed ? '分享路线 · 可编辑，确认后才开始' : '本地推荐 · 可调整顺序和内容')
   const [busy, setBusy] = useState(false)
   const controller = useRef<AbortController | null>(null)
   useEffect(() => () => { controller.current?.abort(); controller.current = null }, [])
@@ -232,6 +242,10 @@ export default function Guide({ initial, mounted, folded, exit, inspect }: {
   return <div className={styles.content}>
     <h2>想从哪里开始？</h2>
     <p>选一条本地路线，或写下目标让助手规划。</p>
+    {seed && seed.start > 0 && !busy && <div className={styles.readout}>
+      <small>分享者停在第 {seed.start + 1} 站，已载入从这里开始的路线。</small>
+      <button type="button" onClick={() => { change(seed.steps); setNotice('已载入完整分享路线') }}>载入完整路线</button>
+    </div>}
     {!!pending.length && !busy && <div className={styles.readout}>
       <small>上次停在「{lessons[pending[0]].title}」 · 还剩 {pending.length} 站</small>
       <div className={styles.suggestions}>
@@ -252,6 +266,7 @@ export default function Guide({ initial, mounted, folded, exit, inspect }: {
         <RouteEditor steps={steps} change={change} />
         <button type="button" className={styles.primary} disabled={!itinerary.safeParse(steps).success}
           onClick={() => start(createGuideTask(steps, crypto.randomUUID?.() ?? String(performance.now())))}>开始导览 →</button>
+        {itinerary.safeParse(steps).success && <ShareLink label="分享路线" data={{ kind: 'guide', steps, start: 0 }} />}
         {history.length > 0 && <details>
           <summary>本机探索历史 · {history.length}</summary>
           {history.map(row => <button type="button" key={row.date} onClick={() => {

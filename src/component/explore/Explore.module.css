@@ -224,3 +224,18 @@
 @media (max-width: 360px) {
   .jumps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.articleFlow { overflow-wrap: anywhere; }
+.articleFlow h2 { margin-bottom: .9rem; }
+.articleFlow .timeline button { color: var(--color-brand); padding-inline: 0; }
+.articleFlow .timeline li > small { margin-top: .3rem; }
+.articleFlow .live { color: var(--color-bright); }
+.articleFlow .article[aria-current] { background: var(--color-mark); }
+.articleFlow .article small { display: block; }
+.articleFlow pre { max-height: 52dvh; }
+.articleFlow .readout p { color: var(--color-text); }
+.share { margin-block: .7rem; border-top: 1px solid var(--color-border); }
+.share .row { gap: .55rem; }
+.share .row > button { color: var(--color-brand); white-space: nowrap; }
+.share .row > small { text-align: right; }
+.share .row input { height: 40px; min-width: 0; flex: 1; padding: .5rem; background: var(--color-bg); cursor: text; border: 1px solid var(--color-border); border-radius: var(--radius); font: .78rem var(--font-code); color: inherit; }
+.shared { display: flex; align-items: center; justify-content: space-between; gap: .35rem; padding: .1rem var(--gutter); background: var(--color-mark); font-size: .8rem; color: var(--color-bright); }

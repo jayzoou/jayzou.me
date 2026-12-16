@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const chatStepLimit = 3
 const path = z.string().regex(/^\/posts\/[\w/-]+$/).max(512)
 const count = z.int().nonnegative()
-const ranking = z.strictObject({
+export const ranking = z.strictObject({
   scanned: count, matched: count, groups: count, required: count,
   candidates: z.array(z.strictObject({
     path, title: count, description: count, heading: count, body: count,

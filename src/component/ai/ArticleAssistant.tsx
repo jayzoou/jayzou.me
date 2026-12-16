@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { ExploreEntry } from '../../lib/explore/entry'
+import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import TableOfContents from '../TableOfContents'
 import type { Insight } from '../../../shared/ai/contracts'
@@ -6,6 +7,7 @@ import type { Insight } from '../../../shared/ai/contracts'
 const ArticleInsight = lazy(() => import('./ArticleInsight'))
 const ArticleAssistant = () => {
   const { pathname } = useLocation()
+  const inspect = useContext(ExploreEntry)
   const panelId = useId()
   const actions = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
@@ -37,6 +39,7 @@ const ArticleAssistant = () => {
       <TableOfContents compact />
       <button ref={trigger} className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</button>
+      <button className="article-action" type="button" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</button>
     </div>
     <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open} onKeyDown={event => {
       if (event.key !== 'Escape') return
