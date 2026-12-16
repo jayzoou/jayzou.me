@@ -71,6 +71,9 @@ const config: StaticSiteConfig = {
     trace.plugin,
   ],
   server: {
+    // Preserve Vite's default denies and keep the local usage ledger and journals private.
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '*.sqlite*', '*.db*'] },
+    watch: { ignored: ['**/*.sqlite*', '**/*.db*'] },
     proxy,
     host: "0.0.0.0",
     port: 5000,

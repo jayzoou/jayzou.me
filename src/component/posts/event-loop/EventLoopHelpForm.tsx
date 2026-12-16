@@ -38,7 +38,7 @@ export default function EventLoopHelpForm({ exercise, prediction }: { exercise: 
     <div role="status">
       {busy && '正在准备点拨…'}
       {part?.type === 'data-eventLoopHelp' && <ContentReveal animation="inline">
-        <p>{part.data.simulated && <strong>演示提示 · </strong>}{part.data.text} <a href={`#${question.anchor}`}>回到原文</a></p>
+        <p>{part.data.text} <a href={`#${question.anchor}`}>回到原文</a></p>
       </ContentReveal>}
     </div>
     {error && <ContentReveal animation="inline"><p role="alert">AI 点拨暂时不可用。作者提示：{question.hint}</p></ContentReveal>}

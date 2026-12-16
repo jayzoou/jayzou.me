@@ -53,5 +53,5 @@ export function eventResponse(source: Events | ((signal: AbortSignal, report: Re
     },
     cancel: stop,
   })
-  return createUIMessageStreamResponse({ stream, headers: { 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no', 'X-Portfolio-Contract': contractVersion } })
+  return createUIMessageStreamResponse({ stream, headers: { 'Cache-Control': 'private, no-store, no-transform', 'X-Accel-Buffering': 'no', 'X-Portfolio-Contract': contractVersion } })
 }

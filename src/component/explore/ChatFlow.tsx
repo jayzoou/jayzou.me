@@ -1,3 +1,4 @@
+import { readingTopics, site } from '../../../shared/explore/site'
 import { streamLimit, streamParts as sample, type SharedChat, type Shared } from '../../lib/explore/share'
 import ShareLink from './ShareLink'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -16,7 +17,6 @@ const labels = {
   complete: '已完成', stopped: '已停止', interrupted: '回复中断', limited: '请求受限', timeout: '请求超时',
   unavailable: '服务不可用', offline: '网络离线', request: '请求失败',
 }
-const routes = { mock: '演示模式', live: '实时模型', rule: '站内规则' }
 const methods = { search: '知识库检索', list: '文章列表', reference: '沿用上轮来源', tool: '工具查询' }
 const time = (ms?: number) => ms === undefined ? '—' : Math.round(ms) + ' ms'
 
@@ -36,7 +36,7 @@ function events(trace: TurnTrace) {
   for (const { event, at } of trace.events) {
     if (event.stage === 'route') {
       route = event.mode
-      add(at, routes[event.mode], event.mode === 'live' ? '进入模型回答流程' : '本轮未请求模型')
+      add(at, '实时模型', '进入模型回答流程')
     }
     if (event.stage === 'search') {
       const purpose = event.viaTool || event.method === 'tool' ? '工具取数' : route === 'live' ? '模型上下文' : '本站回答'
@@ -51,7 +51,7 @@ function events(trace: TurnTrace) {
       const [label, field, card] = tools[event.name]
       const first = !seen.has(event.number)
       seen.add(event.number)
-      const origin = route === 'live' ? '模型调用' : route ? '规则演示' : '工具事件'
+      const origin = route ? '模型调用' : '工具事件'
       const detail = event.phase === 'result'
         ? (event.simulated ? '模拟结果' : '站内数据') + ' · ' + card + (event.articles === undefined ? '' : ' ' + event.articles + ' 篇')
         : event.name + ' · ' + field
@@ -97,7 +97,7 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
   return <>
     <div className={styles.row}>
       <strong>{replay ? '本轮回放' : '本页第 ' + trace.turn + ' 次请求'}</strong>
-      <small>{route?.stage === 'route' && routes[route.mode] + ' · '}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
+      <small>{route?.stage === 'route' && '实时模型 · '}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
     </div>
     {replay ? <>
       <p>逐步回看实测事件，间隔已压缩。不会重新发送问题。</p>
@@ -154,8 +154,9 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
   </>
 }
 
-function Labs({ seed }: { seed?: SharedChat }) {
-  const [lab, select] = useState(seed?.kind === 'rag' ? 'RAG 检索' : seed?.kind === 'agent' ? 'Agent 工具' : '流式传输')
+type InitialLab = SharedChat['kind']
+function Labs({ seed, initial }: { seed?: SharedChat; initial?: InitialLab }) {
+  const [lab, select] = useState((seed?.kind ?? initial) === 'rag' ? 'RAG 检索' : (seed?.kind ?? initial) === 'agent' ? 'Agent 工具' : '流式传输')
   return <>
     <div className={styles.suggestions}>{['流式传输', 'RAG 检索', 'Agent 工具'].map(item =>
       <button type="button" key={item} aria-pressed={item === lab} onClick={() => select(item)}>{item}</button>)}</div>
@@ -236,7 +237,7 @@ function Snippet({ current }: { current: typeof files[keyof typeof files] }) {
 function Reading() {
   return <>
     <h3>继续拆解</h3>
-    {['sse', 'rag', 'agent-mcp'].map(id => {
+    {readingTopics(['stream', ...site.stream.related]).map(id => {
       const topic = getSkillSelection(id).topic
       const article = topic && getSkillDestination(topic)
       return article && <Link className={styles.article} key={id} to={article.path}>{article.label} →</Link>
@@ -261,15 +262,15 @@ function Current({ home, replay, onFocus }: { onFocus: () => void; home: NonNull
   return <Timeline key={trace.turn} trace={trace} replay={replay} />
 }
 
-export default function ChatFlow({ home, onFocus, seed }: { seed?: SharedChat; home: Home; onFocus: () => void }) {
-  const [view, select] = useState<View>(seed ? '实验' : '观察')
+export default function ChatFlow({ home, onFocus, seed, lab }: { lab?: InitialLab; seed?: SharedChat; home: Home; onFocus: () => void }) {
+  const [view, select] = useState<View>(seed || lab ? '实验' : '观察')
   return <>
     <div className={styles.tabs} role="group" aria-label="对话拆解视图">
       {(['观察', '回放', '实验', '源码'] as const).map(tab =>
         <button type="button" key={tab} aria-pressed={tab === view} onClick={() => select(tab)}>{tab}</button>)}
     </div>
     <div className={styles.content} key={view}>
-      {view === '实验' ? <Labs seed={seed} /> : view === '源码' ? <Source /> : home
+      {view === '实验' ? <Labs seed={seed} initial={lab} /> : view === '源码' ? <Source /> : home
         ? <Current onFocus={onFocus} home={home} replay={view === '回放'} />
         : <><h2>观察一次首页对话</h2><p>打开首页发送消息，或切换到「实验」在本地模拟流式回复。</p>
           <Link to="/">前往首页 →</Link></>}

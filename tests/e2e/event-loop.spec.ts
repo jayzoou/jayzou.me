@@ -97,7 +97,8 @@ test('exercise help uses the article API and falls back to the authored hint', a
   const panel = page.getByRole('region', { name: '推演题一' })
   await panel.getByText('AI 点拨', { exact: true }).click()
   await panel.getByRole('button', { name: '给我一点提示' }).click()
-  await expect(panel.getByText('演示提示 ·', { exact: false })).toBeVisible()
+  await expect(panel.getByText(/先找出当前脚本/)).toBeVisible()
+  await expect(panel.getByText('演示提示 ·', { exact: false })).toHaveCount(0)
   await expect(panel.getByRole('link', { name: '回到原文' })).toHaveAttribute('href', '#heading-8')
 
   await page.route('**/api/articles/event-loop/help', route => route.fulfill({

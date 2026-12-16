@@ -21,6 +21,7 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
     return () => { void stop() }
   }, [needsRequest, sendMessage, stop])
   const part = messages.flatMap(message => message.parts).reverse().find(item => item.type === 'data-insight')
+  const reading = messages.flatMap(message => message.parts).find(item => item.type === 'data-reading')
   const parsed = useMemo(() => part?.type === 'data-insight' ? insightSchema.safeParse(part.data) : null, [part])
   const result = parsed?.success ? parsed.data : undefined
   const insight = cachedInsight ?? result
@@ -32,7 +33,13 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
     <p className="chat-muted">根据文章内容整理的阅读导读，请结合原文核对。</p>
     {busy && <p role="status">正在提取要点与章节结构… <button type="button" onClick={() => { void stop() }}>停止导读</button></p>}
     {error && <p role="alert">导读暂时不可用，请确认 API 服务和知识库已准备好。</p>}
-    {!busy && !insight && <button type="button" onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</button>}
+    {reading && <>
+      <p role="status">AI 暂停生成，先从原文章节开始阅读。</p>
+      {reading.data[0]?.description && <p>{reading.data[0].description}</p>}
+      <ul>{reading.data.map(({ title, heading, anchor }, index) =>
+        <li key={index}><Link to={anchor ? '#' + anchor : articlePath}>{headings.find(item => item.id === anchor)?.text || heading || title}</Link></li>)}</ul>
+    </>}
+    {!busy && !insight && !reading && <button type="button" onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</button>}
     {insight && <>
       <h2>阅读要点</h2>
       <ol className="insight-points">{insight.points.map((point, index) => <li key={index}>{point}</li>)}</ol>

@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { siteResult } from '../../../shared/ai/siteTool'
 import { Link } from 'react-router-dom'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
-import { artifactSchema, recommendationsSchema, resumeResultSchema, contactFormSchema } from '../../../shared/ai/contracts'
-import ContactForm from './ContactForm'
+import { artifactSchema, recommendationsSchema, resumeResultSchema } from '../../../shared/ai/contracts'
 import OpenDemoButton, { type OpenArtifact } from './OpenDemoButton'
 
+const SiteCard = lazy(() => import('./SiteCard'))
 const labels = { overview: '公开简介', skills: '技能栈', experience: '工作经历', education: '教育经历', projects: '项目经历' }
 const invalid = <p role="status">返回内容不符合接口约定，请重试。</p>
 
@@ -13,6 +14,13 @@ type ToolRenderer = (part: ToolPart, pending: boolean, onArtifact: (artifact: Op
 
 // Adding a tool means adding one renderer here and its schema in shared/ai/contracts.ts.
 const renderers: Record<string, ToolRenderer> = {
+  'tool-exploreSite': part => {
+    if (!('output' in part)) return invalid
+    const result = siteResult.safeParse(part.output)
+    return result.success
+      ? <Suspense fallback={<p role="status">正在准备探索入口…</p>}><SiteCard result={result.data} /></Suspense>
+      : invalid
+  },
   'tool-showResumeSection': part => {
     if (!('output' in part)) return invalid
     const result = resumeResultSchema.safeParse(part.output)
@@ -44,11 +52,6 @@ const renderers: Record<string, ToolRenderer> = {
     if (!result.success) return invalid
     return <div className="ai-card"><strong>{result.data.title}</strong><p>预设 React 示例 · 可以编辑与运行</p>
       <OpenDemoButton artifact={result.data} onOpen={onArtifact} /></div>
-  },
-  'tool-sendOfferOrMessage': part => {
-    if (!('output' in part)) return invalid
-    const result = contactFormSchema.safeParse(part.output)
-    return result.success ? <ContactForm links={result.data.links ?? []} /> : invalid
   },
 }
 

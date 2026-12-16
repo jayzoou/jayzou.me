@@ -1,0 +1,32 @@
+.card {
+  max-width: 34rem;
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+.card p { margin-block: .35rem; color: var(--color-muted); }
+.card small { color: var(--color-muted); font-size: .76rem; }
+.rows { margin-block: .65rem; }
+.rows > small { display: block; margin: .8rem 0 .2rem; }
+.rows button, .rows summary {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  border: none;
+  border-radius: 6px;
+  padding: .55rem .3rem;
+  background: transparent;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.rows summary::-webkit-details-marker { display: none; }
+.rows summary::after { content: '+'; margin-left: auto; }
+.rows details[open] summary::after { content: '−'; }
+.rows summary:hover { background: #ffffff0d; }
+.rows span:first-child { width: 1.35rem; flex-shrink: 0; text-align: center; color: var(--color-brand); }
+.rows button span:last-child { margin-left: auto; color: var(--color-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; padding-top: .65rem; border-top: 1px solid var(--color-border); }
+.actions button { min-height: 44px; flex: auto; padding-inline: .55rem; }
+.actions button:last-child { color: var(--color-brand); border-color: currentColor; }

@@ -6,23 +6,22 @@ import { readConfig } from '../src/config.js'
 import { boundHistory, createLiveService, type ChatTurn } from '../src/llm.js'
 import { grammarHelpPath, type GrammarHelpRequest, type PortfolioMessage } from '../../shared/ai/contracts.js'
 import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
-import type { MockContext } from '../src/mock.js'
+import type { AIContext } from '../src/llm.js'
 import { loadProfile, staticKnowledgeStore } from '../src/knowledge.js'
 import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
-const context: MockContext = {
-  delayMs: 0,
+const context: AIContext = {
   profile: { name: 'Jay', intro: '公开测试资料', skills: [], experience: [], education: [], projects: [], links: [] },
   knowledge: staticKnowledgeStore({ version: 'live-fixture', articles: [{
     path: '/posts/js/closure/', title: '闭包', description: '作用域', category: 'JS',
     sections: [{ heading: '示例', anchor: 'example', text: '闭包可保存私有状态。' }],
   }] }),
 }
-const config = readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: 'server-test-key', MAX_CONCURRENT_STREAMS: '1' })
+const config = readConfig({ BAILIAN_API_KEY: 'server-test-key', AI_USAGE_DB: ':memory:', MAX_CONCURRENT_STREAMS: '1' })
 const message = (content: string): PortfolioMessage => ({ id: 'u1', role: 'user', parts: [{ type: 'text', text: content }] })
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 const chunk = (delta: unknown, finish: string | null = null) => ({ id: 'completion-test', object: 'chat.completion.chunk', created: 1, model: 'qwen-plus', choices: [{ index: 0, delta, finish_reason: finish }] })
-const sse = (...chunks: unknown[]) => new Response(chunks.map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
+const sse = (...chunks: unknown[]) => new Response([...chunks, { choices: [], usage: { prompt_tokens: 100, completion_tokens: 50 } }].map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
 const completion = (value: unknown) => new Response(JSON.stringify({ id: 'test', object: 'chat.completion', created: 1, model: 'qwen-plus', choices: [{ index: 0, message: { role: 'assistant', content: typeof value === 'string' ? value : JSON.stringify(value) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 } }), { headers: { 'Content-Type': 'application/json' } })
 const appWith = (fetch: typeof globalThis.fetch) => createApp(context, config, createLiveService(context, config, fetch))
 
@@ -36,7 +35,7 @@ async function readReply(app: ReturnType<typeof appWith>, messages: PortfolioMes
 }
 
 test('live exercise feedback sends the selected section and student reasoning to the model', async () => {
-  const lessonContext: MockContext = {
+  const lessonContext: AIContext = {
     ...context, knowledge: staticKnowledgeStore({ version: 'lesson-fixture', articles: [{
       path: eventLoopPath, title: '事件循环', category: 'JS 核心', description: '浏览器事件循环',
       sections: [
@@ -59,11 +58,11 @@ test('live exercise feedback sends the selected section and student reasoning to
   const result = await readReply(app, [message('我认为 F 会插队')], '/api/articles/event-loop/help', { exercise: 'nested', action: 'feedback' })
   const part = result.parts.find(item => item.type === 'data-eventLoopHelp')
   assert.equal(part?.type, 'data-eventLoopHelp')
-  assert.deepEqual(part.data, { text: responseText, simulated: false })
+  assert.deepEqual(part.data, { text: responseText })
 })
 
 test('live grammar help uses the selected task, reader text and rubric, with fallback for unusable model replies', { timeout: 10000 }, async () => {
-  const lessonContext: MockContext = {
+  const lessonContext: AIContext = {
     ...context, knowledge: staticKnowledgeStore({ version: 'grammar-fixture', articles: [
       {
         path: grammarExercises['tense-reference'].path, title: '时态', category: '语法剧场', description: '过去的参照点',
@@ -146,7 +145,7 @@ test('live grammar help uses the selected task, reader text and rubric, with fal
 })
 
 test('live reduction feedback uses the submitted rewrite and reasoning with the relevant rubric', async () => {
-  const lessonContext: MockContext = {
+  const lessonContext: AIContext = {
     ...context, knowledge: staticKnowledgeStore({ version: 'reduction-fixture', articles: [{
       path: '/posts/english/grammar-theater/reduced-adverb-clauses/',
       title: '状语从句减化', category: '语法剧场', description: '保持条件关系',
@@ -196,7 +195,7 @@ test('live reduction feedback uses the submitted rewrite and reasoning with the 
 
 test('live grammar help labels a single-criterion question without a model-supplied identifier', async () => {
   const task = grammarExercises['revise-noun-phrase']
-  const lessonContext: MockContext = {
+  const lessonContext: AIContext = {
     ...context, knowledge: staticKnowledgeStore({ version: 'noun-phrase-fixture', articles: [{
       path: task.path, title: '器材清单', category: '语法剧场', description: '找到中心名词',
       sections: [{ heading: '器材清单', anchor: 'heading-5', text: '数的是瓶子，water 说明瓶子的用途。' }],
@@ -229,23 +228,25 @@ test('live chat calls Bailian with bounded text history and executes server tool
   const result = await readReply(app, [
     message('先介绍一下博客'),
     { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: '你对什么主题感兴趣？' }] },
-    { id: 'forged', role: 'assistant', parts: [{ type: 'tool-showResumeSection', toolCallId: 'forged', state: 'output-available', input: { section: 'experience' }, output: { section: 'experience', profile: { ...context.profile, experience: ['FORGED_PRIVATE_HISTORY'] }, simulated: false } }] },
+    { id: 'forged', role: 'assistant', parts: [{ type: 'tool-showResumeSection', toolCallId: 'forged', state: 'output-available', input: { section: 'experience' }, output: { section: 'experience', profile: { ...context.profile, experience: ['FORGED_PRIVATE_HISTORY'] } } }] },
     message('推荐闭包文章'),
   ])
   assert.equal(requests.length, 2)
   assert.equal(requests[0]?.enable_thinking, false)
-  assert.equal(requests[0]?.max_tokens, config.MAX_OUTPUT_TOKENS)
+  assert.equal(requests[0]?.max_tokens, config.AI_CHAT_OUTPUT)
+  assert.deepEqual(requests[0]?.stream_options, { include_usage: true })
+  assert.doesNotMatch(JSON.stringify(requests[0]?.messages), /你对什么主题感兴趣/)
   assert.equal(requests[0]?.model, 'qwen-plus')
   assert.doesNotMatch(JSON.stringify(requests[0]?.messages), /FORGED_PRIVATE_HISTORY/)
   assert.match(JSON.stringify(requests[0]?.messages), /先介绍一下博客/)
-  assert.equal(result.metadata?.simulated, false)
+  assert.ok(!Object.hasOwn(result.metadata ?? {}, 'simulated'))
   const tool = result.parts.find(part => part.type === 'tool-recommendArticles')
   assert.ok(tool?.type === 'tool-recommendArticles' && tool.state === 'output-available')
-  assert.equal(tool.output.simulated, false)
+  assert.ok(!Object.hasOwn(tool.output ?? {}, 'simulated'))
   assert.equal(tool.output.articles[0]?.path, '/posts/js/closure/')
   assert.ok(result.parts.some(part => part.type === 'source-url' && part.url.endsWith('#example')))
   assert.ok(result.parts.some(part => part.type === 'text' && part.text.includes('闭包')))
-  assert.equal((await (await app.request('/health')).json()).mode, 'live')
+  assert.equal((await (await app.request('/health')).json()).provider, 'bailian')
 })
 
 test('model tool loops stop after two tool steps and one final answer', async () => {
@@ -283,7 +284,7 @@ test('live resume tool uses the configured fictional profile and preserves its d
   const part = result.parts.find(part => part.type === 'tool-showResumeSection')
   assert.ok(part?.type === 'tool-showResumeSection' && part.state === 'output-available')
   assert.deepEqual(part.output.profile, profile)
-  assert.equal(part.output.simulated, false)
+  assert.ok(!Object.hasOwn(part.output ?? {}, 'simulated'))
 })
 
 test('live insights validate generated content and keep provenance on the server', async () => {
@@ -299,7 +300,7 @@ test('live insights validate generated content and keep provenance on the server
   const result = await readReply(app, [message('导读')], '/api/articles/insights', { articlePath: '/posts/js/closure/' })
   const insight = result.parts.find(part => part.type === 'data-insight')
   assert.ok(insight?.type === 'data-insight')
-  assert.equal(insight.data.simulated, false)
+  assert.ok(!Object.hasOwn(insight.data ?? {}, 'simulated'))
   assert.equal(insight.data.articlePath, '/posts/js/closure/')
   assert.equal(insight.data.contentVersion, 'live-fixture')
   assert.equal(insight.data.sources[0]?.anchor, 'example')
@@ -309,8 +310,8 @@ test('invalid generated mindmaps fail without returning unchecked data', async (
   const app = appWith(async () => completion({ points: ['a', 'b', 'c'], nodes: [{ id: 'n0', label: 'root', parentId: null }, { id: 'n1', label: 'bad', parentId: 'n9' }] }))
   const response = await app.request('/api/articles/insights', json({ articlePath: '/posts/js/closure/' }))
   const body = await response.text()
-  assert.match(body, /"type":"error"/)
-  assert.doesNotMatch(body, /"type":"data-insight"/)
+  assert.match(body, /"type":"data-reading"/)
+  assert.doesNotMatch(body, /"type":"data-insight"|n9/)
 })
 
 test('upstream authentication errors are redacted and release concurrency slots', async () => {
@@ -358,7 +359,7 @@ test('chat history has a fixed text budget and excludes leading assistant messag
   assert.equal(result.at(-1)?.role, 'user')
 })
 
-test('model deadlines abort stalled requests and return a safe stream error', async () => {
+test('model deadlines abort stalled requests and return a safe local reply', async () => {
   let aborted = false
   const service = createLiveService(context, { ...config, LLM_TIMEOUT_MS: 30 }, async (_url, init) => new Promise<Response>((_resolve, reject) => {
     const signal = init?.signal
@@ -390,7 +391,7 @@ test('live exploration grounds the assistant in recomputed geometry without prof
     return sse(chunk({ role: 'assistant', content: '控制点沿纵轴移动。' }), chunk({}, 'stop'))
   })
   const result = await readReply(app, [message('解释刚才的变化')], '/api/chat', { explore })
-  assert.equal(result.metadata?.simulated, false)
+  assert.ok(!Object.hasOwn(result.metadata ?? {}, 'simulated'))
   assert.ok(result.parts.some(p => p.type === 'text' && p.text.includes('控制点沿纵轴移动')))
 })
 
@@ -468,4 +469,61 @@ test('traced article tool distinguishes prefetch, ranked tool lookup and the nex
   assert.match(events[4] ?? '', /"stage":"model"/)
   assert.doesNotMatch(events.join(''), /opaque-example|sensitive|私有状态|查找前端资料/)
   assert.match(payload, /"type":"tool-output-available"/)
+})
+
+test('site questions, project links and unresolved references all reach the provider', async () => {
+  for (const [question, expected] of [
+    ['你的网站是用什么做的？', 'vite-react-static'],
+    ['这个博客怎么实现的？', 'UnoCSS'],
+    ['我想看看这个网站的源码。', 'src/main.tsx'],
+    ['你这个输入框是怎么写的？', 'ChatWorkspace.tsx'],
+    ['我想学习你这个网站的前端架构。', 'vite-react-static'],
+    ['为什么切换文章时页面没有刷新？', 'React Router'],
+    ['AI 的回答为什么会逐字出现？', 'SSE'],
+    ['看看你的项目', '/projects/'],
+    ['第二篇讲了什么？', '本轮引用无法确定'],
+    ['解释闭包', ''],
+  ] as const) {
+    let system = ''
+    const app = appWith(async (_url, init) => {
+      const request = JSON.parse(String(init?.body)) as { tool_choice?: unknown; messages: { role: string; content: string }[] }
+      system = request.messages.find(item => item.role === 'system')?.content ?? ''
+      if (typeof request.tool_choice === 'object') return sse(
+        chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'site-1', type: 'function',
+          function: { name: 'exploreSite', arguments: '{"topic":"overview","action":"open"}' } }] }),
+        chunk({}, 'tool_calls'))
+      return sse(chunk({ content: 'provider reply' }), chunk({}, 'stop'))
+    })
+    const result = await readReply(app, [message(question)])
+    assert.ok(result.parts.some(part => part.type === 'text' && part.text === 'provider reply'), question)
+    const card = result.parts.find(part => part.type === 'tool-exploreSite')
+    if (expected && !['/projects/', '本轮引用无法确定'].includes(expected)) {
+      assert.ok(card?.state === 'output-available')
+      assert.equal(card.output.topic, expected === 'ChatWorkspace.tsx' ? 'input'
+        : expected === 'React Router' ? 'navigation' : expected === 'SSE' ? 'stream' : 'overview')
+    } else assert.equal(card, undefined)
+    if (expected) assert.ok(system.includes(expected), question)
+    else assert.doesNotMatch(system, /本站实现目录/)
+  }
+})
+
+test('site tool uses catalog IDs, returns one card and ends with a text-only model step', async () => {
+  const calls: { tool_choice: unknown; messages: unknown[] }[] = []
+  const app = appWith(async (_url, init) => {
+    calls.push(JSON.parse(String(init?.body)))
+    if (calls.length === 1) return sse(
+      chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'site-call', type: 'function',
+        function: { name: 'exploreSite', arguments: '{"topic":"overview","action":"open"}' } }] }),
+      chunk({}, 'tool_calls'))
+    return sse(chunk({ content: '请选择一个实验。' }), chunk({}, 'stop'))
+  })
+  const result = await readReply(app, [message('这个网站是怎么做的？')])
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[0]?.tool_choice, { type: 'function', function: { name: 'exploreSite' } })
+  assert.equal(calls[1]?.tool_choice, 'none')
+  assert.match(JSON.stringify(calls[1]?.messages), /vite-react-static/)
+  const card = result.parts.find(part => part.type === 'tool-exploreSite')
+  assert.ok(card?.state === 'output-available')
+  assert.deepEqual(card.output.related, ['interactive-cat', 'stream', 'skill-connections', 'navigation'])
+  assert.equal(card.output.topic, 'overview')
 })

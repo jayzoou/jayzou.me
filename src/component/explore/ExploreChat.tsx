@@ -78,7 +78,7 @@ export default function ExploreChat({ feature, experiment, target, mode, openExp
   let index = 0
   return <section className={styles.assistant} aria-label="Jay 的拆解助手">
     <div className={styles.row}><strong>Jay 的助手</strong>
-      <small>{messages.some(m => m.metadata?.simulated) && '演示模式 · '}{target} · {mode}</small></div>
+      <small>{target} · {mode}</small></div>
     <div className={styles.snapshot}>
       <div>{changes || '原版参数'}</div>
       <small>{effect}{compare && ' · 对比中'}</small>

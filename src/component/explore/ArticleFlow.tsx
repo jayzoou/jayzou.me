@@ -1,3 +1,4 @@
+import { articleFiles } from '../../../shared/explore/site'
 import type { Shared } from '../../lib/explore/share'
 import ShareLink from './ShareLink'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -126,15 +127,15 @@ function StaticPage({ report, live, showLive }: {
 }
 
 const files = {
-  '标题锚点': { path: 'scripts/rehype-headings.ts', load: () => import('../../../scripts/rehype-headings.ts?raw') },
-  '编译记录': { path: 'scripts/article-trace.ts', load: () => import('../../../scripts/article-trace.ts?raw') },
-  '代码复制': { path: 'src/component/CodeBlock.tsx', load: () => import('../CodeBlock.tsx?raw') },
-  '目录生成': { path: 'src/component/ArticleHeadings.tsx', load: () => import('../ArticleHeadings.tsx?raw') },
-  '静态渲染': { path: 'src/main.tsx', load: () => import('../../main.tsx?raw') },
-  '页面信息': { path: 'scripts/enrich-html.mjs', load: () => import('../../../scripts/enrich-html.mjs?raw') },
+  '标题锚点': { path: articleFiles.标题锚点, load: () => import('../../../scripts/rehype-headings.ts?raw') },
+  '编译记录': { path: articleFiles.编译记录, load: () => import('../../../scripts/article-trace.ts?raw') },
+  '代码复制': { path: articleFiles.代码复制, load: () => import('../CodeBlock.tsx?raw') },
+  '目录生成': { path: articleFiles.目录生成, load: () => import('../ArticleHeadings.tsx?raw') },
+  '静态渲染': { path: articleFiles.静态渲染, load: () => import('../../main.tsx?raw') },
+  '页面信息': { path: articleFiles.页面信息, load: () => import('../../../scripts/enrich-html.mjs?raw') },
 }
 function Source() {
-  const [file, select] = useState(files['标题锚点'])
+  const [file, select] = useState<(typeof files)[keyof typeof files]>(files['标题锚点'])
   const [source, show] = useState('')
   useEffect(() => {
     let active = true

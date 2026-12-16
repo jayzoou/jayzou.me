@@ -24,10 +24,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'node build/api/server/src/server.js',
+      command: 'node --import tsx server/tests/preview.mjs',
       url: `${apiUrl}/health`,
       env: {
-        NODE_ENV: 'production', HOST: '127.0.0.1', PORT: apiPort, AI_MODE: 'mock',
+        NODE_ENV: 'production', HOST: '127.0.0.1', PORT: apiPort,
         ALLOWED_ORIGINS: previewUrl, KNOWLEDGE_FILE: 'build/api/server/data/knowledge.json',
         PROFILE_FILE: 'build/api/server/data/profile.json',
       },

@@ -14,9 +14,9 @@ const [index, profile] = await Promise.all([
   loadProfile(profilePath),
 ])
 const knowledge = new KnowledgeStore(index, dirname(knowledgePath))
-const app = createApp({ knowledge, profile, delayMs: config.MOCK_CHUNK_DELAY_MS }, config)
+const app = createApp({ knowledge, profile }, config)
 const server = serve({ fetch: app.fetch, hostname: config.HOST, port: config.PORT }, info => {
-  console.log(`Jay Zou API (${config.AI_MODE}) http://${config.HOST}:${info.port} — ${knowledge.articleCount} articles (${knowledge.version})`)
+  console.log(`Jay Zou API http://${config.HOST}:${info.port} — ${knowledge.articleCount} articles (${knowledge.version})`)
 })
 function shutdown() {
   const timeout = setTimeout(() => process.exit(1), 5000)

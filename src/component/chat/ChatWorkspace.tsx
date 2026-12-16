@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { siteQuestion } from '../../../shared/ai/siteTool'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { Link } from 'react-router-dom'
+import { projectProfiles } from '../../content/projects'
 import { siteMetadata } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageSchemas } from '../../lib/ai/client'
-import { chatTurns, emptyChatSession, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
+import { chatTurns, emptyChatSession, isPrivateChat, setPrivateChat, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
 import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
@@ -23,7 +25,7 @@ const prompts = [
   { text: '介绍一下你的技术背景', icon: '◈' },
   { text: '有哪些关于闭包的文章？', icon: '⌕' },
   { text: '写一个防抖组件 Demo', icon: '⌘' },
-  { text: '如何联系你？', icon: '↗' },
+  { text: siteQuestion, icon: '◇' },
 ]
 
 const ChatWorkspace = () => {
@@ -33,6 +35,8 @@ const ChatWorkspace = () => {
   useEffect(() => trace.clear, [trace])
   const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
   const saved = useRef(emptyChatSession)
+  const [privateChat, setPrivate] = useState(false)
+  useEffect(() => { setPrivate(isPrivateChat()) }, [])
   const [session, setSession] = useState(emptyChatSession)
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
   const attempt = useRef<{ id: string; previous?: PortfolioMessage[]; issue?: ChatIssue; stopped?: boolean } | undefined>(undefined)
@@ -187,7 +191,6 @@ const ChatWorkspace = () => {
 
   return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     {!!displayed.length && <div className="chat-toolbar">
-      {lastReply?.metadata?.simulated && <span className="chat-mode">演示模式</span>}
       <button type="button" className="chat-inspect" onClick={event => explore(event.currentTarget, 'trace')}>拆解回复</button>
       <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
@@ -239,6 +242,18 @@ const ChatWorkspace = () => {
         }} />
         <div className="chat-composer-footer">
           <small id="chat-input-hint">{input.length > 0 ? `${input.length}/2000 · ` : ''}Enter 发送 · Shift + Enter 换行</small>
+          <label className="chat-privacy" title="清除本标签页已存的对话和草稿。提问仍会发送给模型服务。">
+            <input type="checkbox" checked={privateChat} disabled={!ready} onChange={event => {
+              const enabled = event.target.checked
+              if (!enabled && (displayed.length || input || session.demoDraft) &&
+                !window.confirm('恢复保存后，当前对话和草稿也会保存在本标签页。继续吗？')) return
+              setPrivateChat(enabled)
+              setPrivate(enabled)
+              if (!enabled) saveChatSession(saved.current, displayed)
+              setNotice(enabled ? '本标签页不再保存对话和草稿。提问仍会发送给模型服务。' : '已恢复本标签页保存')
+            }} />
+            不保存对话
+          </label>
           <button className="chat-send" type={busy ? 'button' : 'submit'} aria-label={sendLabel} title={sendLabel}
             disabled={!busy && (!ready || resetting || !input.trim())} onClick={() => {
               if (!busy) return
@@ -257,9 +272,10 @@ const ChatWorkspace = () => {
           </button>)}
         </div>
         <div className="chat-links">
+          <a className="chat-browse" href={projectProfiles[0].href} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           <Link className="chat-browse" to={mainLinks[0].to}>浏览文章 <span aria-hidden="true">→</span></Link>
           <button type="button" className="chat-browse" onClick={event => explore(event.currentTarget)}>
-            <span aria-hidden="true">◇</span>这个网站怎么做的？
+            <span aria-hidden="true">◇</span>自己逛逛
           </button>
         </div>
       </>}

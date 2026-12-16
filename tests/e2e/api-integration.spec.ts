@@ -20,10 +20,10 @@ test('compiled API streams the public profile and article sources through previe
   await page.getByLabel('向 Jay 的助手提问').fill('有哪些关于闭包的文章？')
   await page.getByRole('button', { name: '发送' }).click()
   const body = (await nextRequest).postDataJSON()
-  expect(body.messages).toHaveLength(3)
-  expect(body.messages[1]).toMatchObject({ role: 'assistant', parts: [{ type: 'text' }] })
-  expect(body.messages[1].parts).toHaveLength(1)
-  expect(body.messages[1]).not.toHaveProperty('metadata')
+  expect(body.messages).toEqual([
+    { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '介绍一下你的技术背景' }] },
+    { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '有哪些关于闭包的文章？' }] },
+  ])
 
   const source = page.getByRole('link', { name: /^闭包/ }).first()
   await expect(source).toHaveAttribute('href', /\/posts\/js_core\/closure\/#heading-/)
@@ -60,7 +60,6 @@ test('the compiled API links public projects and the public contact profile', as
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page.getByRole('link', { name: '项目页', exact: true })).toHaveAttribute('href', '/projects/')
   await page.getByRole('button', { name: '新对话', exact: true }).click()
-  await page.getByRole('button', { name: '如何联系你？' }).click()
-  await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute('href', 'https://github.com/jayzoou')
-  await expect(page.getByText('演示表单，内容不会投递。')).toBeVisible()
+  await expect(page.locator('.chat-links').getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/jayzoou')
+  await expect(page.getByLabel('留言', { exact: true })).toHaveCount(0)
 })

@@ -61,8 +61,9 @@ export function enabled(id: LessonId) {
 export const itinerary = z.array(lessonIds).min(1).max(limits.steps)
   .refine(ids => new Set(ids).size === ids.length && ids.every(enabled))
 export const guidePlan = z.strictObject({ steps: itinerary })
-export const guideResponse = guidePlan.extend({ source: z.enum(['model', 'local', 'fallback']) })
+export const guideResponse = guidePlan.extend({ source: z.enum(['model', 'fallback']) })
 export const guideRequest = z.strictObject({ goal: z.string().trim().min(1).max(300) })
+export const guidePresets = ['五分钟看懂本站', '我熟悉前端，想重点看 AI 工程', '小猫和技能图谱的交互实验'] as const
 export const guidePath = '/api/explore/guide'
 
 export function localRoute(goal: string): LessonId[] {

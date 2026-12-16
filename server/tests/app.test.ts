@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { serve } from '@hono/node-server'
 import { DefaultChatTransport, readUIMessageStream, type UIMessageChunk } from 'ai'
-import { createApp } from '../src/app.js'
+import { createApp as runtimeApp } from '../src/app.js'
+import { createFixtureService, type MockContext } from './fixture.js'
 import { readConfig } from '../src/config.js'
 import { grammarHelpPath, grammarHelpResponseSchema, insightSchema, type Knowledge, type PortfolioMessage, type Profile } from '../../shared/ai/contracts.js'
 import { eventResponse } from '../src/stream.js'
@@ -19,7 +20,8 @@ const knowledge: Knowledge = {
     { heading: '应用', anchor: 'heading-2', text: '计数器可以通过闭包封装变量。' },
   ] }],
 }
-const config = readConfig({ MOCK_CHUNK_DELAY_MS: '0' })
+const config = readConfig({ BAILIAN_API_KEY: 'test-key' })
+const createApp = (context: MockContext, options: typeof config) => runtimeApp(context, { ...options, AI_USAGE_DB: ':memory:', AI_IP_RPM: 100 }, createFixtureService(context))
 const app = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, config)
 const json = (data: unknown, headers: Record<string, string> = {}): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 const messages = (query: string): PortfolioMessage[] => [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: query }] }]
@@ -65,7 +67,7 @@ test('article exercise help accepts a known question and checks its published so
   const result = await reply('我以为 C 在 B 前', api, { exercise: 'order', action: 'hint' }, lesson)
   const hint = result.parts.find(part => part.type === 'data-eventLoopHelp')
   assert.equal(hint?.type, 'data-eventLoopHelp')
-  assert.equal(hint.data.simulated, true)
+  assert.ok(!Object.hasOwn(hint.data ?? {}, 'simulated'))
   assert.match(hint.data.text, /立即执行/)
 })
 test('grammar help validates the attempt and serves the authored fallback from a published exercise', async () => {
@@ -99,15 +101,15 @@ test('grammar help validates the attempt and serves the authored fallback from a
   assert.deepEqual(grammarHelpResponseSchema.parse(await response.json()), { source: 'author', ...task.hint })
 })
 
-test('configuration rejects unsupported modes and invalid ports', () => {
-  assert.throws(() => readConfig({ AI_MODE: 'live' }))
-  assert.equal(readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: 'test-key' }).BAILIAN_MODEL, 'qwen-plus')
-  assert.throws(() => readConfig({ AI_MODE: 'unknown' }))
-  assert.throws(() => readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: ' ' }))
-  assert.throws(() => readConfig({ BAILIAN_BASE_URL: 'file:///tmp/model' }))
-  assert.throws(() => readConfig({ PORT: '0' }))
-  assert.throws(() => readConfig({ ALLOWED_ORIGINS: 'not-a-url' }))
-  assert.throws(() => readConfig({ NODE_ENV: 'unsupported' }))
+test('configuration rejects missing credentials and invalid ports', () => {
+  assert.throws(() => readConfig({}))
+  assert.equal(readConfig({ BAILIAN_API_KEY: 'test-key' }).BAILIAN_MODEL, 'qwen-plus')
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: '' }))
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: ' ' }))
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: 'fixture', BAILIAN_BASE_URL: 'file:///tmp/model' }))
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: 'fixture', PORT: '0' }))
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: 'fixture', ALLOWED_ORIGINS: 'not-a-url' }))
+  assert.throws(() => readConfig({ BAILIAN_API_KEY: 'fixture', NODE_ENV: 'unsupported' }))
 })
 test('a missing knowledge snapshot is only allowed when optional', async () => {
   const filename = new URL('./fixtures/missing-knowledge.json', import.meta.url).pathname
@@ -134,7 +136,7 @@ test('development rejects lookalike domains, opaque origins and URLs with creden
 })
 test('production and test only accept the configured origin allowlist', async () => {
   for (const mode of ['production', 'test']) {
-    const restricted = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, readConfig({ NODE_ENV: mode, ALLOWED_ORIGINS: 'https://jayzou.me' }))
+    const restricted = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }, readConfig({ BAILIAN_API_KEY: 'fixture', NODE_ENV: mode, ALLOWED_ORIGINS: 'https://jayzou.me' }))
     for (const origin of ['http://localhost:5002', 'http://127.0.0.1:5002', 'http://[::1]:5002', 'https://untrusted.example']) {
       assert.equal((await restricted.request('/health', { headers: { Origin: origin } })).status, 403)
     }
@@ -187,12 +189,11 @@ test('ordinal follow-ups select a catalog anchor in the original result order', 
   const missing = await reply('第二篇讲了什么？')
   assert.ok(missing.parts.some(part => part.type === 'text' && part.text.includes('找不到你指的那篇')))
 })
-test('missing resume fields stay empty; demo and contact only return UI data', async () => {
+test('missing resume fields stay empty; demo returns only UI data', async () => {
   const resume = (await reply('你的技能栈是什么')).parts.find(part => part.type === 'tool-showResumeSection')
   assert.ok(resume?.type === 'tool-showResumeSection' && resume.state === 'output-available')
   assert.deepEqual(resume.output.profile.skills, [])
   assert.ok((await reply('写一个防抖组件')).parts.some(part => part.type === 'tool-openInteractiveDemo' && part.state === 'output-available'))
-  assert.ok((await reply('如何联系你')).parts.some(part => part.type === 'tool-sendOfferOrMessage' && part.state === 'output-available'))
 })
 test('configured fictional resume answers section questions through the chat stream', async () => {
   const fixture = await loadProfile(new URL('./fixtures/fictional-profile.json', import.meta.url).pathname)
@@ -218,15 +219,13 @@ test('configured fictional resume answers section questions through the chat str
     assert.ok(tool?.type === 'tool-showResumeSection' && tool.state === 'output-available')
     assert.equal(tool.output.section, section)
     assert.deepEqual(tool.output.profile, fixture)
-    assert.equal(tool.output.simulated, true)
-    assert.ok(!result.parts.some(part => part.type === 'tool-sendOfferOrMessage'))
+    assert.ok(!Object.hasOwn(tool.output ?? {}, 'simulated'))
   }
 })
-test('resume keywords preserve explicit article, demo and contact intents', async () => {
+test('resume keywords preserve explicit article and demo intents', async () => {
   for (const [question, type] of [
     ['推荐关于闭包性能优化的文章', 'tool-recommendArticles'],
     ['写一个演示项目的防抖组件', 'tool-openInteractiveDemo'],
-    ['联系你讨论项目合作', 'tool-sendOfferOrMessage'],
   ] as const) {
     const result = await reply(question)
     assert.ok(result.parts.some(part => part.type === type), question)
@@ -243,19 +242,11 @@ test('insights use the requested published body, version and validated final obj
   assert.equal(result.sources[1]?.anchor, 'heading-1')
   assert.equal((await app.request('/api/articles/insights', json({ articlePath: '/posts/missing' }))).status, 404)
 })
-test('mock contact validates payloads and has bounded, payload-aware idempotency', async () => {
-  const contact = { name: 'Visitor', email: 'visitor@example.com', message: '测试联系表单' }
-  const headers = { 'Idempotency-Key': 'request-key-123' }
-  const first = await app.request('/api/contact', json(contact, headers))
-  assert.equal(first.status, 202)
-  const result = await first.json()
-  assert.equal(result.simulated, true)
-  assert.equal((await (await app.request('/api/contact', json(contact, headers))).json()).id, result.id)
-  assert.equal((await app.request('/api/contact', json({ ...contact, message: '修改后的联系内容' }, headers))).status, 409)
-  assert.equal((await app.request('/api/contact', json({ ...contact, email: 'bad' }, { 'Idempotency-Key': 'another-key' }))).status, 400)
+test('removed contact endpoint returns 404', async () => {
+  assert.equal((await app.request('/api/contact', json({}))).status, 404)
 })
 test('structured mindmaps reject cycles and missing parents', () => {
-  const base = { articlePath: '/posts/test/example/', contentVersion: 'v1', points: ['a', 'b', 'c'], sources: [], simulated: true }
+  const base = { articlePath: '/posts/test/example/', contentVersion: 'v1', points: ['a', 'b', 'c'], sources: [] }
   assert.equal(insightSchema.safeParse({ ...base, nodes: [{ id: 'n0', label: 'root', parentId: null }, { id: 'n1', label: 'cycle', parentId: 'n2' }, { id: 'n2', label: 'cycle', parentId: 'n1' }] }).success, false)
   assert.equal(insightSchema.safeParse({ ...base, nodes: [{ id: 'n0', label: 'root', parentId: null }, { id: 'n1', label: 'missing', parentId: 'n9' }] }).success, false)
 })
@@ -292,7 +283,7 @@ test('explore validates the full snapshot, derives effects and bypasses normal t
     previous, values: { ...previous, rotation: 0 }, spot: { x: 100, y: -38 }, compare: false,
   }
   const response = await reply('技能图谱和简历呢？', '/api/chat', { explore })
-  assert.equal(response.metadata?.simulated, true)
+  assert.ok(!Object.hasOwn(response.metadata ?? {}, 'simulated'))
   assert.equal(response.parts.some(p => p.type.startsWith('tool-')), false)
   const text = response.parts.flatMap(p => p.type === 'text' ? [p.text] : []).join('')
   assert.match(text, /转头幅度 8° → 0°/)

@@ -3,9 +3,9 @@ import type { Shared } from '../../lib/explore/share'
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { guidePath, guideResponse, itinerary, lessonIds, lessons, limits, localRoute, type LessonId } from '../../../shared/explore/guide'
+import { guidePresets as presets, guidePath, guideResponse, itinerary, lessonIds, lessons, limits, localRoute, type LessonId } from '../../../shared/explore/guide'
 import { getSkillDestination, getSkillSelection } from '../../content/skills'
-import { apiUrl } from '../../lib/ai/client'
+import { aiRequestOptions, apiUrl } from '../../lib/ai/client'
 import { bookmark, readBookmark, createGuideTask, guideSpot, readRoutes, saveRoutes, type GuideTask } from '../../lib/explore/guideTask'
 import { normalizeRoute, skillsPath } from '../../lib/pageRoutes'
 import { describeChanges } from '../../../shared/explore/facts'
@@ -14,7 +14,6 @@ import { adapters } from './ExperimentView'
 import ExploreOverlay from './ExploreOverlay'
 import styles from './Explore.module.css'
 
-const presets = ['五分钟看懂本站', '我熟悉前端，想重点看 AI 工程', '小猫和技能图谱的交互实验']
 function destination(id: LessonId) {
   const lesson = lessons[id]
   if ('feature' in lesson) return
@@ -223,12 +222,12 @@ export default function Guide({ initial, mounted, folded, exit, inspect, seed }:
     const timer = setTimeout(() => request.abort(), 20000)
     try {
       const response = await fetch(apiUrl(guidePath), { method: 'POST', signal: request.signal,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ goal }) })
+        ...aiRequestOptions(), body: JSON.stringify({ goal }) })
       if (!response.ok) throw new Error('Unavailable')
       const data = guideResponse.parse(await response.json())
       if (controller.current !== request) return
       change(data.steps)
-      setNotice(data.source === 'model' ? '助手规划 · 请确认路线' : data.source === 'local' ? '本地规划 · 请确认路线' : '模型未返回有效路线，已使用本地推荐')
+      setNotice(data.source === 'model' ? '助手规划 · 请确认路线' : '模型未返回有效路线，已使用本地推荐')
     } catch {
       if (controller.current !== request) return
       change(localRoute(goal))

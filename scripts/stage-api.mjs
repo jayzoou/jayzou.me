@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { access, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, copyFile, cp, rm, mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const root = new URL('../', import.meta.url)
 const api = new URL('build/api/', root)
+// TypeScript does not delete outputs of retired modules on incremental builds.
+await rm(new URL('server/src/mock.js', api), { force: true })
 const project = JSON.parse(await readFile(new URL('package.json', root), 'utf8'))
 const runtimeDependencies = ['@ai-sdk/openai-compatible', '@hono/node-server', 'ai', 'hono', 'zod']
 const dependencies = Object.fromEntries(runtimeDependencies.map(name => {

@@ -6,7 +6,7 @@ test.use({ mockApi: false })
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
 async function start(page: Page, name: RegExp) {
   await page.goto('/?draft=private')
-  await page.getByRole('button', { name: '这个网站怎么做的？' }).click()
+  await page.getByRole('button', { name: '自己逛逛' }).click()
   const panel = panelOf(page)
   await panel.getByRole('button', { name }).click()
   return panel

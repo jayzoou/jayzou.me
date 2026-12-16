@@ -13,7 +13,7 @@ export const ranking = z.strictObject({
 export type Ranking = z.infer<typeof ranking>
 
 export const traceSchema = z.discriminatedUnion('stage', [
-  z.strictObject({ stage: z.literal('route'), mode: z.enum(['mock', 'live', 'rule']) }),
+  z.strictObject({ stage: z.literal('route'), mode: z.literal('live') }),
   z.strictObject({
     stage: z.literal('search'), method: z.enum(['search', 'reference', 'list', 'tool']),
     paths: z.array(path).max(5), ranking: ranking.optional(), viaTool: z.literal(true).optional(),

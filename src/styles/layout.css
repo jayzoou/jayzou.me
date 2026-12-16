@@ -183,7 +183,6 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-workspace button:disabled { opacity: .4; cursor: default; }
 .chat-toolbar, .chat-composer-footer, .artifact-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .chat-toolbar { justify-content: flex-end; padding: .5rem 0 1.25rem; flex-shrink: 0; }
-.chat-mode { margin-right: auto; color: var(--color-muted); font-size: .8rem; }
 .chat-workspace .chat-new { display: flex; gap: .5rem; align-items: center; border-color: transparent; background: transparent; }
 .chat-body { position: relative; margin-top: auto; min-height: 0; flex-shrink: 0; }
 .is-conversation .chat-body { flex: 1; display: flex; flex-direction: column; }
@@ -225,6 +224,7 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-composer:focus-within { border-color: #ffffff50; }
 .chat-composer textarea { display: block; resize: none; min-height: 32px; max-height: 200px; width: 100%; padding: .2rem 0; background: transparent; color: inherit; border: 0; font: inherit; font-size: 1rem; line-height: 1.5; outline: none; }
 .chat-composer textarea::placeholder { color: var(--color-muted); }
+.chat-privacy { display: flex; align-items: center; margin-left: auto; min-height: 2rem; gap: .3rem; color: var(--color-muted); font-size: .75rem; cursor: pointer; white-space: nowrap; }
 .chat-composer-footer { margin-top: .5rem; }
 .chat-composer-footer small { color: var(--color-muted); font-size: .65rem; }
 .chat-workspace .chat-send { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; flex-shrink: 0; border-radius: 50%; background: var(--color-bright); color: var(--color-bg); border: 0; }
@@ -251,9 +251,6 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .ai-card blockquote { border-left: 2px solid #7e8db8; margin: .5rem 0 0; padding-left: .8rem; }
 .ai-source-excerpt > summary { color: var(--color-muted); font-size: .8rem; cursor: pointer; }
 .ai-card-links { display: flex; gap: .8rem; font-size: .8rem; }
-.contact-form label { display: block; margin-top: .75rem; font-size: .85rem; }
-.contact-form input, .contact-form textarea { display: block; box-sizing: border-box; width: 100%; border: 1px solid #ffffff26; border-radius: 6px; padding: .6rem; background: #181b23; color: inherit; font: inherit; margin-top: .3rem; }
-.contact-form button { margin-top: .8rem; }
 .article-assistant { border: 1px solid var(--color-border); border-radius: 10px; padding: .8rem 1rem; margin-bottom: 2rem; font-size: .85rem; scroll-margin-top: var(--article-anchor-offset, 1rem); }
 .article-assistant:not([hidden]) { animation: fade-in var(--motion-panel) ease-out both; }
 .article-insight h2 { margin: .5rem 0; font-size: 1.05rem; }

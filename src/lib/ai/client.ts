@@ -1,7 +1,8 @@
+import { siteInput, siteResult } from '../../../shared/ai/siteTool'
 import type { ChatTrace } from './chatTrace'
-import { DefaultChatTransport, type UIMessageChunk } from 'ai'
+import { DefaultChatTransport, generateId, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { artifactSchema, contactFormSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema } from '../../../shared/ai/contracts'
+import { artifactSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 
@@ -9,13 +10,13 @@ export function apiUrl(path: string) {
   return `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}${path}`
 }
 export const messageSchemas = {
-  metadataSchema: z.object({ simulated: z.boolean(), contractVersion: z.string() }).optional(),
-  dataSchemas: { insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
+  metadataSchema: z.object({ contractVersion: z.string() }).optional(),
+  dataSchemas: { reading: z.array(sourceSchema).max(5), insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
   tools: {
+    exploreSite: { inputSchema: siteInput, outputSchema: siteResult },
     showResumeSection: { inputSchema: z.object({ section: sectionSchema }), outputSchema: resumeResultSchema },
     recommendArticles: { inputSchema: z.object({ query: z.string() }), outputSchema: recommendationsSchema },
     openInteractiveDemo: { inputSchema: z.object({ topic: z.string() }), outputSchema: artifactSchema },
-    sendOfferOrMessage: { inputSchema: z.object({}), outputSchema: contactFormSchema },
   },
 }
 
@@ -23,9 +24,16 @@ export class ChatRequestError extends Error {
   constructor(readonly issue: ChatIssue) { super(issue.kind) }
 }
 
+export function aiRequestOptions(initial?: HeadersInit) {
+  const headers = new Headers(initial)
+  headers.set('Content-Type', 'application/json')
+  headers.set('Idempotency-Key', generateId())
+  return { headers, credentials: 'include' as const }
+}
+
 async function chatFetch(input: RequestInfo | URL, init?: RequestInit) {
   let response: Response
-  try { response = await fetch(input, init) } catch (error) {
+  try { response = await fetch(input, { ...init, ...aiRequestOptions(init?.headers) }) } catch (error) {
     if (init?.signal?.aborted) throw error
     throw new ChatRequestError({ kind: navigator.onLine ? 'interrupted' : 'offline' })
   }
@@ -77,20 +85,24 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
       return response
     },
     prepareSendMessagesRequest: ({ messages, id, trigger, messageId, body }) => {
-      const recent = messages.slice(-20).flatMap(({ id, role, parts }) => {
+      const outgoing = messages.slice(-20).flatMap(({ id, role, parts }) => {
+        if (role !== 'user') return []
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
         return text ? [{ id, role, parts: [{ type: 'text', text }] }] : []
       })
-      const start = recent.findIndex(message => message.role === 'user')
       const latestSources = messages.slice().reverse().flatMap(message => message.parts.slice().reverse().flatMap(part => {
         if (part.type !== 'tool-recommendArticles' || part.state !== 'output-available') return []
         const parsed = recommendationsSchema.safeParse(part.output)
         return parsed.success ? [parsed.data.articles] : []
       })).find(articles => articles.length)
+      const previousTopic = messages.at(-2)?.parts.flatMap(part => {
+        if (part.type !== 'tool-exploreSite' || part.state !== 'output-available') return []
+        const result = siteResult.safeParse(part.output)
+        return result.success ? [result.data.topic] : []
+      })[0]
       const previousSources = latestSources?.map(({ path, anchor }) => ({ path, anchor }))
-      const outgoing = recent.slice(Math.max(start, 0))
       trace?.request(outgoing.length)
-      return { body: { ...body, id, trigger, messageId, previousSources, messages: outgoing, trace: trace ? true : undefined } }
+      return { body: { ...body, id, trigger, messageId, previousSources, previousTopic, messages: outgoing, trace: trace ? true : undefined } }
     },
   })
   return transport

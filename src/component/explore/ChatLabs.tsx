@@ -64,7 +64,7 @@ export function AgentLab({ call, seed }: { call?: ToolEvent; seed?: Shared<'agen
     path.push('输入符合约定，分派到「' + label + '」工具。')
     if (mode === '执行失败') path.push('执行失败，没有可展示的成功结果。')
     else path.push('结果通过格式校验，可展示' + card + '。', '将工具结果交给第 ' + (step + 1) + ' 步模型，' +
-      (step + 1 === chatStepLimit ? '这一步禁用工具。' : '模型可继续调用工具或直接回答。'))
+      (step + 1 === chatStepLimit || name === 'exploreSite' ? '这一步禁用工具。' : '模型可继续调用工具或直接回答。'))
   }
   const last = cursor >= path.length - 1
   return <section className={styles.lab} aria-label="Agent 工具实验">

@@ -2,6 +2,24 @@ import { z } from 'zod'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
 
 const storageKey = 'jay-ai-chat-v1'
+const privacyKey = 'jay-ai-private'
+let privateMode: boolean | undefined
+
+export function isPrivateChat() {
+  if (privateMode !== undefined) return privateMode
+  try { return sessionStorage.getItem(privacyKey) === '1' } catch { return true }
+}
+
+export function setPrivateChat(enabled: boolean) {
+  privateMode = enabled
+  try {
+    if (enabled) {
+      sessionStorage.removeItem(storageKey)
+      sessionStorage.setItem(privacyKey, '1')
+    } else sessionStorage.removeItem(privacyKey)
+  } catch { /* The in-memory guard still blocks every writer. */ }
+}
+
 const storageLimit = 200_000
 const messagesSchema = z.array(z.unknown()).max(40)
 const issueSchema = z.object({
@@ -33,6 +51,7 @@ export function chatTurns(messages: PortfolioMessage[]) {
 
 export function loadChatSession(): { messages: unknown[]; session: ChatSession } {
   try {
+    if (isPrivateChat()) return { messages: [], session: emptyChatSession }
     const raw = sessionStorage.getItem(storageKey)
     if (!raw) return { messages: [], session: emptyChatSession }
     const value: unknown = JSON.parse(raw)
@@ -51,6 +70,7 @@ export function loadChatSession(): { messages: unknown[]; session: ChatSession }
 }
 
 export function saveChatSession(session: ChatSession, messages: PortfolioMessage[]) {
+  if (isPrivateChat()) return
   if (session.pending && !messages.some(message => message.id === session.pending)) return
   const turns = chatTurns(messages).slice(-40)
   try {

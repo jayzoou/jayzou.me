@@ -18,8 +18,8 @@ test('the inspector follows the actual chat stream and replays without new reque
   const timeline = panel.getByRole('list', { name: '本轮事件' })
   await expect(timeline).toContainText('最终渲染')
   await expect(timeline).toContainText('知识库检索')
-  await expect(timeline).toContainText('本轮未请求模型')
-  await expect(timeline).not.toContainText('模型请求 ·')
+  await expect(timeline).toContainText('进入模型回答流程')
+  await expect(timeline).toContainText('模型请求 · 第 1 次')
   await expect(timeline).not.toContainText('有哪些关于闭包的文章？')
   await expect(timeline).toContainText('收到结束事件')
   const text = await (await response).text()
@@ -41,7 +41,7 @@ test('the inspector follows the actual chat stream and replays without new reque
   expect(await page.evaluate(() => sessionStorage.getItem('jay-ai-chat-v1'))).not.toContain('data-chatTrace')
   await panel.getByRole('button', { name: '退出探索' }).click()
   await page.getByRole('button', { name: '新对话' }).click()
-  await page.getByRole('button', { name: '这个网站怎么做的？' }).click()
+  await page.getByRole('button', { name: '自己逛逛' }).click()
   await panel.getByRole('button', { name: /AI 助手.*流式对话/ }).click()
   await expect(panel.getByText('从一句提问开始')).toBeVisible()
 })
@@ -74,7 +74,7 @@ test('closing observation leaves the request active, stop and retry are distinct
 
 test('an observer opened before submission leaves the real composer accessible and distinguishes a broken stream', async ({ page }) => {
   const panel = await home(page)
-  await page.getByRole('button', { name: '这个网站怎么做的？' }).click()
+  await page.getByRole('button', { name: '自己逛逛' }).click()
   await panel.getByRole('button', { name: /AI 助手.*流式对话/ }).click()
   await panel.getByRole('button', { name: /去首页输入框/ }).click()
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
@@ -110,7 +110,7 @@ test('expand real retrieval and tool events, tighten selection and simulate tool
   const list = panel.getByRole('list', { name: '本轮事件' })
   await expect(list).toContainText('最终渲染')
   await expect(list).toContainText('工具 #1 · 文章推荐 · 结果校验通过')
-  await expect(list).toContainText('规则演示')
+  await expect(list).toContainText('模型调用')
   await list.getByText('拆解 RAG 检索').click()
   const ranking = list.getByRole('region', { name: 'RAG 检索实验' })
   await expect(ranking).toContainText('原版 3 篇 → 试算 3 篇')
@@ -147,7 +147,7 @@ test('parallel tool IDs are paired on failure without displaying raw input or er
       { type: 'tool-input-available', toolName: 'recommendArticles', toolCallId: 'private-a', input: { query: 'private-query' } },
       { type: 'tool-input-available', toolName: 'showResumeSection', toolCallId: 'private-b', input: { section: 'skills' } },
       { type: 'tool-output-error', toolCallId: 'private-b', errorText: 'private-error' },
-      { type: 'tool-output-available', toolCallId: 'private-a', output: { articles: [], simulated: false } },
+      { type: 'tool-output-available', toolCallId: 'private-a', output: { articles: [] } },
       { type: 'finish-step' },
       { type: 'data-chatTrace', transient: true, data: { stage: 'model' } },
       { type: 'start-step' },

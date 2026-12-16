@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
-import { sharePrefix, ExploreEntry, type ExploreRequest } from '../lib/explore/entry'
+import { sharePrefix, ExploreActive, ExploreEntry, type Destination, type ExploreRequest } from '../lib/explore/entry'
 import ExploreBoundary from './explore/ExploreBoundary'
 import NavBar from './NavBar'
 import TableOfContents from './TableOfContents'
@@ -21,8 +21,10 @@ const Layout = () => {
   const { pathname, hash, key, search, state } = useLocation()
   const navigate = useNavigate()
   const [request, setRequest] = useState<ExploreRequest>()
-  const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent']) => {
-    setRequest(previous => ({ trigger, intent, link: previous?.link }))
+  const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => {
+    setRequest(previous => destination
+      ? { trigger, destination, sequence: (previous?.sequence ?? 0) + 1 }
+      : { trigger, intent, link: previous?.link, sequence: previous?.sequence })
   }, [])
   useEffect(() => {
     if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
@@ -76,13 +78,15 @@ const Layout = () => {
   </div>
 
   return <ExploreEntry.Provider value={open}>
-    <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
-      <NavBar />
-      <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
-      {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>{content}</ArticleHeadings> : content}
-      <ScrollRestoration storageKey="jay-scroll-positions" />
-    </div>
-    {request && <ExploreBoundary key={request.link && request.link.key + request.link.hash} request={request} onClose={exit} />}
+    <ExploreActive.Provider value={!!request}>
+      <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
+        <NavBar />
+        <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
+        {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>{content}</ArticleHeadings> : content}
+        <ScrollRestoration storageKey="jay-scroll-positions" />
+      </div>
+    </ExploreActive.Provider>
+    {request && <ExploreBoundary key={request.sequence ?? (request.link && request.link.key + request.link.hash)} request={request} onClose={exit} />}
   </ExploreEntry.Provider>
 }
 

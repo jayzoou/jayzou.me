@@ -21,13 +21,13 @@ assert.deepEqual(new Set(samples.map(sample => sample.attempt.exercise)), new Se
 assert.ok(!requested || requested.every(episode => episodes.has(episode)), '--episodes 接受由逗号分隔的集数 1 至 22')
 const selected = samples.filter(sample => !requested || requested.includes(sample.episode))
 
-const liveConfig = values.live ? readConfig({ ...process.env, AI_MODE: 'live' }) : undefined
-const fixtureConfig = readConfig({ AI_MODE: 'live', BAILIAN_API_KEY: 'grammar-fixture' })
+const liveConfig = values.live ? readConfig(process.env) : undefined
+const fixtureConfig = readConfig({ BAILIAN_API_KEY: 'grammar-fixture', AI_USAGE_DB: ':memory:', AI_IP_RPM: '50', AI_DAILY_CNY: '10' })
 const data = new URL('../build/api/server/data/', import.meta.url)
 const knowledgePath = resolve(liveConfig?.KNOWLEDGE_FILE ?? fileURLToPath(new URL('knowledge.json', data)))
 const knowledge = new KnowledgeStore(await loadKnowledgeIndex(knowledgePath, true), dirname(knowledgePath))
 const profile = await loadProfile(resolve(liveConfig?.PROFILE_FILE ?? fileURLToPath(new URL('profile.json', data))))
-const context = { knowledge, profile, delayMs: 0 }
+const context = { knowledge, profile }
 const appFor = (config, fetch) => createApp(context, config, createLiveService(context, config, fetch))
 let outageCalls = 0
 const unavailable = appFor(fixtureConfig, async () => {

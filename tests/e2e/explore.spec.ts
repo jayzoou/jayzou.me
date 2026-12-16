@@ -22,7 +22,7 @@ test('explore loads on demand, observes the header and isolates cat changes from
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('留下草稿')
   expect(resources.some(name => /ExploreHost|CatExperiment|CurveExperiment/.test(name))).toBe(false)
-  const entry = page.getByRole('button', { name: '这个网站怎么做的？' })
+  const entry = page.getByRole('button', { name: '自己逛逛' })
   await entry.click()
   const panel = panelOf(page)
   await page.getByRole('button', { name: '选择页头小猫' }).click()
@@ -235,7 +235,14 @@ test.describe('controlled demonstrations', () => {
     await input.fill('撤销上一步')
     const undo = page.waitForRequest(req => req.url().endsWith('/api/chat'))
     await input.press('Enter')
-    expect((await undo).postData()).toContain('已应用 · 转头幅度 8° → 15°')
+    await expect(panel.getByRole('log')).toContainText('已应用 · 转头幅度 8° → 15°')
+    const request = (await undo).postDataJSON()
+    expect(request.explore).toMatchObject({
+      feature: 'interactive-cat', operation: 'set', revision: 1, compare: true,
+      previous: { rotation: 8 }, values: { rotation: 15 },
+    })
+    expect(request.messages).not.toContainEqual(expect.objectContaining({ role: 'assistant' }))
+    expect(request.messages.at(-1)).toMatchObject({ role: 'user', parts: [{ type: 'text', text: '撤销上一步' }] })
     await expect(panel.getByText('关闭原版对比')).toBeVisible()
     await confirm.click()
     await expect(result).toContainText('15° → 8°')
@@ -323,7 +330,7 @@ test.describe('guided tours', () => {
     await panel.getByRole('textbox').press('Enter')
     await expect(panel.getByRole('textbox', { name: '导览目标' })).toHaveValue(goal)
     await click(/让助手规划/)
-    await expect(panel.getByText(/本地规划/)).toBeVisible()
+    await expect(panel.getByRole('status').filter({ hasText: '助手规划 · 请确认路线' })).toBeVisible()
     await click('上移助手怎样找到文章')
     await click('移除谁来叫停 Agent')
     await panel.getByRole('combobox').selectOption('eyes')

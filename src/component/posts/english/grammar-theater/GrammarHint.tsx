@@ -5,7 +5,7 @@ import {
 } from '../../../../../shared/ai/contracts'
 import { grammarCriteria, grammarExercises } from '../../../../../shared/ai/grammarTheaterHelp'
 import ContentReveal from '../../../ContentReveal'
-import { apiUrl } from '../../../../lib/ai/client'
+import { aiRequestOptions, apiUrl } from '../../../../lib/ai/client'
 import { theaterMode } from './theaterMode'
 
 type Exercise = GrammarHelpRequest['exercise']
@@ -53,7 +53,7 @@ function HintRequest({ exercise, attempt, tooLong }: {
     try {
       const response = await fetch(apiUrl(grammarHelpPath), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        ...aiRequestOptions(),
         body: JSON.stringify(attempt),
         signal: controller.signal,
       })

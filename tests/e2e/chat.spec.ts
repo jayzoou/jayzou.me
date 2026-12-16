@@ -38,15 +38,25 @@ test('resume cards restore without replaying tools, and new chat finds article s
   expect(requests).toBe(beforeNavigation)
 })
 
-test('contact requires a user submit and reports simulated delivery', async ({ page }) => {
+test('public profile link replaces the form and private chats leave no draft or messages', async ({ page }) => {
   await home(page)
-  await page.getByRole('button', { name: '如何联系你？' }).click()
-  await expect(page.getByRole('button', { name: '模拟提交', exact: true })).toBeVisible()
-  await page.getByLabel('姓名', { exact: true }).fill('测试访客')
-  await page.getByLabel('邮箱', { exact: true }).fill('visitor@example.com')
-  await page.getByLabel('留言', { exact: true }).fill('我想进一步了解你的项目。')
-  await page.getByRole('button', { name: '模拟提交', exact: true }).click()
-  await expect(page.getByText('模拟提交成功，未发送邮件或机器人通知。')).toBeVisible()
+  await expect(page.locator('.chat-links a[href="https://github.com/jayzoou"]')).toBeVisible()
+  await expect(page.getByRole('button', { name: '如何联系你？' })).toHaveCount(0)
+  const input = page.locator('#chat-input')
+  await input.fill('原有草稿')
+  await page.getByLabel('不保存对话').check()
+  await input.fill('介绍一下你的技术背景')
+  await input.press('Enter')
+  await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
+  await input.fill('仅本次可见')
+  await page.reload()
+  await expect(page.getByLabel('不保存对话')).toBeChecked()
+  await expect(input).toHaveValue('')
+  await expect(page.getByRole('region', { name: '公开简介' })).toHaveCount(0)
+  await page.getByLabel('不保存对话').uncheck()
+  await input.fill('恢复保存')
+  await page.reload()
+  await expect(input).toHaveValue('恢复保存')
 })
 
 test('artifact opens editable code on demand and restores keyboard focus', async ({ page }) => {

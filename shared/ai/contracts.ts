@@ -1,3 +1,4 @@
+import type { SiteInput, SiteResult } from './siteTool.js'
 import type { Proposal } from '../explore/proposal.js'
 import { z } from 'zod'
 import type { UIMessage } from 'ai'
@@ -49,7 +50,6 @@ export const insightSchema = z.object({
   points: z.tuple([text, text, text]),
   nodes: z.array(z.object({ id: z.string().regex(/^n\d+$/), label: z.string().max(120), parentId: z.string().regex(/^n\d+$/).nullable() })).min(1).max(12),
   sources: z.array(sourceSchema).max(5),
-  simulated: z.boolean(),
 }).superRefine((value, context) => {
   const parents = new Map(value.nodes.map(node => [node.id, node.parentId]))
   if (parents.size !== value.nodes.length || value.nodes.filter(node => node.parentId === null).length !== 1) {
@@ -70,14 +70,9 @@ export const artifactSchema = z.object({
   id: z.literal('debounce'), title: text, simulated: z.literal(true),
   files: z.object({ '/App.tsx': z.string().max(20000), '/styles.css': z.string().max(5000) }),
 })
-export const contactSchema = z.object({
-  name: z.string().trim().min(1).max(80), email: z.email().max(254),
-  message: z.string().trim().min(5).max(2000),
-})
-export const resumeResultSchema = z.object({ section: sectionSchema, profile: profileSchema, simulated: z.boolean() })
-export const recommendationsSchema = z.object({ articles: z.array(sourceSchema).max(5), simulated: z.boolean() })
-export const contactFormSchema = z.object({ title: text, simulated: z.literal(true), links: publicLinks.optional() })
-export const eventLoopHelpSchema = z.object({ text: z.string().trim().min(1).max(600), simulated: z.boolean() })
+export const resumeResultSchema = z.object({ section: sectionSchema, profile: profileSchema })
+export const recommendationsSchema = z.object({ articles: z.array(sourceSchema).max(5) })
+export const eventLoopHelpSchema = z.object({ text: z.string().trim().min(1).max(600) })
 
 export const grammarHelpPath = '/api/articles/grammar-theater/help'
 export const tenseExplanationLimit = 600
@@ -127,14 +122,14 @@ export type Insight = z.infer<typeof insightSchema>
 export type Artifact = z.infer<typeof artifactSchema>
 export type Section = z.infer<typeof sectionSchema>
 export type PortfolioTools = {
+  exploreSite: { input: SiteInput; output: SiteResult }
   showResumeSection: { input: { section: Section }; output: z.infer<typeof resumeResultSchema> }
   recommendArticles: { input: { query: string }; output: z.infer<typeof recommendationsSchema> }
   openInteractiveDemo: { input: { topic: string }; output: Artifact }
-  sendOfferOrMessage: { input: Record<string, never>; output: z.infer<typeof contactFormSchema> }
 }
 export type PortfolioMessage = UIMessage<
-  { simulated: boolean; contractVersion: string },
-  { insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
+  { contractVersion: string },
+  { reading: Source[]; insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
   PortfolioTools
 >
 

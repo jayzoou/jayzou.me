@@ -1,3 +1,4 @@
+import { site } from '../../../shared/explore/site'
 import { readShare, type Shared } from '../../lib/explore/share'
 import { getArticle } from '../../content/catalog'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -122,14 +123,14 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
     })}
     <button type="button" className={styles.item} onClick={inspect}>
       <span className={styles.index}>03</span>
-      <span><strong>AI 助手</strong><small>流式对话</small>
+      <span><strong>{site.stream.title}</strong><small>流式对话</small>
         <span className={styles.prompt}>从 RAG 检索、工具调用到逐段显示</span></span>
       <span aria-hidden="true">→</span>
     </button>
     <button type="button" className={styles.item} onClick={article}>
       <span className={styles.index}>04</span>
-      <span><strong>文章生成</strong><small>MDX · Shiki · 目录</small>
-        <span className={styles.prompt}>{post?.status === 'published' ? '拆解《' + post.title + '》' : '一篇文章如何变成静态页面？'}</span></span>
+      <span><strong>{site.article.title}</strong><small>MDX · Shiki · 目录</small>
+        <span className={styles.prompt}>{post?.status === 'published' ? '拆解《' + post.title + '》' : site.article.question}</span></span>
       <span aria-hidden="true">→</span>
     </button>
   </div>
@@ -142,16 +143,24 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   const [notice, setNotice] = useState(request.link ? seed
     ? '已打开分享副本 · 可以继续调整' : '链接无效或版本不兼容，请重新选择实验。' : '')
   const chat = seed && (seed.kind === 'stream' || seed.kind === 'rag' || seed.kind === 'agent') ? seed : undefined
-  const [flow, inspect] = useState<ExploreRequest['intent']>(chat ? 'trace' : seed?.kind === 'article' ? 'article' : request.intent)
+  const [destination] = useState(request.destination)
+  const target = destination?.kind === 'observe' ? destination.target : destination
+  const initial = target?.kind === 'trace' || target?.kind === 'article' ? target.kind : request.intent
+  const [flow, inspect] = useState<ExploreRequest['intent']>(chat ? 'trace' : seed?.kind === 'article' ? 'article' : initial)
+  const [lab, setLab] = useState(destination?.kind === 'trace' ? destination.view : undefined)
   const tracing = !!flow
-  const [tour, guide] = useState<Tour | undefined>(seed?.kind === 'guide' ? seed : undefined)
+  const [tour, guide] = useState<Tour | undefined>(seed?.kind === 'guide' ? seed : destination?.kind === 'guide' ? destination.goal : undefined)
   const touring = tour !== undefined
   const [selection, choose] = useState<Selection | undefined>(() => {
+    if (target?.kind === 'feature') {
+      const feature = features.find(item => item.id === target.feature)
+      if (feature) return { feature }
+    }
     if (seed?.kind !== 'feature') return
     const feature = features.find(item => item.id === seed.feature)
     if (feature) return { feature, seed }
   })
-  const [mode, setMode] = useState<Mode>(selection ? '实验' : '观察')
+  const [mode, setMode] = useState<Mode>(selection && destination?.kind !== 'observe' ? '实验' : '观察')
   const [folded, fold] = useState(false)
   const [expanded, expand] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -159,7 +168,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   const selected = selection?.feature
 
   useEffect(() => {
-    if (request.intent) { inspect(request.intent); fold(false) }
+    if (request.intent) { setLab(undefined); inspect(request.intent); fold(false) }
   }, [request])
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -176,6 +185,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
     if (tracing) inspect(undefined)
     else if (touring) guide(undefined)
     else choose(undefined)
+    setLab(undefined)
     setSeed(undefined)
     setNotice('')
   }
@@ -215,7 +225,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
         <Suspense fallback={<p role="status">正在打开文章记录…</p>}><ArticleFlow seed={seed?.kind === 'article' ? seed : undefined} /></Suspense>
       </div>}
       {flow === 'trace' && <div hidden={folded} className={styles.body}>
-        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow seed={chat} onFocus={() => expand(false)} home={home} /></Suspense>
+        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow key={lab} lab={lab} seed={chat} onFocus={() => expand(false)} home={home} /></Suspense>
       </div>}
       {touring && <div hidden={folded || tracing} className={styles.body}>
         <Suspense fallback={<p role="status">正在准备导览…</p>}>
