@@ -105,7 +105,7 @@ export function resolveReading(knowledge: Knowledge, question: string, context: 
   }
   const continuation = /^(?:那|还有|如果|假如|再|继续|刚才|上面|这个|它|这里|换个|举个|简单|详细|用.*(?:说|解释))|呢[？?]?$|还在吗|这是什么|这里|这个例子|能再|它们|上一个|这两个|关掉文章|说人话|没看懂|举个|举例|换种说法|为什么会这样|怎么回事|再讲|具体点/.test(query)
   if (!changed && !selected && previous.length > 1 && continuation && !named.length) {
-    return { notice: '想继续看哪一篇？可以点「围绕它问」，或告诉我第几篇。', choices }
+    return { notice: '想继续看哪一篇？可以点「围绕本节提问」，或告诉我第几篇。', choices }
   }
   if (selected && !changed && (context.reference || continuation || named.length)) {
     const source = resolveSources(knowledge, [selected])[0]

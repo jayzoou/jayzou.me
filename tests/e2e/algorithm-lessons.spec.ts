@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures'
 
+test.use({ reducedMotion: 'reduce' })
+
 const category = '/posts/algorithm/'
 
 test('algorithm analysis separates scanning, building an index and reusing it', async ({ page }) => {

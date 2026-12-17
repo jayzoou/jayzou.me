@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
+test.use({ reducedMotion: 'reduce' })
+
 const category = '/posts/design_patterns/'
 type ExpectedRow = readonly [label: string, value: string]
 type Checkpoint = { afterAction: number; before: ExpectedRow; after: ExpectedRow }

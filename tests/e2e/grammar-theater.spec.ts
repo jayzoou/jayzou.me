@@ -1,6 +1,8 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 
+test.use({ reducedMotion: 'reduce' })
+
 const five = '/posts/english/grammar-theater/five-patterns/'
 const be = '/posts/english/grammar-theater/be-empty-verb/'
 const slots = '/posts/english/grammar-theater/noun-phrase-slots/'

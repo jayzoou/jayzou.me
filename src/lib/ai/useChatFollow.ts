@@ -2,12 +2,19 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { isPrivateChat } from './chatSession'
 
 // Only keep layout state for SPA back navigation, never message text or a pending request.
-let reading: { question: string; top: number; expanded: string[] } | undefined
+export type ChatPosition = { question: string; top: number; expanded: string[] }
+let reading: ChatPosition | undefined
+
+function capture(el: HTMLElement, question: string): ChatPosition {
+  const open = el.querySelectorAll<HTMLDetailsElement>('details[data-reading][open]')
+  return { question, top: el.scrollTop, expanded: Array.from(open, item => item.dataset.reading ?? '') }
+}
 
 export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: string) {
   const [showLatest, setShowLatest] = useState(false)
   const mode = useRef<'question' | 'paused' | 'latest'>('question')
   const expected = useRef(0)
+  const undoPosition = useRef<ChatPosition | undefined>(undefined)
   const restored = useRef<number | undefined>(undefined)
 
   useEffect(() => {
@@ -15,11 +22,13 @@ export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: 
     if (!el || !question) return
     mode.current = 'question'
     restored.current = undefined
-    if (reading?.question === question && !isPrivateChat()) {
+    const position = undoPosition.current ?? (isPrivateChat() ? undefined : reading)
+    undoPosition.current = undefined
+    if (position?.question === question) {
       for (const item of el.querySelectorAll<HTMLDetailsElement>('details[data-reading]')) {
-        if (reading.expanded.includes(item.dataset.reading ?? '')) item.open = true
+        if (position.expanded.includes(item.dataset.reading ?? '')) item.open = true
       }
-      restored.current = reading.top
+      restored.current = position.top
       mode.current = 'paused'
     }
     reading = undefined
@@ -45,9 +54,15 @@ export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: 
     const el = log.current
     if (!el || !question) return
     function save(event: MouseEvent) {
-      if (!(event.target instanceof Element) || !event.target.closest('a')) return
+      if (!(event.target instanceof Element)) return
+      // An intentional expansion should not snap back to the question on resize.
+      if (event.target.closest('summary, button')) {
+        restored.current = undefined
+        mode.current = 'paused'
+      }
+      if (!event.target.closest('a')) return
       if (!el || !question || isPrivateChat()) { reading = undefined; return }
-      reading = { question, top: el.scrollTop, expanded: Array.from(el.querySelectorAll<HTMLDetailsElement>('details[data-reading][open]'), item => item.dataset.reading ?? '') }
+      reading = capture(el, question)
     }
     el.addEventListener('click', save, true)
     return () => el.removeEventListener('click', save, true)
@@ -76,5 +91,7 @@ export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: 
     expected.current = el.scrollTop
     setShowLatest(remaining > 32)
   }
-  return { showLatest, scrollToLatest, resumeFollow, onScroll }
+  const getPosition = () => log.current && question ? capture(log.current, question) : undefined
+  const restorePosition = (position?: ChatPosition) => { undoPosition.current = position }
+  return { showLatest, scrollToLatest, resumeFollow, onScroll, getPosition, restorePosition }
 }

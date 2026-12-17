@@ -21,7 +21,8 @@ test('home shows the assistant without image recognition and primary navigation 
   await expect(assistant.getByRole('group', { name: '快捷入口' }).getByRole('button')).toHaveText([
     /介绍一下 Jay 的技术背景/, /有哪些关于闭包的文章？/, /打开防抖 Demo/, /这个网站是怎么做的？/,
   ])
-  await expect(assistant.getByRole('button')).toHaveCount(5)
+  await expect(assistant.getByRole('button')).toHaveCount(6)
+  await expect(assistant.getByRole('button', { name: '本页保存', exact: true })).toBeVisible()
   await expect(assistant.getByRole('button', { name: '发送', exact: true })).toBeVisible()
   const disclosure = assistant.locator('form + .chat-disclaimer')
   await expect(disclosure).toBeInViewport()

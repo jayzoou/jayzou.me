@@ -394,7 +394,8 @@ const rewriteCases = [
 
 for (const task of rewriteCases) {
   test(`${task.episode} 根据改写和理由点拨，可继续编辑并使用作者提示`, async ({ page, isMobile }, testInfo) => {
-    await openEpisode(page, task.slug, 'no-preference')
+    // Keep one full-motion walkthrough and check the hint animation in every episode.
+    await openEpisode(page, task.slug, task.episode === 'E2' ? 'no-preference' : 'reduce')
     const editor = page.getByRole('region', { name: '改写草稿', exact: true })
     const question = 'beat' in task ? page.getByRole('heading', { name: task.question }) : page.getByText(task.question, { exact: true })
     await expect(question).toBeHidden()
@@ -404,6 +405,7 @@ for (const task of rewriteCases) {
       await page.getByRole('button', { name: label, exact: true }).click()
     }
     await expect(question).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
 
     const answer = editor.getByRole('textbox', { name: '我的英文改写' })
     const reasoning = editor.getByRole('textbox', { name: '我的改写理由' })

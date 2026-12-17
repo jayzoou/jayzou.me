@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, CodeXml, FileSearch, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -10,7 +11,7 @@ import { chatTurns, emptyChatSession, isPrivateChat, setPrivateChat, saveChatSes
 import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
-import { contractVersion, sourceReferenceSchema, type PortfolioMessage, type Source } from '../../../shared/ai/contracts'
+import { contractVersion, sourceReferenceSchema, type PortfolioMessage, type SourceReference } from '../../../shared/ai/contracts'
 import { createChatTrace, homeChat } from '../../lib/ai/chatTrace'
 import { useGuideActivity } from '../../lib/ai/guideActivity'
 import HomeSkills from '../skills/HomeSkills'
@@ -20,15 +21,26 @@ import { nextStep, useStudy } from '../../lib/ai/useStudy'
 import StudyPanel, { StudyCard } from './StudyPanel'
 import ReplyProgress from './ReplyProgress'
 import ToolCard from './ToolCard'
+import ChatDecision from './ChatDecision'
 import CopyReply from './CopyReply'
 import DebounceDemo from './DebounceDemo'
 import ReplyStatus from './ReplyStatus'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
 const prompts = [
-  { text: '介绍一下 Jay 的技术背景', icon: '◈' },
-  { text: '有哪些关于闭包的文章？', icon: '⌕' },
+  { text: '介绍一下 Jay 的技术背景', icon: UserRound },
+  { text: '有哪些关于闭包的文章？', icon: FileSearch },
 ]
+
+function resizeInput(element: HTMLTextAreaElement | null) {
+  if (!element) return
+  element.style.height = 'auto'
+  element.style.height = `${element.scrollHeight}px`
+}
+
+function studyReferences(plan: Study, version?: string) {
+  return stepsFor(plan).map(({ article, anchor }) => ({ path: article.path + '/', anchor, version }))
+}
 
 const ChatWorkspace = () => {
   const [trace] = useState(createChatTrace)
@@ -37,6 +49,11 @@ const ChatWorkspace = () => {
   const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
   const saved = useRef(emptyChatSession)
   const [privateChat, setPrivate] = useState(false)
+  const [storageError, setStorageError] = useState('')
+  const persist = useCallback((next: ChatSession, snapshot: PortfolioMessage[]) => {
+    const saved = saveChatSession(next, snapshot)
+    if (saved !== undefined) setStorageError(saved ? '' : '浏览器未能保存最新内容，刷新前请复制需要保留的文字。')
+  }, [])
   const study = useStudy(privateChat)
   const [preview, setPreview] = useState<Study>()
   const currentPlan = study.progress?.plan
@@ -53,8 +70,8 @@ const ChatWorkspace = () => {
   const updateSession = useCallback((next: ChatSession, snapshot?: PortfolioMessage[]) => {
     saved.current = next
     setSession(next)
-    if (snapshot) saveChatSession(next, snapshot)
-  }, [])
+    if (snapshot) persist(next, snapshot)
+  }, [persist])
   const { messages, setMessages, sendMessage, status, stop, clearError, regenerate } = useChat<PortfolioMessage>({
     transport, throttle: 40, messageMetadataSchema: messageSchemas.metadataSchema, dataPartSchemas: messageSchemas.dataSchemas,
     onError(error) {
@@ -115,26 +132,34 @@ const ChatWorkspace = () => {
     window.addEventListener('focus', greet)
     return () => window.removeEventListener('focus', greet)
   }, [conversation])
-  const placeholder = session.reference ? '围绕这一节提问…' : session.newTopic ? '开始一个新话题…'
+  const placeholder = session.reference ? '围绕这一节提问…'
     : conversation ? '继续提问…' : welcome
   const sendLabel = busy ? '停止生成' : '发送'
 
   const stopChat = useCallback(() => { void stop() }, [stop])
-  const { ready } = useChatSession({ session, displayed, onRestore: setMessages, onSession: updateSession, onStop: stopChat })
-  const { showLatest, scrollToLatest, resumeFollow, onScroll } = useChatFollow(log, lastQuestionId)
-  const { undo, setUndo } = useChatUndo(textarea)
+  const { ready } = useChatSession({ session, displayed, onRestore: setMessages, onSession: updateSession, onSave: persist, onStop: stopChat })
+  const { showLatest, scrollToLatest, resumeFollow, onScroll, getPosition, restorePosition } = useChatFollow(log, lastQuestionId)
+  const [decision, setDecision] = useState<'privacy' | 'draft'>()
+  const { undo, setUndo, undoButton } = useChatUndo(!!decision)
+  const privacyButton = useRef<HTMLButtonElement>(null)
+  const hasContent = conversation || !!input || !!session.reference
+  const draftConflict = !!input && !!undo?.session.draft && input !== undo.session.draft
+  const closeDecision = useCallback((returnFocus: boolean) => {
+    if (returnFocus) (decision === 'draft' ? undoButton : privacyButton).current?.focus({ preventScroll: true })
+    setDecision(undefined)
+  }, [decision, undoButton])
 
   useEffect(() => {
     mounted.current = true
     return () => { mounted.current = false; attempt.current = undefined }
   }, [])
 
+  useEffect(() => resizeInput(textarea.current), [input])
   useEffect(() => {
-    const element = textarea.current
-    if (!element) return
-    element.style.height = 'auto'
-    element.style.height = `${Math.min(element.scrollHeight, 200)}px`
-  }, [input])
+    const onResize = () => resizeInput(textarea.current)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   useEffect(() => {
     if (!resetting && focusAfterReset.current) {
@@ -186,7 +211,6 @@ const ChatWorkspace = () => {
 
   const fillDraft = (text: string) => {
     setSuggestion('')
-    setUndo(undefined)
     updateSession({ ...saved.current, draft: text }, displayed)
     textarea.current?.focus()
   }
@@ -196,13 +220,14 @@ const ChatWorkspace = () => {
       textarea.current?.focus()
     } else fillDraft(text)
   }
-  const selectSource = ({ path, anchor, title, heading, version }: Source) => {
+  const selectSource = ({ path, anchor, title, heading, version }: SourceReference & { title: string; heading?: string }) => {
     updateSession({ ...saved.current, reference: { path, anchor, title, heading, version } }, displayed)
     textarea.current?.focus()
   }
 
   const submit = (text: string) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
+    setDecision(undefined)
     const { reference, newTopic } = saved.current
     const metadata = { contractVersion, newTopic, reference: reference && { path: reference.path, anchor: reference.anchor, version: reference.version } }
     const question: PortfolioMessage = { id: generateId(), role: 'user', metadata, parts: [{ type: 'text', text: text.trim() }] }
@@ -212,18 +237,17 @@ const ChatWorkspace = () => {
     const request = studyRequest(text.trim(), focus, currentPlan, previousPlan)
     if (request) {
       const { plan, intent } = request
-      const steps = plan ? stepsFor(plan) : []
       const next = plan && nextStep(plan, study.progress)
       const answer = !plan ? (intent === 'resume' ? '还没有开始的路线。可以先选一个学习目标。'
         : '你想学哪一部分？可以从本站已发布的文章里选一个目标。')
         : intent === 'resume' ? next ? '上次的路线可以从《' + next.article.title + '》继续。' : '这条路线已完成。可以复习，或选择新的目标。'
           : intent === 'related' ? '可以沿着这条线索继续读，留意每一步之间的联系。'
-            : (plan.practice ? '先动手验证，再回看原理。' : plan.level === 'beginner' ? '从基础开始，每一步只读一个重点。' : '从目标章节开始，再看关联应用。')
-              + '建议预留约 ' + Math.min(plan.minutes, steps.length * 5) + ' 分钟。'
+            : plan.target === '/posts/vue/reactive' ? '学 Vue，可以先弄懂一件事。改了一个值，页面为什么会跟着变？'
+              : plan.practice ? '先动手验证，再回看原理。' : plan.level === 'beginner' ? '从基础开始，每一步只读一个重点。' : '从目标章节开始，再看关联应用。'
       const reply: PortfolioMessage = {
         id: generateId(), role: 'assistant', parts: [{ type: 'text', text: answer }],
         metadata: { contractVersion, direct: true, continued: false, localStudy: true, study: plan,
-          references: steps.map(({ article, anchor }) => ({ path: article.path + '/', anchor, version: readingIndex?.version })) },
+          references: plan ? studyReferences(plan, readingIndex?.version) : [] },
       }
       const snapshot = [...messages, { ...question, metadata: { contractVersion, localStudy: true } }, reply]
       trace.clear()
@@ -234,6 +258,7 @@ const ChatWorkspace = () => {
       resumeFollow()
       updateSession({ ...saved.current, draft: '', reference: undefined, newTopic: false }, snapshot)
       if (matchMedia('(pointer: coarse)').matches) textarea.current?.blur()
+      else textarea.current?.focus()
       return
     }
     trace.begin(question.id, text.trim().length, false)
@@ -269,7 +294,8 @@ const ChatWorkspace = () => {
     const undoSession: ChatSession = pending
       ? { ...previous, issues: { ...previous.issues, [pending]: { kind: 'stopped' } } }
       : previous
-    focusAfterReset.current = true
+    const position = getPosition()
+    focusAfterReset.current = !matchMedia('(pointer: coarse)').matches
     trace.clear()
     setResetting(true)
     attempt.current = undefined
@@ -277,7 +303,7 @@ const ChatWorkspace = () => {
     try {
       await stop()
       if (!mounted.current) return
-      setUndo({ messages: displayed, session: undoSession })
+      setUndo({ messages: displayed, session: undoSession, position })
       setMessages([])
       setRetrySnapshot(undefined)
       clearError()
@@ -289,22 +315,46 @@ const ChatWorkspace = () => {
     }
   }
 
-  const restoreChat = () => {
+  const restoreChat = (draft: string) => {
     if (!undo) return
+    setDecision(undefined)
+    setSuggestion('')
+    restorePosition(undo.position)
     setMessages(undo.messages)
-    updateSession(undo.session, undo.messages)
+    updateSession({ ...undo.session, draft }, undo.messages)
     setUndo(undefined)
     setNotice('已恢复上一段对话')
-    scrollToLatest()
-    textarea.current?.focus({ preventScroll: true })
+    if (!matchMedia('(pointer: coarse)').matches) textarea.current?.focus({ preventScroll: true })
   }
 
-  return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
-    {!!displayed.length && <div className="chat-toolbar">
-      <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
-      </button>
-    </div>}
+  const togglePrivacy = () => {
+    const enabled = !privateChat
+    closeDecision(true)
+    const changed = setPrivateChat(enabled)
+    if (!changed && !enabled) {
+      setStorageError('浏览器无法恢复保存，仍在使用临时对话。')
+      return
+    }
+    setUndo(undefined)
+    setPrivate(enabled)
+    setStorageError(changed ? '' : '已停止写入，浏览器未能确认旧记录已清除或临时设置已保存。')
+    if (!enabled) persist(saved.current, displayed)
+    setNotice(enabled ? '已切换到临时对话' : '已切换到本页保存')
+  }
+
+  const adjustPlan = (id: string, plan: Study) => {
+    if (busy || resetting) return
+    const snapshot = messages.map(message => message.id === id && message.metadata?.localStudy
+      ? { ...message, metadata: { ...message.metadata, study: plan, references: studyReferences(plan, readingIndex?.version) } }
+      : message)
+    setMessages(snapshot)
+    updateSession(saved.current, snapshot)
+    setNotice('已调整学习路线')
+  }
+
+  const PrivacyIcon = storageError ? ShieldAlert : privateChat ? ShieldOff : ShieldCheck
+  const firstReply = displayed.find(message => message.role === 'assistant')
+  return <section className={`chat-workspace${conversation ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
         <h1>{siteMetadata.name}</h1>
@@ -317,10 +367,14 @@ const ChatWorkspace = () => {
           const questionText = question.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')
           const streaming = session.pending === question.id && !retrySnapshot
           return <div key={question.id} data-chat-turn={question.id}>
-            <article className="chat-message chat-message-user" aria-label="你的消息">
-              <span className="sr-only">你</span>
-              {question.parts.map((part, index) => part.type === 'text' && <p className="chat-user-text" key={index}>{part.text}</p>)}
-            </article>
+            <div className="chat-question">
+              <button type="button" className="edit-question" aria-label="编辑后重问" title="编辑后重问"
+                disabled={busy || resetting} onClick={() => suggest(questionText)}><Pencil size={16} aria-hidden /></button>
+              <article className="chat-message chat-message-user" aria-label="你的消息">
+                <span className="sr-only">你</span>
+                <p className="chat-user-text">{questionText}</p>
+              </article>
+            </div>
             {replies.map(message => {
               const text = message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')
               const sources = messageArticles(message)
@@ -329,40 +383,46 @@ const ChatWorkspace = () => {
                 return source && ref.path === source.path && ref.anchor === source.anchor && source.version === ref.version
                   && publicSource(source, readingIndex) ? source : undefined
               })
+              const plan = message.metadata?.localStudy && message.metadata.study
+              const steps = plan ? stepsFor(plan) : []
+              const copy = [text, ...steps.map(({ article, reason, task }, i) => (i + 1) + '. ' + article.title + ' · ' + (reason || task))].join('\n')
               return <article key={message.id} className="chat-message chat-message-assistant" aria-label="助手回复">
+                {message === firstReply && <div className="reply-byline">阿橘</div>}
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
                   ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown evidence={evidence} text={part.text} trace={retrySnapshot ? undefined : trace} questionId={question.id} final={!streaming} /></Suspense>
                   : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onReference={selectSource} />)}
-                {message.metadata?.localStudy && (message.metadata.study && published(message.metadata.study.target)
-                  ? <StudyCard plan={message.metadata.study} study={study} index={readingIndex} edit={() => setPreview(message.metadata?.study)} />
+                {message.metadata?.localStudy && (plan && steps.length
+                  ? <StudyCard plan={plan} study={study} index={readingIndex} onReference={selectSource} edit={setPreview} messageId={message.id}
+                      disabled={busy || resetting} apply={value => adjustPlan(message.id, value)} />
                   : <button type="button" onClick={() => openStudy()}>选择学习目标</button>)}
                 {!streaming && <div className="reply-actions">
-                  {text && <CopyReply text={text} />}
-                  {!issue && <button type="button" className="edit-question" disabled={busy}
-                    onClick={() => suggest(questionText)}>编辑后重问</button>}
-                  {message.metadata?.direct && <small>站内直达 · 未调用模型</small>}
+                  {message.metadata?.direct && <details className="reply-source" data-reading={message.id}>
+                    <summary><BookOpen size={15} aria-hidden />站内资料<ChevronDown size={14} aria-hidden /></summary>
+                    <div><span>{message.metadata.localStudy ? '本地规划 · 未调用模型' : '站内直达 · 未调用模型'}</span>
+                      {steps.length > 0 && <p>{steps.map(step => '《' + step.article.title + '》').join('、')}</p>}
+                      {sources?.filter(source => publicSource(source, readingIndex)).map(source =>
+                        <p key={source.path}>{source.title}{source.heading && ' · ' + source.heading}</p>)}
+                    </div>
+                  </details>}
+                  {copy && <CopyReply text={copy} />}
                 </div>}
               </article>
             })}
-            {issue && <button type="button" className="edit-question" disabled={busy}
-              onClick={() => suggest(questionText)}>编辑问题</button>}
             {issue && <ReplyStatus issue={issue} onRetry={!busy && lastQuestionId === question.id ? () => retry(question.id) : undefined} />}
           </div>
         })}
         {busy && <ReplyProgress trace={trace} />}
       </div>
-      {showLatest && <button className="chat-latest" type="button" aria-label="回到最新消息" onClick={scrollToLatest}>↓</button>}
+      {showLatest && <button className="chat-latest" type="button" aria-label="回到最新消息" onClick={scrollToLatest}><ArrowDown size={18} aria-hidden /></button>}
     </div>
     <div className="chat-input-area">
-      {undo && <div className="chat-undo"><span>已开始新对话</span>
-        <button className="chat-undo-button" type="button" onClick={restoreChat}>撤销</button>
-      </div>}
-      {(session.reference || session.newTopic) && <div className="draft-context">
-        <span>{session.reference ? '围绕《' + session.reference.title + '》' + (session.reference.heading || '') : '新主题 · 不带入之前的问题'}</span>
-        <button type="button" aria-label={session.reference ? '移除引用' : '取消换主题'} onClick={() => {
-          updateSession({ ...saved.current, reference: undefined, newTopic: !!session.reference }, displayed)
-        }}>×</button>
+      {session.reference && <div className="draft-context">
+        <span>围绕《{session.reference.title}》{session.reference.heading}</span>
+        <button type="button" aria-label="移除引用" onClick={() => {
+          updateSession({ ...saved.current, reference: undefined, newTopic: true }, displayed)
+          textarea.current?.focus()
+        }}><X size={16} aria-hidden /></button>
       </div>}
       {suggestion && <div className="draft-choice" role="group" aria-label="保留当前草稿">
         <span>已有草稿，要加入「{suggestion}」吗？</span>
@@ -373,52 +433,60 @@ const ChatWorkspace = () => {
       <form ref={form} className="chat-composer" onSubmit={event => { event.preventDefault(); submit(input) }}>
         <label className="sr-only" htmlFor="chat-input">向 Jay 的助手提问</label>
         <textarea ref={textarea} id="chat-input" value={input} placeholder={placeholder}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={event => {
-          setUndo(undefined)
-          updateSession({ ...saved.current, draft: event.target.value }, displayed)
-        }} rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint chat-disclosure" onKeyDown={event => {
+          onFocus={() => { setFocused(true); setDecision(undefined) }} onBlur={() => setFocused(false)}
+          onChange={event => updateSession({ ...saved.current, draft: event.target.value }, displayed)}
+          rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint chat-disclosure" onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229 && !matchMedia('(pointer: coarse)').matches) { event.preventDefault(); submit(input) }
         }} />
+        <span className="sr-only" id="chat-input-hint">电脑按 Enter 发送，Shift + Enter 换行。手机点发送按钮。</span>
+        {input.length >= 1800 && <span className="draft-count">{input.length}/2000</span>}
         <div className="chat-composer-footer">
-          {conversation && !session.newTopic && <button type="button" className="change-topic" disabled={busy} onClick={() => {
-            updateSession({ ...saved.current, reference: undefined, newTopic: true }, displayed)
-            textarea.current?.focus()
-          }}>换主题</button>}
-          <small id="chat-input-hint">{input.length > 0 && input.length < 1800 ? `${input.length}/2000 · ` : ''}Enter 发送 · Shift + Enter 换行</small>
-          {input.length >= 1800 && <span className="draft-count">{input.length}/2000</span>}
-          <label className="chat-privacy" title="清除本标签页已存的对话和草稿。提问仍会发送给模型服务。">
-            <input type="checkbox" checked={privateChat} disabled={!ready} onChange={event => {
-              const enabled = event.target.checked
-              if (!enabled && (displayed.length || input) &&
-                !window.confirm('恢复保存后，当前对话和草稿也会保存在本标签页。继续吗？')) return
-              setPrivateChat(enabled)
-              setPrivate(enabled)
-              if (!enabled) saveChatSession(saved.current, displayed)
-              setNotice(enabled ? '本标签页不再保存对话和草稿。提问仍会发送给模型服务。' : '已恢复本标签页保存')
-            }} />
-            不保存对话
-          </label>
+          {conversation && <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
+            <SquarePen size={16} aria-hidden />新对话
+          </button>}
+          {undo && <button className="chat-undo-button" ref={undoButton} type="button"
+            aria-expanded={draftConflict ? decision === 'draft' : undefined}
+            aria-controls={decision === 'draft' ? 'chat-decision' : undefined} onClick={() => {
+            if (draftConflict) setDecision(decision === 'draft' ? undefined : 'draft')
+            else restoreChat(input || undo.session.draft)
+          }}><Undo2 size={16} aria-hidden />撤销新建</button>}
+          <button className="chat-privacy" ref={privacyButton} type="button" data-private={privateChat}
+            aria-expanded={hasContent || undo ? decision === 'privacy' : undefined}
+            aria-controls={decision === 'privacy' ? 'chat-decision' : undefined}
+            aria-describedby="chat-disclosure" disabled={!ready || resetting} onClick={() => {
+              if (hasContent || undo) setDecision(decision === 'privacy' ? undefined : 'privacy')
+              else togglePrivacy()
+            }}>
+            <PrivacyIcon size={16} aria-hidden />{privateChat ? '临时对话' : storageError ? '未保存' : '本页保存'}
+          </button>
           <button className="chat-send" type={busy ? 'button' : 'submit'} aria-label={sendLabel} title={sendLabel}
             disabled={!busy && (!ready || resetting || !input.trim())} onClick={() => {
               if (!busy) return
               if (attempt.current) attempt.current.stopped = true
               void stop()
             }}>
-            {busy ? <span className="chat-stop-icon" aria-hidden="true" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7" /></svg>}
+            {busy ? <span className="chat-stop-icon" aria-hidden="true" /> : <ArrowUp size={22} aria-hidden />}
           </button>
         </div>
+        {decision === 'privacy' && <ChatDecision key="privacy" close={closeDecision}
+          decision={{ kind: 'privacy', enable: !privateChat, hasContent, hasUndo: !!undo, confirm: togglePrivacy }} />}
+        {decision === 'draft' && undo && <ChatDecision key="draft" close={closeDecision}
+          decision={{ kind: 'draft', previous: undo.session.draft, current: input, restore: restoreChat }} />}
       </form>
-      <p id="chat-disclosure" className="chat-disclaimer">提问和上下文可能发给 AI，请勿填写隐私信息。</p>
+      <p id="chat-disclosure" className="chat-disclaimer">
+        {storageError && <span role="alert">{storageError}</span>}
+        {privateChat && '刷新或离开首页后对话将消失。'}提问和上下文可能发给 AI，请勿填写隐私信息。
+      </p>
       {!conversation && <div className="chat-prompts" role="group" aria-label="快捷入口">
-        {prompts.map(({ text, icon }) => <button type="button" key={text} disabled={!ready || resetting}
+        {prompts.map(({ text, icon: Icon }) => <button type="button" key={text} disabled={!ready || resetting}
           onClick={() => suggest(text)}>
-          <span aria-hidden="true">{icon}</span>{text}
+          <Icon size={16} aria-hidden />{text}
         </button>)}
         <button type="button" onClick={event => setDemoTrigger(event.currentTarget)}>
-          <span aria-hidden="true">⌘</span>打开防抖 Demo
+          <CodeXml size={16} aria-hidden />打开防抖 Demo
         </button>
         <button type="button" disabled={!ready || resetting} onClick={() => suggest(siteQuestion)}>
-          <span aria-hidden="true">◇</span>{siteQuestion}
+          <BookOpen size={16} aria-hidden />{siteQuestion}
         </button>
       </div>}
     </div>

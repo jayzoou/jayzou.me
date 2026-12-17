@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 
-test.use({ mockApi: false })
+test.use({ mockApi: false, reducedMotion: 'reduce' })
 const path = '/posts/js_core/event_loop/'
 
 async function openLesson(page: Page) {

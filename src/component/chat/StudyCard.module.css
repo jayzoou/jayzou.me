@@ -1,0 +1,54 @@
+.card {
+  font-size: .875rem; overflow-wrap: anywhere; max-width: 35rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px;
+  overflow: hidden; margin: .875rem 0 .375rem; line-height: 1.55; box-shadow: 0 2px 6px #0002; container-type: inline-size;
+}
+.card header {
+  position: relative; isolation: isolate; padding: var(--study-panel-gap, .95rem) 1.25rem; border-bottom: 1px solid var(--color-border);
+  background: linear-gradient(100deg, transparent 25%, #ffac481a);
+}
+.card header::after {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 0 auto; width: 51%;
+  background: url('./StudyLandscape.svg') right center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 36%);
+}
+.card h2 { font-size: 1.17rem; margin: 0; max-width: 60%; color: var(--color-bright); text-wrap: pretty; }
+.meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .78rem; color: var(--color-muted); margin-top: .25rem; }
+.card ol { margin: 0; padding: .4rem .75rem; list-style: none; }
+.card li { position: relative; }
+.card li:not(:last-child)::before { content: ''; position: absolute; left: 20px; top: 30px; bottom: -14px; background: var(--color-border); width: 1px; }
+.card summary {
+  display: flex; align-items: flex-start; cursor: pointer; gap: .8rem; border-radius: 9px; padding: var(--study-step-gap, .6rem) .5rem;
+  list-style: none; position: relative;
+}
+.card summary::-webkit-details-marker { display: none; }
+.card summary:hover { background: var(--color-surface); }
+.card strong { color: var(--color-bright); font-size: .95rem; line-height: 25px; }
+.card small { display: block; margin-top: 2px; color: var(--color-muted); font-size: .8125rem; text-wrap: pretty; }
+.card summary > svg { color: var(--color-muted); flex: none; margin-left: auto; align-self: center; }
+.card details[open] summary > svg { transform: rotate(90deg); }
+.number {
+  display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 50%; font-size: .75rem; font-variant-numeric: tabular-nums;
+  background: #2d2d2d; border: 1px solid #ffffff36; color: var(--color-muted);
+}
+.card li[data-current] .number { color: var(--color-brand); background: #42372a; border-color: #ffbf7080; }
+.detail, .card footer, .card [role="group"] { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.detail { margin: 0 .5rem .5rem 2.85rem; }
+.detail p { flex-basis: 100%; margin: 0; font-size: .85rem; }
+.detail a { color: var(--color-brand); display: inline-flex; align-items: center; gap: .25rem; font-size: .82rem; }
+.card footer { scroll-margin-block: .5rem 3.5rem; border-top: 1px solid var(--color-border); padding: var(--study-panel-gap, .75rem) 1.2rem; }
+.card button:not(:global(.chat-primary)) {
+  display: inline-flex; align-items: center; gap: .4rem; background: transparent; color: var(--color-muted); border: 0;
+  padding: .45rem .6rem; font-size: .82rem; min-height: var(--chat-hit-size, 36px);
+}
+.card button:not(:global(.chat-primary)):hover { background: var(--color-surface); color: var(--color-bright); }
+.card button[aria-pressed="true"]:not(:global(.chat-primary)) { background: var(--color-mark); color: var(--color-brand); }
+.card [role="group"] { flex-basis: 100%; }
+@container (max-width: 410px) {
+  .card header::after { display: none; }
+  .card h2 { max-width: none; }
+  .card header, .card footer { padding-inline: .85rem; }
+  .card footer { column-gap: .25rem; }
+  .card ol { padding-inline: .35rem; }
+  .card summary { gap: .55rem; }
+  .detail { margin-left: 2.6rem; }
+}

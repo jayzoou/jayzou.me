@@ -49,12 +49,12 @@ const renderers: Record<string, ToolRenderer> = {
       return <article className="ai-card source-card" key={article.path}>
         <Link state={{ fromChat: true }} to={article.path + (article.anchor ? '#' + article.anchor : '')}>{article.title} <span aria-hidden="true">→</span></Link>
         <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
+        {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path}>
+          <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
+        </details>}
         <div className="source-options">
-          {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path}>
-            <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
-          </details>}
-          <button type="button" disabled={pending} onClick={() => onStudy(article.path)}>知识关联</button>
-          <button type="button" disabled={pending} onClick={() => onReference(article)}>围绕它问</button>
+          <button type="button" disabled={pending} onClick={() => onReference(article)}>围绕本节提问</button>
+          <button type="button" disabled={pending} onClick={() => onStudy(article.path)}>查看学习路线</button>
         </div>
         {activity && <Link state={{ fromChat: true }} to={activity.path + '#' + activity.anchor}>
           {activity.id === 'likes' ? '查看原文中的点赞示例' : '试试 var 和 let'} →

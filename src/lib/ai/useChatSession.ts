@@ -9,9 +9,10 @@ export function useChatSession(options: {
   displayed: PortfolioMessage[]
   onRestore: (messages: PortfolioMessage[]) => void
   onSession: (session: ChatSession) => void
+  onSave: (session: ChatSession, messages: PortfolioMessage[]) => void
   onStop: () => void
 }) {
-  const { session, displayed, onRestore, onSession, onStop } = options
+  const { session, displayed, onRestore, onSession, onSave, onStop } = options
   const [ready, setReady] = useState(false)
   const latest = useRef({ session, displayed, ready })
   useEffect(() => { latest.current = { session, displayed, ready } }, [session, displayed, ready])
@@ -54,9 +55,9 @@ export function useChatSession(options: {
   // Streaming updates arrive every ~40ms; debounce storage writes and flush on page hide instead.
   useEffect(() => {
     if (!ready) return
-    const timer = window.setTimeout(() => saveChatSession(session, displayed), 400)
+    const timer = window.setTimeout(() => onSave(session, displayed), 400)
     return () => clearTimeout(timer)
-  }, [displayed, ready, session])
+  }, [displayed, ready, session, onSave])
 
   return { ready, flush }
 }

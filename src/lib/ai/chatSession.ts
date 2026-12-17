@@ -12,13 +12,16 @@ export function isPrivateChat() {
 }
 
 export function setPrivateChat(enabled: boolean) {
-  privateMode = enabled
+  // Block all writers immediately. Only resume after the privacy flag is cleared.
+  if (enabled) privateMode = true
   try {
     if (enabled) {
       sessionStorage.removeItem(storageKey)
       sessionStorage.setItem(privacyKey, '1')
     } else sessionStorage.removeItem(privacyKey)
-  } catch { /* The in-memory guard still blocks every writer. */ }
+    privateMode = enabled
+    return true
+  } catch { return false }
 }
 
 const storageLimit = 200_000
@@ -83,17 +86,18 @@ export function saveChatSession(session: ChatSession, messages: PortfolioMessage
       const value = JSON.stringify({ version: 2, ...session, issues, messages: retained })
       if (retained.length <= 40 && value.length <= storageLimit) {
         sessionStorage.setItem(storageKey, value)
-        return
+        return true
       }
       if (turns.length === 1) {
         sessionStorage.setItem(storageKey, JSON.stringify({
           version: 2, ...session, issues,
           pending: turns[0].question.id, messages: [turns[0].question],
         }))
-        return
+        return true
       }
       turns.shift()
     }
     sessionStorage.setItem(storageKey, JSON.stringify({ version: 2, ...session, issues: {}, messages: [] }))
-  } catch { /* Storage may be disabled or full. */ }
+    return true
+  } catch { return false }
 }

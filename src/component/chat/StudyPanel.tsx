@@ -1,9 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import styles from './StudyCard.module.css'
 import type { SourceReference } from '../../../shared/ai/contracts'
 import type { Study } from '../../../shared/ai/study'
 import { guidePresets } from '../../../shared/explore/guide'
-import { categories } from '../../content/catalog'
+import { categories, getArticle } from '../../content/catalog'
 import { featuredProjects } from '../../content/projects'
 import { type Step, samePlan, stepsFor } from '../../lib/ai/learning'
 import { type useReadingIndex } from '../../lib/ai/readingIndex'
@@ -25,18 +27,99 @@ function destination(step: Step, index: Index, bookmark?: SourceReference) {
   return path + (anchor && anchors?.includes(anchor) ? '#' + anchor : '')
 }
 
-export function StudyCard({ plan, study, index, edit }: Props & { edit: () => void }) {
-  const steps = stepsFor(plan)
-  const current = samePlan(plan, study.progress?.plan)
-  const next = current && nextStep(plan, study.progress)
-  return <div className="study-card">
-    <ol>{steps.map(step => <li key={step.article.path}>
-      <Link to={destination(step, index, current ? study.progress?.bookmark : undefined)} state={current ? { study: true } : { fromChat: true }}>
-        {step.article.title}</Link>
-      <small>{study.progress?.done.includes(step.article.path) ? '已完成' : step.relation} · {step.reason || step.task}</small>
-    </li>)}</ol>
-    <button type="button" onClick={edit}>{current ? '查看学习进度' : '调整或开始路线'}</button>
-    {next && <Link to={destination(next, index, study.progress?.bookmark)} state={{ study: true }}>继续学习 →</Link>}
+type CardProps = Props & {
+  messageId: string
+  disabled: boolean
+  edit: (plan: Study) => void
+  apply: (plan: Study) => void
+  onReference: (source: SourceReference & { title: string }) => void
+}
+
+function startPlan(plan: Study, study: StudyState) {
+  if (study.progress && !window.confirm('将替换当前路线，已完成的文章会保留。继续吗？')) return false
+  study.save({ plan, done: study.progress?.done ?? [] })
+  return true
+}
+
+export function StudyCard({ plan, study, index, edit, messageId, disabled, apply, onReference }: CardProps) {
+  const [minutes, setMinutes] = useState<number>()
+  const adjusting = minutes !== undefined
+  const shown = adjusting ? { ...plan, minutes } : plan
+  const steps = stepsFor(shown)
+  const current = samePlan(shown, study.progress?.plan)
+  const next = nextStep(shown, study.progress)
+  const bookmark = current ? study.progress?.bookmark : undefined
+  const completed = steps.filter(step => study.progress?.done.includes(step.article.path)).length
+  const first = next ?? steps[0]
+  const title = shown.target === '/posts/vue/reactive' ? 'Vue 响应式' : getArticle(shown.target)?.title
+  const footer = useRef<HTMLElement>(null)
+  const focusTarget = useRef<HTMLButtonElement>(null)
+  const wasAdjusting = useRef(false)
+  useEffect(() => {
+    const row = footer.current
+    if (!row || (!adjusting && !wasAdjusting.current)) return
+    if (adjusting !== wasAdjusting.current) focusTarget.current?.focus({ preventScroll: true })
+    wasAdjusting.current = adjusting
+    row.scrollIntoView({ block: 'nearest' })
+  }, [adjusting, minutes])
+  return <div className={`study-card ${styles.card}`} onKeyDown={event => {
+    if (adjusting && event.key === 'Escape') { event.preventDefault(); setMinutes(undefined) }
+  }}>
+    <header>
+      <h2>{title}{shown.practice ? '练习' : shown.level === 'beginner' ? '入门' : '进阶'}</h2>
+      <div className={styles.meta} aria-live="polite">
+        <Clock3 size={14} aria-hidden />约 {Math.min(shown.minutes, steps.length * 5)} 分钟
+        <span>·</span>{steps.length} 步<span>·</span>
+        {current ? '已完成 ' + completed + ' 步' : shown.level === 'beginner' ? '适合初学者' : '已有基础'}
+      </div>
+    </header>
+    <ol>{steps.map((step, i) => {
+      const { path, title } = step.article
+      const done = study.progress?.done.includes(path)
+      const target = destination(step, index, bookmark)
+      const anchor = target.split('#')[1]
+      return <li key={path} data-current={next?.article.path === path || undefined}>
+        <details data-reading={messageId + path}>
+          <summary>
+            <span className={styles.number}>{done ? <><Check size={15} aria-hidden /><span className="sr-only">已完成</span></> : i + 1}</span>
+            <span><strong>{title}</strong><small>{step.reason || step.task}</small></span>
+            <ChevronRight size={16} aria-hidden />
+          </summary>
+          <div className={styles.detail}>
+            {step.reason && <p>{step.task}</p>}
+            <Link to={target} state={current ? { study: true } : { fromChat: true }}>读原文 <ArrowUpRight size={14} aria-hidden /></Link>
+            {anchor && <button type="button" disabled={disabled}
+              onClick={() => onReference({ path: path + '/', anchor, version: index?.version, title })}>围绕本节提问</button>}
+            {current && <button type="button" onClick={() => study.complete(path)}>{done ? '撤销完成' : '完成本步'}</button>}
+          </div>
+        </details>
+      </li>
+    })}</ol>
+    <footer ref={footer}>
+      {!adjusting && first && <Link className="chat-primary" to={destination(first, index, bookmark)} state={{ study: true }}
+        onClick={event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          if (!current && !startPlan(plan, study)) event.preventDefault()
+        }}>
+        {!next ? '回顾路线' : current ? '继续学习' : '开始学习'}<ArrowRight size={16} aria-hidden />
+      </Link>}
+      {adjusting ? <>
+        <div role="group" aria-label="选读时长">
+          {[...new Set([5, 10, 15, plan.minutes])].sort((a, b) => a - b).map(value =>
+            <button type="button" key={value} ref={minutes === value ? focusTarget : undefined}
+              aria-pressed={minutes === value} onClick={() => setMinutes(value)}>{value} 分钟</button>)}
+        </div>
+        <button type="button" className="chat-primary" disabled={disabled || !steps.length}
+          onClick={() => { apply(shown); setMinutes(undefined) }}>应用调整</button>
+        <button type="button" onClick={() => edit(shown)}>更多设置</button>
+        <button type="button" aria-label="取消调整" onClick={() => setMinutes(undefined)}>取消</button>
+      </> : <>
+        <button type="button" ref={focusTarget} disabled={disabled} onClick={() => setMinutes(plan.minutes)}>
+          <SlidersHorizontal size={16} aria-hidden />调整路线
+        </button>
+        {current && <button type="button" onClick={() => edit(plan)}>查看学习进度</button>}
+      </>}
+    </footer>
   </div>
 }
 
@@ -65,8 +148,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
     setNotice(reason)
   }
   function start() {
-    if (progress && !active && !window.confirm('将替换当前路线，已完成的文章会保留。继续吗？')) return
-    save({ plan, done: progress?.done ?? [] })
+    if (!startPlan(plan, study)) return
     setNotice('已开始。打开路线中的文章后会记住阅读章节，完成进度由你确认。')
   }
   return <dialog ref={dialog} className="study-panel" aria-label="学习路线" onCancel={close}>
