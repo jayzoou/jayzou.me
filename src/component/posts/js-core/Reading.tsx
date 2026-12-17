@@ -24,8 +24,8 @@ export function Reading({ children }: { children: ReactNode }) {
   </Interactive.Provider>
 }
 
-export function Lab({ title, children }: { title: string; children: ReactNode }) {
-  return <section className={'lesson-panel ' + styles.lab} aria-label={title} hidden={!useContext(Interactive)} data-knowledge-exclude>
+export function Lab({ title, children, activity }: { title: string; children: ReactNode; activity?: 'likes' | 'loop' }) {
+  return <section data-reading-activity={activity} className={'lesson-panel ' + styles.lab} aria-label={title} hidden={!useContext(Interactive)} data-knowledge-exclude>
     <strong>{title}</strong>
     {children}
   </section>

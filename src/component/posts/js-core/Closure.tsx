@@ -21,7 +21,7 @@ function Counter({ title }: { title: string }) {
 }
 
 export function Counters() {
-  return <Lab title="两篇文章，各点几次">
+  return <Lab activity="likes" title="两篇文章，各点几次">
     <Counter title="作用域" />
     <Counter title="闭包" />
   </Lab>
@@ -46,7 +46,7 @@ export function LoopButtons() {
   const [shared] = useState(sharedCallbacks)
   const [separate] = useState(separateCallbacks)
   const callbacks = mode === 'var' ? shared : separate
-  return <Lab title="点的是哪个按钮？">
+  return <Lab activity="loop" title="点的是哪个按钮？">
     <Choices label="循环变量" options={['var', 'let'] as const} value={mode}
       onChange={value => { setMode(value); setSelected(undefined) }} />
     <div className="lesson-controls">

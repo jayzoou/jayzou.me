@@ -36,7 +36,8 @@ function events(trace: TurnTrace) {
   for (const { event, at } of trace.events) {
     if (event.stage === 'route') {
       route = event.mode
-      add(at, '实时模型', '进入模型回答流程')
+      if (route === 'direct') add(at, '站内直达', '读取公开资料，未调用模型')
+      else add(at, '实时模型', '进入模型回答流程')
     }
     if (event.stage === 'search') {
       const purpose = event.viaTool || event.method === 'tool' ? '工具取数' : route === 'live' ? '模型上下文' : '本站回答'
@@ -51,7 +52,7 @@ function events(trace: TurnTrace) {
       const [label, field, card] = tools[event.name]
       const first = !seen.has(event.number)
       seen.add(event.number)
-      const origin = route ? '模型调用' : '工具事件'
+      const origin = route === 'direct' ? '站内直达' : route ? '模型调用' : '工具事件'
       const detail = event.phase === 'result'
         ? (event.simulated ? '模拟结果' : '站内数据') + ' · ' + card + (event.articles === undefined ? '' : ' ' + event.articles + ' 篇')
         : event.name + ' · ' + field
@@ -97,7 +98,7 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
   return <>
     <div className={styles.row}>
       <strong>{replay ? '本轮回放' : '本页第 ' + trace.turn + ' 次请求'}</strong>
-      <small>{route?.stage === 'route' && '实时模型 · '}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
+      <small>{route?.stage === 'route' && (route.mode === 'direct' ? '站内直达 · ' : '实时模型 · ')}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
     </div>
     {replay ? <>
       <p>逐步回看实测事件，间隔已压缩。不会重新发送问题。</p>
@@ -140,7 +141,7 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
         {row.drill?.search?.ranking && <details className={styles.drill}>
           <summary>拆解 RAG 检索</summary><RankingLab search={row.drill.search} />
         </details>}
-        {row.drill?.search?.method === 'reference' && <small>按上轮来源定位，未重新排名。</small>}
+        {row.drill?.search?.method === 'reference' && <small>{row.drill.search.ranking ? '在所选文章内重新检索章节。' : '按上轮来源定位，未重新排名。'}</small>}
         {row.drill?.search?.method === 'list' && <small>按知识库顺序取前三篇，未计算相关分。</small>}
         {row.drill?.call && <details className={styles.drill}>
           <summary>推演 Agent 工具调用</summary><AgentLab call={row.drill.call} />
@@ -210,6 +211,7 @@ function Simulator({ seed }: { seed?: Shared<'stream'> }) {
 
 const files = {
   '对话记录': { file: 'src/lib/ai/chatTrace.ts', load: () => import('../../lib/ai/chatTrace.ts?raw') },
+  '章节检索': { file: 'server/src/retrieval.ts', load: () => import('../../../server/src/retrieval.ts?raw') },
   '检索规则': { file: 'shared/ai/ranking.ts', load: () => import('../../../shared/ai/ranking.ts?raw') },
   '工具事件': { file: 'src/lib/ai/toolTrace.ts', load: () => import('../../lib/ai/toolTrace.ts?raw') },
 }
@@ -249,7 +251,7 @@ function Current({ home, replay, onFocus }: { onFocus: () => void; home: NonNull
   const trace = useSyncExternalStore(home.trace.subscribe, home.trace.snapshot)
   if (!trace) return <>
     <h2>从一句提问开始</h2>
-    <p>在首页发一条消息，比如「有哪些关于闭包的文章？」。展开时间线里的检索和工具节点，看看文章为什么入选、工具如何返回卡片。</p>
+    <p>试试「有哪些关于闭包的文章？」观察站内直达。改问「讲讲闭包，推荐相关文章」可以观察模型讲解，可能消耗生成额度。</p>
     <button className={styles.primary} type="button" onClick={() => {
       onFocus()
       const input = home.form.querySelector('textarea')

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sourceReferenceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
 
 const storageKey = 'jay-ai-chat-v1'
@@ -34,6 +35,8 @@ const sessionFields = z.object({
   pending: z.string().optional(),
   issues: z.record(z.string(), issueSchema).default({}),
   demoDraft: demoDraftSchema.optional(),
+  reference: sourceReferenceSchema.extend({ title: z.string().max(4000), heading: z.string().max(4000).optional() }).optional(),
+  newTopic: z.boolean().optional(),
 })
 export type ChatSession = z.infer<typeof sessionFields>
 const sessionSchema = sessionFields.extend({ version: z.literal(2), messages: messagesSchema })
@@ -57,10 +60,10 @@ export function loadChatSession(): { messages: unknown[]; session: ChatSession }
     const value: unknown = JSON.parse(raw)
     const parsed = sessionSchema.safeParse(value)
     if (parsed.success) {
-      const { messages, draft, pending, issues, demoDraft } = parsed.data
+      const { messages, draft, pending, issues, demoDraft, reference, newTopic } = parsed.data
       return {
         messages,
-        session: { draft, demoDraft, issues: pending ? { ...issues, [pending]: { kind: 'interrupted' } } : issues },
+        session: { draft, demoDraft, reference, newTopic, issues: pending ? { ...issues, [pending]: { kind: 'interrupted' } } : issues },
       }
     }
     const legacy = legacySchema.safeParse(value)

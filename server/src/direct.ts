@@ -1,0 +1,81 @@
+import { randomUUID } from 'node:crypto'
+import type { UIMessageChunk } from 'ai'
+import { contractVersion, type Knowledge, type Profile, type Source } from '../../shared/ai/contracts.js'
+import { type ReportTrace } from '../../shared/ai/trace.js'
+import { exploreSite, site } from '../../shared/explore/site.js'
+import { lookup } from './chatTrace.js'
+import { debounceDemo } from './demo.js'
+import { siteIntent } from './siteContext.js'
+import type { SiteId } from '../../shared/ai/siteTool.js'
+
+type Card =
+  | { toolName: 'exploreSite'; input: Parameters<typeof exploreSite>[0]; output: ReturnType<typeof exploreSite> }
+  | { toolName: 'openInteractiveDemo'; input: { topic: string }; output: typeof debounceDemo }
+  | { toolName: 'showResumeSection'; input: { section: 'overview' }; output: { section: 'overview'; profile: Profile } }
+  | { toolName: 'recommendArticles'; input: { query: string }; output: { articles: Source[] } }
+
+async function* answer(text: string, card?: Card): AsyncGenerator<UIMessageChunk> {
+  const id = randomUUID()
+  yield { type: 'start', messageId: randomUUID(), messageMetadata: { contractVersion, direct: true } }
+  yield { type: 'text-start', id }
+  yield { type: 'text-delta', id, delta: text }
+  yield { type: 'text-end', id }
+  if (card) {
+    const toolCallId = randomUUID()
+    yield { type: 'tool-input-available', toolCallId, toolName: card.toolName, input: card.input }
+    yield { type: 'tool-output-available', toolCallId, output: card.output }
+    if (card.toolName === 'recommendArticles') for (const source of card.output.articles) {
+      const url = source.path + (source.anchor ? '#' + source.anchor : '')
+      yield { type: 'source-url', sourceId: url, url, title: source.title }
+    }
+  }
+  yield { type: 'finish', finishReason: 'stop' }
+}
+
+// Only match unambiguous requests. A request for an explanation still needs the normal answer path.
+export function directAnswer(query: string, knowledge: Knowledge, profile: Profile, previous?: SiteId, notice?: string, candidates: Source[] = [], enhanced = true) {
+  if (notice) return () => answer(notice + (candidates.length ? '\n\n' + candidates.map((s, i) => (i + 1) + '. 《' + s.title + '》').join('\n') : ''), candidates.length ? {
+    toolName: 'recommendArticles', input: { query: '' }, output: { articles: candidates },
+  } : undefined)
+  const text = query.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[。!?.]+$/, '').replace(/^(?:请)?(?:帮我|给我)?/, '')
+  if (/^(你好|您好|hi|hello|嗨|你是谁|阿橘你好)$/.test(text)) return () =>
+    answer('你好，我是阿橘，Jay 的 AI 向导。可以告诉我你想学什么，或者先[浏览文章](/posts/)。')
+  if (/^(?:我想)?(?:看看|查看|打开|有哪些|有什么|你有哪些|你有什么|带我看)(?:你的|你做的|本站的?|jay的)?(?:项目|作品)(?:页|列表)?$/.test(text))
+    return () => answer('Jay 的作品、源码和在线体验都在[项目页](/projects/)。')
+  if (/^(?:介绍一下jay的技术背景|查看jay的公开简介|看看jay的简介)$/.test(text))
+    return () => answer('这是 Jay 公开的个人简介。也可以去[项目页](/projects/)看看实际作品。', {
+      toolName: 'showResumeSection', input: { section: 'overview' }, output: { section: 'overview', profile },
+    })
+  if (/^(?:(?:怎么|如何|我想)?联系(?:你|jay)|(?:你的|jay的)?(?:github|联系方式))$/.test(text))
+    return () => answer('这里只展示 Jay 公开的资料和链接。', {
+      toolName: 'showResumeSection', input: { section: 'overview' }, output: { section: 'overview', profile },
+    })
+  if (/^(?:打开|试试|看|看看|展示|体验|运行|写|做)(?:一个)?(?:react)?防抖(?:组件|搜索)?(?:demo|示例|演示)?$/.test(text))
+    return () => answer('这是可编辑的防抖示例。打开后点击运行，试试连续输入时搜索结果何时更新。', {
+      toolName: 'openInteractiveDemo', input: { topic: '防抖' }, output: debounceDemo,
+    })
+  if (/解释|怎么做|如何实现|原理|为什么|区别|对比|分析|总结|讲讲|并且|不要|不用|别给|别打开|不想/.test(text)) return
+  const intent = siteIntent(query, previous)
+  if (intent && /^(?:打开|进入|看看|去看|定位|观察|带我|推荐相关|相关主题|还能探索|接着看|五分钟|5分钟|启动)/.test(text)
+    && !/文章|笔记|博客里|怎么|为何|如何|介绍|顺便|然后|[，,、]/.test(text)) {
+    const entry = site[intent.topic]
+    const reply = intent.action === 'guide' ? '先预览路线，确认后再开始。'
+      : intent.action === 'related' ? '可以接着探索这些相关主题。'
+      : intent.action === 'locate' ? '点击定位，观察页面上的原件。' : entry.tryIt
+    return () => answer(reply, { toolName: 'exploreSite', input: intent, output: exploreSite(intent) })
+  }
+  const match = /^(?:我想|我要)?(?:找(?:一篇|几篇|找)?|搜索|查找|打开|只看|只要|有哪些|有没有|有关于)(?:站内|博客里)?(?:关于)?(.{1,40}?)(?:相关)?的?(?:文章|笔记|原文)$/.exec(text)
+  const named = /^(?:打开|我想看|带我读|读一读|查看|看看|找一篇|请推荐)《?([^《》]{1,48})》?$/.exec(text)?.[1]
+  const exact = knowledge.articles.find(item => item.title.toLowerCase().replace(/\s+/g, '') === named)
+  const term = (exact ? exact.title : match?.[1])?.replace(/[《》]/g, '')
+  if (term && (exact || !/介绍|分析|并|[，,、]/.test(term))) return (report?: ReportTrace) => {
+    const articles = lookup(knowledge, exact?.title ?? query.match(/《([^》]+)》/)?.[1] ?? term, report, false, enhanced)
+    const first = articles[0]
+    if (!first) return answer('没有找到匹配的文章。可以换一个关键词，或[浏览文章](/posts/)。')
+    const reason = first.heading && first.heading !== first.title && first.description && first.description.length <= 100
+      ? first.description : '可以展开原文摘录，或打开对应章节。'
+    return answer('推荐《' + first.title + '》。' + reason, {
+      toolName: 'recommendArticles', input: { query: term }, output: { articles },
+    })
+  }
+}

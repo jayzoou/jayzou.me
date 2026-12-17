@@ -21,11 +21,14 @@
   transition: opacity var(--motion-tap) ease-out, color var(--motion-tap) ease-out;
 }
 .heading-anchor::after { content: '#'; }
+.heading-ask { font-size: .75rem; font-weight: 400; vertical-align: middle; padding: .3rem; }
+.heading-ask::after { content: '问阿橘'; }
+.heading-ask:hover { color: var(--color-brand); }
 .heading-anchor[data-copy-state="copied"] { color: var(--color-brand); }
 .heading-anchor[data-copy-state="copied"]::after { content: '✓'; }
 .heading-anchor[data-copy-state="failed"] { color: var(--color-danger); }
 .prose :is(h2, h3):is(:hover, :focus-within) .heading-anchor,
-.heading-anchor:focus-visible, .heading-anchor:not([data-copy-state="idle"]) { opacity: 1; }
+.heading-anchor:focus-visible, .heading-anchor[data-copy-state]:not([data-copy-state="idle"]) { opacity: 1; }
 @media (hover: none), (pointer: coarse) {
   .heading-anchor { opacity: 1; }
 }

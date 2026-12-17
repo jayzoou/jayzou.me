@@ -16,16 +16,22 @@ export function RankingLab({ search, seed }: { search?: Search; seed?: Shared<'r
   const ranking = search?.ranking ?? seed?.ranking ?? example
   const { candidates, groups, required, matched, scanned } = ranking
   const best = candidates[0]?.score ?? 0
-  const cutoff = threshold(best)
+  const cutoff = ranking.cutoff ?? threshold(best)
   const original = search?.paths ?? candidates.filter(item => qualifies(item, cutoff)).slice(0, sourceLimit).map(item => item.path)
   const eligible = (item: Candidate) => qualifies(item, cutoff) && item.score >= minimum
   const selected = candidates.filter(eligible).slice(0, limit)
   return <section className={styles.lab} aria-label="RAG 检索实验">
     <strong>{seed?.ranking ? '分享的检索副本 · 本地试算' : search ? '本次检索 · 本地试算' : '本地样本 · 关键词检索'}</strong>
-    <p>{groups} 组关键词中有 {required} 组必须命中，同义词任一匹配即可。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>
-    {!matched ? <p>{required ? '没有文章满足全部必选组。可以在首页减少限定词后重试。' : '没有可检索的关键词，试试「闭包」。'}</p> : <>
+    {ranking.algorithm === 'bm25' ? <p>章节 BM25 · {groups} 个检索词，至少命中 {required} 个。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>
+      : <p>{groups} 组关键词中有 {required} 组必须命中，同义词任一匹配即可。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>}
+    {!matched ? <p>{ranking.algorithm ? '没有足够的章节证据。' : required ? '没有文章满足全部必选组。可以在首页减少限定词后重试。' : '没有可检索的关键词，试试「闭包」。'}</p> : <>
+      {ranking.algorithm === 'bm25' ? <>
+        <small>正文按词频、稀有度和片段长度计分，标题、摘要、节标题和已登记的实验词加权。再按词覆盖率和段落类型调整，取每篇最高分片段。显示的各项已缩放取整。</small>
+        <p>通过初筛后，保留最高分的 52% 及以上，本次为 {cutoff} 分。</p>
+      </> : <>
       <small>每组在各字段最多计分一次。标题 ×{weights.title}、摘要 ×{weights.description}，再取章节标题 ×{weights.heading} 与正文 ×{weights.body} 合计最高的一节。</small>
       <p>基础门槛为最高分的 1/8，最低 2 分，本次为 {cutoff} 分。首篇标题命中时，同分类文章达到 2 分也可入选。</p>
+      </>}
       <label className={styles.range}>保留上限<input type="range" min="1" max={sourceLimit} value={limit}
         onChange={e => setLimit(e.target.valueAsNumber)} /><span>{limit} 篇</span></label>
       <label className={styles.range}>追加最低分<input type="range" min="2" max={Math.max(3, best + 1)} value={minimum}

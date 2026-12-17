@@ -1,0 +1,82 @@
+import { retrieve } from '../server/src/retrieval.ts'
+import assert from 'node:assert/strict'
+import { KnowledgeStore, loadKnowledgeIndex, searchArticles } from '../server/src/knowledge.ts'
+import { questions, absent, variants } from './retrieval-cases.mjs'
+
+const root = new URL('../build/api/server/data/', import.meta.url)
+const store = new KnowledgeStore(await loadKnowledgeIndex(new URL('knowledge.json', root), true), root)
+const knowledge = await store.snapshot()
+console.log('Snapshot', knowledge.version)
+function evaluate(name, search) {
+  let sections = 0, excerpts = 0, first = 0
+  const times = []
+  for (const [question, slug, allowed] of questions) {
+    const path = '/posts/' + slug + '/'
+    const article = findArticle(path)
+    for (const [n, quote] of Object.entries(allowed)) {
+      assert.ok(article.sections.find(s => s.anchor === 'heading-' + n)?.text.includes(quote), 'Stale evidence: ' + path + n)
+    }
+    const start = performance.now()
+    const results = search(knowledge, question)
+    times.push(performance.now() - start)
+    const hit = results.find(s => s.path === path && allowed[s.anchor.slice(8)])
+    if (hit) {
+      sections++
+      if (results[0] === hit) first++
+      if (hit.excerpt.includes(allowed[hit.anchor.slice(8)])) excerpts++
+    }
+    if (process.argv.includes('--details')) console.log(hit ? '+' : '-', question, results.map(s => s.path.split('/').at(-2) + '#' + s.anchor.slice(8)).join(' '))
+  }
+  const falseHits = absent.filter(q => search(knowledge, q).length)
+  const cold = times.shift()
+  times.sort((a, b) => a - b)
+  console.log(name, { first, sections, excerpts, falseHits, coldMs: cold.toFixed(2), p50Ms: times[11].toFixed(2), p95Ms: times[21].toFixed(2) })
+  return { sections, excerpts, falseHits }
+}
+function findArticle(path) {
+  const article = knowledge.articles.find(a => a.path === path)
+  assert.ok(article, path)
+  return article
+}
+evaluate('keywords', searchArticles)
+const results = evaluate('sections', retrieve)
+assert.ok(results.sections >= 20 && results.excerpts >= 20, 'Need supporting passages for at least 20/24')
+assert.deepEqual(results.falseHits, [])
+
+// Check the actual evidence selected for the model, not just the top three candidates.
+const { resolveReading, textOnly } = await import('../server/src/chatReference.ts')
+const reworded = variants.map(([index, question]) => [question, ...questions[index].slice(1)])
+for (const [query, slug, allowed] of [...questions, ...reworded]) {
+  const source = resolveReading(knowledge, query, {}).reading?.sources[0]
+  assert.equal(source?.path, '/posts/' + slug + '/', query)
+  const quote = allowed[source.anchor.slice(8)]
+  assert.ok(quote && source.excerpt.includes(quote), query)
+}
+console.log('Verified the chosen evidence for', questions.length, 'original questions and', reworded.length, 'paraphrases')
+assert.equal(resolveReading(knowledge, '这两个点赞按钮为什么会一起变？', {}).reading?.sources[0]?.path, '/posts/js_core/closure/')
+const closure = { path: '/posts/js_core/closure/', anchor: 'heading-8' }
+const promise = { path: '/posts/js_core/promise/', anchor: 'heading-16' }
+const pair = [closure, promise]
+const turns = [
+  ['能举个更简单的例子吗？', { previousSources: [promise] }, [promise]],
+  ['请再换种说法', { previousSources: [closure] }, [closure]],
+  ['关掉文章后会怎样？', { previousSources: [closure] }, [{ ...closure, anchor: 'heading-12' }]],
+  ['那被动语态怎么学？', { previousSources: [closure] }, [{ path: '/posts/english/grammar-theater/active-passive-voice/', anchor: 'heading-5' }]],
+  ['第二篇讲了什么？', { previousSources: pair }, [promise]],
+  ['这两个对比', { previousSources: pair }, pair],
+  ['这篇呢？', { previousSources: pair }, []],
+  ['那关掉文章呢？', { previousSources: [closure] }, [{ ...closure, anchor: 'heading-12' }]],
+  ['再用入门的方式解释', { reference: closure }, [closure]],
+  ['这是什么意思？不要卡片', { reference: promise }, [promise]],
+  ['第二篇呢', { previousSources: [closure], previousList: pair }, [promise]],
+  ['改问 Promise，链里漏写 return 呢', { reference: closure }, [promise]],
+  ['这篇呢', {}, []],
+  ['继续说', { reference: { ...closure, version: 'outdated' } }, []],
+]
+for (const [question, context, expected] of turns) {
+  const { reading, notice } = resolveReading(knowledge, question, context)
+  if (!expected.length) assert.ok(notice, question)
+  else assert.deepEqual(reading?.sources.map(({ path, anchor }) => ({ path, anchor })), expected, question)
+}
+assert.ok(textOnly('这是什么意思？不要卡片'))
+console.log('Verified', turns.length, 'context scenarios')

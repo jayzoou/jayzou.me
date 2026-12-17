@@ -10,6 +10,7 @@ const schema = z.object({
   HOST: z.string().default('127.0.0.1'),
   PORT: limit(8787, 65535),
   AI_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
+  AI_SECTION_SEARCH: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   BAILIAN_API_KEY: z.string().trim().default(''),
   BAILIAN_BASE_URL: z.url().refine(value => ['https:', 'http:'].includes(new URL(value).protocol), 'Use an HTTP(S) endpoint').default('https://dashscope.aliyuncs.com/compatible-mode/v1'),
   BAILIAN_MODEL: z.string().trim().min(1).default('qwen-plus'),

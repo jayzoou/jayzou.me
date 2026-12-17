@@ -1,44 +1,80 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { PortfolioMessage } from '../../../shared/ai/contracts'
+import { isPrivateChat } from './chatSession'
 
-export function useChatFollow(
-  log: RefObject<HTMLDivElement | null>,
-  displayed: PortfolioMessage[],
-  retrySnapshot: PortfolioMessage[] | undefined,
-  status: string,
-  preferredSources: RefObject<string | undefined>,
-) {
+// Only keep layout state for SPA back navigation, never message text or a pending request.
+let reading: { question: string; top: number; expanded: string[] } | undefined
+
+export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: string) {
   const [showLatest, setShowLatest] = useState(false)
-  const follow = useRef(true)
+  const mode = useRef<'question' | 'paused' | 'latest'>('question')
+  const expected = useRef(0)
+  const restored = useRef<number | undefined>(undefined)
 
   useEffect(() => {
-    const element = log.current
-    if (!element || !follow.current) return
-    const turn = preferredSources.current ? element.querySelector(`[data-chat-turn="${CSS.escape(preferredSources.current)}"]`) : null
-    const sourceList = turn?.querySelector('.ai-article-list')
-    if (sourceList && !retrySnapshot) {
-      preferredSources.current = undefined
-      element.scrollTop += sourceList.getBoundingClientRect().top - element.getBoundingClientRect().top - 12
-      if (element.scrollHeight - element.scrollTop - element.clientHeight >= 80) {
-        follow.current = false
-        setShowLatest(true)
+    const el = log.current
+    if (!el || !question) return
+    mode.current = 'question'
+    restored.current = undefined
+    if (reading?.question === question && !isPrivateChat()) {
+      for (const item of el.querySelectorAll<HTMLDetailsElement>('details[data-reading]')) {
+        if (reading.expanded.includes(item.dataset.reading ?? '')) item.open = true
       }
-      return
+      restored.current = reading.top
+      mode.current = 'paused'
     }
-    element.scrollTop = element.scrollHeight
-  }, [displayed, retrySnapshot, status, log, preferredSources])
+    reading = undefined
+    const turn = el.querySelector<HTMLElement>('[data-chat-turn]:last-of-type')
+    const align = () => {
+      if (restored.current !== undefined) el.scrollTop = restored.current
+      else if (mode.current === 'latest') el.scrollTop = el.scrollHeight
+      else if (mode.current === 'question' && turn) {
+        // Never scroll past the start of this question when late cards arrive.
+        el.scrollTop += turn.getBoundingClientRect().top - el.getBoundingClientRect().top - 12
+      }
+      expected.current = el.scrollTop
+      setShowLatest(el.scrollHeight - el.scrollTop - el.clientHeight > 32)
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(el)
+    if (turn) observer.observe(turn)
+    return () => observer.disconnect()
+  }, [question, log])
 
-  const resumeFollow = () => { follow.current = true; setShowLatest(false) }
+  useEffect(() => {
+    const el = log.current
+    if (!el || !question) return
+    function save(event: MouseEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('a')) return
+      if (!el || !question || isPrivateChat()) { reading = undefined; return }
+      reading = { question, top: el.scrollTop, expanded: Array.from(el.querySelectorAll<HTMLDetailsElement>('details[data-reading][open]'), item => item.dataset.reading ?? '') }
+    }
+    el.addEventListener('click', save, true)
+    return () => el.removeEventListener('click', save, true)
+  }, [question, log])
+
+  const resumeFollow = () => {
+    mode.current = 'question'
+    restored.current = undefined
+    reading = undefined
+    setShowLatest(false)
+  }
   const scrollToLatest = () => {
     resumeFollow()
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
+    mode.current = 'latest'
+    if (log.current) {
+      log.current.scrollTop = log.current.scrollHeight
+      expected.current = log.current.scrollTop
+    }
   }
   const onScroll = () => {
-    const element = log.current
-    if (!element) return
-    follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-    setShowLatest(!follow.current)
+    const el = log.current
+    if (!el || Math.abs(el.scrollTop - expected.current) < 1) return
+    restored.current = undefined
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight
+    mode.current = remaining <= 2 ? 'latest' : 'paused'
+    expected.current = el.scrollTop
+    setShowLatest(remaining > 32)
   }
-
   return { showLatest, scrollToLatest, resumeFollow, onScroll }
 }

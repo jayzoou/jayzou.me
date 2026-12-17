@@ -1,3 +1,4 @@
+import { activities } from '../../shared/ai/activities.js'
 import { qualifies, threshold, weights, sourceLimit } from '../../shared/ai/ranking.js'
 import type { Ranking } from '../../shared/ai/trace.js'
 import { readFile } from 'node:fs/promises'
@@ -77,6 +78,8 @@ export function articleSource(article: Knowledge['articles'][number], section = 
   const start = positions.length ? Math.max(0, Math.min(...positions) - 45) : 0
   const end = start + 350
   return {
+    activity: article.activities?.find(item => activities.some(entry => entry.id === item.id
+      && entry.path === article.path && entry.sections.some(anchor => anchor === section?.anchor))),
     path: article.path, title: article.title, description: article.description,
     anchor: section?.anchor || '', heading: section?.heading,
     excerpt: (start ? '…' : '') + text.slice(start, end).trim() + (text.length > end ? '…' : ''),
@@ -84,15 +87,16 @@ export function articleSource(article: Knowledge['articles'][number], section = 
 }
 
 export function resolveSources(knowledge: Knowledge, references: SourceReference[]) {
-  return references.map(({ path, anchor }) => {
+  return references.map(({ path, anchor, version }) => {
+    if (version && version !== knowledge.version) return undefined
     const article = knowledge.articles.find(item => item.path === path)
     if (!article) return undefined
     const section = article.sections.find(item => item.anchor === anchor)
-    return !anchor || section ? articleSource(article, section) : undefined
+    return !anchor || section ? { ...articleSource(article, section), version: knowledge.version } : undefined
   })
 }
 
-const topics = [
+export const topics = [
   ['闭包', 'closure'], ['事件循环', 'event loop', 'event_loop'], ['防抖', 'debounce'],
   ['节流', 'throttle'], ['作用域', 'scope'], ['原型链', 'prototype chain'],
   ['渲染流程', '浏览器渲染', 'rendering pipeline'],

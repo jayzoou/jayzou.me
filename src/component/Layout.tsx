@@ -14,6 +14,8 @@ import { Heading2, Heading3 } from './HeadingAnchor'
 import ArticleAssistant from './ai/ArticleAssistant'
 import ArticleReturnLink from './ArticleReturnLink'
 import { normalizeRoute } from '../lib/pageRoutes'
+import { ReadingIndex, useReadingIndex } from '../lib/ai/readingIndex'
+import { SetGuideActivity, type GuideActivity } from '../lib/ai/guideActivity'
 
 const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
@@ -21,6 +23,7 @@ const Layout = () => {
   const { pathname, hash, key, search, state } = useLocation()
   const navigate = useNavigate()
   const [request, setRequest] = useState<ExploreRequest>()
+  const [activity, setActivity] = useState<GuideActivity>('idle')
   const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => {
     setRequest(previous => destination
       ? { trigger, destination, sequence: (previous?.sequence ?? 0) + 1 }
@@ -41,6 +44,7 @@ const Layout = () => {
   const [slowPath, setSlowPath] = useState<string>()
   const entry = getArticleEntry(pathname)
   const published = entry?.article.status === 'published' ? entry : undefined
+  const readingIndex = useReadingIndex(!!published)
   const category = published?.category
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
@@ -80,9 +84,13 @@ const Layout = () => {
   return <ExploreEntry.Provider value={open}>
     <ExploreActive.Provider value={!!request}>
       <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
-        <NavBar />
+        <NavBar activity={pathname === '/' && !request ? activity : 'idle'} />
         <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
-        {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>{content}</ArticleHeadings> : content}
+        <SetGuideActivity.Provider value={setActivity}>
+          {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>
+            <ReadingIndex.Provider value={readingIndex}>{content}</ReadingIndex.Provider>
+          </ArticleHeadings> : content}
+        </SetGuideActivity.Provider>
         <ScrollRestoration storageKey="jay-scroll-positions" />
       </div>
     </ExploreActive.Provider>

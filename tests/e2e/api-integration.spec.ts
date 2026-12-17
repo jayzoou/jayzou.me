@@ -7,7 +7,8 @@ test('compiled API streams the public profile and article sources through previe
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
 
   const response = page.waitForResponse(response => new URL(response.url()).pathname === '/api/chat')
-  await page.getByRole('button', { name: '介绍一下你的技术背景' }).click()
+  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.getByRole('button', { name: '发送', exact: true }).click()
   const stream = await response
   expect(stream.headers()['content-type']).toContain('text/event-stream')
   expect(stream.headers()['x-request-id']).toBeTruthy()
@@ -21,7 +22,7 @@ test('compiled API streams the public profile and article sources through previe
   await page.getByRole('button', { name: '发送' }).click()
   const body = (await nextRequest).postDataJSON()
   expect(body.messages).toEqual([
-    { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '介绍一下你的技术背景' }] },
+    { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '介绍一下 Jay 的技术背景' }] },
     { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '有哪些关于闭包的文章？' }] },
   ])
 
@@ -29,6 +30,8 @@ test('compiled API streams the public profile and article sources through previe
   await expect(source).toHaveAttribute('href', /\/posts\/js_core\/closure\/#heading-/)
   await expect(source).toBeInViewport()
   await expect(page.getByRole('link', { name: /^词性/ })).toHaveCount(0)
+  await expect(page.locator('.ai-article-list').getByRole('link')).toHaveCount(1)
+  await page.locator('.source-more > summary').click()
   const previous = page.locator('.ai-article-list').last().getByRole('link').nth(1)
   await expect(previous).toHaveAttribute('href', /\/posts\//)
   const secondHref = await previous.getAttribute('href')

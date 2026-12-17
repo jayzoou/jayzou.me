@@ -172,7 +172,18 @@ export async function* mockProposal(context: ExploreContext, raw: unknown): Asyn
 
 export function createFixtureService(context: MockContext): AIService {
   return {
-    async *chat(messages, signal, source, facts, agent, report, notice, previousTopic) {
+    async *chat(messages, signal, { focus: source, exploration: facts, agent, report, previousTopic, reading }) {
+      let notice: string | undefined
+      if (reading) {
+        report?.({ stage: 'route', mode: 'live' })
+        report?.(reading.event ?? { stage: 'search', method: 'reference', duration: 0, paths: reading.sources.map(s => s.path) })
+        report?.({ stage: 'model' })
+        yield { type: 'start', messageId: randomUUID() }
+        const summary = reading.sources.map(s => '《' + s.title + '》的「' + s.heading + '」一节').join('和')
+        yield* textEvents('你问的是' + summary + '。', context.delayMs, signal)
+        yield { type: 'finish', finishReason: 'stop' }
+        return
+      }
       const questions = messages.filter(turn => turn.role === 'user')
       const query = questions.at(-1)?.content ?? ''
       if (facts) {

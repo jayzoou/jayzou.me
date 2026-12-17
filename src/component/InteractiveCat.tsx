@@ -1,14 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { lookAt } from '../lib/catMotion'
+import { lookAt, type CatPose } from '../lib/catMotion'
+import type { GuideActivity } from '../lib/ai/guideActivity'
 import { useExploreTarget } from '../lib/explore/targets'
 import CatFace from './CatFace'
 
+const poses = {
+  focused: lookAt(59, 107),
+  typing: lookAt(88, 95),
+  thinking: lookAt(12, -18),
+  replying: lookAt(45, 86),
+}
+const neutral = lookAt(32, 36, { radius: 0, rotation: 0, shift: 0 })
+
 type InteractiveCatProps = {
+  activity: GuideActivity
   size?: number
   className?: string
 }
 
-const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
+const InteractiveCat = ({ activity, size = 28, className = '' }: InteractiveCatProps) => {
   const svgRef = useRef<SVGSVGElement>(null)
   const { publish, active } = useExploreTarget('interactive-cat', '页头小猫', svgRef)
   const leftPupil = useRef<SVGCircleElement>(null)
@@ -17,6 +27,8 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
   const rightShine = useRef<SVGCircleElement>(null)
   const face = useRef<SVGGElement>(null)
   const [hovered, setHovered] = useState(false)
+  const [reduced, setReduced] = useState(false)
+  const pointer = useRef<CatPose | null>(null)
 
   // Pointer tracking writes SVG attributes directly; React state would re-render the header at 60fps.
   useEffect(() => {
@@ -25,6 +37,19 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
 
     let raf = 0
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    const draw = (result: CatPose) => {
+      svg.style.transform = `rotate(${result.rotDeg.toFixed(2)}deg)`
+      leftPupil.current?.setAttribute('cx', result.left.x.toFixed(2))
+      leftPupil.current?.setAttribute('cy', result.left.y.toFixed(2))
+      rightPupil.current?.setAttribute('cx', result.right.x.toFixed(2))
+      rightPupil.current?.setAttribute('cy', result.right.y.toFixed(2))
+      leftShine.current?.setAttribute('cx', (result.left.x + 1.5).toFixed(2))
+      leftShine.current?.setAttribute('cy', (result.left.y - 1.5).toFixed(2))
+      rightShine.current?.setAttribute('cx', (result.right.x + 1.5).toFixed(2))
+      rightShine.current?.setAttribute('cy', (result.right.y - 1.5).toFixed(2))
+      face.current?.setAttribute('transform', `translate(${result.faceShift.x.toFixed(2)} ${result.faceShift.y.toFixed(2)})`)
+    }
 
     const onMove = (event: MouseEvent) => {
       if (reducedMotion.matches) return
@@ -37,35 +62,31 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
         const x = (event.clientX - rect.left) * scale
         const y = (event.clientY - rect.top) * scale
         const result = lookAt(x, y)
+        pointer.current = result
+        if (activity === 'thinking' || activity === 'replying' || activity === 'complete') return
+        draw(result)
         if (active()) publish(() => ({
           '指针 · SVG 坐标': `${Math.round(x)}, ${Math.round(y)}`,
           '左瞳孔中心': `${result.left.x.toFixed(1)}, ${result.left.y.toFixed(1)}`,
           '右瞳孔中心': `${result.right.x.toFixed(1)}, ${result.right.y.toFixed(1)}`,
           '转头角度': `${result.rotDeg.toFixed(2)}°`,
         }))
-
-        svg.style.transform = `rotate(${result.rotDeg.toFixed(2)}deg)`
-        leftPupil.current?.setAttribute('cx', result.left.x.toFixed(2))
-        leftPupil.current?.setAttribute('cy', result.left.y.toFixed(2))
-        rightPupil.current?.setAttribute('cx', result.right.x.toFixed(2))
-        rightPupil.current?.setAttribute('cy', result.right.y.toFixed(2))
-        leftShine.current?.setAttribute('cx', (result.left.x + 1.5).toFixed(2))
-        leftShine.current?.setAttribute('cy', (result.left.y - 1.5).toFixed(2))
-        rightShine.current?.setAttribute('cx', (result.right.x + 1.5).toFixed(2))
-        rightShine.current?.setAttribute('cy', (result.right.y - 1.5).toFixed(2))
-        face.current?.setAttribute('transform', `translate(${result.faceShift.x.toFixed(2)} ${result.faceShift.y.toFixed(2)})`)
       })
     }
 
     window.addEventListener('mousemove', onMove)
     const resetTransform = () => {
-      if (!reducedMotion.matches) {
-        publish(() => ({ '跟随': '移动鼠标开始观察' }))
+      cancelAnimationFrame(raf)
+      setReduced(reducedMotion.matches)
+      if (reducedMotion.matches) {
+        pointer.current = null
+        draw(neutral)
+        svg.style.transform = ''
+        publish(() => ({ '跟随': '已减少动态效果' }))
         return
       }
-      cancelAnimationFrame(raf)
-      svg.style.transform = ''
-      publish(() => ({ '跟随': '已减少动态效果' }))
+      draw(activity === 'idle' || activity === 'complete' ? pointer.current ?? neutral : poses[activity])
+      publish(() => ({ '跟随': '移动鼠标开始观察' }))
     }
     resetTransform()
     reducedMotion.addEventListener('change', resetTransform)
@@ -76,11 +97,13 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
       cancelAnimationFrame(raf)
       svg.style.transform = ''
     }
-  }, [active, publish])
+  }, [active, publish, activity])
 
   return (
     <svg
       ref={svgRef}
+      data-activity={reduced ? 'idle' : activity}
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 64 64"
@@ -95,7 +118,7 @@ const InteractiveCat = ({ size = 28, className = '' }: InteractiveCatProps) => {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <CatFace hovered={hovered} parts={{ leftPupil, rightPupil, leftShine, rightShine, face }} />
+      <CatFace hovered={hovered} blink={!reduced && activity === 'complete'} parts={{ leftPupil, rightPupil, leftShine, rightShine, face }} />
     </svg>
   )
 }

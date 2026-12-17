@@ -8,10 +8,13 @@ const text = z.string().trim().min(1).max(4000)
 const localPath = z.string().regex(/^\/posts\/[\w/-]+\/$/)
 export const sectionSchema = z.enum(['overview', 'skills', 'experience', 'education', 'projects'])
 export const sourceReferenceSchema = z.object({
+  version: z.string().min(1).max(128).optional(),
   path: localPath,
   anchor: z.string().regex(/^[\w-]*$/),
 })
+const activitySchema = z.object({ id: z.enum(['likes', 'loop']), anchor: text, capability: text })
 export const sourceSchema = sourceReferenceSchema.extend({
+  activity: activitySchema.optional(),
   title: text,
   description: z.string().max(4000),
   heading: text.optional(),
@@ -31,6 +34,7 @@ export const knowledgeSchema = z.object({
   version: z.string().min(1),
   articles: z.array(z.object({
     path: localPath, title: text, description: z.string().max(4000), category: text,
+    activities: z.array(activitySchema).optional(),
     sections: z.array(z.object({ anchor: z.string().regex(/^[\w-]*$/), heading: text, text: z.string().max(30000) })),
   })),
 })
@@ -128,7 +132,7 @@ export type PortfolioTools = {
   openInteractiveDemo: { input: { topic: string }; output: Artifact }
 }
 export type PortfolioMessage = UIMessage<
-  { contractVersion: string },
+  { contractVersion: string; direct?: boolean; references?: SourceReference[]; continued?: boolean; reference?: SourceReference; newTopic?: boolean },
   { reading: Source[]; insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
   PortfolioTools
 >

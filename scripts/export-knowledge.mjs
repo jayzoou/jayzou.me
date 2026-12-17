@@ -2,17 +2,21 @@ import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { gzipSync } from 'node:zlib'
 import { categories } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
-import { extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
+import { activities } from '../shared/ai/activities.ts'
+import { activityIndex, extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
 
 const root = new URL('../dist/', import.meta.url)
 const output = new URL('../build/api/server/data/', import.meta.url)
 const shardDirectory = new URL('knowledge/', output)
 const groups = await Promise.all(categories.map(async category => ({
   category,
-  articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => ({
-    path: `${article.path}/`, title: article.title, description: article.description, category: category.label,
-    sections: extractSections(await readFile(new URL(`.${article.path}/index.html`, root), 'utf8'), article.title),
-  }))),
+  articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => {
+    const path = article.path + '/'
+    const html = await readFile(new URL(`.${path}index.html`, root), 'utf8')
+    const sections = extractSections(html, article.title)
+    return { path, title: article.title, description: article.description, category: category.label,
+      sections, activities: activityIndex(html, path, sections, activities) }
+  })),
 })))
 const articles = groups.flatMap(group => group.articles)
 const version = knowledgeVersion(articles)
@@ -43,6 +47,8 @@ for (const { category, articles: categoryArticles } of groups) {
 // The manifest is the commit point: swap it in only after every shard is on disk.
 const index = knowledgeIndexSchema.parse({ version, shards })
 await atomicWrite(output, 'knowledge.json', index)
+await atomicWrite(root, 'reading-index.json', { version,
+  anchors: Object.fromEntries(articles.map(article => [article.path, article.sections.map(s => s.anchor)])) })
 const listed = new Set(shards.map(shard => shard.file.slice('knowledge/'.length)))
 for (const name of await readdir(shardDirectory)) if (!listed.has(name)) await rm(new URL(name, shardDirectory), { force: true })
 console.log(`Exported ${articles.length} published articles for AI in ${shards.length} shards (${version})`)

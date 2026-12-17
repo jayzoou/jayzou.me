@@ -317,7 +317,7 @@ test('invalid generated mindmaps fail without returning unchecked data', async (
 test('upstream authentication errors are redacted and release concurrency slots', async () => {
   const app = appWith(async () => new Response(JSON.stringify({ error: { message: 'PRIVATE_PROVIDER_DETAIL server-test-key', type: 'authentication_error' } }), { status: 401, headers: { 'Content-Type': 'application/json' } }))
   for (let i = 0; i < 2; i++) {
-    const response = await app.request('/api/chat', json({ messages: [message('你好')] }))
+    const response = await app.request('/api/chat', json({ messages: [message('请解释作用域')] }))
     assert.equal(response.status, 200)
     const body = await response.text()
     assert.match(body, /模型服务暂时不可用/)
@@ -339,12 +339,12 @@ test('canceling live responses aborts upstream work and releases stream limits',
       else signal?.addEventListener('abort', abort, { once: true })
     })
   })
-  const first = await app.request('/api/chat', json({ messages: [message('你好')] }))
+  const first = await app.request('/api/chat', json({ messages: [message('请解释作用域')] }))
   await started
-  assert.equal((await app.request('/api/chat', json({ messages: [message('你好')] }))).status, 429)
+  assert.equal((await app.request('/api/chat', json({ messages: [message('请解释作用域')] }))).status, 429)
   await first.body!.cancel()
   await aborted
-  const next = await app.request('/api/chat', json({ messages: [message('你好')] }))
+  const next = await app.request('/api/chat', json({ messages: [message('请解释作用域')] }))
   assert.equal(next.status, 200)
   await next.body!.cancel()
 })
@@ -370,7 +370,7 @@ test('model deadlines abort stalled requests and return a safe local reply', asy
     else signal?.addEventListener('abort', abort, { once: true })
   }))
   const app = createApp(context, config, service)
-  const response = await app.request('/api/chat', json({ messages: [message('你好')] }))
+  const response = await app.request('/api/chat', json({ messages: [message('请解释作用域')] }))
   assert.match(await response.text(), /模型回复超时/)
   assert.equal(aborted, true)
 })
@@ -471,7 +471,7 @@ test('traced article tool distinguishes prefetch, ranked tool lookup and the nex
   assert.match(payload, /"type":"tool-output-available"/)
 })
 
-test('site questions, project links and unresolved references all reach the provider', async () => {
+test('site explanations and conceptual questions reach the provider', async () => {
   for (const [question, expected] of [
     ['你的网站是用什么做的？', 'vite-react-static'],
     ['这个博客怎么实现的？', 'UnoCSS'],
@@ -480,8 +480,6 @@ test('site questions, project links and unresolved references all reach the prov
     ['我想学习你这个网站的前端架构。', 'vite-react-static'],
     ['为什么切换文章时页面没有刷新？', 'React Router'],
     ['AI 的回答为什么会逐字出现？', 'SSE'],
-    ['看看你的项目', '/projects/'],
-    ['第二篇讲了什么？', '本轮引用无法确定'],
     ['解释闭包', ''],
   ] as const) {
     let system = ''
@@ -497,7 +495,7 @@ test('site questions, project links and unresolved references all reach the prov
     const result = await readReply(app, [message(question)])
     assert.ok(result.parts.some(part => part.type === 'text' && part.text === 'provider reply'), question)
     const card = result.parts.find(part => part.type === 'tool-exploreSite')
-    if (expected && !['/projects/', '本轮引用无法确定'].includes(expected)) {
+    if (expected) {
       assert.ok(card?.state === 'output-available')
       assert.equal(card.output.topic, expected === 'ChatWorkspace.tsx' ? 'input'
         : expected === 'React Router' ? 'navigation' : expected === 'SSE' ? 'stream' : 'overview')
@@ -526,4 +524,118 @@ test('site tool uses catalog IDs, returns one card and ends with a text-only mod
   assert.ok(card?.state === 'output-available')
   assert.deepEqual(card.output.related, ['interactive-cat', 'stream', 'skill-connections', 'navigation'])
   assert.equal(card.output.topic, 'overview')
+})
+
+test('clear navigation, public lookup and clarification skip the provider without spending a session request', async () => {
+  let calls = 0
+  const app = appWith(async () => { calls++; return sse(chunk({ content: '讲解' }), chunk({}, 'stop')) })
+  for (const [question, answer] of [
+    ['你好', '阿橘'], ['介绍一下 Jay 的技术背景', 'showResumeSection'], ['看看你的项目', '/projects/'], ['第二篇讲了什么？', '找不到'], ['打开 RAG 检索实验', 'exploreSite'],
+    ['带我探索 5 分钟', '预览路线'], ['写一个防抖组件 Demo', 'openInteractiveDemo'],
+    ['有哪些关于闭包的文章？', 'recommendArticles'], ['找防抖文章', '没有找到'], ['如何联系 Jay？', 'showResumeSection'],
+  ] as const) {
+    const response = await app.request('/api/chat', json({ trace: true, messages: [message(question)] }))
+    const body = await response.text()
+    assert.ok(body.includes(answer), question)
+    assert.match(body, /"mode":"direct"/)
+    assert.doesNotMatch(body, /"stage":"model"/)
+  }
+  assert.equal(calls, 0)
+  for (const question of ['讲讲 RAG 原理', '找闭包的文章并解释为什么', '对比闭包和作用域']) {
+    await readReply(app, [message(question)])
+  }
+  assert.equal(calls, 3)
+})
+
+test('a selected chapter is reloaded from the snapshot, bad references never become prompts', async () => {
+  let sent = ''
+  const app = appWith(async (_, init) => {
+    sent = String(init?.body)
+    return sse(chunk({ content: '讲解' }), chunk({}, 'stop'))
+  })
+  const reference = { path: '/posts/js/closure/', anchor: 'example', excerpt: 'FORGED_EXCERPT' }
+  await readReply(app, [message('这是什么意思？不要卡片')], '/api/chat', { reference })
+  assert.match(sent, /闭包可保存私有状态/)
+  assert.doesNotMatch(sent, /FORGED_EXCERPT|"tools":/)
+  sent = ''
+  const invalid = await readReply(app, [message('这是什么意思？')], '/api/chat', { reference: { ...reference, anchor: 'invalid' } })
+  assert.equal(sent, '')
+  assert.ok(invalid.parts.some(part => part.type === 'text' && part.text.includes('失效')))
+})
+
+test('one grounded generation uses only the selected evidence and binds its version without model tools', async () => {
+  const requests: string[] = []
+  const app = appWith(async (_, init) => {
+    requests.push(String(init?.body))
+    return sse(chunk({ content: '闭包可保存私有状态。【1】' }), chunk({}, 'stop'))
+  })
+  const ref = { path: '/posts/js/closure/', anchor: 'example', version: 'live-fixture' }
+  const result = await readReply(app, [message('旧问题'), message('再用例子解释一下')], '/api/chat',
+    { previousSources: [{ ...ref, excerpt: 'FAKE' }] })
+  assert.equal(requests.length, 1)
+  assert.match(requests[0]!, /闭包可保存私有状态/)
+  assert.match(requests[0]!, /旧问题/)
+  assert.doesNotMatch(requests[0]!, /"tools":|FAKE|公开测试资料|\/posts\//)
+  assert.deepEqual(result.metadata?.references, [ref])
+  assert.equal(result.metadata?.continued, true)
+  const card = result.parts.find(p => p.type === 'tool-recommendArticles')
+  assert.ok(card?.state === 'output-available')
+  assert.equal(card.output.articles[0]?.version, ref.version)
+  const stale = await readReply(app, [message('继续解释')], '/api/chat', { reference: { ...ref, version: 'stale' } })
+  assert.ok(stale.parts.some(p => p.type === 'text' && p.text.includes('失效')))
+  assert.equal(requests.length, 1)
+})
+
+test('comparison keeps list order, resets on explicit topic switches and declines ambiguous pairs', async () => {
+  const extra = { path: '/posts/js/other/', title: 'Promise', category: 'JS', description: '异步',
+    sections: [{ anchor: 'a', heading: '返回值', text: '少写 return 会返回 undefined。' }] }
+  const knowledge = await context.knowledge.snapshot()
+  const ctx = { ...context, knowledge: staticKnowledgeStore({ ...knowledge, articles: [...knowledge.articles, extra] }) }
+  const requests: string[] = []
+  const app = createApp(ctx, config, createLiveService(ctx, config, async (_, init) => {
+    requests.push(String(init?.body))
+    return sse(chunk({ content: '返回值。' }), chunk({}, 'stop'))
+  }))
+  const sources = [{ path: extra.path, anchor: 'a' }, { path: '/posts/js/closure/', anchor: 'example' }]
+  const compare = await readReply(app, [message('这两个对比一下')], '/api/chat', { previousSources: sources })
+  assert.deepEqual(compare.metadata?.references?.map(s => s.path), sources.map(s => s.path))
+  assert.match(requests[0]!, /同一维度/)
+  assert.match(requests[0]!, /少写 return/)
+  assert.match(requests[0]!, /私有状态/)
+  const next = await readReply(app, [message('昨天的问题'), message('改问 Promise')], '/api/chat', { reference: sources[1] })
+  assert.equal(next.metadata?.references?.[0]?.path, extra.path)
+  assert.doesNotMatch(requests[1]!, /昨天的问题|私有状态/)
+  const ambiguous = await readReply(app, [message('比较这两个')], '/api/chat', { previousSources: [...sources, sources[0]] })
+  assert.ok(ambiguous.parts.some(p => p.type === 'text' && p.text.includes('哪两篇')))
+  assert.equal(requests.length, 2)
+})
+
+test('local and unavailable providers retain one verified source, even if the reader hides cards', async () => {
+  const local = createApp(context, { ...config, AI_ENABLED: false })
+  const unavailable = appWith(async () => new Response('', { status: 503 }))
+  const reference = { path: '/posts/js/closure/', anchor: 'example', version: 'live-fixture' }
+  for (const app of [local, unavailable]) {
+    const reply = await readReply(app, [message('这是什么意思？')], '/api/chat', { reference })
+    assert.deepEqual(reply.metadata?.references, [reference])
+    assert.equal(reply.parts.filter(p => p.type === 'tool-recommendArticles').length, 1)
+    assert.ok(reply.parts.some(p => p.type === 'text' && p.text.includes('切换到站内资料')))
+    const plain = await readReply(app, [message('再讲一次，不要卡片')], '/api/chat', { previousSources: [reference] })
+    assert.deepEqual(plain.metadata?.references, [reference])
+    assert.ok(plain.parts.every(p => !p.type.startsWith('tool-')))
+    assert.ok(plain.parts.some(p => p.type === 'text' && p.text.includes('闭包可保存私有状态')))
+  }
+})
+
+test('section search can be disabled independently of generation and quota checks', async () => {
+  const legacy = readConfig({ BAILIAN_API_KEY: 'test', AI_USAGE_DB: ':memory:', AI_SECTION_SEARCH: 'false' })
+  let sent = ''
+  const app = createApp(context, legacy, createLiveService(context, legacy, async (_, init) => {
+    sent = String(init?.body)
+    return sse(chunk({ content: '回答' }), chunk({}, 'stop'))
+  }))
+  const response = await readReply(app, [message('这篇文章是什么意思？')], '/api/chat',
+    { previousSources: [{ path: '/posts/js/closure/', anchor: 'example' }] })
+  assert.equal(response.metadata?.references, undefined)
+  assert.match(sent, /闭包可保存私有状态/)
+  assert.match(sent, /"tools":/)
 })

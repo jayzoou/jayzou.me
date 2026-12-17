@@ -50,6 +50,8 @@ const rag = z.strictObject({
 }).refine(({ ranking: data, minimum }) => {
   if (!data) return minimum <= (example.candidates[0]?.score ?? 0) + 1
   const { candidates, matched, scanned, groups, required } = data
+  if (data.algorithm === 'bm25' ? data.cutoff !== Math.ceil((candidates[0]?.score ?? 0) * .52)
+    : data.cutoff !== undefined) return false
   return groups <= 2000 && required <= groups && scanned <= 100000 && matched <= scanned &&
     candidates.length >= Math.min(matched, 6) && candidates.length <= matched &&
     minimum <= Math.max(3, (candidates[0]?.score ?? 0) + 1) &&
@@ -57,10 +59,11 @@ const rag = z.strictObject({
     candidates.every((c, i) => published(c.path) && c.section <= 100000 &&
       c.score === c.title + c.description + c.heading + c.body &&
       c.score <= (candidates[i - 1]?.score ?? Infinity) &&
+      (data.algorithm === 'bm25' ? c.score <= 100000 && !c.related && groups <= 32 :
       Object.entries(weights).every(([key, weight]) => {
         const score = c[key as keyof typeof weights]
         return score % weight === 0 && score <= groups * weight
-      }))
+      })))
 })
 const agent = z.strictObject({
   kind: z.literal('agent'), name: z.enum(['recommendArticles', 'showResumeSection', 'openInteractiveDemo', 'exploreSite', 'unknown']),

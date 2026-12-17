@@ -2,7 +2,7 @@ import { siteInput, siteResult } from '../../../shared/ai/siteTool'
 import type { ChatTrace } from './chatTrace'
 import { DefaultChatTransport, generateId, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { artifactSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceSchema } from '../../../shared/ai/contracts'
+import { artifactSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 
@@ -10,7 +10,7 @@ export function apiUrl(path: string) {
   return `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}${path}`
 }
 export const messageSchemas = {
-  metadataSchema: z.object({ contractVersion: z.string() }).optional(),
+  metadataSchema: z.object({ contractVersion: z.string(), direct: z.boolean().optional(), references: z.array(sourceReferenceSchema).max(2).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
   dataSchemas: { reading: z.array(sourceSchema).max(5), insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
   tools: {
     exploreSite: { inputSchema: siteInput, outputSchema: siteResult },
@@ -72,6 +72,18 @@ class PortfolioChatTransport<T extends PortfolioMessage | ExploreMessage> extend
   }
 }
 
+export function messageArticles(message: PortfolioMessage | ExploreMessage) {
+  for (const part of message.parts.slice().reverse()) {
+    if (part.type !== 'tool-recommendArticles' || part.state !== 'output-available') continue
+    const parsed = recommendationsSchema.safeParse(part.output)
+    if (parsed.success) return parsed.data.articles
+  }
+}
+
+function messageReferences(message: PortfolioMessage | ExploreMessage) {
+  return message.metadata?.references ?? messageArticles(message)?.map(({ path, anchor, version }) => ({ path, anchor, version }))
+}
+
 export function createChatTransport<T extends PortfolioMessage | ExploreMessage = PortfolioMessage>(api = '/api/chat', body: Record<string, string> = {}, trace?: ChatTrace) {
   const transport: PortfolioChatTransport<T> = new PortfolioChatTransport<T>({
     api: apiUrl(api), body: { ...body, contractVersion },
@@ -85,24 +97,35 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
       return response
     },
     prepareSendMessagesRequest: ({ messages, id, trigger, messageId, body }) => {
-      const outgoing = messages.slice(-20).flatMap(({ id, role, parts }) => {
+      // A fresh reading starts at its question. Older turns must not reappear on follow-up.
+      const explicit = messages.map(item => item.role === 'user' && !!item.metadata?.newTopic).lastIndexOf(true)
+      const reading = messages.map(item => item.role === 'assistant' && item.metadata?.continued === false).lastIndexOf(true)
+      const topic = messages.slice(Math.max(0, explicit, reading - 1))
+      const reference = topic.at(-1)?.metadata?.reference
+      const outgoing = topic.slice(-20).flatMap(({ id, role, parts }) => {
         if (role !== 'user') return []
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
         return text ? [{ id, role, parts: [{ type: 'text', text }] }] : []
       })
-      const latestSources = messages.slice().reverse().flatMap(message => message.parts.slice().reverse().flatMap(part => {
-        if (part.type !== 'tool-recommendArticles' || part.state !== 'output-available') return []
-        const parsed = recommendationsSchema.safeParse(part.output)
-        return parsed.success ? [parsed.data.articles] : []
-      })).find(articles => articles.length)
-      const previousTopic = messages.at(-2)?.parts.flatMap(part => {
+      // A response without sources breaks the chain. An ordinal selection keeps the original list.
+      const previous = topic.at(-2)
+      const previousSources = previous && messageReferences(previous)
+      let previousList
+      if (previous?.metadata?.continued) {
+        for (const reply of topic.slice(0, -2).reverse()) {
+          if (reply.role !== 'assistant') continue
+          const refs = messageReferences(reply)
+          if (refs && refs.length > 1) { previousList = refs; break }
+          if (!reply.metadata?.continued) break
+        }
+      }
+      const previousTopic = topic.at(-2)?.parts.flatMap(part => {
         if (part.type !== 'tool-exploreSite' || part.state !== 'output-available') return []
         const result = siteResult.safeParse(part.output)
         return result.success ? [result.data.topic] : []
       })[0]
-      const previousSources = latestSources?.map(({ path, anchor }) => ({ path, anchor }))
       trace?.request(outgoing.length)
-      return { body: { ...body, id, trigger, messageId, previousSources, previousTopic, messages: outgoing, trace: trace ? true : undefined } }
+      return { body: { ...body, id, trigger, messageId, reference, previousSources, previousList, previousTopic, messages: outgoing, trace: trace ? true : undefined } }
     },
   })
   return transport

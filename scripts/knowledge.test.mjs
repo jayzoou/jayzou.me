@@ -12,7 +12,7 @@ test('knowledge export fails for missing static body', () => {
 })
 test('knowledge retains worked answers while excluding embedded lesson controls', () => {
   const sections = extractSections('<main><h2 id="exercise">题目</h2><p>预测顺序</p><div data-knowledge-exclude><p>你的预测</p><ol><li>等待运行</li></ol></div><details><summary>查看解析</summary><p>先执行同步代码</p></details></main>', '文章')
-  assert.deepEqual(sections, [{ heading: '题目', anchor: 'exercise', text: '预测顺序 先执行同步代码' }])
+  assert.deepEqual(sections, [{ heading: '题目', anchor: 'exercise', text: '预测顺序\n先执行同步代码' }])
 })
 test('content versions do not change when schema parsing reorders object keys', () => {
   assert.equal(knowledgeVersion([{ title: 'A', sections: [{ heading: 'H', anchor: 'h', text: '正文' }] }]), knowledgeVersion([{ sections: [{ text: '正文', anchor: 'h', heading: 'H' }], title: 'A' }]))

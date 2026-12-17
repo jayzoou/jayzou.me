@@ -59,7 +59,7 @@ test('article compilation matches the static page, keeps reading intact and foll
 test('the feature list leads to published articles and an invalid report leaves the live outline available', async ({ page }) => {
   await page.route('**/article-trace.json', route => route.fulfill({ json: { path: '/posts/other' } }))
   await page.goto('/')
-  await page.getByRole('button', { name: '自己逛逛' }).click()
+  await page.getByRole('button', { name: '直接看实现' }).click()
   const panel = page.getByRole('complementary', { name: '拆开看看' })
   await panel.getByRole('button', { name: /04.*文章生成/ }).click()
   await panel.getByRole('link', { name: /徒手实现 LLM/ }).click()

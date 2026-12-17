@@ -12,6 +12,19 @@ function text(node) {
   return node.nodeName === '#text' ? node.value : children(node).map(text).join(' ')
 }
 
+export function activityIndex(html, path, sections, registry) {
+  const allowed = registry.filter(item => item.path === path)
+  if (!allowed.length) return undefined
+  const tree = parse(html)
+  return allowed.map(({ id, anchor, capability, sections: targets }) => {
+    if (!find(tree, node => attribute(node, 'data-reading-activity') === id)
+      || ![anchor, ...targets].every(key => sections.some(section => section.anchor === key))) {
+      throw new Error('Missing registered activity or section: ' + path + '#' + anchor)
+    }
+    return { id, anchor, capability }
+  })
+}
+
 export function extractSections(html, title) {
   const main = find(parse(html), node => node.tagName === 'main')
   if (!main) throw new Error(`Missing article main: ${title}`)
@@ -25,7 +38,7 @@ export function extractSections(html, title) {
       return
     }
     if (['p', 'pre', 'ul', 'ol', 'table', 'blockquote'].includes(node.tagName)) {
-      current.text += ` ${text(node).replace(/\s+/g, ' ').trim()}`
+      current.text += `\n${text(node).replace(/\s+/g, ' ').trim()}`
       return
     }
     if (attribute(node, 'class')?.split(' ').includes('article-assistant')) return

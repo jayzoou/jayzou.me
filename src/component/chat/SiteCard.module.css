@@ -5,7 +5,9 @@
 }
 .card p { margin-block: .35rem; color: var(--color-muted); }
 .card small { color: var(--color-muted); font-size: .76rem; }
-.rows { margin-block: .65rem; }
+.rows { margin-block: .25rem; }
+.more > summary { font-size: .8rem; color: var(--color-muted); cursor: pointer; padding-block: .4rem; }
+.card > .rows button { color: var(--color-brand); }
 .rows > small { display: block; margin: .8rem 0 .2rem; }
 .rows button, .rows summary {
   display: flex;

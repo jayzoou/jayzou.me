@@ -4,8 +4,8 @@ import { lookAt, type CatPose } from '../lib/catMotion'
 type Parts = Record<'leftPupil' | 'rightPupil' | 'leftShine' | 'rightShine', Ref<SVGCircleElement>> & { face: Ref<SVGGElement> }
 const neutral = lookAt(32, 36, { radius: 0, rotation: 0, shift: 0 })
 
-export default function CatFace({ parts, hovered = false, pose = neutral }: {
-  parts?: Parts; hovered?: boolean; pose?: CatPose
+export default function CatFace({ parts, hovered = false, blink = false, pose = neutral }: {
+  parts?: Parts; hovered?: boolean; blink?: boolean; pose?: CatPose
 }) {
   const { left, right, faceShift } = pose
   const eyeTransition = 'opacity 0.2s ease'
@@ -35,7 +35,7 @@ export default function CatFace({ parts, hovered = false, pose = neutral }: {
       <ellipse cx="32" cy="36" rx="25" ry="22" fill="#f5a623" />
       <ellipse cx="32" cy="38" rx="18" ry="15" fill="#ffe0b2" />
 
-      <g style={{ opacity: hovered ? 0 : 1, transition: eyeTransition }}>
+      <g style={{ opacity: hovered || blink ? 0 : 1, transition: eyeTransition }}>
         <ellipse cx="22" cy="32" rx="5.5" ry="6" fill="white" />
         <ellipse cx="42" cy="32" rx="5.5" ry="6" fill="white" />
         <circle ref={parts?.leftPupil} cx={left.x} cy={left.y} r="3" fill="#1a1a2e" />
@@ -43,7 +43,7 @@ export default function CatFace({ parts, hovered = false, pose = neutral }: {
         <circle ref={parts?.leftShine} cx={left.x + 1.5} cy={left.y - 1.5} r="1.2" fill="white" opacity="0.9" />
         <circle ref={parts?.rightShine} cx={right.x + 1.5} cy={right.y - 1.5} r="1.2" fill="white" opacity="0.9" />
       </g>
-      <g style={{ opacity: hovered ? 1 : 0, transition: eyeTransition }}>
+      <g style={{ opacity: hovered || blink ? 1 : 0, transition: eyeTransition }}>
         <path d="M17 33 Q22 27 27 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M37 33 Q42 27 47 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
       </g>

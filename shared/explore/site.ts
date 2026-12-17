@@ -52,7 +52,7 @@ export const site: Record<SiteId, SiteEntry> = {
   'skill-connections': experiment('skill-connections', ['技能图谱', '技能树', '技能连线', '贝塞尔'], ['curve', 'bend'], ['interactive-cat']),
   input: {
     title: '首页输入框', question: '这个输入框是怎么写的？', terms: ['输入框', '对话框', '聊天框'],
-    explanation: 'React 控制 textarea，输入时同步会话草稿。Enter 发送，Shift + Enter 换行，输入法正在组字时跳过提交。',
+    explanation: 'React 控制 textarea。示例问题只填草稿，手机回车换行、点箭头发送，电脑 Enter 发送、Shift + Enter 换行。输入法组字时不会提交。',
     tryIt: '在首页输入两行文字，再发送并打开「拆解回复」。',
     files: ['src/component/chat/ChatWorkspace.tsx', 'src/lib/ai/chatSession.ts'], target: { kind: 'knowledge' },
     related: ['stream'], lessons: [],
@@ -66,7 +66,7 @@ export const site: Record<SiteId, SiteEntry> = {
   },
   rag: {
     title: '知识检索', question: '助手怎么找到文章？', terms: ['rag', '知识检索', '知识库', '找到文章', '检索文章'],
-    explanation: '本站用关键词给文章标题、描述、章节标题和正文加权评分，筛选候选后把来源交给模型。没有使用向量数据库。',
+    explanation: '「找文章」在浏览器筛选公开目录。对话中用关键词给文章标题、描述、章节标题和正文加权评分，明确查找时直接展示原文，需要讲解时把来源交给模型。没有使用向量数据库。',
     tryIt: '在「AI 助手」的检索实验调整阈值，观察入选文章变化。推演不改变服务端检索。',
     files: ['server/src/knowledge.ts', 'server/src/chatTrace.ts'],
     target: { kind: 'trace', view: 'rag' }, related: ['stream', 'article'], lessons: ['retrieval'],

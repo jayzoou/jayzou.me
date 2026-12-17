@@ -684,7 +684,7 @@ export const reservedPages = Object.fromEntries(articles
 
 export const siteMetadata = { name: 'Jay Zou', url: 'https://jayzou.me', description: '个人学习笔记与交互演示' }
 const standalonePages: Record<string, { title: string; description: string }> = {
-  '/': { title: 'Jay Zou', description: '与 Jay 的数字助手对话，了解公开简历、查询博客正文与体验交互 Demo。' },
+  '/': { title: 'Jay Zou', description: 'Jay Zou 的前端、算法与英语学习笔记。和 AI 向导阿橘一起找文章、试交互实验、探索网站实现。' },
   '/posts': { title: '文章', description: '前端、算法与计算机基础学习笔记' },
   '/projects': { title: '项目 · Jay Zou', description: 'Jay Zou 的 AI 应用、开发工具和前端开源库，附在线体验、GitHub 源码与 npm 发布入口。' },
   '/skills': { title: '技能图谱 · Jay Zou', description: '探索 Jay Zou 的前端、后端、AI 与算法实践，沿图谱打开对应的博客专题。' },

@@ -6,7 +6,7 @@ test.use({ mockApi: false })
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
 async function start(page: Page, name: RegExp) {
   await page.goto('/?draft=private')
-  await page.getByRole('button', { name: '自己逛逛' }).click()
+  await page.getByRole('button', { name: '直接看实现' }).click()
   const panel = panelOf(page)
   await panel.getByRole('button', { name }).click()
   return panel
@@ -157,7 +157,7 @@ test('a real retrieval shares public scores without the question, answer or a se
   page.on('request', req => { if (req.url().endsWith('/api/chat')) sent.push(req.url()) })
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('闭包 privateQuestion')
-  await input.press('Enter')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
   await page.getByRole('button', { name: '拆解回复' }).click()
   const panel = panelOf(page)
   await panel.getByText('拆解 RAG 检索').click()

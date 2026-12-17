@@ -162,7 +162,7 @@ test('body-only search hits preserve real source anchors', async () => {
 })
 test('AI SDK consumes fragmented Chinese text and tool lifecycle', async () => {
   const message = await reply('有哪些关于闭包的文章？')
-  assert.ok(message.parts.some(part => part.type === 'text' && part.text.includes('原文摘录')))
+  assert.ok(message.parts.some(part => part.type === 'text' && part.text.includes('推荐《闭包》') && part.text.includes('作用域笔记')))
   const part = message.parts.find(part => part.type === 'tool-recommendArticles')
   assert.ok(part?.type === 'tool-recommendArticles' && part.state === 'output-available')
   assert.equal(part.output.articles[0]?.anchor, 'heading-2')

@@ -9,6 +9,7 @@ import { isIP } from 'node:net'
 import type { UIMessageChunk } from 'ai'
 import type { ReportTrace } from '../../shared/ai/trace.js'
 import { Budget, openLedger, Throttled, type Endpoint, type Turn } from './budget.js'
+import { directAnswer } from './direct.js'
 import { siteIntent } from './siteContext.js'
 import { localChat, localReading, localHint, type FallbackReason } from './fallback.js'
 import { Hono, type Context } from 'hono'
@@ -21,9 +22,10 @@ import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
-import { articleSource, searchArticles } from './knowledge.js'
+import { articleSource, resolveSources, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
-import { followUpSource } from './chatReference.js'
+import { retrieve } from './retrieval.js'
+import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActionSchema, eventLoopExercises, eventLoopExerciseSchema, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
 const textPart = z.object({ type: z.literal('text'), text: z.string().max(8000) })
@@ -31,7 +33,9 @@ const chatRequest = z.object({
   contractVersion: z.literal(contractVersion).default(contractVersion),
   messages: z.array(z.object({ id: z.string().max(200), role: z.enum(['user', 'assistant']), parts: z.array(z.unknown()).max(30) })).min(1).max(40),
   previousTopic: siteTopic.optional(),
+  reference: sourceReferenceSchema.optional(),
   previousSources: z.array(sourceReferenceSchema).max(5).optional(),
+  previousList: z.array(sourceReferenceSchema).max(5).optional(),
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
 const eventLoopHelpRequest = chatRequest.extend({ exercise: eventLoopExerciseSchema, action: eventLoopActionSchema })
@@ -45,6 +49,25 @@ type Env = { Variables: { requestId: string; identity?: ReturnType<Budget['ident
 type Events = AsyncGenerator<UIMessageChunk>
 
 type LocalResponse = (reason: FallbackReason) => Events
+
+// These cards come from the same snapshot as the prompt, never from a model-supplied URL.
+async function* withEvidence(events: Events, reading: Reading | undefined, plain: boolean): Events {
+  if (!reading) return yield* events
+  const references = reading.sources.map(({ path, anchor, version }) => ({ path, anchor, version }))
+  for await (const part of events) {
+    if (part.type !== 'start') { yield part; continue }
+    yield { ...part, messageMetadata: { contractVersion, references, continued: reading.continued } }
+    if (!plain) {
+      const toolCallId = randomUUID()
+      yield { type: 'tool-input-available', toolCallId, toolName: 'recommendArticles', input: { query: '' } }
+      yield { type: 'tool-output-available', toolCallId, output: { articles: reading.sources } }
+      for (const s of reading.sources) {
+        const url = s.path + (s.anchor ? '#' + s.anchor : '')
+        yield { type: 'source-url', sourceId: url, url, title: s.title }
+      }
+    }
+  }
+}
 
 async function* guardedStream(turn: Turn, events: Events, fallback: LocalResponse): Events {
   let started = false
@@ -95,11 +118,16 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     }
   }
   function liveResponse(c: Context<Env>, endpoint: Endpoint,
-    run: (live: AIService, signal: AbortSignal, report: ReportTrace) => Events, fallback: LocalResponse) {
+    run: (live: AIService, signal: AbortSignal, report: ReportTrace) => Events, fallback: LocalResponse,
+    reading?: Reading, plain = false) {
     const job = acquire(c, endpoint)
-    return eventResponse((signal, report) => job
-      ? guardedStream(job.turn, run(job.live, signal, report), fallback)
-      : fallback(config.AI_ENABLED && c.get('identity') ? 'quota' : 'offline'), c.req.raw.signal, () => job?.turn.release())
+    return eventResponse((signal, report) => {
+      const events = job
+        ? guardedStream(job.turn, run(job.live, signal, report), fallback)
+        : fallback(config.AI_ENABLED && c.get('identity') ? 'quota' : 'offline')
+      // Send verified sources immediately. They survive a timeout without suppressing the fallback text.
+      return withEvidence(events, reading, plain)
+    }, c.req.raw.signal, () => job?.turn.release())
   }
   const app = new Hono<Env>()
   app.use('*', async (c, next) => {
@@ -135,7 +163,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   app.get('/api/articles', async c => {
     const query = z.string().max(200).parse(c.req.query('q') || '')
     const knowledge = await context.knowledge.snapshot()
-    return c.json({ articles: query ? searchArticles(knowledge, query) : knowledge.articles.slice(0, 5).map(article => articleSource(article)) })
+    return c.json({ articles: query ? (config.AI_SECTION_SEARCH ? retrieve : searchArticles)(knowledge, query) : knowledge.articles.slice(0, 5).map(article => articleSource(article)) })
   })
   app.post(guidePath, async c => {
     c.header('Cache-Control', 'no-store')
@@ -162,18 +190,42 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (!query) throw new HTTPException(400, { message: '请输入问题。' })
     if (request.explore) {
       const facts = explainFacts(request.explore)
-      return liveResponse(c, 'chat', (live, signal) => live.chat(turns, signal, undefined, facts, request.agent),
+      return liveResponse(c, 'chat', (live, signal) => live.chat(turns, signal, { exploration: facts, agent: request.agent }),
         reason => localChat(reason, [], facts.summary + ' ' + facts.hint))
     }
     const snapshot = await context.knowledge.snapshot()
-    const followUp = followUpSource(snapshot, query, request.previousSources ?? [])
-    return liveResponse(c, 'chat', (live, signal, report) => live.chat(turns, signal, followUp.source, undefined, false,
-      request.trace ? report : undefined, followUp.notice, request.previousTopic),
-      reason => {
-        const site = followUp.source || followUp.notice ? undefined : siteIntent(query, request.previousTopic)
-        const articles = site || followUp.notice ? [] : followUp.source ? [followUp.source] : searchArticles(snapshot, query)
-        return localChat(reason, articles, followUp.notice, site)
-      })
+    const prior = request.previousSources ?? []
+    const enhanced = config.AI_SECTION_SEARCH
+    const direct = directAnswer(query, snapshot, context.profile, request.previousTopic, undefined, [], enhanced)
+    const site = siteIntent(query, request.previousTopic)
+    const resolve = () => {
+      if (direct || site) return {}
+      if (enhanced) return resolveReading(snapshot, query, request)
+      const selected = request.reference && resolveSources(snapshot, [request.reference])[0]
+      const old = request.reference ? { source: selected, notice: selected ? undefined : '这条引用已失效，请重新选择原文章节。' }
+        : followUpSource(snapshot, query, prior)
+      return { legacy: old.source, notice: old.notice, choices: resolveSources(snapshot, prior).flatMap(s => s ? [s] : []) }
+    }
+    const resolution = resolve()
+    const reading = 'reading' in resolution ? resolution.reading : undefined
+    const focus = 'legacy' in resolution ? resolution.legacy : undefined
+    const immediate = direct ?? (resolution.notice && directAnswer(query, snapshot, context.profile, undefined,
+      resolution.notice, textOnly(query) ? [] : resolution.choices))
+    if (immediate) return eventResponse(async function* (_signal, report) {
+      if (request.trace) report({ stage: 'route', mode: 'direct' })
+      yield* immediate(request.trace ? report : undefined)
+    }, c.req.raw.signal)
+    const history = reading && !reading.continued ? turns.slice(-1) : turns
+    const plain = textOnly(query)
+    return liveResponse(c, 'chat', (live, signal, report) => live.chat(history, signal, {
+      focus, reading, previousTopic: request.previousTopic, report: request.trace ? report : undefined,
+    }), reason => {
+      if (reading) return localChat(reason, [], plain ? reading.sources.map(s => s.excerpt).join('\n\n')
+        : '可以展开摘录或打开对应的原文章节。')
+      const articles = site ? [] : focus ? [focus] : (enhanced ? retrieve : searchArticles)(snapshot, query)
+      return plain ? localChat(reason, [], articles.map(s => s.excerpt).join('\n\n'))
+        : localChat(reason, articles, undefined, site)
+    }, reading, plain)
   })
   app.post('/api/articles/insights', async c => {
     const { articlePath } = insightRequest.parse(await jsonBody(c.req.raw))

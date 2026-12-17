@@ -146,7 +146,8 @@ test('the homepage opens the selected skill direction and the series link return
   await expect(series).toBeVisible()
 
   await page.getByRole('link', { name: 'Jay Zou 首页' }).click()
-  await page.getByRole('button', { name: '介绍一下你的技术背景' }).click()
+  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(preview).toHaveCount(0)
 })
 

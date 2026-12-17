@@ -22,7 +22,7 @@ test('explore loads on demand, observes the header and isolates cat changes from
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('留下草稿')
   expect(resources.some(name => /ExploreHost|CatExperiment|CurveExperiment/.test(name))).toBe(false)
-  const entry = page.getByRole('button', { name: '自己逛逛' })
+  const entry = page.getByRole('button', { name: '直接看实现' })
   await entry.click()
   const panel = panelOf(page)
   await page.getByRole('button', { name: '选择页头小猫' }).click()
@@ -123,7 +123,8 @@ test('opening the inspector during a reply keeps the real stop button accessible
     await route.abort().catch(() => {})
   })
   await page.goto('/')
-  await page.getByRole('button', { name: '介绍一下你的技术背景' }).click()
+  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.getByRole('button', { name: '发送', exact: true }).click()
   const stop = page.getByRole('button', { name: '停止生成' })
   try {
     await expect(stop).toBeVisible()

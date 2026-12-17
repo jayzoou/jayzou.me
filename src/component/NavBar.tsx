@@ -7,8 +7,9 @@ import HandwrittenName from './HandwrittenName'
 import { mainLinks } from '../lib/navLinks'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
 import { normalizeRoute, skillsPath } from '../lib/pageRoutes'
+import type { GuideActivity } from '../lib/ai/guideActivity'
 
-const NavBar = () => {
+const NavBar = ({ activity }: { activity: GuideActivity }) => {
   const { pathname } = useLocation()
   const pending = useNavigation().location?.pathname
   const explore = useContext(ExploreEntry)
@@ -32,7 +33,7 @@ const NavBar = () => {
   return (
     <header className="site-header">
       <Link to="/" aria-label="Jay Zou 首页" className="site-brand">
-        <InteractiveCat size={30} className="site-brand-cat" />
+        <InteractiveCat size={30} className="site-brand-cat" activity={activity} />
         <HandwrittenName animateUnderline={pathname === '/' && animateSignature} />
       </Link>
       <nav className="site-nav" aria-label="主导航">

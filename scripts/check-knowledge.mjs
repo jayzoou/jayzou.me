@@ -18,6 +18,10 @@ for (const name of readdirSync(new URL('knowledge/', data))) {
 }
 const knowledge = knowledgeSchema.parse({ version: index.version, articles: index.shards.flatMap(shard => shards.get(shard.file)?.articles ?? []) })
 errors.push(...auditKnowledge(knowledge, categories, route => readFileSync(new URL(`.${route}index.html`, dist), 'utf8')))
+const reading = JSON.parse(readFileSync(new URL('reading-index.json', dist), 'utf8'))
+if (reading.version !== knowledge.version || JSON.stringify(reading.anchors) !== JSON.stringify(
+  Object.fromEntries(knowledge.articles.map(article => [article.path, article.sections.map(s => s.anchor)]))
+)) errors.push('Public reading anchors do not match this snapshot.')
 if (existsSync(new URL('ai/knowledge.json', dist))) errors.push('The knowledge snapshot must be outside the public site output.')
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1 }
 else console.log(`Knowledge check passed: ${knowledge.articles.length} published articles in ${index.shards.length} shards, metadata, content version and source anchors.`)

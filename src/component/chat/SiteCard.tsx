@@ -6,7 +6,7 @@ import { ExploreActive, ExploreEntry, type Destination } from '../../lib/explore
 import styles from './SiteCard.module.css'
 
 const icons: Record<SiteId, string> = {
-  overview: '◇', 'interactive-cat': '🐱', 'skill-connections': '◇', stream: '✦',
+  overview: '◇', 'interactive-cat': '◎', 'skill-connections': '◇', stream: '✦',
   navigation: '↗', rag: '⌕', agent: '⌘', input: '↵', article: '¶',
 }
 const questions: Partial<Record<SiteId, string>> = {
@@ -55,28 +55,35 @@ export default function SiteCard({ result }: { result: SiteResult }) {
       <span aria-hidden="true">→</span>
     </button> : null
 
+  const tour = <button type="button" onClick={event => launch(event.currentTarget, { kind: 'guide', goal })}>
+    {goal === fiveMinutes ? '带我探索 5 分钟' : '预览主题导览'} <span aria-hidden="true">→</span>
+  </button>
+  const primary = guide ? tour : action === 'locate' && observe ? observe
+    : overview || action === 'related' ? related[0] && row(related[0]) : row(topic, true)
+  const rest = overview || action === 'related' ? related.slice(1) : related
+
   return <section className={'ai-card ' + styles.card} aria-label="站点探索">
     <strong>{guide ? '一起探索 · ' + entry.title : overview
       ? action === 'related' ? '还可以探索这些主题' : '你想从哪里开始？'
       : entry.title}</strong>
-    {overview && action === 'open' && <p>这个网站有不少可以直接动手体验的地方。</p>}
-    {guide && <p>先预览路线，可以调整顺序和站点，确认后再出发。</p>}
-    <div className={styles.rows}>
-      {action === 'locate' && observe}
-      {!overview && row(topic, true)}
-      {topic === 'input' && <button type="button" onClick={() => document.getElementById('chat-input')?.focus()}>
-        <span aria-hidden="true">◎</span>定位首页输入框<span aria-hidden="true">→</span>
-      </button>}
-      {action !== 'locate' && observe}
-      {!overview && <small>{action === 'related' ? '推荐关联主题' : '接着探索'}</small>}
-      {related.map(id => row(id))}
-    </div>
-    <div className={styles.actions}>
-      <button type="button" onClick={event => launch(event.currentTarget, { kind: 'list' })}>自己逛逛</button>
-      <button type="button" onClick={event => launch(event.currentTarget, { kind: 'guide', goal })}>
-        {goal === fiveMinutes ? '带我探索 5 分钟' : '预览主题导览'} <span aria-hidden="true">→</span>
-      </button>
-    </div>
+    {guide && <p>路线可编辑，确认后才开始。</p>}
+    <div className={styles.rows}>{primary}</div>
+    <details className={styles.more} data-reading={topic + action}>
+      <summary>更多探索</summary>
+      <div className={styles.rows}>
+        {!overview && (guide || action === 'related' || (action === 'locate' && observe)) && row(topic, true)}
+        {topic === 'input' && <button type="button" onClick={() => document.getElementById('chat-input')?.focus()}>
+          <span aria-hidden="true">◎</span>定位首页输入框<span aria-hidden="true">→</span>
+        </button>}
+        {action !== 'locate' && observe}
+        {!overview && <small>{action === 'related' ? '推荐关联主题' : '接着探索'}</small>}
+        {rest.map(id => row(id))}
+      </div>
+      <div className={styles.actions}>
+        <button type="button" onClick={event => launch(event.currentTarget, { kind: 'list' })}>自己逛逛</button>
+        {!guide && tour}
+      </div>
+    </details>
     {active && pending && <div role="group" aria-label="切换探索">
       <p>切换会结束当前实验或导览。要继续吗？</p>
       <div className={styles.actions}>
