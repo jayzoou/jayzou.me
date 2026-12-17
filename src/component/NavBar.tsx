@@ -1,13 +1,15 @@
 import { useContext, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigation } from 'react-router-dom'
 
+import { getCategory } from '../content/catalog'
 import { ExploreEntry } from '../lib/explore/entry'
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
-import { mainLinks } from '../lib/navLinks'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
 import { normalizeRoute, skillsPath } from '../lib/pageRoutes'
 import type { GuideActivity } from '../lib/ai/guideActivity'
+
+const articlesPath = getCategory('ai').path
 
 const NavBar = ({ activity }: { activity: GuideActivity }) => {
   const { pathname } = useLocation()
@@ -38,7 +40,7 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
       </Link>
       <nav className="site-nav" aria-label="主导航">
         <div className="site-nav-links">
-          <Link to={mainLinks[0].to} data-pending={pending && normalizeRoute(pending) === mainLinks[0].to || undefined}
+          <Link to={articlesPath} data-pending={pending && normalizeRoute(pending) === articlesPath || undefined}
             aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
           <NavLink to={skillsPath} data-pending={pending && normalizeRoute(pending) === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
           <NavLink to="/projects" data-pending={pending && normalizeRoute(pending) === '/projects' || undefined}>项目</NavLink>
