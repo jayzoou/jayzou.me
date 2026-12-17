@@ -286,21 +286,6 @@ export const categories: readonly Category[] = [
     ]
   },
   {
-    "id": "linear_algebra",
-    "path": "/posts/linear_algebra",
-    "label": "线性代数",
-    "section": "blog",
-    "navigation": true,
-    "articles": [
-      {
-        "path": "/posts/linear_algebra/introduction",
-        "title": "几何直觉的重要性",
-        "description": "理解线性代数的几何视角与数值视角",
-        "status": "published"
-      }
-    ]
-  },
-  {
     "id": "vue",
     "path": "/posts/vue",
     "label": "Vue",
