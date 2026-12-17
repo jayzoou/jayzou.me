@@ -1,0 +1,10 @@
+[Unit]
+Description=Check every two minutes for a deployable Jayzou API artifact
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=2min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

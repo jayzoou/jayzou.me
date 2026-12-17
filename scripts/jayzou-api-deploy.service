@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy the latest checked Jayzou API artifact from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+StateDirectory=jayzou-deploy
+StateDirectoryMode=0700
+TimeoutStartSec=15min
+TimeoutStopSec=90
+ExecStart=/usr/local/bin/node /usr/local/sbin/deploy-jayzou-from-github.mjs

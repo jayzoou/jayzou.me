@@ -273,7 +273,7 @@ node --env-file-if-exists=server/.env build/api/server/src/usage.js 2026-12
 3. **验证后切流。** 先在测试环境验证候选站点、API、文章锚点和停止生成。公开启用模型前，为聊天和导读设置网关请求频率与模型费用上限。初次上线沿用旧 API 地址。若两个托管需分别切换，先发布静态站点，再切换 API 并立即抽查新增文章。
 4. **单独上线同源代理。** 若生产网关支持流式转发，将 `jayzou.me/api/*` 转到 Node API。保留原始来源，关闭 SSE 缓冲和缓存，确保超时适配模型时限。公网实测首段、完成和客户端断开后，再使用默认相对 API 路径构建前端。两个部署单元按同一个提交保留上一版，回滚时知识快照随 API 恢复。
 
-当前 ECS 的 `myapi.jayzou.me` 可以通过 GitHub Actions 自动发布 API。启用后，`main` 检查通过的同一次运行会将 API 包交给 ECS；知识版本与线上静态站不符时会暂停发布。初次配置、生产验收及回滚见 [ECS 自动发布](./docs/ecs-deploy.md)。
+当前 ECS 的 `myapi.jayzou.me` 可以通过 GitHub Actions 自动发布 API。ECS 定时从 GitHub 下载当前 `main` 已通过检查的构建产物。知识版本与线上静态站一致时才会切换，健康检查失败会回滚。初次配置、生产验收及回滚见 [ECS 自动发布](./docs/ecs-deploy.md)。
 
 真实百炼、生产网关的 SSE 行为和 Chromium 以外的浏览器须按实际部署环境另行验收。
 
