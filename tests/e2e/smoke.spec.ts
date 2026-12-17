@@ -197,6 +197,7 @@ test('article code highlights and copies; table of contents follows viewport rul
 test('math renders and grammar interactions fit the mobile page', async ({ page }) => {
   await openPage(page, '/posts/algorithm/binary_search/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('二分查找')
+  await page.getByRole('button', { name: '直接阅读', exact: true }).click()
   await expect(page.locator('main .katex').first()).toBeVisible()
   await openPage(page, '/posts/english/grammar/')
   await expect(page.getByRole('region', { name: '吃鱼时间线' })).toBeVisible()

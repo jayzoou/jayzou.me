@@ -9,15 +9,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
     name: Lint, types, content and smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency:
+      group: checks-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     env:
       PLAYWRIGHT_WORKERS: 2
     steps:
@@ -59,3 +58,81 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    name: Deploy blog API to ECS
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ECS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: jayzou-api-production
+      cancel-in-progress: false
+    env:
+      ECS_REGION: ${{ vars.ECS_REGION }}
+      ECS_INSTANCE_ID: ${{ vars.ECS_INSTANCE_ID }}
+      ECS_COMMAND_ID: ${{ vars.ECS_COMMAND_ID }}
+      ECS_RELEASE_BUCKET: ${{ vars.ECS_RELEASE_BUCKET }}
+    steps:
+      - name: Check whether this run still targets main
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'main has advanced. The newer commit will use its own checks and artifacts.'
+          fi
+      - uses: actions/checkout@v6
+        if: steps.target.outputs.current == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.target.outputs.current == 'true'
+        with:
+          name: release-${{ github.sha }}
+          path: release
+      - name: Verify the published site and API use the same knowledge snapshot
+        if: steps.target.outputs.current == 'true'
+        run: |
+          api=$(tar -xOzf "release/api-$GITHUB_SHA.tar.gz" ./server/data/knowledge.json | jq -er '.version | strings | select(length > 0)')
+          site=$(tar -xOzf "release/site-$GITHUB_SHA.tar.gz" ./reading-index.json | jq -er '.version')
+          live=$(curl -fsSL --proto-redir '=https' --max-time 15 --retry 2 -G --data-urlencode "release=$GITHUB_SHA" https://www.jayzou.me/reading-index.json | jq -er '.version')
+          if [[ "$api" != "$site" || "$api" != "$live" ]]; then
+            printf 'Knowledge version mismatch (API=%s, site artifact=%s, published site=%s). Publish the paired site and rerun deployment.\n' "$api" "$site" "$live" >&2
+            exit 1
+          fi
+      - uses: aliyun/setup-aliyun-cli-action@09a5f86915bb556e27bf050e9a5e339aeb073df5 # v1
+        if: steps.target.outputs.current == 'true'
+        with:
+          version: 3.6.7
+      - name: Install verified OSS CLI
+        if: steps.target.outputs.current == 'true'
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=ossutil-2.4.1-linux-amd64.zip
+          curl -fsS --retry 3 -o "$archive" "https://gosspublic.alicdn.com/ossutil/v2/2.4.1/$archive"
+          printf '57ee4c56796a40144acd6b0b96b53b4ba75e5cec09c01d8d0313c09a5524022f  %s\n' "$archive" | sha256sum -c -
+          unzip -q "$archive" -d ecs-release-tools
+          echo "$RUNNER_TEMP/ecs-release-tools/${archive%.zip}" >> "$GITHUB_PATH"
+      - uses: aliyun/configure-aliyun-credentials-action@1e5248c8d5d93a8781ac344a68e19a43341e79e6 # v1
+        id: aliyun
+        if: steps.target.outputs.current == 'true'
+        with:
+          oidc-provider-arn: ${{ vars.ALIYUN_OIDC_PROVIDER_ARN }}
+          role-to-assume: ${{ vars.ALIYUN_DEPLOY_ROLE_ARN }}
+          role-session-name: jayzou-${{ github.run_id }}
+      - name: Publish artifact and wait for the ECS release
+        if: steps.target.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OSS_ACCESS_KEY_ID: ${{ steps.aliyun.outputs.aliyun-access-key-id }}
+          OSS_ACCESS_KEY_SECRET: ${{ steps.aliyun.outputs.aliyun-access-key-secret }}
+          OSS_SESSION_TOKEN: ${{ steps.aliyun.outputs.aliyun-security-token }}
+        run: bash scripts/publish-jayzou-to-ecs.sh "release/api-$GITHUB_SHA.tar.gz"
