@@ -37,7 +37,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/llm-sse-to-ai-sdk",
         "title": "从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路",
-        "description": "以面试教练项目为例，看 streamText 与 useChat 怎样接管手写 SSE 的协议细节，工具调用、结构化输出和保存回执又怎样把对话带向工程化。",
+        "description": "沿着面试教练的全景图对照手写 SSE 与 AI SDK，运行题库查询、调整评分，模拟两个标签页同时保存。技术版可逐行阅读源码、向阿橘追问。",
         "status": "published"
       },
       {

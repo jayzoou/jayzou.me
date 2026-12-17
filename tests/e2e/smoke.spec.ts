@@ -221,13 +221,11 @@ test('article images and flowcharts open readable previews and return focus', as
 
 test('every diagram on a multi-diagram article renders its own nodes', async ({ page }) => {
   await openPage(page, '/posts/ai/llm-sse-to-ai-sdk/')
-  const diagrams = page.locator('main .article-diagram')
-  await expect(diagrams.locator('svg')).toHaveCount(5)
-  const markers = ['协议工程化', 'convertToModelMessages', 'submitted', 'tool-output-available', 'data-session-commit']
-  for (let i = 0; i < markers.length; i++) {
-    await expect(diagrams.nth(i).locator('svg')).toContainText(markers[i])
-  }
-  await expect(diagrams.nth(1).locator('svg')).not.toContainText('submitted')
+  const sdk = page.getByRole('region', { name: 'AI SDK 全景教程' })
+  await expect(sdk).toBeVisible()
+  await expect(sdk.locator('[data-stop]')).toHaveCount(10)
+  await expect(sdk.getByRole('button', { name: /转换事件/ })).toBeVisible()
+  await expect(page.locator('main .article-diagram')).toHaveCount(0)
   await openPage(page, '/posts/ai/rag-knowledge-base/')
   await expect(page.getByRole('region', { name: 'RAG 全景教程' })).toBeVisible()
   await expect(page.locator('main summary').filter({ hasText: '原始实验记录' })).toHaveCount(0)

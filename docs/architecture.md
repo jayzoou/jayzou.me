@@ -32,15 +32,19 @@
 
 ## 全景交互教程
 
-[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，排除画布、交互控件和实时状态。[导出脚本](../scripts/export-knowledge.mjs) 直接从流式对话节点提取两版讲解与知识提示。六个原有的 `#heading-N` 链接指向对应节点，其他节点使用 `#stream-节点ID`。打开链接时自动切换路径并展开节点。
+[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx)、[SdkPanorama](../src/component/posts/ai/sdk/SdkPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，排除画布、交互控件和实时状态。[导出脚本](../scripts/export-knowledge.mjs) 直接从流式对话和 AI SDK 节点提取两版讲解与知识提示。流式对话原有的六个、AI SDK 原有的八个 `#heading-N` 链接指向对应节点，其他节点使用 `#stream-节点ID` 或 `#sdk-节点ID`。打开链接时自动切换路径并展开节点。
 
 交互源码使用 Vite 的 `?lesson` 查询，在编译期通过同版本 Shiki 输出文本与颜色。浏览器按需加载当前文件，使用 React 文本节点渲染，静态 MDX 仍走原有 rehype 高亮和 CodeBlock。API 构建会同时携带对应的教学文本。服务端校验课程位置后读取匹配范围，使用现有阅读模式的单次模型流和 chat 预算。详见[实现说明](rag-panorama.md)。
 
-两篇教程均通过 [lessonSession](../src/lib/ai/lessonSession.ts) 在当前浏览器恢复最近的学习记录和最后一次提问位置。浏览器从最多 200 轮中选择近期和相关问答，API 验签后按问题生成摘录。历史在模型输入中最多占 4,096 个 UTF-8 字节，当前步骤的代码、页面实验和本轮问题单独提供。浏览器端保留的签名绑定课程快照、会话 ID 和整轮内容。API 实例共用持久化账本时可跨重启续问，账本不存问答。详见[上下文和隐私说明](rag-panorama.md#阿橘)。普通站点聊天的历史处理保持原样。
+三篇教程均通过 [lessonSession](../src/lib/ai/lessonSession.ts) 在当前浏览器恢复最近的学习记录和最后一次提问位置。浏览器从最多 200 轮中选择近期和相关问答，API 验签后按问题生成摘录。历史在模型输入中最多占 4,096 个 UTF-8 字节，当前步骤的代码、页面实验和本轮问题单独提供。浏览器端保留的签名绑定课程快照、会话 ID 和整轮内容。API 实例共用持久化账本时可跨重启续问，账本不存问答。详见[上下文和隐私说明](rag-panorama.md#阿橘)。普通站点聊天的历史处理保持原样。
 
 [流式对话](../shared/ai/streaming.ts) 的阅读位置与实验参数来自经过校验的 `#streaming=` 片段，分享链接不携带聊天、选行和自动播放。回放进度更新替换当前历史项，查看其他节点会暂停播放。[streamLab](../shared/ai/streamLab.ts) 在浏览器和服务端重建同一组字节、气泡、请求和模拟时间。实验只处理固定样本的 data 事件。代理取消过程为分步模拟，原项目中处理真实请求、心跳、背压等细节的实现保存在 [Day 11 快照](../pages/posts/ai/streaming/)。更新快照时核对 server.mjs 及 public 里的 api-client、sse-parser、chat、store、pricing、ui 六个 mjs 文件，只复制源码到对应的 .txt，保留行号和缩进，更新 streamRevision、课程行号与测试。同步前检查私密信息。
 
-[LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help` 或 `/api/articles/streaming/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。生产环境下两个入口共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1` 和 `jay.streaming.learning.v1`。
+[AI SDK](../shared/ai/sdkLesson.ts) 通过 [sdkView](../src/lib/sdkView.ts) 编解码 `#sdk=` 中的公开场景参数。[LabControls](../src/component/panorama/LabControls.tsx) 提供场景选择、时间线和数据检查，[CodeCompare](../src/component/panorama/CodeCompare.tsx) 复用代码阅读器。手写对照使用 `day11/` 别名，指向已有的流式对话快照。[sdkLab](../shared/ai/sdkLab.ts) 在浏览器与服务端共用题库筛选、评分和会话模拟逻辑。关闭版本检查只影响实验。程序按等级算分，示例等级与纠正结果使用固定样本。时间预算实验独立于实际模型配置和会话实验。
+
+技术版引用 interview-coach 提交 `72eac9a` 的 12 份[源文件](../pages/posts/ai/sdk/)，保留行号和路径，增加 `.txt` 后缀。同步时逐个核对文件与私密信息，更新 `data/questions.json` 对应的 [sdkQuestions](../shared/ai/sdkQuestions.ts)、Schema、代码范围、版本标识及 [sdkTutor](../server/src/sdkTutor.ts) 的调用关系。执行 `npm run check` 检查快照、协议、实验和伴读。生产预览用替身。手动验证真实模型时，在「B 先提交」对 `lib/session-store.ts` 第 64 行问版本冲突，到「提交回执」第 134 行追问，再切换到「回执丢失」核对历史和当前模拟快照。
+
+[LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help`、`/api/articles/streaming/help` 或 `/api/articles/sdk/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。生产环境下三个入口共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1`、`jay.streaming.learning.v1` 和 `jay.sdk.learning.v1`。
 
 ## 拆开看看
 

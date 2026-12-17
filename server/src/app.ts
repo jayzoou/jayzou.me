@@ -1,4 +1,6 @@
 import { siteTopic } from '../../shared/ai/siteTool.js'
+import { sdkContext, prepareSdk } from './sdkTutor.js'
+import { sdkPath, sdkHelpPath, sdkRevision } from '../../shared/ai/sdkLesson.js'
 import { streamContext, prepareStream } from './streamTutor.js'
 import { streamPath, streamHelpPath, streamRevision } from '../../shared/ai/streaming.js'
 import { ragHelpPath, ragPath, revision } from '../../shared/ai/rag.js'
@@ -24,7 +26,7 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { contractVersion, grammarHelpPath, grammarHelpRequestSchema, sourceReferenceSchema } from '../../shared/ai/contracts.js'
+import { type Knowledge, contractVersion, grammarHelpPath, grammarHelpRequestSchema, sourceReferenceSchema } from '../../shared/ai/contracts.js'
 import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIContext, type AIService } from './llm.js'
@@ -113,8 +115,15 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
   const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
-  const ragMemory = new LessonMemory(revision, config.AI_HISTORY_CHARS)
-  const streamMemory = new LessonMemory('streaming:' + streamRevision, config.AI_HISTORY_CHARS)
+  type Article = Knowledge['articles'][number]
+  const tutors = {
+    [ragHelpPath]: { path: ragPath, memory: new LessonMemory(revision, config.AI_HISTORY_CHARS),
+      prepare: (article: Article, input: unknown, question: string) => prepareLesson(article, lessonContext.parse(input), question) },
+    [streamHelpPath]: { path: streamPath, memory: new LessonMemory('streaming:' + streamRevision, config.AI_HISTORY_CHARS),
+      prepare: (article: Article, input: unknown) => prepareStream(article, streamContext.parse(input)) },
+    [sdkHelpPath]: { path: sdkPath, memory: new LessonMemory('sdk:' + sdkRevision, config.AI_HISTORY_CHARS),
+      prepare: (article: Article, input: unknown) => prepareSdk(article, sdkContext.parse(input)) },
+  }
   function acquire(c: Context<Env>, endpoint: Endpoint) {
     const identity = c.get('identity')
     const key = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/).optional().parse(c.req.header('Idempotency-Key'))
@@ -256,9 +265,8 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       job.turn.release()
     })
   })
-  app.on('POST', [ragHelpPath, streamHelpPath], async c => {
-    const streaming = c.req.path === streamHelpPath
-    const lessonMemory = streaming ? streamMemory : ragMemory
+  app.on('POST', Object.keys(tutors), async c => {
+    const { path, memory: lessonMemory, prepare } = tutors[c.req.path as keyof typeof tutors]
     const { messages, lesson, id, recall } = chatRequest.extend({
       recall: recallSchema.optional(),
       lesson: z.unknown(), id: z.string().min(1).max(128).optional(),
@@ -266,10 +274,9 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     const last = messages.at(-1)
     if (last?.role !== 'user') throw new HTTPException(400, { message: '请输入本轮问题。' })
     const question = z.string().trim().min(1).max(600).parse(z.array(textPart).parse(last.parts).map(p => p.text).join('\n'))
-    const article = await context.knowledge.article(streaming ? streamPath : ragPath)
+    const article = await context.knowledge.article(path)
     if (!article) throw new HTTPException(404, { message: '请先同步全景教程。' })
-    const materials = streaming ? await prepareStream(article, streamContext.parse(lesson))
-      : await prepareLesson(article, lessonContext.parse(lesson), question)
+    const materials = await prepare(article, lesson, question)
     if (!materials) throw new HTTPException(400, { message: '无效的源码位置。' })
     const visitor = c.get('identity')?.visitor
     const thread = visitor && id ? lessonMemory.open(visitor, id, recall && budget

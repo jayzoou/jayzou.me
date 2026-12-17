@@ -11,6 +11,7 @@ import { useClipboardFeedback } from '../../lib/useClipboardFeedback'
 import { useLessonSession, type TutorThread } from '../../lib/ai/lessonSession'
 import FlowMap, { type Lane } from './FlowMap'
 import CodeReader from './CodeReader'
+import CodeCompare from './CodeCompare'
 import CatFace from '../CatFace'
 import styles from './Panorama.module.css'
 
@@ -33,6 +34,7 @@ export type PanoramaCourse<E extends LessonExperiment> = {
   label: (view: LessonView<E>) => string
   legend: (path: LessonPath) => string
   code: Record<string, () => Promise<[string, string][][]>>
+  compareStep?: (node: LessonNode, step: number) => number
   guideHint: (node: LessonNode, experiment: E) => ReactNode
   payload: (name: string, experiment: E) => string
   nodeLab: (props: LabProps<E> & { node: LessonNode }) => ReactNode
@@ -77,6 +79,9 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
   }, [chat, line])
   const showCode = () => update({ expanded: true, technical: true, wire: false })
   const [a,b] = node.focus
+  const otherIndex = course.compareStep?.(node, step) ?? -1
+  const other = node.steps[otherIndex]
+  const loader = (file: string) => code['/pages/posts/ai/' + course.id + '/' + file + '.txt']
   return <div className={styles.panel} ref={panel} data-detail="" data-expanded={expanded} role="region" aria-label="节点讲解">
     <div className={styles.between} data-header="">
       <span className={styles.tag} style={{ color: lane?.color }}>{lane?.title} / {lane?.subtitle}</span>
@@ -107,7 +112,14 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
     {technical && <div className={styles.source}>
       {expanded && <div className={styles.between}><small>{course.project} · {revision} 点行号可提问</small>
         <button onClick={() => { setFile(!file); setLine(undefined) }}>{file ? '回到关键行' : '完整文件'} <Code2 size={14}/></button></div>}
-      <CodeReader key={section.file} load={code['/pages/posts/ai/' + course.id + '/' + section.file + '.txt']}
+      <CodeCompare reference={expanded && other && !file && <CodeReader key={other.file} file={other.file}
+        load={loader(other.file)} from={other.start} to={other.end} onSelect={n => {
+          revealChat.current = true
+          setLine(n)
+          setChat(true)
+          update({ step: otherIndex })
+        }}/>}>
+      <CodeReader key={section.file} load={loader(section.file)}
         file={section.file} full={file} compact={!expanded}
         from={expanded || step !== node.initial ? section.start : a} to={expanded || step !== node.initial ? section.end : b}
         selected={line} onSelect={expanded ? n => {
@@ -115,6 +127,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
           setLine(line === n ? undefined : n)
           setChat(true)
         } : undefined}/>
+      </CodeCompare>
     </div>}
     {node.payload && <div className={styles.data}>
       <button aria-expanded={wire} onClick={() => update({ wire: !wire }, true)}>

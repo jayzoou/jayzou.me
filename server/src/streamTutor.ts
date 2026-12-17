@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { lessonSource } from './lessonSource.js'
 import { z } from 'zod'
 import { streamNodes, streamPaths, streamRevision } from '../../shared/ai/streaming.js'
 import { streamExperiment } from '../../shared/ai/streamState.js'
@@ -27,16 +27,8 @@ export async function prepareStream(article: Knowledge['articles'][number], cont
   }
   let source
   if (technical) {
-    const rows = (await readFile(new URL('../../pages/posts/ai/streaming/' + step.file + '.txt', import.meta.url), 'utf8'))
-      .trimEnd().split('\n')
-    if (line && line > rows.length) return
-    const target = line ?? step.start
-    const covers = (s: typeof step) => s.file === step.file && s.start <= target && target <= s.end
-    const match = covers(step) ? step : streamNodes.flatMap(n => n.steps).find(covers)
-    const start = Math.max(1, Math.min(match?.start ?? target, target - 8))
-    const end = Math.max(match?.end ?? target, target + 8)
-    source = { revision: streamRevision, file: step.file, line, selected: line ? rows[line - 1] : undefined,
-      purpose: match?.why, code: rows.slice(start - 1, end).map((row, i) => (i + start) + ' ' + row).join('\n') }
+    source = await lessonSource('streaming', streamRevision, streamNodes, step, line)
+    if (!source) return
   }
   const facts = { topic: node.name, explanation: technical ? node.technical : node.plain, example: node.example,
     counter: node.counter, tip: node.tip, source }
