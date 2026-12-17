@@ -2,6 +2,7 @@ import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { gzipSync } from 'node:zlib'
 import { categories } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
+import { streamNodes, streamPath } from '../shared/ai/streaming.ts'
 import { activities } from '../shared/ai/activities.ts'
 import { activityIndex, extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
 
@@ -14,6 +15,14 @@ const groups = await Promise.all(categories.map(async category => ({
     const path = article.path + '/'
     const html = await readFile(new URL(`.${path}index.html`, root), 'utf8')
     const sections = extractSections(html, article.title)
+    // The interactive map only renders one path at a time. Index the published
+    // node explanations, linking directly to each node across all paths.
+    if (path === streamPath) {
+      for (const node of streamNodes) {
+        sections.push({ anchor: node.anchor, heading: node.label + ' · ' + node.name,
+          text: [node.plain, node.technical, node.tip.question, node.tip.answer].join('\n') })
+      }
+    }
     return { path, title: article.title, description: article.description, category: category.label,
       sections, activities: activityIndex(html, path, sections, activities) }
   })),

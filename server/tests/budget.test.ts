@@ -57,6 +57,48 @@ test('disabled service accepts no key, invalid budgets and trusted proxy values 
   }
 })
 
+test('only explicit development skips model quotas while preserving billing and replay protection', async t => {
+  const { path, db } = database(t)
+  for (const NODE_ENV of ['production', 'test', undefined]) {
+    const budget = new Budget(db, settings({ NODE_ENV, AI_CHAT_DAILY_TOKENS: '0' }))
+    assert.equal(budget.admit(budget.identify('local'), 'chat'), undefined)
+  }
+  const cfg = settings({
+    AI_USAGE_DB: path, NODE_ENV: 'development', AI_API_IP_RPM: '1', AI_IP_RPM: '1', AI_IP_DAILY: '1',
+    AI_SESSION_RPM: '1', AI_SESSION_DAILY: '1', MAX_CONCURRENT_STREAMS: '1', AI_IP_CONCURRENCY: '1',
+    AI_SESSION_CONCURRENCY: '1', AI_DAILY_TOKENS: '1', AI_SESSION_DAILY_TOKENS: '1', AI_CHAT_DAILY_TOKENS: '0',
+    AI_DAILY_CNY: '0.000001', AI_MONTHLY_CNY: '0.000001', AI_MAX_INPUT_TOKENS: '1',
+    AI_MAX_TURN_TOKENS: '1', MAX_OUTPUT_TOKENS: '1', AI_CHAT_OUTPUT: '1',
+  })
+  const budget = new Budget(db, cfg)
+  const identity = budget.identify('local')
+  const first = budget.admit(identity, 'insights')
+  const second = budget.admit(identity, 'guide')
+  assert.ok(first && second)
+  first.release()
+  second.release()
+
+  let calls = 0
+  const app = createApp(context, cfg, createLiveService(context, cfg, async (_, init) => {
+    const payload = JSON.parse(String(init?.body))
+    assert.equal(payload.max_tokens, undefined)
+    assert.equal(payload.max_completion_tokens, undefined)
+    calls++
+    return stream(usage)
+  }))
+  let cookie = ''
+  for (let i = 0; i < 5; i++) {
+    const response = await app.request('/api/chat', post(message, { cookie, 'Idempotency-Key': 'development_' + i }))
+    cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie
+    assert.equal(response.status, 200)
+    assert.match(await response.text(), /收到/)
+  }
+  const duplicate = await app.request('/api/chat', post(message, { cookie, 'Idempotency-Key': 'development_4' }))
+  assert.equal(duplicate.status, 409)
+  assert.equal(calls, 5)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM calls WHERE pending=0 AND input=100 AND output=20').get()?.n, 5)
+})
+
 test('two independent connections cannot spend the last allowance twice, including after restart and midnight', t => {
   const { db, path } = database(t)
   const cfg = settings({ AI_DAILY_CNY: '0.001', AI_MONTHLY_CNY: '0.001' })

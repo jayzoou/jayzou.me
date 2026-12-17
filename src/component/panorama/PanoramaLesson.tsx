@@ -171,6 +171,12 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   const { technical, expanded, guide } = view
   const path = paths.find(p => p.id === view.path) ?? paths[0]
   const node = path.nodes.find(n => n.id === view.node)
+  useEffect(() => {
+    const anchor = node?.anchor
+    if (!anchor || hash !== '#' + anchor) return
+    const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }))
+    return () => cancelAnimationFrame(frame)
+  }, [hash, node])
   const [chat, setChat] = useState<boolean>()
   const last = thread?.records.at(-1)?.turn
   const resumeLine = expanded && hash === resumeHash && node && last?.node === node.id
@@ -243,8 +249,12 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
       </div>
     </div>
     <div data-knowledge-exclude="">
+      {/* Inactive paths still need fragment targets in the static page. */}
+      {paths.filter(item => item !== path).flatMap(item => item.nodes.map(n =>
+        n.anchor && <span key={n.anchor} id={n.anchor} hidden/>))}
       <nav className={styles.paths} data-count={paths.length} aria-label="学习路径">
-        {paths.map((item,i) => <button key={item.id} aria-pressed={path === item} onClick={() => {
+        {paths.map((item,i) => <button key={item.id} data-path-anchor={item.nodes[0]?.anchor}
+          data-path-title={item.title} aria-pressed={path === item} onClick={() => {
           setRecord(false); update({ ...selectNode(view), path: item.id, build: false })
         }}><span>0{i + 1}</span><span>{item.title}<small>{item.summary}</small></span></button>)}
       </nav>

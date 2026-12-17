@@ -13,10 +13,13 @@ function step(label: string, file: string, start: number, end: number, why: stri
   return { label, file, start, end, why }
 }
 
+// Keep public links stable even when the teaching order changes.
+const anchors = new Map(['send', 'frame', 'follow', 'finish', 'close', 'first'].map((id, i) => [id, 'heading-' + (i + 1)]))
+
 function stop(id: string, lane: string, column: number, label: string, name: string, payload: string,
   plain: string, technical: string, example: string, counter: string, question: string, answer: string,
   focus: [number, number], ...steps: LessonStep[]): LessonNode {
-  return { id, lane, column, label, name, payload, separate: id === 'broken', plain, technical, example, counter,
+  return { id, lane, column, label, name, payload, anchor: anchors.get(id) ?? 'stream-' + id, separate: id === 'broken', plain, technical, example, counter,
     tip: { question, answer, step: 0 }, focus, initial: 0, steps }
 }
 
@@ -59,7 +62,7 @@ const reply = [
     step('拆字段', parser, 33, 42, '忽略冒号开头的注释，多行 data 用换行连接。EOF 不会补出缺少的空行。')),
   stop('delta', 'browser', 3, '取出新文字', 'delta.content', 'delta',
     '打开事件里的小包裹，只把这次新写的字交给页面。', '先匹配 [DONE]，再解析 JSON。取第一条 choice 的增量，交给 onDelta。',
-    '原文「你好」 + 增量「青」', '把 [DONE] 当作 JSON 解析会抛错。', '有事件却没出字，哪里出了问题？',
+    '已有「你好」 + 增量「青」', '把 [DONE] 当作 JSON 解析会抛错。', '有事件却没出字，哪里出了问题？',
     '先检查事件内容。角色帧、用量帧都可能没有正文，只有非空字符串才触发 onDelta。', [94, 98],
     step('提取增量', api, 81, 99, '记录 finish_reason、最近一次非空 usage 和首段正文时间。'),
     step('交给气泡', chat, 286, 298, '回调把增量累加到本轮的 answer。')),
@@ -151,7 +154,7 @@ const speed = [
     step('先发头再转发', server, 165, 172, 'flushHeaders 只刷新当前 Node 响应头，其他代理有独立缓冲策略。')),
   stop('first', 'browser', 1, '首段正文', 'firstContentMs', 'first',
     '从发出问题开始，等到解析出第一段真正的文字再停表。', 'firstContentMs 用空值赋值，只在首次非空 delta 时记录。计时起点在调用 fetch 前。',
-    '短问答实测 430 ms', '心跳、角色帧、响应头都不算首段正文。', '首段正文就是用户看到第一个字的时间吗？',
+    '收到角色帧 → 首段时间仍未确定', '心跳、角色帧、响应头都不算首段正文。', '首段正文就是用户看到第一个字的时间吗？',
     '解析完文字后还有绘制。要了解读者等待多久，需要额外记录界面更新时间。', [94, 98],
     step('记录首段', api, 90, 99, '计时和 onDelta 紧挨着，尚未完成渲染。'),
     step('请求起点', api, 34, 39, '使用同一时钟获取经过时间。')),
@@ -163,7 +166,7 @@ const speed = [
     step('最后一帧', chat, 361, 369, '结束时取消排队的帧并立即更新。')),
   stop('usage', 'browser', 3, '记录用量', 'usage 与耗时', 'usage',
     '等结束标记到达，记下总耗时和模型最后一次报告的用量。', '保留最后一个非空 usage。elapsedMs 从请求起点算到 [DONE]，服务端和浏览器各有自己的计时口径。',
-    '短问答实测 497 ms · 19 token', '停止后没收到用量，填 0 会低估消耗。', '为什么有的回答拿不到用量？',
+    '收到 [DONE] → 记录总耗时', '停止后没收到用量，填 0 会低估消耗。', '为什么有的回答拿不到用量？',
     '并非每个事件都带统计，提前断开可能错过最后的用量帧。缺失时显示未知。', [84, 92],
     step('保留用量', api, 81, 99, '先前的非空统计不会被后来的空值覆盖。'),
     step('显示指标', 'public/ui.mjs', 21, 37, '将指标附在它所属的气泡下。')),

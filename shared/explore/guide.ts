@@ -30,7 +30,7 @@ export const lessons = {
     takeaway: '起点控制点沿出发轴移动，曲线会更久地保持出发方向。',
   },
   stream: {
-    title: '回答为什么能逐字出现', seconds: 90, topic: 'sse', heading: '让回答还没说完就能显示', anchor: 'heading-2',
+    title: '回答为什么能逐字出现', seconds: 90, topic: 'sse', heading: '拼出事件 · SSE 组帧', anchor: 'heading-2',
     prompt: '在「回答怎么出现」里单步回放。留意一段数据到达后，页面如何把它追加到同一条回复。',
     takeaway: '流式输出把接收片段和完成回答分开处理。',
   },

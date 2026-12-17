@@ -32,7 +32,7 @@
 
 ## 全景交互教程
 
-[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，以及流式对话的静态速查和六个旧锚点，排除画布、交互控件和实时状态。
+[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，排除画布、交互控件和实时状态。[导出脚本](../scripts/export-knowledge.mjs) 直接从流式对话节点提取两版讲解与知识提示。六个原有的 `#heading-N` 链接指向对应节点，其他节点使用 `#stream-节点ID`。打开链接时自动切换路径并展开节点。
 
 交互源码使用 Vite 的 `?lesson` 查询，在编译期通过同版本 Shiki 输出文本与颜色。浏览器按需加载当前文件，使用 React 文本节点渲染，静态 MDX 仍走原有 rehype 高亮和 CodeBlock。API 构建会同时携带对应的教学文本。服务端校验课程位置后读取匹配范围，使用现有阅读模式的单次模型流和 chat 预算。详见[实现说明](rag-panorama.md)。
 
@@ -40,7 +40,7 @@
 
 [流式对话](../shared/ai/streaming.ts) 的阅读位置与实验参数来自经过校验的 `#streaming=` 片段，分享链接不携带聊天、选行和自动播放。回放进度更新替换当前历史项，查看其他节点会暂停播放。[streamLab](../shared/ai/streamLab.ts) 在浏览器和服务端重建同一组字节、气泡、请求和模拟时间。实验只处理固定样本的 data 事件。代理取消过程为分步模拟，原项目中处理真实请求、心跳、背压等细节的实现保存在 [Day 11 快照](../pages/posts/ai/streaming/)。更新快照时核对 server.mjs 及 public 里的 api-client、sse-parser、chat、store、pricing、ui 六个 mjs 文件，只复制源码到对应的 .txt，保留行号和缩进，更新 streamRevision、课程行号与测试。同步前检查私密信息。
 
-[LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help` 或 `/api/articles/streaming/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。API 共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1` 和 `jay.streaming.learning.v1`。
+[LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help` 或 `/api/articles/streaming/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。生产环境下两个入口共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1` 和 `jay.streaming.learning.v1`。
 
 ## 拆开看看
 
@@ -246,6 +246,8 @@ E6 时态解释和其他各集的改写练习共用 `POST /api/articles/grammar-
 ### AI 用量与降级
 
 `server/src/config.ts` 校验 [API 环境变量](../server/.env.example)。`AI_ENABLED=false` 时无需密钥。生产建议同源 HTTPS 反向代理，设置 `NODE_ENV=production` 和精确的 `ALLOWED_ORIGINS`。网关需关闭 SSE 缓冲、禁止共享缓存、传播断开信号并限制连接与请求速率。默认取 TCP 对端地址。仅在源站受保护且最后一跳代理**覆盖**客户端传入的 `X-Real-IP` 时，将 `AI_TRUSTED_PROXY` 设为该代理精确 IP。未配置时经同一代理的访客共用 IP 限额。
+
+只有服务端显式设置 `NODE_ENV=development` 时，`Budget` 和 `Turn` 跳过请求频率、次数、并发、token 和费用检查，不向供应商传递本站的输出上限。开发环境仍然记录预估和实际用量，保留 `AI_ENABLED`、请求体校验、幂等、超时、步骤和工具调用保护。供应商照常计费。生产、测试及未设置 `NODE_ENV` 时采用下列策略。
 
 1. `/api/*` 在读正文前检查按 IP 的滚动一分钟额度与请求体大小。签名 Cookie 使用 HttpOnly、SameSite=Lax、生产 Secure。付费任务再检查会话、IP 和全站并发，滚动分钟与北京时间自然日次数。短时限流返回 429 和 Retry-After，日额度用尽转本地。客户端每次操作发送新的 Idempotency-Key。同 IP、同入口、同键在有效期或任务执行期间返回 409，不重复调用，也不存储和重播回答。主动重试重新计量。无键的旧客户端仍受配额限制。
 2. `server/src/budget.ts` 使用 Node 内置 SQLite。每个模型步骤在 BEGIN IMMEDIATE 事务内检查有效任务、会话和分入口日 token（单个入口的日 token 可设为 0 以单独停调）、全站日 token、日费与月费。进程共享本机文件，禁止多机各自计量。账本不可用则停止付费调用，网关仍需独立防刷。并发租约在结束或断开时释放，崩溃后按模型超时加一分钟失效。计数器按请求登记，模型步数和实际成本分开。

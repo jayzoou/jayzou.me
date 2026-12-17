@@ -87,6 +87,7 @@ export class Budget {
         this.db.prepare('DELETE FROM calls WHERE date < ?').run(period(now - 62 * day).date)
         this.lastCleanup = now
       }
+      if (!this.config.enforceModelQuotas) return
       const requests = this.db.prepare('SELECT count(*) AS n,min(at) AS oldest FROM traffic WHERE ip=? AND at>?').get(ip, now - minute)
       if (Number(requests?.n) >= this.config.AI_API_IP_RPM) throw new Throttled(retry(now, Number(requests?.oldest)))
       this.db.prepare('INSERT INTO traffic VALUES(?,?)').run(ip, now)
@@ -104,7 +105,7 @@ export class Budget {
 
   admit(identity: Identity, endpoint: Endpoint, operation?: string) {
     const cfg = this.config
-    if (!this.endpointLimit(endpoint)) return
+    if (cfg.enforceModelQuotas && !this.endpointLimit(endpoint)) return
     const { ip, visitor } = identity
     const id = randomUUID()
     const now = this.clock()
@@ -115,17 +116,19 @@ export class Budget {
       if (op && this.db.prepare('SELECT 1 FROM jobs WHERE op=? AND (expires>? OR at>?)').get(op, now, now - cfg.AI_IDEMPOTENCY_SECONDS * 1000)) {
         throw new Throttled(cfg.AI_IDEMPOTENCY_SECONDS, true)
       }
-      const active = this.db.prepare('SELECT count(*) AS n,sum(ip=?) AS network,sum(visitor=?) AS session FROM jobs WHERE expires>?').get(ip, visitor, now)
-      if (Number(active?.n) >= cfg.MAX_CONCURRENT_STREAMS || Number(active?.network) >= cfg.AI_IP_CONCURRENCY ||
-        Number(active?.session) >= cfg.AI_SESSION_CONCURRENCY) throw new Throttled(3)
-      for (const [key, value, rpm, daily] of [
-        ['visitor', visitor, cfg.AI_SESSION_RPM, cfg.AI_SESSION_DAILY],
-        ['ip', ip, cfg.AI_IP_RPM, cfg.AI_IP_DAILY],
-      ] as const) {
-        const row = this.db.prepare(`SELECT sum(date=?) AS daily, sum(at>?) AS n, min(at) FILTER (WHERE at>?) AS oldest FROM jobs WHERE ${key}=?`)
-          .get(date, now - minute, now - minute, value)
-        if (Number(row?.daily) >= daily) return
-        if (Number(row?.n) >= rpm) throw new Throttled(retry(now, Number(row?.oldest)))
+      if (cfg.enforceModelQuotas) {
+        const active = this.db.prepare('SELECT count(*) AS n,sum(ip=?) AS network,sum(visitor=?) AS session FROM jobs WHERE expires>?').get(ip, visitor, now)
+        if (Number(active?.n) >= cfg.MAX_CONCURRENT_STREAMS || Number(active?.network) >= cfg.AI_IP_CONCURRENCY ||
+          Number(active?.session) >= cfg.AI_SESSION_CONCURRENCY) throw new Throttled(3)
+        for (const [key, value, rpm, daily] of [
+          ['visitor', visitor, cfg.AI_SESSION_RPM, cfg.AI_SESSION_DAILY],
+          ['ip', ip, cfg.AI_IP_RPM, cfg.AI_IP_DAILY],
+        ] as const) {
+          const row = this.db.prepare(`SELECT sum(date=?) AS daily, sum(at>?) AS n, min(at) FILTER (WHERE at>?) AS oldest FROM jobs WHERE ${key}=?`)
+            .get(date, now - minute, now - minute, value)
+          if (Number(row?.daily) >= daily) return
+          if (Number(row?.n) >= rpm) throw new Throttled(retry(now, Number(row?.oldest)))
+        }
       }
       const job = { visitor, ip, id, endpoint }
       this.db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?,?,?)').run(id, visitor, ip, op, now, now + cfg.LLM_TIMEOUT_MS + minute, date)
@@ -143,12 +146,25 @@ export class Budget {
       cached * (cfg.AI_CACHE_CNY_PER_MILLION ?? cfg.AI_INPUT_CNY_PER_MILLION))
   }
 
+  private record(job: Booking, date: string, input: number, output: number, cost: number) {
+    const id = randomUUID()
+    this.db.prepare('INSERT INTO calls VALUES(?,?,?,?,?,?,?,?,?,1)').run(id, date, job.visitor, job.endpoint,
+      this.config.BAILIAN_MODEL, input, output, 0, cost)
+    return id
+  }
+
   reserve(job: Booking, input: number, output: number, step: number) {
     const cfg = this.config
     const now = this.clock()
     const { date, month } = period(now)
     return this.transaction(() => {
       if (!this.db.prepare('SELECT 1 FROM jobs WHERE id=? AND visitor=? AND ip=? AND expires>?').get(job.id, job.visitor, job.ip, now)) return
+      if (!cfg.enforceModelQuotas) {
+        // Log the usual estimate until the provider reports actual usage, but
+        // don't send a local token ceiling to the model.
+        const id = this.record(job, date, input, output, this.cost(input, output))
+        return { id, cap: undefined, saving: false }
+      }
       const endpointLimit = this.endpointLimit(job.endpoint)
       const row = this.db.prepare(`SELECT sum(cost) AS monthly, sum(cost) FILTER (WHERE date=?) AS daily,
         sum(input+output) FILTER (WHERE date=?) AS tokens,
@@ -166,9 +182,7 @@ export class Budget {
       const cost = this.cost(input, cap)
       if (usedDay + cost > daily || usedMonth + cost > monthly || Number(row?.tokens) + input + cap > cfg.AI_DAILY_TOKENS ||
         Number(row?.feature) + input + cap > endpointLimit || Number(row?.personal) + input + cap > cfg.AI_SESSION_DAILY_TOKENS) return
-      const id = randomUUID()
-      this.db.prepare('INSERT INTO calls VALUES(?,?,?,?,?,?,?,?,?,1)').run(id, date, job.visitor, job.endpoint,
-        cfg.BAILIAN_MODEL, input, cap, 0, cost)
+      const id = this.record(job, date, input, cap, cost)
       if (percent(0) < cfg.AI_WARN_PERCENT && percent(cost) >= cfg.AI_WARN_PERCENT) console.warn('AI budget warning (including reservations)', date)
       return { id, cap, saving }
     })
@@ -237,8 +251,9 @@ export class Turn {
         const cfg = this.config
         if (this.closed || this.pending || this.blocked || params.abortSignal?.aborted || this.steps >= cfg.AI_MAX_STEPS) this.deny()
         const input = Buffer.byteLength(JSON.stringify([params.prompt, params.tools, params.responseFormat, params.toolChoice])) + 256
-        const output = Math.min(params.maxOutputTokens ?? cfg.MAX_OUTPUT_TOKENS, cfg.AI_MAX_TURN_TOKENS - this.spent - input)
-        if (input > cfg.AI_MAX_INPUT_TOKENS || output <= 0) this.deny()
+        const requested = params.maxOutputTokens ?? cfg.MAX_OUTPUT_TOKENS
+        const output = cfg.enforceModelQuotas ? Math.min(requested, cfg.AI_MAX_TURN_TOKENS - this.spent - input) : requested
+        if (cfg.enforceModelQuotas && (input > cfg.AI_MAX_INPUT_TOKENS || output <= 0)) this.deny()
         let reservation
         try { reservation = this.budget.reserve(this.job, input, output, this.steps) }
         catch { this.deny() }

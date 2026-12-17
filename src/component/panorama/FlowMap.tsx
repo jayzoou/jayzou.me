@@ -3,7 +3,7 @@ import { autoUpdate, flip, limitShift, offset, shift, useFloating } from '@float
 import styles from './FlowMap.module.css'
 
 export type Lane = { id: string; title: string; subtitle: string; color: string; icon: ReactNode; group?: string; empty?: string }
-export type Stop = { id: string; column: number; lane: string; caption: string; detail: string; separate?: boolean; connection?: string }
+export type Stop = { id: string; column: number; lane: string; caption: string; detail: string; anchor?: string; separate?: boolean; connection?: string }
 type Edge = { path: string; x: number; y: number }
 
 // Routes are authored on a fixed grid. Elbows stay in the gap between columns.
@@ -87,7 +87,7 @@ export default function FlowMap({ lanes, nodes, cursor, active, onPick, children
             {!here.length && <span className={styles.empty}>{lane.empty}</span>}
             {here.map(node => {
               const index = nodes.indexOf(node)
-              return <button key={node.id} className={styles.stop} type="button" data-stop={node.id} data-order={index}
+              return <button key={node.id} id={node.anchor} className={styles.stop} type="button" data-stop={node.id} data-order={index}
                 aria-current={node.id === cursor ? 'step' : undefined}
                 style={{ gridColumn: node.column + 1 }} data-faded={!!layer && !selected}
                 aria-expanded={node.id === active} onClick={() => pick(node.id)}>

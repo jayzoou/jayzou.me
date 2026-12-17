@@ -123,7 +123,7 @@ export function timing(e: StreamExperiment) {
 
 export function describeLab(path: string, e: StreamExperiment) {
   if (path === 'memory') return JSON.stringify({ scenario: '独立的两轮样本，第一轮成功，第二轮重新生成。B 是空白会话。', ...conversation(e) })
-  if (path === 'speed') return JSON.stringify({ simulationMs: timing(e), measured: '独立短问答首段 430ms，DONE 497ms，19 token。' })
+  if (path === 'speed') return JSON.stringify({ simulationMs: timing(e) })
   const { tick, moment, status, messages, stopped, committed } = playback(e)
   const saved = committed ? '已保存 1 轮问答。' : '已保存 0 轮问答。'
   const when = !stopped && !moment.done && !moment.failed ? '若现在停止再追问' : '下一次追问'

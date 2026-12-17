@@ -143,7 +143,7 @@ function Speed({ view, change }: Props) {
       {['响应头','首段正文','首次绘制','收到 DONE'].map((label, i) => <div key={label}>
         <span>{label}</span><span><i style={{ width: points[i] / 13.4 + '%' }}/></span><b>{points[i]} ms</b></div>)}
     </div>
-    <small>模拟时钟 · 固定首段 220 ms、结束 740 ms，再叠加延迟。结束时立即补画。原文实测见下方速查。</small>
+    <small>模拟时钟 · 固定首段 220 ms、结束 740 ms，再叠加延迟。结束时立即补画。</small>
   </>
 }
 

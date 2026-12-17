@@ -1,5 +1,5 @@
 import { nodeSelector, type LessonView } from '../../shared/ai/lesson'
-import { streamPaths } from '../../shared/ai/streaming'
+import { streamNodes, streamPaths } from '../../shared/ai/streaming'
 import { playback } from '../../shared/ai/streamLab'
 import { defaults, streamExperiment, type StreamExperiment } from '../../shared/ai/streamState'
 
@@ -17,9 +17,9 @@ export function encodeView(v: View) {
     e.end, e.phase, e.turn, e.limit, e.budget, e.session, e.latency, e.paint].join('.')
 }
 
-const anchors = ['send', 'frame', 'follow', 'finish', 'close', 'first']
 export function decodeView(hash: string): View | undefined {
-  if (/^#heading-[1-6]$/.test(hash)) return selectNode(initialView, anchors[Number(hash.at(-1)) - 1])
+  const target = streamNodes.find(n => hash === '#' + n.anchor)
+  if (target) return selectNode(initialView, target.id)
   if (!hash.startsWith('#streaming=') || hash.length > 160) return
   const values = hash.slice(11).split('.')
   const [path, id, index, flags, tick, split, end, phase, turn, limit, budget, session, latency, paint] = values

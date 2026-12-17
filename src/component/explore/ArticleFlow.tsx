@@ -79,10 +79,24 @@ function Highlight({ report, mode, setMode }: {
   </>
 }
 
+function PathOutline() {
+  const [paths, setPaths] = useState<{ anchor: string; title: string }[]>([])
+  useEffect(() => {
+    const buttons = document.querySelectorAll<HTMLElement>('main [data-path-anchor]')
+    setPaths(Array.from(buttons).flatMap(({ dataset: { pathAnchor, pathTitle } }) =>
+      pathAnchor && pathTitle ? [{ anchor: pathAnchor, title: pathTitle }] : []))
+  }, [])
+  if (!paths.length) return <p>当前正文没有可见的二、三级标题。互动文章可以切换到直接阅读后再查看。</p>
+  return <>
+    <p>这篇教程按学习路径组织，点击路径打开第一个节点。</p>
+    {paths.map(item => <Link className={styles.article} key={item.anchor} to={'#' + item.anchor}>{item.title}</Link>)}
+  </>
+}
+
 function Outline({ reading, mode, change }: {
   reading: Reading; mode: Seed['outline']; change: (value: Seed['outline']) => void
 }) {
-  if (!reading?.headings.length) return <p>当前正文没有可见的二、三级标题。互动文章可以切换到直接阅读后再查看。</p>
+  if (!reading?.headings.length) return <PathOutline />
   const { headings, activeId } = reading
   const visible = mode === '仅二级' ? headings.filter(item => item.level === 2)
     : visibleHeadings(headings, activeId, mode === '全部').visible

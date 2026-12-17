@@ -1,5 +1,3 @@
-import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
 import { Braces, Database, Monitor, Server, Sparkles } from 'lucide-react'
 import { streamHelpPath, streamPaths, streamNodes, streamRevision } from '../../../../../shared/ai/streaming'
 import { conversation, greeting, playback, timing } from '../../../../../shared/ai/streamLab'
@@ -67,14 +65,5 @@ const course: PanoramaCourse<StreamExperiment> = {
 }
 
 export default function StreamPanorama() {
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (!/^#heading-[1-6]$/.test(hash)) return
-    const heading = document.getElementById(hash.slice(1))
-    const details = heading?.closest('details')
-    if (details) details.open = true
-    const frame = requestAnimationFrame(() => heading?.scrollIntoView({ block: 'start' }))
-    return () => cancelAnimationFrame(frame)
-  }, [hash])
   return <PanoramaLesson course={course}/>
 }

@@ -64,6 +64,8 @@ const schema = z.object({
 export function readConfig(env: NodeJS.ProcessEnv) {
   const result = schema.safeParse(env)
   if (!result.success) throw new Error('Invalid API configuration: ' + result.error.issues.map(issue => issue.path.join('.') || issue.message).join(', '))
-  return result.data
+  // Only an explicit server-side development environment opts out. A missing
+  // NODE_ENV must not disable quotas on an unconfigured deployment.
+  return { ...result.data, enforceModelQuotas: env.NODE_ENV !== 'development' }
 }
 export type Config = ReturnType<typeof readConfig>

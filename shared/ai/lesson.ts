@@ -1,6 +1,6 @@
 export type LessonStep = { label: string; file: string; start: number; end: number; why: string }
 export type LessonNode = {
-  id: string; lane: string; column: number; label: string; name: string; payload: string; separate?: boolean
+  id: string; lane: string; column: number; label: string; name: string; payload: string; separate?: boolean; anchor?: string
   plain: string; technical: string; example: string; counter: string
   tip: { question: string; answer: string; step: number }
   focus: [number, number]; initial: number; steps: LessonStep[]
