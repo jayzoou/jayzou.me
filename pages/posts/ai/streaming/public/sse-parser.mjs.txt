@@ -1,0 +1,53 @@
+export async function* readSSE(body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buffer = '';
+  let dataLines = [];
+  let eventName = '';
+  let reachedEOF = false;
+
+  try {
+    while (!reachedEOF) {
+      const { value, done } = await reader.read();
+      reachedEOF = done;
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+
+      const endings = /\r\n|[\r\n]/g;
+      let cursor = 0;
+      for (const match of buffer.matchAll(endings)) {
+        const next = match.index + match[0].length;
+        // 末尾的 CR 可能是下一次读取才到齐的 CRLF。
+        if (!done && match[0] === '\r' && next === buffer.length) break;
+
+        const line = buffer.slice(cursor, match.index);
+        cursor = next;
+        if (line === '') {
+          const frame = { event: eventName || 'message', data: dataLines.join('\n') };
+          const hasData = dataLines.length > 0;
+          dataLines = [];
+          eventName = '';
+          if (hasData) yield frame;
+          continue;
+        }
+
+        const colon = line.indexOf(':');
+        if (colon === 0) continue; // 注释或心跳
+        const field = colon < 0 ? line : line.slice(0, colon);
+        let fieldValue = colon < 0 ? '' : line.slice(colon + 1);
+        if (fieldValue.startsWith(' ')) fieldValue = fieldValue.slice(1);
+        if (field === 'data') dataLines.push(fieldValue);
+        if (field === 'event') eventName = fieldValue;
+      }
+      buffer = buffer.slice(cursor);
+    }
+  } finally {
+    try {
+      // [DONE]、帧内错误或调用方跳出循环时，尽早关闭剩余响应。
+      if (!reachedEOF) await reader.cancel();
+    } catch {
+      // 流可能已处于错误或取消状态，保留原始错误。
+    } finally {
+      reader.releaseLock();
+    }
+  }
+}

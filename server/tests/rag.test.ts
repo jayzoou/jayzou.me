@@ -6,12 +6,12 @@ import { readConfig } from '../src/config.js'
 import { staticKnowledgeStore } from '../src/knowledge.js'
 import { lessonContext, prepareLesson, traceHeadings } from '../src/ragTutor.js'
 import { Budget, openLedger } from '../src/budget.js'
-import { selectRecall, recordSchema, type RagRecord } from '../../shared/ai/ragHistory.js'
-import { RagMemory } from '../src/ragMemory.js'
+import { selectRecall, recordSchema, type LessonRecord } from '../../shared/ai/lessonHistory.js'
+import { LessonMemory } from '../src/lessonMemory.js'
 import { createLiveService } from '../src/llm.js'
 import type { UIMessageChunk } from 'ai'
 import { readingPrompt } from '../src/chatReference.js'
-import { buildOrder, ragHelpPath, ragNodes, ragPath } from '../../shared/ai/rag.js'
+import { revision, buildOrder, ragHelpPath, ragNodes, ragPath } from '../../shared/ai/rag.js'
 import { defaults, replay } from '../../shared/ai/ragLab.js'
 
 const article = { path: ragPath, title: 'RAG', description: '教程', category: 'AI', sections: [] }
@@ -25,8 +25,35 @@ test('RAG teaching steps select real, complete source ranges and every node is r
       const rows = (await readFile(file, 'utf8')).trimEnd().split('\n')
       assert.ok(step.start >= 1 && step.start <= step.end && step.end <= rows.length, step.label)
     }
+    assert.ok(node.tip.question.endsWith('？') && node.tip.answer.trim() && node.steps[node.tip.step], node.id)
     const active = node.steps[node.initial]
     assert.ok(active && active.start <= node.focus[0] && active.end >= node.focus[1], node.id)
+  }
+})
+
+test('both embedding callers lead to the shared implementation, with distinct inputs and model checks', async () => {
+  for (const [node, caller, input] of [
+    ['embed', 'lib/ingest/pipeline.mjs', /batch\.map\(row => row\.content\)/],
+    ['encode', 'lib/rag/retrieve.mjs', /texts: \[query\]/],
+  ] as const) {
+    const request = (step: number, line?: number) => prepareLesson(article, lessonContext.parse({
+      ...body, node, step, line,
+    }))
+    const call = await request(0)
+    assert.ok(call)
+    assert.ok(call.position.location.startsWith(caller))
+    assert.match(readingPrompt(call.reading, false), input)
+    const definition = await request(1, 7)
+    assert.ok(definition)
+    assert.equal(definition.position.location, 'lib/rag/embedding.mjs#7')
+    const prompt = readingPrompt(definition.reading, false)
+    assert.match(prompt, /7 export async function embedBatch/)
+    assert.match(prompt, /OLLAMA_EMBED_MODEL/)
+    assert.match(prompt, /truncate: false/)
+    assert.match(prompt, /vector\.every\(Number.isFinite\)/)
+    const model = await request(3)
+    assert.ok(model)
+    assert.match(readingPrompt(model.reading, false), node === 'embed' ? /embeddingModel: model/ : /embeddingModel' = \$3/)
   }
 })
 
@@ -134,11 +161,11 @@ test('a tutorial chat crosses nodes with distinct positions and isolates other v
 test('learning records survive a new API instance, recover distant examples and reject tampering', async () => {
   const config = readConfig({ BAILIAN_API_KEY: 'test', AI_USAGE_DB: ':memory:' })
   const db = openLedger(':memory:')
-  const records: RagRecord[] = []
+  const records: LessonRecord[] = []
   function resume(query: string, id = 'chat', limit = 4096) {
     const budget = new Budget(db, config)
     const recall = selectRecall(records, query, 'context')
-    const memory = new RagMemory(limit)
+    const memory = new LessonMemory(revision, limit)
     return memory.open('new-visitor', id, { query, recall, sign: budget.signRagTurn.bind(budget) })
   }
   const position = (await prepareLesson(article, lessonContext.parse(body)))?.position
@@ -193,10 +220,10 @@ test('a rare name outranks newer matches on common words without a round number'
 })
 
 test('memory skips partial streams and evicts whole turns by count, budget and age', async () => {
-  const memory = new RagMemory(6000)
+  const memory = new LessonMemory(revision, 6000)
   const question = { path: '答案怎么产生', node: 'retrieve', title: '向量检索', technical: true,
     location: 'L46', question: '示例', experiment: defaults }
-  async function save(store: RagMemory, delta: string, finish: UIMessageChunk, aborted = false) {
+  async function save(store: LessonMemory, delta: string, finish: UIMessageChunk, aborted = false) {
     const controller = new AbortController()
     if (aborted) controller.abort()
     async function* stream(): AsyncGenerator<UIMessageChunk> {
@@ -213,7 +240,7 @@ test('memory skips partial streams and evicts whole turns by count, budget and a
   assert.equal(memory.open('v','c').history.length, 0)
   for (const n of ['1','2','3','4','5']) await save(memory, n, done)
   assert.deepEqual(memory.open('v','c').history.map(h => h.answer), ['2','3','4','5'])
-  const small = new RagMemory(380, 15)
+  const small = new LessonMemory(revision, 380, 15)
   await save(small, 'one', done)
   await save(small, 'two'.repeat(40), done)
   assert.deepEqual(small.open('v','c').history.map(h => h.answer), ['two'.repeat(40)])

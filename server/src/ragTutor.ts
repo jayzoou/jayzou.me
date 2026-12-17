@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
-import { paths, ragNodes, revision, type LessonStep } from '../../shared/ai/rag.js'
-import { experimentSchema } from '../../shared/ai/ragHistory.js'
+import { embeddingFile, paths, ragNodes, revision, type LessonStep } from '../../shared/ai/rag.js'
+import { experimentSchema } from '../../shared/ai/lessonHistory.js'
 import { question, replay, type Experiment } from '../../shared/ai/ragLab.js'
 import type { Reading } from './chatReference.js'
 import type { Knowledge } from '../../shared/ai/contracts.js'
@@ -42,7 +42,7 @@ function sourceContext(step: LessonStep, line: number | undefined, rows: string[
   const headings = step.file === 'scripts/read-document.mjs' && target >= 23 && target <= 49
   const retrieve = step.file === 'lib/rag/retrieve.mjs' && target >= 22
   const context = step.file === 'app/api/chat/route.ts' && target >= 57 && target <= 79
-  const [start, end] = headings ? [23, 49] : retrieve ? [22, 61] : context ? [57, 79] : [
+  const [start, end] = step.file === embeddingFile ? [1, rows.length] : headings ? [23, 49] : retrieve ? [22, 61] : context ? [57, 79] : [
     Math.max(1, Math.min(match?.start ?? target, target - 6)), Math.max(match?.end ?? target, target + 6),
   ]
   return {
@@ -96,6 +96,12 @@ export async function prepareLesson(article: Knowledge['articles'][number], cont
   const facts = {
     path: path.title, upstream: path.nodes[index - 1]?.label, downstream: path.nodes[index + 1]?.label,
     topic: node.name, explanation: technical ? node.technical : node.plain, counter: node.counter,
+    tip: { question: node.tip.question, answer: node.tip.answer },
+    embedding: (step.file === embeddingFile || ['embed', 'encode', 'filter', 'schema'].includes(node.id)) ? {
+      shared: 'lib/rag/embedding.mjs 导出 model 和 embedBatch，默认 bge-m3。先检查每段字符串的 length 不超过 1000，再校验返回数量、1024 维、有限且非全零。',
+      document: 'lib/ingest/pipeline.mjs 每批最多 8 条，texts 取各行 content，按下标把向量写回。metadata.embeddingModel 记录 model。',
+      query: 'lib/rag/retrieve.mjs 传 texts: [query]，取 embeddings[0]。SQL 的 $3 绑定 model，按 embeddingModel 过滤。',
+    } : undefined,
     sample: { question, experiment },
     // RetrievalHit from the pinned kb-qa snapshot. Keep teaching examples separate.
     retrieval: technical && ['retrieve', 'context', 'generate'].includes(node.id) ? {

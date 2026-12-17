@@ -339,6 +339,7 @@ test.describe('guided tours', () => {
     await expect(panel.getByText('第 1 / 3 站')).toBeVisible()
     await click(/前往文章章节/)
     await expect(panel.getByText('已定位 · 混合检索')).toBeVisible()
+    await expect(page.getByRole('heading', { name: /RRF 如何合并/ })).toBeInViewport()
     await panel.getByRole('link', { name: /在技能图谱中查看/ }).click()
     await expect(panel.getByText(/已暂停/)).toBeVisible()
     await click('继续导览')

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { replay, type Experiment } from '../../../../../shared/ai/ragLab'
-import styles from './Rag.module.css'
+import styles from '../../../panorama/Panorama.module.css'
 
 const prompts: Record<string, string> = {
   upload: '留意文件名和文件内容，哪一个被放进了表单？',

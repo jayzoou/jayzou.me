@@ -212,13 +212,11 @@ test('article images and flowcharts open readable previews and return focus', as
   await diagram.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(flowchart).toBeFocused()
   await openPage(page, '/posts/ai/llm-sse-streaming-chat/')
-  await expect(page.locator('main .mermaid svg')).toHaveCount(5)
-  const legacyMarkers = ['浏览器', '收到一批字节', '组成本次 messages', '保存这一轮问答', 'Node 取消这一轮上游请求']
-  const legacyDiagrams = page.locator('main .article-diagram')
-  for (let i = 0; i < legacyMarkers.length; i++) {
-    await expect(legacyDiagrams.nth(i).locator('svg')).toContainText(legacyMarkers[i])
-  }
-  await expect(legacyDiagrams.first().locator('svg')).not.toContainText('收到一批字节')
+  const panorama = page.getByRole('region', { name: '流式对话全景教程' })
+  await expect(panorama).toBeVisible()
+  await expect(panorama.locator('[data-stop]')).toHaveCount(9)
+  await expect(panorama.getByRole('button', { name: /拼出事件/ })).toBeVisible()
+  await expect(page.locator('main .article-diagram')).toHaveCount(0)
 })
 
 test('every diagram on a multi-diagram article renders its own nodes', async ({ page }) => {
@@ -231,11 +229,9 @@ test('every diagram on a multi-diagram article renders its own nodes', async ({ 
   }
   await expect(diagrams.nth(1).locator('svg')).not.toContainText('submitted')
   await openPage(page, '/posts/ai/rag-knowledge-base/')
-  const ragDiagrams = page.locator('main .article-diagram')
-  await expect(ragDiagrams.locator('svg')).toHaveCount(2)
-  await expect(ragDiagrams.first().locator('svg')).toContainText('知识快照：45 篇文章')
-  await expect(ragDiagrams.nth(1).locator('svg')).toContainText('candidates：两路各 top-10')
-  await expect(ragDiagrams.first().locator('svg')).not.toContainText('candidates')
+  await expect(page.getByRole('region', { name: 'RAG 全景教程' })).toBeVisible()
+  await expect(page.locator('main summary').filter({ hasText: '原始实验记录' })).toHaveCount(0)
+  await expect(page.locator('main .article-diagram')).toHaveCount(0)
   await openPage(page, '/posts/ai/agent-loop-guardrails-mcp/')
   const agentDiagrams = page.locator('main .article-diagram')
   await expect(agentDiagrams.locator('svg')).toHaveCount(3)

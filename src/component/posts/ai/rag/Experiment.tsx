@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, RotateCcw } from 'lucide-react'
 import type { RagNode } from '../../../../../shared/ai/rag'
 import { defaults, replay, type Experiment } from '../../../../../shared/ai/ragLab'
-import styles from './Rag.module.css'
+import styles from '../../../panorama/Panorama.module.css'
 import NodeDemo from './NodeDemo'
 
 type Props = { node: RagNode; technical: boolean; step: number; value: Experiment; change: (next: Experiment) => void }
@@ -71,6 +71,8 @@ const target = '4. 给完成、停止和断流各一个去处'
 export function RankingLab() {
   const [limit, setLimit] = useState(3)
   return <div className={styles.record}>
+    <h2 id="heading-4">RRF 如何合并两路候选？</h2>
+    <p>关键词检索和向量检索的分数尺度不同，不能直接相加。RRF 融合只认名次不认分数，同一片段在两路都排得靠前，就更容易排到前面。</p>
     <b>T03 writableFinished 为 false 说明什么？</b>
     <p>关键词路把正确段落带进融合结果的第 4 名，重排后到了第 1。试着只保留前三条，看看它在哪一步留下来。</p>
     <div className={styles.row}>截取已保存的结果
@@ -84,7 +86,6 @@ export function RankingLab() {
       </div>)}
     </div>
     <p>45 篇站内文章 · 16 道可答题。前五命中数依次为 9、12、16，本地重排耗时中位数 906 ms。这次对照只裁剪各组已保存的前五条。kb-qa 的主流程没有执行融合或重排。</p>
-    <a href="#heading-4">看融合公式、手算实验和原始指标 →</a>
   </div>
 }
 

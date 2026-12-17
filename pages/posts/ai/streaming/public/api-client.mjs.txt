@@ -1,0 +1,130 @@
+import { readSSE } from './sse-parser.mjs';
+
+export class ChatError extends Error {
+  constructor(kind, message, fields = {}) {
+    super(message, { cause: fields.cause });
+    this.name = 'ChatError';
+    this.kind = kind;
+    this.status = fields.status ?? null;
+    this.code = fields.code ?? null;
+    this.retryAfter = fields.retryAfter ?? null;
+  }
+}
+
+const messagesByCode = new Map([
+  ['upstream_auth_failed', '请检查代理进程中的 DeepSeek API Key'],
+  ['upstream_insufficient_balance', '请检查 DeepSeek 账户余额'],
+  ['upstream_rate_limited', '模型请求过于频繁，请稍后再试'],
+  ['upstream_timeout', '等待模型响应超时'],
+]);
+
+function parseEvent(data) {
+  let payload;
+  try {
+    payload = JSON.parse(data);
+  } catch (cause) {
+    throw new ChatError('protocol', '收到无法解析的 SSE JSON', { cause });
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ChatError('protocol', '收到错误的 SSE 数据结构');
+  }
+  return payload;
+}
+
+export async function streamChat(messages, { signal, onHeaders, onDelta, temperature }) {
+  const started = performance.now();
+  let response;
+  try {
+    response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({ messages, temperature }),
+      signal,
+    });
+  } catch (cause) {
+    signal?.throwIfAborted();
+    throw new ChatError('network', '未能连接聊天服务或未收到响应', { cause });
+  }
+
+  onHeaders(response);
+  const mime = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+  if (!response.ok) {
+    let payload;
+    if (mime === 'application/json') {
+      payload = await response.json().catch(() => null);
+    } else {
+      await response.body?.cancel().catch(() => {});
+    }
+    signal?.throwIfAborted();
+    const code = payload?.error;
+    const message = messagesByCode.get(code) ?? '聊天请求失败';
+    throw new ChatError('http', `${message}（HTTP ${response.status}）`, {
+      code,
+      status: response.status,
+      retryAfter: response.headers.get('Retry-After'),
+    });
+  }
+  if (!response.body || mime !== 'text/event-stream') {
+    await response.body?.cancel().catch(() => {});
+    signal?.throwIfAborted();
+    throw new ChatError('protocol', '响应格式错误，期待 text/event-stream');
+  }
+
+  let model = null;
+  let usage = null;
+  let finishReason = null;
+  let firstContentMs = null;
+  try {
+    for await (const { event, data } of readSSE(response.body)) {
+      signal?.throwIfAborted();
+      if (event === 'error') throw new ChatError('upstream_event', '代理返回流式错误');
+      if (data === '[DONE]') {
+        return { model, usage, finishReason, firstContentMs, elapsedMs: performance.now() - started };
+      }
+
+      const payload = parseEvent(data);
+      if (payload.error != null) throw new ChatError('upstream_event', '模型返回流式错误');
+      if (typeof payload.model === 'string') model = payload.model;
+      if (payload.usage != null) usage = payload.usage;
+      const choice = payload.choices?.[0];
+      if (choice?.finish_reason != null) finishReason = choice.finish_reason;
+      const delta = choice?.delta?.content;
+      if (typeof delta === 'string' && delta.length > 0) {
+        firstContentMs ??= performance.now() - started;
+        onDelta(delta);
+      }
+    }
+  } catch (cause) {
+    signal?.throwIfAborted();
+    if (cause instanceof ChatError) throw cause;
+    throw new ChatError('interrupted', '流中断，无法继续读取模型响应', { cause });
+  }
+  signal?.throwIfAborted();
+  throw new ChatError('interrupted', '流提前结束，未收到 [DONE]');
+}
+
+export function backoffMs(attempt, retryAfter, now = Date.now(), random = Math.random()) {
+  const local = 1000 * 2 ** attempt + Math.floor(random * 250);
+  const header = retryAfter?.trim();
+  if (!header) return local;
+  const wait = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - now;
+  return Number.isFinite(wait) ? Math.max(local, wait) : local;
+}
+
+export async function waitForRetry(ms, signal) {
+  signal.throwIfAborted();
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    function onAbort() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}

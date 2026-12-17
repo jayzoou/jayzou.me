@@ -1,0 +1,232 @@
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { performance } from 'node:perf_hooks';
+
+const BODY_LIMIT = 64 * 1024;
+const port = Number(process.env.PORT ?? 3011);
+const UPSTREAM_TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS ?? 60_000);
+const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+const upstreamUrl = 'https://api.deepseek.com/chat/completions';
+const model = process.env.DEEPSEEK_MODEL ?? 'deepseek-flash';
+const roles = new Set(['system', 'user', 'assistant']);
+
+if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('PORT 必须在 1 到 65535 之间');
+if (!apiKey) throw new Error('请在服务端设置 DEEPSEEK_API_KEY');
+if (!Number.isInteger(UPSTREAM_TIMEOUT_MS) || UPSTREAM_TIMEOUT_MS < 1 ||
+    UPSTREAM_TIMEOUT_MS > 2_147_483_647) {
+  throw new Error('UPSTREAM_TIMEOUT_MS 必须是有效的正整数毫秒数');
+}
+
+class RequestError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+  }
+}
+
+function sendError(res, status, code) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  }).end(JSON.stringify({ error: code }));
+}
+
+function mediaType(header) {
+  return header?.split(';')[0].trim().toLowerCase();
+}
+
+async function readChatRequest(req) {
+  if (mediaType(req.headers['content-type']) !== 'application/json') {
+    throw new RequestError(415, 'expected_application_json');
+  }
+  if (Number(req.headers['content-length']) > BODY_LIMIT) {
+    throw new RequestError(413, 'request_too_large');
+  }
+
+  let size = 0;
+  const chunks = [];
+  // 超限时保留响应机会，再用 413 结束连接。
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > BODY_LIMIT) throw new RequestError(413, 'request_too_large');
+    chunks.push(chunk);
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  } catch {
+    throw new RequestError(400, 'invalid_json');
+  }
+  const messages = payload?.messages;
+  if (!Array.isArray(messages) || messages.length === 0 ||
+      !messages.every((message) => roles.has(message?.role) &&
+        typeof message.content === 'string' && message.content.length > 0) ||
+      messages.at(-1).role !== 'user' || !messages.at(-1).content.trim()) {
+    throw new RequestError(400, 'invalid_messages');
+  }
+
+  const { temperature } = payload;
+  if (temperature !== undefined &&
+      (!Number.isFinite(temperature) || temperature < 0 || temperature > 2)) {
+    throw new RequestError(400, 'invalid_temperature');
+  }
+  return { messages: messages.map(({ role, content }) => ({ role, content })), temperature };
+}
+
+async function relayBody(body, res, signal) {
+  const reader = body.getReader();
+  try {
+    while (true) {
+      signal.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) return;
+
+      if (!res.write(value)) {
+        await once(res, 'drain', { signal });
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function handleChat(req, res) {
+  const id = randomUUID();
+  const started = performance.now();
+  const controller = new AbortController();
+  const { signal } = controller;
+  const deadline = new Error('upstream_deadline');
+  let clientClosed = false;
+  let timer;
+
+  function log(stage, detail = '') {
+    console.log(`[${id}] ${stage} ${Math.round(performance.now() - started)}ms ${detail}`);
+  }
+
+  function onClose() {
+    if (res.writableFinished) return;
+    clientClosed = true;
+    log('downstream_closed');
+    controller.abort();
+  }
+
+  res.setHeader('X-Request-Id', id);
+  res.once('close', onClose);
+
+  try {
+    const { messages, temperature } = await readChatRequest(req);
+    signal.throwIfAborted();
+    timer = setTimeout(() => controller.abort(deadline), UPSTREAM_TIMEOUT_MS);
+
+    log('upstream_options', `model=${model} temperature=${temperature ?? 'default'}`);
+
+    const upstream = await fetch(upstreamUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      redirect: 'error',
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        stream: true,
+        max_tokens: 512,
+        thinking: { type: 'disabled' },
+      }),
+      signal,
+    });
+    log('upstream_headers', String(upstream.status));
+
+    if (!upstream.ok || !upstream.body ||
+        mediaType(upstream.headers.get('content-type')) !== 'text/event-stream') {
+      await upstream.body?.cancel();
+      signal.throwIfAborted();
+      const errorCodes = {
+        401: 'upstream_auth_failed',
+        402: 'upstream_insufficient_balance',
+        429: 'upstream_rate_limited',
+      };
+
+      const retryAfter = upstream.headers.get('Retry-After');
+      if (upstream.status === 429 && retryAfter) res.setHeader('Retry-After', retryAfter);
+
+      sendError(res, upstream.status === 429 ? 429 : 502,
+        errorCodes[upstream.status] ?? 'upstream_bad_response');
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store, no-transform',
+    });
+    res.flushHeaders();
+    await relayBody(upstream.body, res, signal);
+    res.end();
+    log('upstream_eof');
+  } catch (error) {
+    if (clientClosed || res.destroyed) return;
+
+    if (error instanceof RequestError) {
+      // 请求体可能还没读完。先发送可读错误，再关闭连接。
+      if (!req.complete || error.status === 413) res.setHeader('Connection', 'close');
+      sendError(res, error.status, error.message);
+      return;
+    }
+
+    const timedOut = signal.reason === deadline;
+    if (!signal.aborted) controller.abort();
+    log(timedOut ? 'upstream_timeout' : 'upstream_failed', error.name);
+
+    if (res.headersSent) res.destroy();
+    else sendError(res, timedOut ? 504 : 502, timedOut ? 'upstream_timeout' : 'upstream_unavailable');
+  } finally {
+    clearTimeout(timer);
+    res.off('close', onClose);
+    log('cleanup');
+  }
+}
+
+const publicFiles = new Map([
+  ['/', ['./public/index.html', 'text/html; charset=utf-8']],
+  ['/sse-parser.mjs', ['./public/sse-parser.mjs', 'text/javascript; charset=utf-8']],
+  ['/api-client.mjs', ['./public/api-client.mjs', 'text/javascript; charset=utf-8']],
+  ['/ui.mjs', ['./public/ui.mjs', 'text/javascript; charset=utf-8']],
+  ['/pricing.mjs', ['./public/pricing.mjs', 'text/javascript; charset=utf-8']],
+  ['/markdown.js', ['./public/markdown.js', 'text/javascript; charset=utf-8']],
+  ['/markdown.css', ['./public/markdown.css', 'text/css; charset=utf-8']],
+  ['/store.mjs', ['./public/store.mjs', 'text/javascript; charset=utf-8']],
+  ['/chat.mjs', ['./public/chat.mjs', 'text/javascript; charset=utf-8']],
+]);
+
+async function servePage(res, pathname) {
+  const [file, mime] = publicFiles.get(pathname);
+  try {
+    const body = await readFile(new URL(file, import.meta.url));
+    res.writeHead(200, { 'Content-Type': mime }).end(body);
+  } catch (error) {
+    if (pathname === '/' && error.code === 'ENOENT') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
+        .end('SSE 代理已启动。将聊天页保存到 public/index.html。');
+      return;
+    }
+    sendError(res, error.code === 'ENOENT' ? 404 : 500, 'page_unavailable');
+  }
+}
+
+createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (req, res) => {
+  const pathname = req.url.split('?')[0];
+  if (req.method === 'POST' && pathname === '/api/chat') {
+    await handleChat(req, res);
+  } else if (req.method === 'GET' && publicFiles.has(pathname)) {
+    await servePage(res, pathname);
+  } else {
+    sendError(res, 404, 'not_found');
+  }
+}).listen(port, '127.0.0.1', () => console.log('Day 11 · http://127.0.0.1:' + port));

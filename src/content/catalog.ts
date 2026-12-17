@@ -31,7 +31,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/llm-sse-streaming-chat",
         "title": "徒手实现 LLM 流式对话",
-        "description": "跟着一次真实 DeepSeek 对话，看回答如何逐段显示、如何带上前文，以及停止、断流和重新生成时怎样处理历史。",
+        "description": "在分层全景图里回放 DeepSeek 回复，拆开 SSE 字节流，试试停止、断流和重新生成。技术版可逐行阅读 Day 11 源码，向阿橘追问。",
         "status": "published"
       },
       {
@@ -42,8 +42,8 @@ export const categories: readonly Category[] = [
       },
       {
         "path": "/posts/ai/rag-knowledge-base",
-        "title": "从 0 搭一个 RAG 知识库：chunk 实验、混合检索与重排的真实数据",
-        "description": "以本站 45 篇文章为语料，用冻结题集与四阶段快照评估 chunk 尺寸、混合检索与重排：每个改动报命中、名次与代价，没测的不写。",
+        "title": "RAG · 检索增强生成",
+        "description": "跟着全景流程图，看文档如何入库、模型如何检索资料并生成答案，再动手验证引用。技术版可逐行阅读 kb-qa 源码，随时向阿橘提问。",
         "status": "published"
       },
       {

@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
-import { revision } from '../../../shared/ai/rag'
-import { recordSchema } from '../../../shared/ai/ragHistory'
+import { recordSchema } from '../../../shared/ai/lessonHistory'
 import { isPrivateChat } from './chatSession'
-import { decodeView } from '../ragView'
 
 const storageLimit = 1_000_000
-const key = 'jay.rag.learning.v1'
 export const maxTurns = 200
 const schema = z.strictObject({
-  revision: z.literal(revision), hash: z.string().max(100),
+  revision: z.string(), hash: z.string().max(240),
   id: z.string().min(1).max(128), records: z.array(recordSchema).min(1).max(maxTurns),
 })
 export type Transcript = Pick<z.infer<typeof schema>, 'id' | 'records'>
 type Mode = 'local' | 'private' | 'off' | 'unavailable'
 
-export function useRagSession() {
+export function useLessonSession(key: string, revision: string, decodeView: (hash: string) => unknown) {
   const [mode, setMode] = useState<Mode>('local')
   const [thread, setThread] = useState<Transcript>()
   const [generation, setGeneration] = useState(0)
@@ -27,7 +24,7 @@ export function useRagSession() {
       if (raw === 'off') setMode('off')
       else if (raw && raw.length <= storageLimit) {
         const result = schema.safeParse(JSON.parse(raw))
-        if (result.success && decodeView(result.data.hash)) {
+        if (result.success && result.data.revision === revision && decodeView(result.data.hash)) {
           setThread(result.data)
           setResumeHash(result.data.hash)
         }
@@ -46,7 +43,7 @@ export function useRagSession() {
     }
     window.addEventListener('storage', changed)
     return () => window.removeEventListener('storage', changed)
-  }, [])
+  }, [key, revision, decodeView])
 
   const write = (chat?: Transcript, hash?: string) => {
     if (isPrivateChat()) return
@@ -79,6 +76,6 @@ export function useRagSession() {
   }
   return { mode, thread, resumeHash, remember, setLocal, generation }
 }
-export type TutorThread = Omit<ReturnType<typeof useRagSession>, 'resumeHash' | 'setLocal' | 'generation'> & {
+export type TutorThread = Omit<ReturnType<typeof useLessonSession>, 'resumeHash' | 'setLocal' | 'generation'> & {
   setLocal: (enabled: boolean) => void
 }

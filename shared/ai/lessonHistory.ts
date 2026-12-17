@@ -1,3 +1,4 @@
+import { streamExperiment } from './streamState.js'
 import { z } from 'zod'
 
 export const experimentSchema = z.strictObject({
@@ -7,16 +8,23 @@ export const experimentSchema = z.strictObject({
 
 const exchange = z.strictObject({
   path: z.string().max(60), node: z.string().max(40), title: z.string().max(80),
-  technical: z.boolean(), location: z.string().max(240), experiment: experimentSchema,
+  technical: z.boolean(), location: z.string().max(240), experiment: z.union([experimentSchema, streamExperiment]),
   question: z.string().min(1).max(600), answer: z.string().min(1).max(16000),
 })
 export type Exchange = z.infer<typeof exchange>
+export type LessonExperiment = Exchange['experiment']
+export function experimentLabel(e: LessonExperiment, path: string) {
+  if ('k' in e) return 'K=' + e.k
+  if (path === '追问怎么记住') return '会话 ' + e.session + ' · 请求 ' + e.turn
+  if (path === '体验怎么衡量') return e.buffered ? '整段转发' : '逐段转发'
+  return e.end === 'stop' ? '已停止' : e.end === 'broken' ? '断流' : '回放 ' + (e.tick + 1)
+}
 export type LessonPosition = Omit<Exchange, 'question' | 'answer'>
 export const recordSchema = z.strictObject({
   turn: exchange.extend({ round: z.number().int().positive() }),
   mac: z.string().regex(/^[\w-]{43}$/),
 })
-export type RagRecord = z.infer<typeof recordSchema>
+export type LessonRecord = z.infer<typeof recordSchema>
 const recentCount = 3
 const summaryCount = 6
 export const recallSchema = z.strictObject({
@@ -71,7 +79,7 @@ function referencedRound(query: string) {
 }
 
 // Search the entire local archive. Only the shortlisted signed originals cross the network.
-export function selectRecall(records: RagRecord[], query: string, node: string): Recall {
+export function selectRecall(records: LessonRecord[], query: string, node: string): Recall {
   const keys = keywords(query)
   const target = referencedRound(query)
   const overview = /回顾|复习|学过|学到|总结|进度|梳理/.test(query)
@@ -110,7 +118,7 @@ export function selectRecall(records: RagRecord[], query: string, node: string):
   const result: Recall = { recent: [], older: [] }
   const encoder = new TextEncoder()
   let remaining = 96000
-  function take(record: RagRecord, list: RagRecord[]) {
+  function take(record: LessonRecord, list: LessonRecord[]) {
     const size = encoder.encode(JSON.stringify(record)).length
     if (size > remaining) return
     remaining -= size

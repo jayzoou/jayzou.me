@@ -4,7 +4,7 @@ import type { Ranking, TraceEvent } from '../../shared/ai/trace.js'
 import { retrieve, sectionSearch } from './retrieval.js'
 import { lookup } from './chatTrace.js'
 import { articleSource, resolveSources, searchArticles, topics } from './knowledge.js'
-import type { LessonPosition } from './ragMemory.js'
+import type { LessonPosition } from './lessonMemory.js'
 
 const ordinals = ['一', '二', '三', '四', '五']
 

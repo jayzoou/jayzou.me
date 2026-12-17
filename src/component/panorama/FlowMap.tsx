@@ -3,7 +3,7 @@ import { autoUpdate, flip, limitShift, offset, shift, useFloating } from '@float
 import styles from './FlowMap.module.css'
 
 export type Lane = { id: string; title: string; subtitle: string; color: string; icon: ReactNode; group?: string; empty?: string }
-export type Stop = { id: string; column: number; lane: string; caption: string; detail: string; connection?: string }
+export type Stop = { id: string; column: number; lane: string; caption: string; detail: string; separate?: boolean; connection?: string }
 type Edge = { path: string; x: number; y: number }
 
 // Routes are authored on a fixed grid. Elbows stay in the gap between columns.
@@ -11,7 +11,7 @@ function connect(a: DOMRect, b: DOMRect, origin: DOMRect): Edge {
   const x = a.left - origin.left + a.width / 2
   const y = a.top - origin.top + a.height / 2
   const end = b.top - origin.top + b.height / 2
-  if (Math.abs(b.left - a.left) < 1) {
+  if (Math.abs(b.left - a.left) < 2) {
     const startY = (end > y ? a.bottom : a.top) - origin.top
     const endY = (end > y ? b.top - 3 : b.bottom + 3) - origin.top
     return { path: `M${x} ${startY}V${endY}`, x, y: (startY + endY) / 2 }
@@ -35,8 +35,8 @@ function Nearby({ anchor, children }: { anchor: HTMLElement; children: ReactNode
     style={{ ...floatingStyles, visibility: isPositioned ? 'visible' : 'hidden' }}>{children}</div>
 }
 
-export default function FlowMap({ lanes, nodes, active, onPick, children }: {
-  lanes: Lane[]; nodes: Stop[]; active?: string
+export default function FlowMap({ lanes, nodes, cursor, active, onPick, children }: {
+  lanes: Lane[]; nodes: Stop[]; cursor?: string; active?: string
   onPick: (id?: string, connection?: boolean) => void; children?: ReactNode
 }) {
   const marker = useId().replace(/:/g, '')
@@ -70,7 +70,7 @@ export default function FlowMap({ lanes, nodes, active, onPick, children }: {
     setLayer('')
     onPick(id === active && !link ? undefined : id, link)
   }
-  return <div ref={map} className={styles.map} onClick={event => {
+  return <div ref={map} data-flow-map="" className={styles.map} onClick={event => {
     if (!(event.target as Element).closest('button, a, [data-detail]')) onPick()
   }}>
     {lanes.map((lane, row) => {
@@ -88,6 +88,7 @@ export default function FlowMap({ lanes, nodes, active, onPick, children }: {
             {here.map(node => {
               const index = nodes.indexOf(node)
               return <button key={node.id} className={styles.stop} type="button" data-stop={node.id} data-order={index}
+                aria-current={node.id === cursor ? 'step' : undefined}
                 style={{ gridColumn: node.column + 1 }} data-faded={!!layer && !selected}
                 aria-expanded={node.id === active} onClick={() => pick(node.id)}>
                 <span className={styles.number}>{index + 1}</span>
@@ -103,12 +104,12 @@ export default function FlowMap({ lanes, nodes, active, onPick, children }: {
       <defs><marker id={marker} markerWidth="6" markerHeight="6" orient="auto" refX="5" refY="3">
         <path d="M0 0L5 3L0 6" stroke="currentColor" fill="none" />
       </marker></defs>
-      {edges.map(({ path }, i) => <path key={i} d={path} fill="none" stroke="currentColor"
-        data-hot={!!active && (nodes[i]?.id === active || nodes[i+1]?.id === active)} markerEnd={`url(#${marker})`} />)}
+      {edges.map(({ path }, i) => nodes[i+1]?.separate ? null : <path key={i} d={path} fill="none" stroke="currentColor"
+        data-current={!!cursor && nodes[i+1]?.id === cursor} data-hot={!!active && (nodes[i]?.id === active || nodes[i+1]?.id === active)} markerEnd={`url(#${marker})`} />)}
     </svg>}
     {!small && edges.map(({ x, y }, i) => {
       const node = nodes[i]
-      if (!node?.connection) return null
+      if (nodes[i+1]?.separate || !node?.connection) return null
       return <button className={styles.wire} key={node.id} type="button" style={{ left: x, top: y }}
         aria-label={'连线 · ' + node.connection} onClick={() => pick(node.id, true)}>
         <span>{node.connection}</span>

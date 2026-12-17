@@ -86,3 +86,14 @@
   .map .stop small { display: none; }
   .map .stop { flex-basis: 82px; }
 }
+
+.map .stop[aria-current=step] {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px #ffb66728;
+}
+.stop[aria-current=step] .number { color: #302219; background: var(--color-brand); }
+.wires > path[data-current=true] { color: var(--color-brand); stroke-width: 2px; stroke-dasharray: 5 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .wires > path[data-current=true] { animation: travel 1.2s linear 2; }
+  @keyframes travel { to { stroke-dashoffset: -24; } }
+}

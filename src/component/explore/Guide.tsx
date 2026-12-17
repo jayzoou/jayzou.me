@@ -19,7 +19,7 @@ function destination(id: LessonId) {
   if ('feature' in lesson) return
   const topic = getSkillSelection(lesson.topic).topic
   const article = topic && getSkillDestination(topic)
-  if (topic && article) return { ...article, topic, heading: lesson.heading }
+  if (topic && article) return { ...article, topic, heading: lesson.heading, anchor: 'anchor' in lesson ? lesson.anchor : undefined }
 }
 function RouteEditor({ steps, change }: { steps: LessonId[]; change: (steps: LessonId[]) => void }) {
   return <>
@@ -96,7 +96,7 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
     setLocated(false)
     if (!arrived || !active || !lesson) return
     const frame = requestAnimationFrame(() => {
-      const element = target?.element ?? (article?.heading
+      const element = target?.element ?? (article?.anchor ? document.getElementById(article.anchor) : article?.heading
         ? Array.from(document.querySelectorAll('main h2')).find(el => el.textContent?.includes(article.heading)) : undefined)
       if (element) {
         element.scrollIntoView({ block: article?.heading ? 'start' : 'center' })
@@ -104,7 +104,7 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [active, arrived, lesson, article?.heading, target, location.key])
+  }, [active, arrived, lesson, article?.anchor, article?.heading, target, location.key])
   useEffect(() => {
     card.current?.scrollTo(0, 0)
   }, [index, status])
@@ -113,7 +113,7 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
     if (expected.current || !task.reserve(id)) return
     expected.current = normalizeRoute(url.split('?')[0])
     setNavigating(true)
-    void Promise.resolve(navigate(url)).catch(() => {
+    void Promise.resolve(navigate(article?.anchor ? url + '#' + article.anchor : url)).catch(() => {
       expected.current = undefined
       setNotice('页面暂时无法打开，可以重试或跳过。')
     }).finally(() => {
@@ -148,7 +148,7 @@ function Journey({ task, mounted, folded, exit, save, inspect }: {
         {active && arrived && target && createPortal(<ExploreOverlay target={target} number={index + 1} tracePointer={false} />, document.body)}
         {['stream', 'retrieval', 'guard'].includes(id) && <button type="button" className={styles.primary} onClick={inspect}>拆开一次助手回复 →</button>}
         {article && <div className={styles.readout}>
-          <small>{article.topic.label} · {article.label}</small>
+          <small>{article.label.startsWith(article.topic.label + ' · ') ? article.label : article.topic.label + ' · ' + article.label}</small>
           <div>{article.heading}</div>
           {arrived && <Link to={skillsPath + '?skill=' + article.topic.id}>在技能图谱中查看 →</Link>}
         </div>}

@@ -4,7 +4,7 @@ import type { Values } from './actions.js'
 import { valid } from '../../src/lib/explore/experiment.js'
 
 type Lesson = { title: string; prompt: string; takeaway: string; seconds: number } & (
-  { feature: FeatureId; patch: Values } | { topic: string; heading: string }
+  { feature: FeatureId; patch: Values } | { topic: string; heading: string; anchor?: string }
 )
 
 // The model selects IDs only. Destinations and actions are owned by the site.
@@ -30,13 +30,13 @@ export const lessons = {
     takeaway: '起点控制点沿出发轴移动，曲线会更久地保持出发方向。',
   },
   stream: {
-    title: '回答为什么能逐字出现', seconds: 90, topic: 'sse', heading: '让回答还没说完就能显示',
-    prompt: '找到流式显示这一节。留意一段数据到达后，页面如何把它追加到同一条回复。',
+    title: '回答为什么能逐字出现', seconds: 90, topic: 'sse', heading: '让回答还没说完就能显示', anchor: 'heading-2',
+    prompt: '在「回答怎么出现」里单步回放。留意一段数据到达后，页面如何把它追加到同一条回复。',
     takeaway: '流式输出把接收片段和完成回答分开处理。',
   },
   retrieval: {
-    title: '助手怎样找到文章', seconds: 90, topic: 'rag', heading: '混合检索',
-    prompt: '在混合检索这一节，比较名称精确匹配和语义相近时，两条检索路径各擅长什么。',
+    title: '助手怎样找到文章', seconds: 90, topic: 'rag', heading: '混合检索', anchor: 'heading-4',
+    prompt: '在混合检索实验中只保留前三条，看看正确段落在哪一步进入前三。',
     takeaway: '关键词检索与向量检索可以互补，再用排名融合合并候选。',
   },
   guard: {

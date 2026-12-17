@@ -1,0 +1,96 @@
+import { createMarkdownRenderer } from './markdown.js';
+
+function formatDollars(amount) {
+  return amount > 0 && amount < 0.000001 ? '< US$0.000001' : `US$${amount.toFixed(6)}`;
+}
+
+export function costText(cost) {
+  const low = formatDollars(cost.low);
+  const high = formatDollars(cost.high);
+  return low === high ? low : `${low} – ${high}`;
+}
+
+function duration(ms) {
+  return Number.isFinite(ms) ? `${Math.round(ms)} ms` : '未记录';
+}
+
+function tokensOf(count) {
+  return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString() : '—';
+}
+
+export function showMetrics(item, metrics, label = '旧记录无本轮统计') {
+  item.querySelector(':scope > .turn-metrics')?.remove();
+  const line = document.createElement('small');
+  line.className = 'turn-metrics';
+  if (metrics) {
+    const tokens = Number.isSafeInteger(metrics.total) ? `${metrics.total.toLocaleString()} token` : '用量未返回';
+    const detail = '输入 ' + tokensOf(metrics.input) + '（命中 ' + tokensOf(metrics.hit)
+      + ' / 未命中 ' + tokensOf(metrics.miss) + '），输出 ' + tokensOf(metrics.output);
+    const { cost } = metrics;
+    const hasCost = Number.isFinite(cost?.low) && Number.isFinite(cost?.high) && cost.low >= 0 && cost.high >= cost.low;
+    const money = hasCost ? `估算 ${costText(cost)}` : '成本未知';
+    line.textContent = [tokens, detail, money,
+      `首段 ${duration(metrics.firstContentMs)}`, `总耗时 ${duration(metrics.elapsedMs)}`].join(' ｜ ');
+    if (hasCost) line.title = `${metrics.model} · ${cost.version} · 公开费率范围`;
+  } else {
+    line.textContent = label;
+  }
+  item.append(line);
+}
+
+export function addBubble(view, role, text = '') {
+  const item = document.createElement('li');
+  item.className = role;
+  const label = document.createElement('strong');
+  label.textContent = role === 'user' ? '你' : '助手';
+  const body = document.createElement('div');
+  body.className = role === 'user' ? 'user-message' : 'assistant-body';
+  body.textContent = text;
+  item.append(label, body);
+  view.list.append(item);
+  return { item, body };
+}
+
+export function showSavedAnswer(view, turn) {
+  const assistant = addBubble(view, 'assistant');
+  try {
+    createMarkdownRenderer(assistant.body)(turn.assistant, { finished: true });
+  } catch {
+    assistant.body.textContent = turn.assistant;
+  }
+  showMetrics(assistant.item, turn.metrics);
+  return assistant;
+}
+
+export function attachCopy(chat, activeSession, visible, output) {
+  chat.addEventListener('click', async event => {
+    const button = event.target.closest('button[data-copy-code]');
+    const code = button?.closest('.code-card')?.querySelector('pre > code');
+    if (!code) return;
+    const session = activeSession();
+    let text = '代码已复制。';
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      text = '剪贴板不可用，可以手动选择代码后复制。';
+    }
+    if (visible(session)) output.textContent = text;
+  });
+}
+
+export function attachDrawer({ layout, sidebar, dialog, opener }) {
+  const narrow = matchMedia('(max-width: 42rem)');
+  const close = () => { if (dialog.open) dialog.close(); };
+  function update() {
+    opener.hidden = !narrow.matches;
+    if (narrow.matches) dialog.append(sidebar);
+    else {
+      close();
+      layout.prepend(sidebar);
+    }
+  }
+  opener.addEventListener('click', () => dialog.showModal());
+  narrow.addEventListener('change', update);
+  update();
+  return close;
+}

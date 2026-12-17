@@ -73,6 +73,39 @@ test('guided tour and build order distinguish the data flow from the implementat
   await expect(page.locator('[data-detail]')).toContainText('app/upload/page.tsx')
 })
 
+test('opens node explanations locally and follows both callers into embedding.mjs', async ({ page }) => {
+  const detail = page.getByRole('region', { name: '节点讲解' })
+  const btn = (name: RegExp) => page.getByRole('button', { name })
+  const calls: string[] = []
+  page.on('request', req => { if (req.url().endsWith(ragHelpPath)) calls.push(req.url()) })
+  await btn(/理解问题/).click()
+  const why = btn(/为什么要使用同一个 Embedding 模型/)
+  await expect(why).toHaveAttribute('aria-expanded', 'false')
+  await why.click()
+  await expect(detail).toContainText('重新编码已有文档')
+  await btn(/查看代码 · 共用 embedBatch/).click()
+  const implementation = detail.getByLabel('lib/rag/embedding.mjs', { exact: true })
+  await expect(implementation).toContainText('export async function embedBatch')
+  await expect(implementation).toContainText('truncate: false')
+  await btn(/^1 · 编码问题$/).click()
+  await expect(detail).toContainText('texts: [query]')
+  await btn(/^4 · 匹配模型$/).click()
+  await expect(detail).toContainText("metadata->>'embeddingModel' = $3")
+  await btn(/知识怎么进来/).click()
+  await btn(/批量编码/).click()
+  await btn(/一批发了 8 段/).click()
+  await expect(detail).toContainText('顺序一致')
+  await btn(/查看代码 · 批量调用/).click()
+  await expect(detail).toContainText('row.embedding = vectors[i]')
+  await btn(/^2 · 共用 embedBatch$/).click()
+  await expect(implementation).toContainText('export async function embedBatch')
+  await btn(/^3 · 校验向量$/).click()
+  await expect(implementation).toContainText('vector.every(Number.isFinite)')
+  await btn(/^4 · 记录模型$/).click()
+  await expect(detail).toContainText('embeddingModel: model')
+  expect(calls).toHaveLength(0)
+})
+
 test('passes a selected line to the compiled tutor, supports follow-up and drops obsolete replies', async ({ page }) => {
   const button = (name: RegExp) => page.getByRole('button', { name })
   const requests: string[] = []
@@ -213,7 +246,7 @@ test('resumes the tutorial on reload and reopen, recalls an early round and resp
   await expect(page.getByRole('log')).toBeEmpty()
 })
 
-test('explores all paths, replays frozen evidence and opens the old article anchor', async ({ page }) => {
+test('explores all paths, replays evidence and opens the RRF experiment from its study link', async ({ page }) => {
   const button = (name: RegExp) => page.getByRole('button', { name })
   await button(/知识怎么进来/).click()
   await button(/文档解析/).click()
@@ -230,7 +263,9 @@ test('explores all paths, replays frozen evidence and opens the old article anch
   await expect(page.getByText('保留正确证据')).toHaveCount(1)
   await button(/^前 5 条$/).click()
   await expect(page.getByText('保留正确证据')).toHaveCount(2)
-  await page.getByRole('link', { name: /看融合公式/ }).click()
+  await expect(page.getByRole('heading', { name: /RRF 如何合并/ })).toBeVisible()
+  await page.goto(ragPath + '#heading-4')
+  await expect(button(/增强实验/)).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('#heading-4')).toBeInViewport()
   await page.reload()
   await expect(page.locator('#heading-4')).toBeInViewport()

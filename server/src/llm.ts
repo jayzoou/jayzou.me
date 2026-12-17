@@ -20,7 +20,7 @@ import { siteContext, siteIntent } from './siteContext.js'
 import type { Profile } from '../../shared/ai/contracts.js'
 import { isSiteProjectQuestion, readingPrompt, textOnly as wantsText, type Reading } from './chatReference.js'
 import type { EventLoopAction } from '../../shared/ai/eventLoopLesson.js'
-import type { Exchange, compact } from './ragMemory.js'
+import type { Exchange, compact } from './lessonMemory.js'
 
 export interface AIContext { knowledge: KnowledgeReader; profile: Profile }
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }

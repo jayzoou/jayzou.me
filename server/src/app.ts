@@ -1,8 +1,10 @@
 import { siteTopic } from '../../shared/ai/siteTool.js'
-import { ragHelpPath, ragPath } from '../../shared/ai/rag.js'
+import { streamContext, prepareStream } from './streamTutor.js'
+import { streamPath, streamHelpPath, streamRevision } from '../../shared/ai/streaming.js'
+import { ragHelpPath, ragPath, revision } from '../../shared/ai/rag.js'
 import { lessonContext, prepareLesson } from './ragTutor.js'
-import { recallSchema } from '../../shared/ai/ragHistory.js'
-import { RagMemory } from './ragMemory.js'
+import { recallSchema } from '../../shared/ai/lessonHistory.js'
+import { LessonMemory } from './lessonMemory.js'
 import { guideRequest, guidePath, guidePlan, localRoute } from '../../shared/explore/guide.js'
 import { exploreSchema } from '../../shared/explore/context.js'
 import { explainFacts } from '../../shared/explore/facts.js'
@@ -111,7 +113,8 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
   const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
-  const ragMemory = new RagMemory(config.AI_HISTORY_CHARS)
+  const ragMemory = new LessonMemory(revision, config.AI_HISTORY_CHARS)
+  const streamMemory = new LessonMemory('streaming:' + streamRevision, config.AI_HISTORY_CHARS)
   function acquire(c: Context<Env>, endpoint: Endpoint) {
     const identity = c.get('identity')
     const key = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/).optional().parse(c.req.header('Idempotency-Key'))
@@ -253,20 +256,23 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       job.turn.release()
     })
   })
-  app.post(ragHelpPath, async c => {
+  app.on('POST', [ragHelpPath, streamHelpPath], async c => {
+    const streaming = c.req.path === streamHelpPath
+    const lessonMemory = streaming ? streamMemory : ragMemory
     const { messages, lesson, id, recall } = chatRequest.extend({
       recall: recallSchema.optional(),
-      lesson: lessonContext, id: z.string().min(1).max(128).optional(),
+      lesson: z.unknown(), id: z.string().min(1).max(128).optional(),
     }).parse(await jsonBody(c.req.raw))
     const last = messages.at(-1)
     if (last?.role !== 'user') throw new HTTPException(400, { message: '请输入本轮问题。' })
     const question = z.string().trim().min(1).max(600).parse(z.array(textPart).parse(last.parts).map(p => p.text).join('\n'))
-    const article = await context.knowledge.article(ragPath)
-    if (!article) throw new HTTPException(404, { message: '请先同步 RAG 教程。' })
-    const materials = await prepareLesson(article, lesson, question)
+    const article = await context.knowledge.article(streaming ? streamPath : ragPath)
+    if (!article) throw new HTTPException(404, { message: '请先同步全景教程。' })
+    const materials = streaming ? await prepareStream(article, streamContext.parse(lesson))
+      : await prepareLesson(article, lessonContext.parse(lesson), question)
     if (!materials) throw new HTTPException(400, { message: '无效的源码位置。' })
     const visitor = c.get('identity')?.visitor
-    const thread = visitor && id ? ragMemory.open(visitor, id, recall && budget
+    const thread = visitor && id ? lessonMemory.open(visitor, id, recall && budget
       ? { recall, query: question, sign: budget.signRagTurn.bind(budget) } : undefined) : undefined
     return liveResponse(c, 'chat', (live, signal) => {
       const events = live.chat([{ role: 'user', content: question }], signal,

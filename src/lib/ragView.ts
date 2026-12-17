@@ -1,22 +1,15 @@
 import { paths, ragNodes } from '../../shared/ai/rag'
 import { defaults, type Experiment } from '../../shared/ai/ragLab'
 
-export type View = {
-  path: string; node?: string; step: number; technical: boolean; expanded: boolean
-  experiment: Experiment; build: boolean; guide: boolean; wire: boolean
-}
+import { nodeSelector, type LessonView } from '../../shared/ai/lesson'
 
+export type View = LessonView<Experiment>
 export const initialView: View = {
   path: 'answer', step: 0, technical: false, expanded: false,
   experiment: defaults, build: false, guide: false, wire: false,
 }
 
-export function selectNode(view: View, id?: string, wire = false): View {
-  const path = paths.find(p => p.nodes.some(n => n.id === id))
-  const node = path?.nodes.find(n => n.id === id)
-  return { ...view, path: path?.id ?? view.path, node: node?.id, step: node?.initial ?? 0,
-    expanded: !!node && view.expanded, guide: !!node && view.guide, wire: !!node && wire }
-}
+export const selectNode = nodeSelector(paths)
 
 export function encodeView(view: View) {
   const e = view.experiment

@@ -1,16 +1,16 @@
 import type { UIMessageChunk } from 'ai'
 import { timingSafeEqual } from 'node:crypto'
-import { revision } from '../../shared/ai/rag.js'
-import { excerpt, recordSchema, type Exchange, type LessonPosition, type RagRecord, type Recall } from '../../shared/ai/ragHistory.js'
+import { excerpt, recordSchema, type Exchange, type LessonPosition, type LessonRecord, type Recall } from '../../shared/ai/lessonHistory.js'
 
 export type { Exchange, LessonPosition }
 type Question = LessonPosition & { question: string }
-type Turn = RagRecord['turn']
+type Turn = LessonRecord['turn']
 type Sign = (id: string, data: string) => string
 type Note = ReturnType<typeof note>
 function note(t: Turn, query: string, size: number) {
   const flags = Object.entries(t.experiment).filter(([, value]) => value === true).map(([key]) => key)
-  return { round: t.round, flags: flags.length ? flags : undefined, topic: t.title, at: t.location, k: t.experiment.k,
+  return { round: t.round, flags: flags.length ? flags : undefined, topic: t.title, at: t.location, k: 'k' in t.experiment ? t.experiment.k : undefined,
+    replay: 'tick' in t.experiment ? [t.experiment.tick, t.experiment.end] : undefined,
     question: excerpt(t.question, query, size), answer: excerpt(t.answer, query, size * 2) }
 }
 
@@ -45,9 +45,9 @@ export function compact(recent: Turn[], older: Turn[], query: string, limit: num
 type Thread = { turns: Exchange[]; expiry: NodeJS.Timeout }
 
 // Only older clients without a recall payload need the short-lived in-process cache.
-export class RagMemory {
+export class LessonMemory {
   private readonly threads = new Map<string, Thread>()
-  constructor(private readonly limit: number, private readonly ttl = 30 * 60_000, private readonly capacity = 128) {}
+  constructor(private readonly revision: string, private readonly limit: number, private readonly ttl = 30 * 60_000, private readonly capacity = 128) {}
 
   private forget(key: string) {
     clearTimeout(this.threads.get(key)?.expiry)
@@ -67,8 +67,8 @@ export class RagMemory {
   }
 
   open(visitor: string, id: string, resume?: { recall: Recall; query: string; sign: Sign }) {
-    const mac = (turn: Turn) => resume?.sign(id, JSON.stringify([revision, turn]))
-    const verified = (records: RagRecord[]) => records.flatMap(({ turn, mac: proof }) => {
+    const mac = (turn: Turn) => resume?.sign(id, JSON.stringify([this.revision, turn]))
+    const verified = (records: LessonRecord[]) => records.flatMap(({ turn, mac: proof }) => {
       const expected = mac(turn)
       return expected && timingSafeEqual(Buffer.from(proof), Buffer.from(expected)) ? [turn] : []
     })

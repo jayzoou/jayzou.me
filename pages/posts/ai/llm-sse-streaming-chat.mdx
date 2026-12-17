@@ -1,163 +1,57 @@
-import SseReplyDemo from '../../../src/component/posts/ai/SseReplyDemo'
-import ArticleDiagram from '../../../src/component/ArticleDiagram'
+import StreamPanorama from '../../../src/component/posts/ai/streaming/StreamPanorama'
 
 # 徒手实现 LLM 流式对话
 
-我发给聊天助手一句「记住，我的代号是青梧」。它刚写出开头，我已经能读起来了。接着只问「我的代号是什么？」，它还能答出「青梧」。如果我在它写到一半时点停止，已经显示的文字会留下，输入框也能继续用。
+<StreamPanorama />
 
-自己写一遍，会发现这几个动作分别要解决不同的问题。**第一段字怎么提前出现？下一次请求怎么带上前文？中途停止时，屏幕上的半段话该不该进入历史？** 我用原生 JavaScript 和 Node.js 接了真实的 DeepSeek API，从一个输入框开始，逐步做出这几种行为。
+<details>
+<summary>随手查 · 通信协议、历史规则与实测数据</summary>
 
 ## 1. 先让输入框能收到回答
 
-第一版只需要输入框、发送按钮和显示回答的地方。点发送时，浏览器把问题放进一个叫 `messages` 的数组，POST 给自己的 Node 服务。Node 从环境变量读取 API Key，向 DeepSeek 发起另一条请求，再把模型的回答送回页面。不让浏览器直连模型，是因为 API Key 会暴露在前端代码里，跨域请求也会被 CORS 拦住；代理把 Key 留在服务端，浏览器只和自己的服务说话。
-
-<figure className="mx-0 my-6">
-  <ArticleDiagram label="浏览器、Node 和 DeepSeek 的两次请求" style={{maxWidth: '34rem', margin: '0 auto', minBlockSize: '20rem'}}>{`flowchart TD
-    accTitle: 浏览器、Node 和 DeepSeek 的两次请求
-    B["浏览器"] -->|"发送问题"| N["Node 服务"]
-    N -->|"带服务端 Key 请求模型"| M["DeepSeek"]
-    M -->|"返回回答"| N
-    N -->|"交给页面显示"| B
-  `}</ArticleDiagram>
-  <figcaption className="text-sm">浏览器请求自己的 Node 服务，Node 再请求模型。</figcaption>
-</figure>
-
-最初可以等回答收完再显示。这样只需要在一次请求完成后更新页面，容易确认表单、接口和模型已经连通。接下来要改的只有一个时机：**第一段字出现时，页面可以马上接过来。**
+浏览器用 `fetch` 把 `messages` 通过 POST 发给自己的 Node 服务。Node 从环境变量读取密钥，向 DeepSeek 发起第二条请求，带上 `stream: true`，再把上游字节逐块转给网页。原生 EventSource 适合 GET 订阅，这里用 Fetch 同时提交 JSON 和读取响应体。
 
 ## 2. 让回答还没说完就能显示
 
-浏览器调用 `response.json()` 时，要等响应体收完才能拿到结果。我让 DeepSeek 流式返回，Node 把收到的字节继续往下转发，浏览器从 `response.body` 逐批读取。服务端用 **SSE** 格式组织回答。`data:` 后是事件的数据，空行标记一条事件结束。这个接口需要在同一次请求里 POST 对话并接收流，所以用 `fetch`。原生 `EventSource` 可以用来订阅 GET 接口，例如服务端主动推送的通知。 [WHATWG SSE 标准](https://html.spec.whatwg.org/multipage/server-sent-events.html)
-
-一条真实的回答流长这样（字段有删减）：
+在「回答怎么出现」里打开「拆开字节流」。读到 `E4` 时，「你」还差两个字节。共用的 TextDecoder 用 `stream: true` 等剩余字节。解出「你好」后，SSE 解析器还要等空行才派发事件。把 `choices[0].delta.content` 追加到同一个气泡，首帧只有角色时不用画。下面保留了事件间的空行，省去了无关字段。
 
 ```text
-data: {"choices":[{"delta":{"role":"assistant"},"index":0}]}      ← 首帧：只有 role
-data: {"choices":[{"delta":{"content":"你"},"index":0}]}          ← 之后每帧：新增的字
-data: {"choices":[{"delta":{"content":"好"},"index":0}]}
-data: {"choices":[{"delta":{},"index":0,"finish_reason":"stop"}]} ← 结束帧：finish_reason
-data: [DONE]                                                      ← 结束哨兵，不是 JSON
+data: {"choices":[{"delta":{"role":"assistant"}}]}
+
+data: {"choices":[{"delta":{"content":"你好"}}]}
+
+data: {"choices":[{"delta":{"content":"青"}}]}
+
+data: {"choices":[{"delta":{"content":"梧"}}]}
+
+data: [DONE]
 ```
 
-把流式想象成打字机：每帧只是刚敲下的那个字，**不是到目前为止的全文**；`[DONE]` 是抬起手指。它不是合法 JSON，所以解析必须先特判再谈 `JSON.parse`。首帧只带 role，正文从第二帧才开始。
-
-<figure className="mx-0 my-6">
-  <ArticleDiagram label="字节怎样变成一段可以显示的正文" style={{maxWidth: '26rem', margin: '0 auto', minBlockSize: '28rem'}}>{`flowchart TD
-    accTitle: 字节怎样变成一段可以显示的正文
-    A["收到一批字节"] --> B["解码成文字"]
-    B --> C["等空行凑齐一条 SSE 事件"]
-    C --> D["取出事件里的新增正文"]
-    D --> E["追加到助手气泡"]
-  `}</ArticleDiagram>
-</figure>
-
-点一下下面的「接收下一步」，看三种显示方式在同一条回复上的区别。示例取自一次真实 DeepSeek 回答，保留它的正文增量，再刻意把字节切在容易出问题的位置。
-
-<SseReplyDemo />
-
-这段实现里有两个缓冲，各管一层。**解码缓冲**解决字符跨块：汉字「你」用 UTF-8 编码后是 `E4 BD A0`，如果第一批只收到 `E4`，同一个 `TextDecoder` 以 stream 模式暂存这部分字节，等下一批来了再解出汉字。**事件缓冲**解决协议跨块：即使字符已经解出来，也可能只收到半条 `data:`，所以还要把文字留在缓冲里，等空行标记事件结束。
-
-```text
-每次读到一批字节：
-  让同一个解码器以 stream 模式处理这一批，文字追加到事件缓冲
-  取走已由空行结束的事件，其余留给下一批
-  对每条完整事件逐行解析：
-    跳过 : 开头的注释心跳行
-    多行 data: 用换行合并
-    先判断是不是 [DONE]，再 JSON.parse
-    有新增正文就追加到当前气泡
-响应体结束（EOF）：
-  无参调用 decode() 冲刷解码缓冲
-  没凑齐空行的半条事件丢弃
-```
-
-真正写解析器时，行尾要兼容 LF、CRLF 和 CR，其中最微妙的是**块末 CR 悬置**：一批数据末尾的 `\r` 可能是下一批 CRLF 的前半，要先悬置、等下一块到达再判定（演示第 2 步保留末尾 CR 就是这个情形）。一批数据可能补完上一条事件，同时又送来了几条。验证时，我把同一份实际响应按整块和 1、2、7 字节重切，比较是否得到相同的事件。这样可以单独检查解析器。 [WHATWG SSE 组帧规则](https://html.spec.whatwg.org/multipage/server-sent-events.html#interpreting-an-event-stream)
-
-纯文本可以追加到同一个文本节点。支持 Markdown 后就不能逐段拼接渲染：链接的 `[查看文档](` 和它的地址可能分在两批到达，表格要等分隔行到齐才从普通文字变成表格。所以我累计全文、合并同一绘制周期的增量后重解析。Markdown 解析和高亮用现成的库；**生成 HTML 和允许 HTML 进页面是两道工序**，后者必须经过消毒再挂进页面。
+[WHATWG SSE 标准](https://html.spec.whatwg.org/multipage/server-sent-events.html)
 
 ## 3. 让下一次提问带上前文
 
-现在问「我的代号是什么？」。页面上虽然还留着上一轮的气泡，但模型依据的是本次发给它的 `messages`。浏览器需要把第一轮的用户问题和完整答复，连同这次的新问题一起放进请求。 [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/)
+「记住，我的代号是青梧」发出时只有一条消息。追问「我的代号是什么？」会带上第一轮问答，共三条。重新生成第二轮也发三条，成功后用新回答替换旧回答。再问一个问题，检查五条消息中带的是哪个版本。
 
-<figure className="mx-0 my-6">
-  <ArticleDiagram label="完整问答与新问题怎样组成请求" style={{maxWidth: '30rem', margin: '0 auto', minBlockSize: 'min(17.5rem, calc((100vw - 2rem) * 0.454 + 3.7rem))'}}>{`flowchart TD
-    accTitle: 之前的完整问答和新问题一起发送
-    A["前文：记住我的代号是青梧"] --> C["组成本次 messages"]
-    B["新问题：我的代号是什么？"] --> C
-    C --> D["模型根据前文回答青梧"]
-  `}</ArticleDiagram>
-</figure>
-
-重新生成时，还是拿同一个问题再问一次。为了让它和原先那次处于同样的对话位置，请求只带到这个问题为止。等新回答成功结束，再把旧回答替换掉。
-
-| 第几次请求 | 用户操作 | 发给模型的消息 | 条数 |
-| --- | --- | --- | ---: |
-| 1 | 告诉助手代号 | 第一轮问题 | 1 |
-| 2 | 问「我的代号是什么？」 | 第一轮问答 + 第二轮问题 | 3 |
-| 3 | 重新生成第二轮 | 第一轮问答 + 第二轮原问题 | 3 |
-| 4 | 请它用代号写一句开场白 | 两轮问答，其中第二轮用新答复 + 本次问题 | 5 |
-
-有两个不同的检查点。**第 3 次的 Payload 用来确认第一轮有没有被带过去；第 4 次的 Payload 用来确认新回答有没有进历史。** 即使重新生成前后碰巧都答「青梧」，也能从请求内容和条数核对流程。
-
-多会话和长对话都在这里解决。每次发请求时就确定回答属于哪个会话，A 生成中切到 B，回复仍写回 A。对话历史越来越长时，页面照样保留完整记录，发请求时另组一份 `messages`：system 与本次 user 恒保留，从最新成功问答往前最多取 10 个完整回合，序列化后的请求体不超过 48KiB——给代理 64KiB 的入站上限留余量；窗口保持连续的一段，界面提示省略了几轮。注意这个上限的单位是字节，模型上下文的上限是 token，两者不是一回事。
+Day 11 每次取最近的连续问答，最多 10 轮。系统提示和当前问题优先保留，整个 JSON 请求体最多 48 KiB，给代理的 64 KiB 上限留余量。字节预算和模型的 token 窗口要分别核算。
 
 ## 4. 给完成、停止和断流各一个去处
 
-假设助手刚写到「青梧是……」，用户点了停止。保留屏幕上的半段话，用户还能知道刚才生成到了哪里。等下一次追问时，只带已经完成的问答，避免让模型把这半句话当作正式答复。
+先识别 `[DONE]` 再解析 JSON。收到正文和结束标记后，才把问题和回答成对写入历史。达到输出长度限制而正常结束时，页面会提示。HTTP 200 后提前读到 EOF 仍算中断。停止时保留已显示的字，追问不带本轮。重做失败则恢复上次成功的答复。
 
-我把两个时刻分开。**有正文就能显示，确认完整结束才存入历史。** DeepSeek 的流以 `[DONE]` 标记结束。这个项目还要求拿到正文，再把用户问题和助手回答成对存入。HTTP 200 说明服务已开始成功响应，读到 EOF 则只说明字节流已经结束。 [DeepSeek 流式结束标记](https://api-docs.deepseek.com/api/create-chat-completion/)
-
-<figure className="mx-0 my-6">
-  <ArticleDiagram label="一轮流式回答的三种结局" style={{maxWidth: '32rem', margin: '0 auto', minBlockSize: 'min(25rem, calc((100vw - 2rem) * 0.8 + 3.7rem))'}}>{`flowchart TD
-    accTitle: 一轮回答在完成、停止和失败时怎样收尾
-    A["等待和接收回复"] -->|"有正文"| B["更新气泡"]
-    B -->|"收到 DONE"| C["保存这一轮问答"]
-    A -->|"首段前失败"| D["提示原因，恢复输入"]
-    B -->|"停止或提前断流"| E["保留片段，标记状态"]
-    E --> F["跳过本次历史提交"]
-  `}</ArticleDiagram>
-</figure>
-
-如果模型用 `finish_reason: length` 表示触及长度上限，又正常发了 `[DONE]`，页面会提示长度限制。如果 HTTP 200 后连接结束却始终没收到 `[DONE]`，就按中断处理。重新生成时还有一层保护：如果这一轮本来有成功的旧答复，新尝试失败或停止后恢复旧答复，后续继续使用它。
-
-代理侧还有一个对称的坑：**HTTP 200 之后不能再补错误帧**。已经转发的最后一块字节可能停在半条 JSON 中间，这时拼一条新事件，客户端会读到语法错误的残帧。所以流中失败直接用 `res.destroy()` 结束这条响应，把「这轮不完整」交给浏览器的 `[DONE]` 检查去判定。
+[DeepSeek 流式结束标记与用量](https://api-docs.deepseek.com/api/create-chat-completion/)
 
 ## 5. 把停止按钮连到模型
 
-浏览器和 Node 各自持有一条请求。点击停止时，浏览器先取消自己这一轮的 `fetch`。Node 观察到发给浏览器的响应提前关闭，再取消发给 DeepSeek 的那一轮。
+浏览器用 AbortController 取消本轮 Fetch。Node 监听响应对象的 close，如果响应还没写完，就取消上游 Fetch。`writableFinished` 只保证本侧响应写完，业务是否完整仍要看 `[DONE]`。服务商何时停止生成、计费多少，要看它的记录。代理开始转发后若上游出错，直接销毁响应，避免把错误帧拼进半条 JSON。
 
-<figure className="mx-0 my-6">
-  <ArticleDiagram label="停止信号如何传到模型服务" style={{maxWidth: '28rem', margin: '0 auto', minBlockSize: '23rem'}}>{`flowchart TD
-    accTitle: 停止信号从页面传到模型服务
-    U["用户点停止"] --> B["浏览器取消这一轮请求"]
-    B --> N["Node 感知响应提前关闭"]
-    N --> M["Node 取消这一轮上游请求"]
-  `}</ArticleDiagram>
-</figure>
-
-Node 看的是响应对象 `res`。用户的 POST 请求体可能早就传完了，模型却还在不断往回写。把每轮独立的取消控制器同时交给上游 `fetch`，响应提前关闭时就能用下面这几行收尾。 [Node.js ServerResponse](https://nodejs.org/api/http.html#class-httpserverresponse)
-
-```js
-res.once('close', () => {
-  if (!res.writableFinished) upstreamController.abort()
-})
-```
-
-这行代码的观察范围也要说清：`writableFinished` 只保证本侧响应写完，业务是否完整仍要看 `[DONE]`；浏览器取消的是这一条 fetch，不等于底层 TCP 连接断开。代理日志能证明向上游的取消已执行，**服务商何时停止生成、计费多少，要以它的记录为准**。
-
-浏览器也要清理本轮状态。我在进入请求前给当前会话加发送锁，避免连续按 Enter 发出两次请求。结束后统一撤光标、恢复输入。遇到网络断开留下的失败尝试，「重试」会用同一个问题重新发起请求，已经显示的几个字只帮助用户了解上次进行到了哪里。
+[Node.js ServerResponse](https://nodejs.org/api/http.html#class-httpserverresponse)
 
 ## 6. 用几次操作验收这个助手
 
-| 做一次操作 | 应该看到什么 |
-| --- | --- |
-| 问一句会出现中文和表情的问题 | 气泡逐段增长，跨批到达的字符也能完整显示 |
-| 首段出来就点停止，再发一个新问题 | 已显示片段留在页面，本次没有加入下一条请求的历史 |
-| 完成两轮，再重新生成第二轮 | 重新生成携带第一轮；之后追问带上第二轮的新答复 |
-| A 生成时切到 B，等它结束后再切回 | A 的回答和用量写回 A，B 的历史只包含自己的问答 |
+浏览器直连 Node 的一次真实 deepseek-flash 短问答，从发出请求到解析出首段正文用了 **430 ms**，到收到 `[DONE]` 用了 **497 ms**，用量 **19 token**。首段耗时不含后续界面绘制。用量取自最近一条带非空 usage 的事件，中途停止未取得时显示未知。
 
-我还在浏览器记录了两个时间点。一条本机直连 Node 的真实 `deepseek-flash` 短问答，用了 **430 ms** 才解析到第一段正文，**497 ms** 收到 `[DONE]`，用量是 **19 token**。这是一次短问答的观测。首段从浏览器发请求开始，算到解析出首段正文；响应头、心跳和只带 role 的帧都不算正文，一段增量也可能合并了多个模型 token。要测用户实际看到字的时刻，可以再记一次 DOM 更新。用量取自 `[DONE]` 前最后一个带非空 `usage` 的 JSON 帧：请求开了 `stream_options.include_usage` 时前面的帧 `usage` 为 null，所以要记录最新非空值；如果中途停止没拿到，就显示未知。 [DeepSeek 流式用量](https://api-docs.deepseek.com/api/create-chat-completion/)
-
-如果加上反向代理后，页面开始整段显示，按直连 Node、回环 Nginx、浏览器解析与渲染逐跳排查。一次服务器本机对照（同一提示词三次真实请求）：
+另一次在服务器本机用同一提示词发了三次请求。
 
 | 路径 | 首段正文 | 收到 DONE |
 | --- | ---: | ---: |
@@ -165,8 +59,8 @@ res.once('close', () => {
 | Nginx 关闭缓冲 | 165 ms | 1512 ms |
 | Nginx 开启缓冲 | 206 ms | 1748 ms |
 
-开启缓冲这一轮仍然分批到达，没有整段集中下发。三次请求的正文事件数不同，这组数字只能描述这次链路的表现，不能把差值全归因于缓冲；它与上面浏览器侧的观测也是两组口径，不混排。排查时要以每一跳读到的正文为准。 [Nginx 响应缓冲](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)
+开启缓冲的一轮仍然分批到达。三次回答的事件数不同，不能把差值全归因于缓冲。这组数字和上面的浏览器实测、实验中的模拟时间分开看。[Nginx 响应缓冲](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)
 
-回到开头的「青梧」对话：先告诉助手一个代号，追问一次；再让它写一段长文，看到出字后停下来，接着问一个新问题。最后翻开 Network，看看它携带了哪几条消息。这个实验把屏幕上的每个动作，都连回了背后的请求和状态。
+</details>
 
-徒手这一遍的价值，在于知道每一层在做什么。下一篇[《从徒手 SSE 到 Vercel AI SDK：LLM 工程化之路》](/posts/ai/llm-sse-to-ai-sdk)把同一条链路交给 SDK，看哪些事被接管、哪些事仍然要自己决定。
+下一篇 [从徒手 SSE 到 Vercel AI SDK](/posts/ai/llm-sse-to-ai-sdk) · 用同一条回复对照手写协议与 SDK。

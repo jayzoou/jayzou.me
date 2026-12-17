@@ -32,10 +32,13 @@ if (existsSync(new URL('server/data/knowledge/', root))) {
 const knowledgeIndex = JSON.parse(await readFile(new URL('server/data/knowledge.json', api), 'utf8'))
 await Promise.all(knowledgeIndex.shards.map(shard => access(new URL(`server/data/${shard.file}`, api))))
 await mkdir(new URL('scripts/', api), { recursive: true })
-// The RAG tutor only reads the same reviewed text snapshots shown in the lesson.
-await cp(new URL('pages/posts/ai/rag/', root), new URL('pages/posts/ai/rag/', api), {
-  recursive: true, filter: source => !source.split('/').at(-1).includes('.') || source.endsWith('.txt'),
-})
+// Tutors only read the same reviewed text snapshots shown in the lesson.
+for (const course of ['rag', 'streaming']) {
+  const dir = 'pages/posts/ai/' + course + '/'
+  await cp(new URL(dir, root), new URL(dir, api), {
+    recursive: true, filter: source => !source.split('/').at(-1).includes('.') || source.endsWith('.txt'),
+  })
+}
 await Promise.all([
   ...['package-lock.json', '.nvmrc', '.npmrc', 'scripts/check-env.mjs']
     .map(file => copyFile(new URL(file, root), new URL(file, api))),

@@ -1,0 +1,117 @@
+export const STORAGE_KEY = 'project0.chat.day11.v1';
+const DAY10_STORAGE_KEY = 'project0.chat.v1';
+const encoder = new TextEncoder();
+
+export function makeSession() {
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    title: '',
+    systemPrompt: '',
+    temperature: 1,
+    turns: [],
+    scrollTop: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function titleOf(session) {
+  return session.title || '新会话';
+}
+
+function validSession(session) {
+  return session &&
+    typeof session.id === 'string' && session.id !== '' &&
+    typeof session.title === 'string' &&
+    typeof session.systemPrompt === 'string' &&
+    Number.isFinite(session.temperature) && session.temperature >= 0 && session.temperature <= 2 &&
+    Number.isFinite(session.createdAt) && Number.isFinite(session.updatedAt) &&
+    (session.scrollTop === null || (Number.isFinite(session.scrollTop) && session.scrollTop >= 0)) &&
+    Array.isArray(session.turns) && session.turns.every(turn =>
+      turn && typeof turn.user === 'string' && turn.user.trim() &&
+      typeof turn.assistant === 'string' && turn.assistant.length > 0);
+}
+
+export function loadState(storage) {
+  let warning = '';
+  try {
+    const source = storage ?? globalThis.localStorage;
+    const raw = source.getItem(STORAGE_KEY) ?? source.getItem(DAY10_STORAGE_KEY);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      if (saved?.version !== 1 || !Array.isArray(saved.sessions) ||
+          !saved.sessions.length || !saved.sessions.every(validSession) ||
+          new Set(saved.sessions.map(session => session.id)).size !== saved.sessions.length) {
+        throw new Error('不支持的会话数据');
+      }
+      const activeId = saved.sessions.some(session => session.id === saved.activeId)
+        ? saved.activeId : saved.sessions[0].id;
+      return { state: { ...saved, activeId }, warning };
+    }
+  } catch {
+    warning = '无法读取原会话记录。本次只在内存中使用，原记录保留。';
+  }
+
+  const session = makeSession();
+  return { state: { version: 1, activeId: session.id, sessions: [session] }, warning };
+}
+
+export function saveState(state, storage) {
+  (storage ?? globalThis.localStorage).setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function buildRequest(session, content, {
+  historyLength = session.turns.length,
+  maxTurns = 10,
+  maxBytes = 48 * 1024,
+} = {}) {
+  const systemPrompt = session.systemPrompt.trim();
+  const system = systemPrompt ? [{ role: 'system', content: systemPrompt }] : [];
+  const user = { role: 'user', content };
+  const temperature = session.temperature;
+  const size = messages => encoder.encode(JSON.stringify({ messages, temperature })).length;
+  const base = [...system, user];
+  let bytes = size(base);
+  if (bytes > maxBytes) throw new Error('系统提示和当前消息已超过本地请求预算，请缩短后再发。');
+
+  let recent = [];
+  for (let i = historyLength - 1; i >= 0 && recent.length / 2 < maxTurns; i -= 1) {
+    const turn = session.turns[i];
+    const next = [{ role: 'user', content: turn.user },
+      { role: 'assistant', content: turn.assistant }, ...recent];
+    const nextSize = size([...system, ...next, user]);
+    if (nextSize > maxBytes) break;
+    recent = next;
+    bytes = nextSize;
+  }
+
+  return {
+    messages: [...system, ...recent, user],
+    temperature,
+    omitted: historyLength - recent.length / 2,
+    bytes,
+  };
+}
+
+export function billingSummary(session) {
+  const { observed, rated, low, high } = session.billing ?? {};
+  if (Number.isSafeInteger(observed) && Number.isSafeInteger(rated) &&
+      observed >= rated && rated >= 0 &&
+      Number.isFinite(low) && Number.isFinite(high) && low >= 0 && high >= low) {
+    return { observed, rated, low, high };
+  }
+  return { observed: 0, rated: 0, low: 0, high: 0 };
+}
+
+export function recordTurn(session, turn, index = session.turns.length) {
+  const billing = billingSummary(session);
+  billing.observed += 1;
+  if (turn.metrics.cost) {
+    billing.rated += 1;
+    billing.low += turn.metrics.cost.low;
+    billing.high += turn.metrics.cost.high;
+  }
+  session.turns.splice(index, 1, turn);
+  session.billing = billing;
+}

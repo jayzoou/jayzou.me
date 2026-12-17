@@ -30,13 +30,17 @@
 
 分类列表在 hydration 后从 URL 的 `q` 参数读取筛选词，并用目录中的标题与摘要筛选已发布文章。从列表打开文章时，路由历史记录关联原分类、筛选条件与文章项，页内返回链接据此恢复筛选并定位原条目。直接访问文章时返回分类首页。按需路由切换超过 200 ms 才显示等待提示。
 
-## RAG 全景阅读
+## 全景交互教程
 
-只有 RAG 的 MDX 引入 [RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。原实验放在原生 details 内，保留静态标题和旧锚点。知识导出排除交互控件及实验状态。
+[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，以及流式对话的静态速查和六个旧锚点，排除画布、交互控件和实时状态。
 
 交互源码使用 Vite 的 `?lesson` 查询，在编译期通过同版本 Shiki 输出文本与颜色。浏览器按需加载当前文件，使用 React 文本节点渲染，静态 MDX 仍走原有 rehype 高亮和 CodeBlock。API 构建会同时携带对应的教学文本。服务端校验课程位置后读取匹配范围，使用现有阅读模式的单次模型流和 chat 预算。详见[实现说明](rag-panorama.md)。
 
-RAG 陪读通过 [ragSession](../src/lib/ai/ragSession.ts) 在当前浏览器恢复最近的学习记录和最后一次提问位置。浏览器从最多 200 轮中选择近期和相关问答，API 验签后按问题生成摘录。历史在模型输入中最多占 4,096 个 UTF-8 字节，当前步骤的代码、页面实验和本轮问题单独提供。浏览器端保留的签名绑定课程快照、会话 ID 和整轮内容。API 实例共用持久化账本时可跨重启续问，账本不存问答。详见[上下文和隐私说明](rag-panorama.md#阿橘)。普通站点聊天的历史处理保持原样。
+两篇教程均通过 [lessonSession](../src/lib/ai/lessonSession.ts) 在当前浏览器恢复最近的学习记录和最后一次提问位置。浏览器从最多 200 轮中选择近期和相关问答，API 验签后按问题生成摘录。历史在模型输入中最多占 4,096 个 UTF-8 字节，当前步骤的代码、页面实验和本轮问题单独提供。浏览器端保留的签名绑定课程快照、会话 ID 和整轮内容。API 实例共用持久化账本时可跨重启续问，账本不存问答。详见[上下文和隐私说明](rag-panorama.md#阿橘)。普通站点聊天的历史处理保持原样。
+
+[流式对话](../shared/ai/streaming.ts) 的阅读位置与实验参数来自经过校验的 `#streaming=` 片段，分享链接不携带聊天、选行和自动播放。回放进度更新替换当前历史项，查看其他节点会暂停播放。[streamLab](../shared/ai/streamLab.ts) 在浏览器和服务端重建同一组字节、气泡、请求和模拟时间。实验只处理固定样本的 data 事件。代理取消过程为分步模拟，原项目中处理真实请求、心跳、背压等细节的实现保存在 [Day 11 快照](../pages/posts/ai/streaming/)。更新快照时核对 server.mjs 及 public 里的 api-client、sse-parser、chat、store、pricing、ui 六个 mjs 文件，只复制源码到对应的 .txt，保留行号和缩进，更新 streamRevision、课程行号与测试。同步前检查私密信息。
+
+[LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help` 或 `/api/articles/streaming/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。API 共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1` 和 `jay.streaming.learning.v1`。
 
 ## 拆开看看
 

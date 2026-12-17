@@ -1,0 +1,438 @@
+import { billingSummary, buildRequest, loadState, makeSession, recordTurn, saveState, titleOf } from '/store.mjs';
+import { backoffMs, streamChat, waitForRetry } from '/api-client.mjs';
+import { turnMetrics } from '/pricing.mjs';
+import { addBubble, attachCopy, attachDrawer, costText, showMetrics, showSavedAnswer } from '/ui.mjs';
+import { createMarkdownRenderer } from '/markdown.js';
+
+const select = id => document.getElementById(id);
+const chat = select('chat');
+const sidebar = select('sessions');
+const input = select('prompt');
+const system = select('system-prompt');
+const temperature = select('temperature');
+const buffered = new URLSearchParams(location.search).get('buffered') === '1';
+const { state, warning } = loadState();
+const views = new Map();
+let saveTimer = null;
+select('storage-status').textContent = warning;
+
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (warning) return;
+  try {
+    saveState(state);
+    select('storage-status').textContent = '';
+  } catch {
+    select('storage-status').textContent = '保存失败，当前改动暂时只保留在页面中。';
+  }
+}
+
+function activeSession() {
+  return state.sessions.find(session => session.id === state.activeId);
+}
+
+function visible(session) {
+  return session.id === state.activeId;
+}
+
+function getView(session) {
+  if (views.has(session.id)) return views.get(session.id);
+  const list = document.createElement('ol');
+  list.className = 'conversation';
+  const view = { list, active: null, latest: null, draft: '', status: '', omitted: 0 };
+  views.set(session.id, view);
+
+  for (const [index, turn] of session.turns.entries()) {
+    addBubble(view, 'user', turn.user);
+    const assistant = showSavedAnswer(view, turn);
+    view.latest = { user: turn.user, index, assistant, action: 'regenerate', retryAt: 0 };
+  }
+  return view;
+}
+
+function orderedSessions() {
+  return [...state.sessions].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+function renderSidebar() {
+  const entries = orderedSessions().map(session => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sessionId = session.id;
+    button.textContent = titleOf(session) + (views.get(session.id)?.active ? ' · 生成中' : '');
+    if (visible(session)) button.setAttribute('aria-current', 'true');
+    item.append(button);
+    return item;
+  });
+  sidebar.replaceChildren(...entries);
+}
+
+function syncControls(session, view) {
+  if (!visible(session)) return;
+  if (input.value !== view.draft) input.value = view.draft;
+  input.disabled = Boolean(view.active);
+  select('send').disabled = input.disabled || !input.value.trim();
+  select('stop').hidden = !view.active;
+  select('stop').disabled = !view.active || view.active.controller.signal.aborted;
+  select('retry').hidden = Boolean(view.active) || view.latest?.action !== 'retry';
+  select('regenerate').hidden = Boolean(view.active) || view.latest?.action !== 'regenerate';
+  select('status').textContent = view.status || '输入消息开始对话。';
+  select('context-note').hidden = view.omitted === 0;
+  select('context-note').textContent = view.omitted
+    ? `本轮请求省略了较早的 ${view.omitted} 轮，仍可在页面查看。` : '';
+  const billing = billingSummary(session);
+  select('session-cost').textContent = billing.rated
+    ? `已估算 ${billing.rated}/${billing.observed} 次完成请求，含重新生成：${costText(billing)}`
+    : '暂无可估算用量。';
+  select('empty-state').hidden = view.list.childElementCount > 0;
+}
+
+function showActive() {
+  const session = activeSession();
+  const view = getView(session);
+  chat.replaceChildren(view.list);
+  chat.scrollTop = session.scrollTop ?? chat.scrollHeight;
+  view.active?.repaint();
+  select('conversation-title').textContent = titleOf(session);
+  select('copy-status').textContent = '';
+  system.value = session.systemPrompt;
+  temperature.value = session.temperature;
+  select('temperature-value').value = temperature.value;
+  renderSidebar();
+  syncControls(session, view);
+}
+
+function rememberScroll(session) {
+  session.scrollTop = Math.max(0, chat.scrollTop);
+}
+
+function activate(session) {
+  if (visible(session)) return;
+  rememberScroll(activeSession());
+  state.activeId = session.id;
+  showActive();
+  persist();
+}
+
+chat.addEventListener('scroll', () => {
+  const session = activeSession();
+  const top = Math.max(0, chat.scrollTop);
+  if (session.scrollTop === top) return;
+  session.scrollTop = top;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 300);
+});
+addEventListener('pagehide', () => {
+  if (saveTimer !== null) persist();
+});
+
+sidebar.addEventListener('click', event => {
+  const id = event.target.closest('button[data-session-id]')?.dataset.sessionId;
+  const session = state.sessions.find(item => item.id === id);
+  if (session) activate(session);
+});
+
+select('new-session').addEventListener('click', () => {
+  const session = makeSession();
+  state.sessions.push(session);
+  activate(session);
+});
+
+function rename(session) {
+  const title = prompt('会话名称', titleOf(session))?.trim();
+  if (!title) return;
+  session.title = Array.from(title).slice(0, 80).join('');
+  session.updatedAt = Date.now();
+  if (visible(session)) select('conversation-title').textContent = titleOf(session);
+  renderSidebar();
+  persist();
+}
+
+select('rename-session').addEventListener('click', () => rename(activeSession()));
+sidebar.addEventListener('dblclick', event => {
+  const id = event.target.closest('button[data-session-id]')?.dataset.sessionId;
+  const session = state.sessions.find(item => item.id === id);
+  if (session) rename(session);
+});
+
+select('delete-session').addEventListener('click', () => {
+  const session = activeSession();
+  if (!confirm(`删除「${titleOf(session)}」及其聊天记录？`)) return;
+  const view = views.get(session.id);
+  views.delete(session.id);
+  state.sessions = state.sessions.filter(item => item.id !== session.id);
+  if (!state.sessions.length) state.sessions.push(makeSession());
+  state.activeId = orderedSessions()[0].id;
+  view?.active?.controller.abort();
+  showActive();
+  persist();
+});
+
+temperature.addEventListener('input', () => {
+  select('temperature-value').value = temperature.value;
+});
+
+select('settings').addEventListener('submit', event => {
+  event.preventDefault();
+  const session = activeSession();
+  session.systemPrompt = system.value.trim();
+  session.temperature = temperature.valueAsNumber;
+  session.updatedAt = Date.now();
+  const view = getView(session);
+  view.status = '本会话设置已应用。';
+  persist();
+  renderSidebar();
+  syncControls(session, view);
+});
+
+attachCopy(chat, activeSession, visible, select('copy-status'));
+
+function retryHint(ms) {
+  return `请等待约 ${Math.max(1, Math.ceil(ms / 1000))} 秒后再试`;
+}
+
+async function runTurn(session, turn) {
+  const view = getView(session);
+  if (view.active) return;
+  const remaining = turn.retryAt - Date.now();
+  if (remaining > 0) {
+    view.status = `${retryHint(remaining)}。`;
+    syncControls(session, view);
+    return;
+  }
+
+  let request;
+  try {
+    request = buildRequest(session, turn.user, { historyLength: turn.index });
+  } catch (error) {
+    view.status = error.message;
+    syncControls(session, view);
+    return;
+  }
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  const run = { controller, requestId: null };
+  const stillExists = () => views.get(session.id) === view;
+  view.active = run;
+  turn.retryAt = 0;
+  turn.action = null;
+  view.omitted = request.omitted;
+  view.latest = turn;
+  if (view.draft.trim() === turn.user) view.draft = '';
+
+  if (!turn.assistant) {
+    addBubble(view, 'user', turn.user);
+    turn.assistant = addBubble(view, 'assistant');
+  }
+  if (!session.title) session.title = Array.from(turn.user).slice(0, 20).join('');
+  const previousTurn = session.turns[turn.index];
+
+  const { item, body } = turn.assistant;
+  item.querySelector('.turn-note')?.remove();
+  item.querySelector('.turn-metrics')?.remove();
+  body.replaceChildren();
+  const render = createMarkdownRenderer(body);
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  cursor.textContent = '▍';
+  cursor.setAttribute('aria-hidden', 'true');
+  item.append(cursor);
+  if (visible(session)) {
+    select('conversation-title').textContent = titleOf(session);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  let answer = '';
+  let frame = null;
+  let note = '';
+  let metrics = null;
+  let textFallback = false;
+
+  function report(text) {
+    view.status = text;
+    syncControls(session, view);
+  }
+
+  function paint(finished = false) {
+    frame = null;
+    if (!stillExists()) return;
+    const shown = visible(session);
+    const top = shown ? chat.scrollTop : 0;
+    const follow = shown && chat.scrollHeight - chat.clientHeight - top <= 24;
+    if (answer) {
+      try {
+        if (textFallback) body.textContent = answer;
+        else render(answer, { finished });
+      } catch {
+        textFallback = true;
+        body.textContent = answer;
+      }
+    }
+    if (finished) {
+      cursor.remove();
+      if (note) {
+        const detail = document.createElement('small');
+        detail.className = 'turn-note';
+        detail.textContent = note;
+        item.append(detail);
+      }
+    }
+    if (shown) chat.scrollTop = follow ? chat.scrollHeight : top;
+  }
+
+  const hooks = {
+    signal,
+    temperature: request.temperature,
+    onHeaders(response) {
+      run.requestId = response.headers.get('X-Request-Id');
+    },
+    onDelta(delta) {
+      if (!stillExists()) return;
+      if (!answer) report(buffered ? '正在接收，结束后一起显示…' : '正在生成…');
+      answer += delta;
+      if (!buffered && frame === null && visible(session)) frame = requestAnimationFrame(() => paint());
+    },
+  };
+  // 切回还在生成的会话时，补画离开期间已收到的正文。
+  run.repaint = () => {
+    if (buffered) return;
+    if (frame !== null) cancelAnimationFrame(frame);
+    paint();
+  };
+
+  try {
+    report('等待第一段正文…');
+    renderSidebar();
+    let result;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        result = await streamChat(request.messages, hooks);
+        break;
+      } catch (error) {
+        signal.throwIfAborted();
+        if (error.status !== 429) throw error;
+        const delay = backoffMs(attempt, error.retryAfter);
+        turn.retryAt = Date.now() + delay;
+        if (attempt > 0 || answer || delay > 10_000) throw error;
+        report(`请求受限，${retryHint(delay)}。稍后自动重试一次。`);
+        await waitForRetry(delay, signal);
+        run.requestId = null;
+        report('正在重试，等待正文…');
+      }
+    }
+
+    signal.throwIfAborted();
+    if (!stillExists()) return;
+    if (!answer) throw new Error('已收到结束标记，但没有正文');
+    metrics = turnMetrics(result);
+    recordTurn(session, { user: turn.user, assistant: answer, metrics }, turn.index);
+    session.updatedAt = Date.now();
+    turn.action = 'regenerate';
+    turn.retryAt = 0;
+    persist();
+    report(result.finishReason === 'length' ? '已结束，回答达到输出长度限制。' : '回答完成，可以继续追问。');
+    console.debug('本轮记录', {
+      sessionId: session.id, requestId: run.requestId,
+      omitted: request.omitted, requestBytes: request.bytes, usage: result.usage,
+    });
+  } catch (error) {
+    if (!stillExists()) return;
+    if (signal.aborted) {
+      note = '已停止';
+      turn.action = 'regenerate';
+    } else {
+      note = error.message;
+      if (error.status === 429) note += `。${retryHint(turn.retryAt - Date.now())}`;
+      const invalid = error.status >= 400 && error.status < 500 && error.status !== 429;
+      turn.action = invalid ? null : ((answer || previousTurn) ? 'regenerate' : 'retry');
+      if (!previousTurn && !view.draft) view.draft = turn.user;
+    }
+    if (previousTurn) {
+      answer = previousTurn.assistant;
+      metrics = previousTurn.metrics;
+      note += '。已恢复上次成功的答复。本次未计入估算';
+    } else {
+      note += '。本轮未加入上下文';
+    }
+    report(note + '。');
+  } finally {
+    if (frame !== null) cancelAnimationFrame(frame);
+    if (stillExists()) {
+      paint(true);
+      showMetrics(item, metrics, previousTurn ? '旧记录无本轮统计' : '本轮未取得完整用量');
+      view.active = null;
+      renderSidebar();
+      syncControls(session, view);
+    }
+  }
+}
+
+input.addEventListener('input', () => {
+  const session = activeSession();
+  const view = getView(session);
+  view.draft = input.value;
+  syncControls(session, view);
+});
+
+input.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat && !select('send').disabled) select('composer').requestSubmit();
+});
+
+select('composer').addEventListener('submit', event => {
+  event.preventDefault();
+  const session = activeSession();
+  const view = getView(session);
+  const user = view.draft.trim();
+  if (!user || view.active) return;
+  const latest = view.latest;
+  if (latest?.action === 'retry' && latest.user === user) void runTurn(session, latest);
+  else void runTurn(session, {
+    user, index: session.turns.length, assistant: null, action: null, retryAt: 0,
+  });
+});
+
+select('stop').addEventListener('click', () => {
+  const session = activeSession();
+  const view = getView(session);
+  if (!view.active) return;
+  console.debug('用户请求停止', { sessionId: session.id, requestId: view.active.requestId });
+  view.active.controller.abort();
+  view.status = '正在停止…';
+  syncControls(session, view);
+});
+
+for (const action of ['retry', 'regenerate']) {
+  select(action).addEventListener('click', () => {
+    const session = activeSession();
+    const turn = getView(session).latest;
+    if (turn?.action === action) void runTurn(session, turn);
+  });
+}
+
+const closeDrawer = attachDrawer({
+  layout: document.querySelector('.layout'),
+  sidebar: select('session-panel'),
+  dialog: select('session-drawer'),
+  opener: select('open-sessions'),
+});
+sidebar.addEventListener('click', event => {
+  if (event.target.closest('button[data-session-id]')) closeDrawer();
+});
+select('new-session').addEventListener('click', closeDrawer);
+
+select('empty-state').addEventListener('click', event => {
+  const suggestion = event.target.closest('button[data-suggestion]')?.dataset.suggestion;
+  const session = activeSession();
+  const view = getView(session);
+  if (!suggestion || view.active) return;
+  view.draft = suggestion;
+  syncControls(session, view);
+  input.focus();
+});
+
+showActive();

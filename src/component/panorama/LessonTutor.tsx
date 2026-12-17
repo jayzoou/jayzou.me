@@ -2,21 +2,20 @@ import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Send, Square } from 'lucide-react'
-import { ragHelpPath, type RagNode } from '../../../../../shared/ai/rag'
-import type { Experiment } from '../../../../../shared/ai/ragLab'
-import { maxTurns, type TutorThread, type Transcript } from '../../../../lib/ai/ragSession'
-import { excerpt, recordSchema, selectRecall, type RagRecord } from '../../../../../shared/ai/ragHistory'
-import { contractVersion, type PortfolioMessage } from '../../../../../shared/ai/contracts'
-import { createSingleTurnTransport, messageSchemas } from '../../../../lib/ai/client'
-import StreamingMarkdown from '../../../chat/StreamingMarkdown'
-import styles from './Rag.module.css'
+import type { LessonNode } from '../../../shared/ai/lesson'
+import { maxTurns, type TutorThread, type Transcript } from '../../lib/ai/lessonSession'
+import { experimentLabel, type LessonExperiment, excerpt, recordSchema, selectRecall, type LessonRecord } from '../../../shared/ai/lessonHistory'
+import { contractVersion, type PortfolioMessage } from '../../../shared/ai/contracts'
+import { ChatRequestError, createSingleTurnTransport, messageSchemas } from '../../lib/ai/client'
+import StreamingMarkdown from '../chat/StreamingMarkdown'
+import styles from './Panorama.module.css'
 
-type TutorMessage = PortfolioMessage & { metadata?: { origin?: string; ragRecord?: RagRecord } }
+type TutorMessage = PortfolioMessage & { metadata?: { origin?: string; ragRecord?: LessonRecord } }
 
 function restore(thread?: Transcript): TutorMessage[] {
   return (thread?.records ?? []).flatMap(({ turn: t, mac }): TutorMessage[] => {
     const source = t.technical ? t.location.split('/').pop()?.replace(' ', ' · ').replace('#', ' · L') : ''
-    const origin = [t.technical ? t.title : t.location, source, 'K=' + t.experiment.k].filter(Boolean).join(' · ')
+    const origin = [t.technical ? t.title : t.location, source, experimentLabel(t.experiment, t.path)].filter(Boolean).join(' · ')
     return [
       { role: 'user', id: mac + '-q', metadata: { contractVersion, origin }, parts: [{ type: 'text', text: t.question }] },
       { role: 'assistant', id: mac + '-a', parts: [{ type: 'text', text: t.answer }] },
@@ -24,11 +23,11 @@ function restore(thread?: Transcript): TutorMessage[] {
   })
 }
 
-export default function Tutor({ node, technical, step, line, experiment, thread, remember, mode, setLocal }: TutorThread & {
-  node: RagNode; technical: boolean; step: number; line?: number; experiment: Experiment
+export default function LessonTutor({ helpPath, path, node, technical, step, line, experiment, thread, remember, mode, setLocal }: TutorThread & {
+  helpPath: string; path: string; node: LessonNode; technical: boolean; step: number; line?: number; experiment: LessonExperiment
 }) {
   const [id, setId] = useState(() => thread?.id ?? generateId())
-  const [transport] = useState(() => createSingleTurnTransport(ragHelpPath))
+  const [transport] = useState(() => createSingleTurnTransport(helpPath))
   const restored = useMemo(() => restore(thread), [thread])
   const [visible, setVisible] = useState(16)
   const [expired, setExpired] = useState(false)
@@ -61,7 +60,7 @@ export default function Tutor({ node, technical, step, line, experiment, thread,
   const scope = JSON.stringify([node.id, step, line, technical, experiment])
   const title = technical ? node.name : node.label
   const source = technical ? node.steps[step].file.split('/').pop() + (line ? ' · L' + line : ' · ' + node.steps[step].label) : ''
-  const origin = [title, source, 'K=' + experiment.k].filter(Boolean).join(' · ')
+  const origin = [title, source, experimentLabel(experiment, path)].filter(Boolean).join(' · ')
   useEffect(() => {
     if (line !== undefined || !thread) input.current?.focus({ preventScroll: true })
   }, [line, thread])
@@ -107,7 +106,7 @@ export default function Tutor({ node, technical, step, line, experiment, thread,
             setDraft('接着第 ' + turn.round + ' 轮，')
             input.current?.focus()
           }}>
-            <small>第 {turn.round} 轮 · {turn.title} · K={turn.experiment.k}</small>
+            <small>第 {turn.round} 轮 · {turn.title} · {experimentLabel(turn.experiment, turn.path)}</small>
             <span>{excerpt(turn.question, '', 64)}</span>
             <small>{excerpt(turn.answer, turn.question, 90)}</small>
           </button>)}
@@ -128,7 +127,8 @@ export default function Tutor({ node, technical, step, line, experiment, thread,
       </div>)}
     </div>
     {status === 'submitted' && <span role="status">阿橘正在看这一步…</span>}
-    {(error || stopped) && last?.scope === scope && <div role="status">{stopped ? '已停止回复。' : '连接中断，可先看作者提示。'}
+    {(error || stopped) && last?.scope === scope && <div role="status">{stopped ? '已停止回复。'
+      : error instanceof ChatRequestError && error.issue.kind === 'limited' ? '提问太快了，请稍后重试。' : '连接中断，可先看作者提示。'}
       <button onClick={() => ask(last.text)}>重试</button></div>}
     {!messages.length && <div className={styles.row}>
       <button onClick={() => ask(line ? '这行做了什么？结合上下文说说为什么要这样写。' : '换个例子解释这一步。')}>{line ? '解释第 ' + line + ' 行' : '换个例子'}</button>

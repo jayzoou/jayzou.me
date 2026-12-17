@@ -1,0 +1,42 @@
+const RATE_VERSION = 'DeepSeek USD · 2026-12-06';
+const PER_MILLION = 1_000_000;
+// 三个位置依次是命中输入、未命中输入和输出。
+const rates = new Map([
+  ['deepseek-flash', { offPeak: [0.003, 0.15, 0.60], peak: [0.006, 0.30, 1.20] }],
+  ['deepseek-v4-pro', { offPeak: [0.022, 0.66, 1.98], peak: [0.044, 1.32, 3.96] }],
+]);
+
+function tokenCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+export function turnMetrics(result) {
+  const raw = result.usage;
+  const input = tokenCount(raw?.prompt_tokens);
+  const output = tokenCount(raw?.completion_tokens);
+  let hit = tokenCount(raw?.prompt_cache_hit_tokens) ??
+    tokenCount(raw?.prompt_tokens_details?.cached_tokens);
+  let miss = tokenCount(raw?.prompt_cache_miss_tokens);
+  if (input !== null && hit === null && miss !== null && miss <= input) hit = input - miss;
+  if (input !== null && miss === null && hit !== null && hit <= input) miss = input - hit;
+
+  const rate = rates.get(result.model);
+  let cost = null;
+  if (rate && input !== null && output !== null && hit !== null && miss !== null && hit + miss === input) {
+    const amount = ([hitRate, missRate, outputRate]) =>
+      (hit * hitRate + miss * missRate + output * outputRate) / PER_MILLION;
+    cost = { low: amount(rate.offPeak), high: amount(rate.peak), version: RATE_VERSION };
+  }
+
+  return {
+    model: result.model,
+    total: tokenCount(raw?.total_tokens) ?? (input !== null && output !== null ? input + output : null),
+    input,
+    output,
+    hit,
+    miss,
+    cost,
+    firstContentMs: result.firstContentMs,
+    elapsedMs: result.elapsedMs,
+  };
+}
