@@ -122,16 +122,26 @@ test('passes a selected line to the compiled tutor, supports follow-up and drops
   const response = await stream
   expect(response.headers()['content-type']).toContain('text/event-stream')
   expect(response.request().postDataJSON().lesson).toMatchObject({ line: 46, node: 'retrieve', technical: true })
-  await expect(page.getByRole('log')).toContainText('「向量检索」')
-  await expect(button(/^发送问题$/)).toBeVisible()
-  await input.fill('再举一个例子')
-  await button(/^发送问题$/).click()
-  await expect(button(/停止回复/)).toBeVisible()
-  await button(/下一步 · 上下文/).click()
-  await expect(page.getByText(/正在看 · 上下文 · route.ts/)).toBeVisible()
   const log = page.getByRole('log')
+  await expect(log).toContainText('「向量检索」')
+  await expect(button(/^发送问题$/)).toBeVisible()
+  // Keep only this follow-up pending until the node change cancels it.
+  let release = () => {}
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**' + ragHelpPath, async route => {
+    await pending
+    await route.continue()
+  }, { times: 1 })
+  try {
+    await input.fill('再举一个例子')
+    await button(/^发送问题$/).click()
+    await expect(button(/停止回复/)).toBeVisible()
+    await expect(log).toContainText('再举一个例子')
+    await button(/下一步 · 上下文/).click()
+    await expect(page.getByText(/正在看 · 上下文 · route.ts/)).toBeVisible()
+    await expect(log).not.toContainText('再举一个例子')
+  } finally { release() }
   await expect(log).toContainText('为什么这里用第四个参数？')
-  await expect(log).not.toContainText('再举一个例子')
   await expect(log.locator('[data-user=false]')).toHaveCount(1)
   await button(/选择第 74 行/).click()
   await expect(input).toHaveAttribute('placeholder', '追问第 74 行…')

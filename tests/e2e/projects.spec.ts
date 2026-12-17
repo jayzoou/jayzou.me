@@ -31,7 +31,14 @@ test('projects page groups destinations and lets readers browse featured and ear
   await expect(fullImage).not.toBeInViewport({ ratio: 1 })
   await preview.getByRole('button', { name: '适应屏幕' }).click()
   await expect(fullImage).toBeInViewport({ ratio: 1 })
+  const close = preview.getByRole('button', { name: '关闭' })
   if (isMobile) {
+    // Verify a native tap separately from the synthetic CDP pinch and pan.
+    await close.tap()
+    await expect(preview).toBeHidden()
+    await expect(enlarge).toBeFocused()
+    await enlarge.tap()
+    await expect(fullImage).toBeInViewport({ ratio: 1 })
     const region = preview.getByRole('region', { name: '图片预览区域' })
     const box = await fullImage.boundingBox()
     if (!box) throw new Error('Preview image is missing')
@@ -50,9 +57,8 @@ test('projects page groups destinations and lets readers browse featured and ear
     await cdp.detach()
     await preview.getByRole('button', { name: '适应屏幕' }).click()
     await expect(fullImage).toBeInViewport({ ratio: 1 })
-  }
-  if (isMobile) await preview.getByRole('button', { name: '关闭' }).tap()
-  else await page.keyboard.press('Escape')
+    await close.click()
+  } else await page.keyboard.press('Escape')
   await expect(preview).toBeHidden()
   await expect(enlarge).toBeFocused()
   if (isMobile) {
