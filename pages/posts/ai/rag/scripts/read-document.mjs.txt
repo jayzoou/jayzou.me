@@ -1,0 +1,85 @@
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { toString } from 'mdast-util-to-string';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { extractText, getDocumentProxy } from 'unpdf';
+
+// 文档读取：把 PDF / Markdown 统一成 sections，供 chunk-document.mjs 切块。
+// section = { text, blocks[{start,end,protected}], headingPath, page }
+//   text: 该段完整文本；blocks: 其中的结构块（以下标区间表示）；
+//   headingPath: 所属标题层级（如 ['安装','配置']）；page: PDF 页码，Markdown 为 null
+const parser = unified().use(remarkParse).use(remarkGfm);
+
+// 表格和代码块属于“保护块”：切块时尽量保持完整，拆开后语义会丢失
+function containsProtected(node) {
+  return node.type === 'table' || node.type === 'code' ||
+    Boolean(node.children?.some(containsProtected));
+}
+
+// 按标题把 Markdown 分成多个 section，每个 section 带上它的标题路径，
+// 检索命中后就能告诉用户“来自哪一章哪一节”
+export function markdownSections(text) {
+  const sections = [];
+  let headingStack = [];
+  let blocks = [];
+  // 遇到新标题或文末时，把已收集的 blocks 封装成一个 section
+  const flush = () => {
+    if (blocks.length) sections.push({
+      text, blocks, headingPath: headingStack.map(heading => heading.title), page: null,
+    });
+    blocks = [];
+  };
+
+  for (const node of parser.parse(text).children) {
+    if (node.type === 'heading') {
+      flush();
+      // 维护标题栈：遇到同级或更高级标题时，弹出更深/同级的旧标题
+      headingStack = headingStack.filter(heading => heading.depth < node.depth);
+      headingStack.push({ depth: node.depth, title: toString(node).trim() });
+      continue;
+    }
+    // 用 AST 节点的 offset 记录块在原文中的位置，不复制文本
+    const { start, end } = node.position;
+    blocks.push({ start: start.offset, end: end.offset, protected: containsProtected(node) });
+  }
+  flush();
+  return sections;
+}
+
+// PDF 按页抽文字，一页一个 section，页码写入 metadata 供引用
+async function pdfSections(path) {
+  const document = await getDocumentProxy(new Uint8Array(await readFile(path)));
+  try {
+    const { text: pages } = await extractText(document, { mergePages: false });
+    const skippedPages = [];
+    const sections = pages.flatMap((text, index) => {
+      const page = index + 1;
+      // 没有文字的页（空白页/扫描图）跳过并记录，不让它进入向量库
+      if (!text.trim()) {
+        skippedPages.push(page);
+        return [];
+      }
+      return [{ text, page, headingPath: [], blocks: [{ start: 0, end: text.length, protected: false }] }];
+    });
+    // 整份都没文字，通常是扫描件：本项目不做 OCR，提示用户先处理
+    if (!sections.length) {
+      throw new Error('PDF_NO_TEXT：抽取不到文本。请检查是否为扫描件或空白页，必要时先 OCR。');
+    }
+    return { sections, skippedPages };
+  } finally {
+    // 释放 pdf.js 占用的资源
+    await document.loadingTask.destroy();
+  }
+}
+
+// 对外入口：按扩展名选择解析器
+export async function readDocument(path) {
+  const ext = extname(path).toLowerCase();
+  if (ext === '.pdf') return pdfSections(path);
+  if (ext === '.md' || ext === '.markdown') {
+    return { sections: markdownSections(await readFile(path, 'utf8')), skippedPages: [] };
+  }
+  throw new Error('支持 .pdf、.md 和 .markdown。');
+}

@@ -1,0 +1,106 @@
+// app/upload/page.tsx
+'use client';
+
+import { useRef, useState } from 'react';
+
+type Progress = {
+  stage: string;
+  completed?: number;
+  total?: number;
+  docId?: string;
+  skippedPages?: number[];
+  message?: string;
+};
+
+const labels: Record<string, string> = {
+  uploading: '正在发送文件', parsing: '正在解析正文', chunking: '正在切分',
+  embedding: '正在生成向量', committing: '正在提交数据库事务',
+  done: '已提交入库', error: '处理失败',
+};
+
+export default function UploadPage() {
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [p, setP] = useState<Progress | null>(null);
+
+  async function upload(file?: File) {
+    if (!file || locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setName(file.name);
+    setP({ stage: 'uploading' });
+
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const response = await fetch('/api/upload', { method: 'POST', body: form });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${response.status}`);
+      }
+      if (!response.body) throw new Error('浏览器没有收到进度流。');
+
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      let doneSeen = false;
+      try {
+        for (;;) {
+          const part = await reader.read();
+          if (part.done) break;
+          buffer += part.value;
+          let end: number;
+          while ((end = buffer.indexOf('\n\n')) !== -1) {
+            const frame = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            if (!frame.startsWith('data: ')) continue;
+            const event: Progress = JSON.parse(frame.slice(6));
+            if (event.stage === 'error') throw new Error(event.message);
+            if (event.stage === 'done') doneSeen = true;
+            setP(event);
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      if (!doneSeen) throw new Error('进度流提前结束，提交状态未知，请先查库。');
+    } catch (error) {
+      setP({ stage: 'error', message: error instanceof Error ? error.message : '上传失败' });
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main style={{ maxWidth: 600, margin: '48px auto', padding: 20 }}>
+      <h1>文档入库</h1>
+      <p>支持 PDF 和 Markdown，最多 10 MiB。同名文件会替换已入库版本。</p>
+      <label
+        style={{ display: 'block', border: '2px dashed #888', padding: 24 }}
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => { e.preventDefault(); void upload(e.dataTransfer.files[0]); }}
+      >
+        拖入文件，或点击选择：
+        <input type="file" accept=".pdf,.md,.markdown" disabled={busy}
+          onChange={e => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            void upload(file);
+          }}
+        />
+      </label>
+
+      {p && <section aria-live="polite">
+        <p>{name}：{labels[p.stage] ?? p.stage}</p>
+        {p.stage === 'embedding' && <>
+          <progress value={p.completed} max={p.total} />
+          <span> {p.completed}/{p.total} 块已生成向量</span>
+        </>}
+        {p.stage === 'done' && <p>共 {p.total} 块；docId：<code>{p.docId}</code></p>}
+        {!!p.skippedPages?.length && <p>未提取到文字的原页码：{p.skippedPages.join('、')}</p>}
+        {p.message && <p role="alert">{p.message}</p>}
+      </section>}
+    </main>
+  );
+}

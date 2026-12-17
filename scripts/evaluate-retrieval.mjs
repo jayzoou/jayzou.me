@@ -80,3 +80,27 @@ for (const [question, context, expected] of turns) {
 }
 assert.ok(textOnly('这是什么意思？不要卡片'))
 console.log('Verified', turns.length, 'context scenarios')
+
+// Validate the actual public snapshot, including both reading and practice targets.
+const { tasks, bridges, terms } = await import('../shared/ai/study.ts')
+for (const [slug, [read, practice]] of Object.entries(tasks)) {
+  const article = findArticle('/posts/' + slug + '/')
+  for (const number of [read, practice]) {
+    assert.ok(article.sections.some(s => s.anchor === 'heading-' + number), 'Missing study step: ' + slug + '#' + number)
+  }
+}
+for (const [, slug] of terms) findArticle('/posts/' + slug + '/')
+for (const [a, b] of bridges) {
+  assert.notEqual(a, b)
+  findArticle('/posts/' + a + '/')
+  findArticle('/posts/' + b + '/')
+}
+for (const [question, expected] of [
+  ['闭包和作用域有什么联系？', ['js_core/closure', 'js_core/scope']],
+  ['Promise 和事件循环的关系是什么？', ['js_core/promise', 'js_core/event_loop']],
+  ['RAG 和 Agent 有什么关联？', ['ai/rag-knowledge-base', 'ai/agent-loop-guardrails-mcp']],
+]) {
+  const result = resolveReading(knowledge, question, {})
+  assert.deepEqual(result.reading?.sources.map(s => s.path), expected.map(s => '/posts/' + s + '/'), question)
+}
+console.log('Verified', bridges.length, 'connections and', Object.keys(tasks).length, 'guided topics')

@@ -639,3 +639,28 @@ test('section search can be disabled independently of generation and quota check
   assert.match(sent, /闭包可保存私有状态/)
   assert.match(sent, /"tools":/)
 })
+
+test('concurrent readers share one public insight and later readers reuse only a valid completion', async () => {
+  let calls = 0
+  const app = appWith(async () => {
+    calls++
+    await new Promise(resolve => setTimeout(resolve, 20))
+    return completion({ points: ['闭包', '作用域', '示例'], nodes: [{ id: 'n0', label: '闭包', parentId: null }] })
+  })
+  const request = () => readReply(app, [message('导读')], '/api/articles/insights', { articlePath: '/posts/js/closure/' })
+  const pair = await Promise.all([request(), request()])
+  for (const reply of [...pair, await request()]) {
+    assert.ok(reply.parts.some(part => part.type === 'data-insight' && part.data.contentVersion === 'live-fixture'))
+  }
+  assert.equal(calls, 1)
+})
+
+test('a failed insight falls back and can be regenerated on the next request', async () => {
+  let calls = 0
+  const app = appWith(async () => ++calls === 1 ? completion({ nodes: [] })
+    : completion({ points: ['一', '二', '三'], nodes: [{ id: 'n0', label: '根', parentId: null }] }))
+  const request = () => readReply(app, [message('导读')], '/api/articles/insights', { articlePath: '/posts/js/closure/' })
+  assert.ok((await request()).parts.some(p => p.type === 'data-reading'))
+  assert.ok((await request()).parts.some(p => p.type === 'data-insight'))
+  assert.equal(calls, 2)
+})

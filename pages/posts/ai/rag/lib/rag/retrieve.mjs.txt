@@ -1,0 +1,61 @@
+import { getPool } from '../../db/pool.mjs';
+import { model, embedBatch } from './embedding.mjs';
+
+/**
+ * @typedef {object} RetrievalHit
+ * @property {number} n
+ * @property {string} chunkId
+ * @property {string} content
+ * @property {number} score
+ * @property {string} sourceFile
+ * @property {number | null} page
+ * @property {string[]} headingPath
+ * @property {number} start
+ * @property {number} end
+ */
+
+/**
+ * @param {string} query
+ * @param {{ signal?: AbortSignal, k?: number }} [options]
+ * @returns {Promise<RetrievalHit[]>}
+ */
+export async function retrieve(query, { signal, k = 5 } = {}) {
+  // 这里实现向量检索逻辑，调用 Ollama 或数据库向量检索
+  const docId = process.env.RAG_DOC_ID;
+
+  if(!query) throw new Error('QUERY_MISSING');
+  if(typeof query !== 'string' || !query.trim() || query.length > 1000) throw new Error('QUERY_INVALID');
+  if (!docId) throw new Error('RAG_DOC_ID_MISSING');
+  if (!k || !Number.isInteger(k) || k <= 0 || k > 20) throw new Error('INVALID_K');
+
+  const embeddings = await embedBatch({
+    texts: [query],
+    signal,
+  });
+
+  const vector = embeddings[0];
+
+  const { rows } = await getPool().query(`
+    SELECT id, content, metadata,
+           1 - (embedding <=> $1::vector) AS score
+    FROM chunks
+    WHERE doc_id = $2
+      AND metadata->>'embeddingModel' = $3
+      AND embedding IS NOT NULL
+    ORDER BY embedding <=> $1::vector
+    LIMIT $4
+  `, [JSON.stringify(vector), docId, model, k]);
+
+  // 返回检索到的文档
+  return rows.map((row, index) => ({
+    n: index + 1,
+    chunkId: String(row.id),
+    content: row.content,
+    score: Number(row.score),
+    sourceFile: row.metadata.sourceFile,
+    page: row.metadata.page ?? null,
+    headingPath: row.metadata.headingPath ?? [],
+    start: row.metadata.start,
+    end: row.metadata.end,
+  }));
+}

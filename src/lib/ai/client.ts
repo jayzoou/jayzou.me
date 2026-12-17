@@ -1,3 +1,4 @@
+import { studySchema } from '../../../shared/ai/study'
 import { siteInput, siteResult } from '../../../shared/ai/siteTool'
 import type { ChatTrace } from './chatTrace'
 import { DefaultChatTransport, generateId, type UIMessageChunk } from 'ai'
@@ -10,7 +11,7 @@ export function apiUrl(path: string) {
   return `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}${path}`
 }
 export const messageSchemas = {
-  metadataSchema: z.object({ contractVersion: z.string(), direct: z.boolean().optional(), references: z.array(sourceReferenceSchema).max(2).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
+  metadataSchema: z.object({ contractVersion: z.string(), direct: z.boolean().optional(), localStudy: z.boolean().optional(), study: studySchema.optional(), references: z.array(sourceReferenceSchema).max(5).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
   dataSchemas: { reading: z.array(sourceSchema).max(5), insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
   tools: {
     exploreSite: { inputSchema: siteInput, outputSchema: siteResult },
@@ -84,6 +85,16 @@ function messageReferences(message: PortfolioMessage | ExploreMessage) {
   return message.metadata?.references ?? messageArticles(message)?.map(({ path, anchor, version }) => ({ path, anchor, version }))
 }
 
+// For conversations whose prior turns are reconstructed by the API.
+export function createSingleTurnTransport(path: string) {
+  return new PortfolioChatTransport<PortfolioMessage>({
+    api: apiUrl(path), fetch: chatFetch,
+    prepareSendMessagesRequest: ({ id, messages, body }) => ({
+      body: { ...body, contractVersion, id, messages: messages.slice(-1).map(({ id, role, parts }) => ({ id, role, parts })) },
+    }),
+  })
+}
+
 export function createChatTransport<T extends PortfolioMessage | ExploreMessage = PortfolioMessage>(api = '/api/chat', body: Record<string, string> = {}, trace?: ChatTrace) {
   const transport: PortfolioChatTransport<T> = new PortfolioChatTransport<T>({
     api: apiUrl(api), body: { ...body, contractVersion },
@@ -102,14 +113,16 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
       const reading = messages.map(item => item.role === 'assistant' && item.metadata?.continued === false).lastIndexOf(true)
       const topic = messages.slice(Math.max(0, explicit, reading - 1))
       const reference = topic.at(-1)?.metadata?.reference
-      const outgoing = topic.slice(-20).flatMap(({ id, role, parts }) => {
-        if (role !== 'user') return []
+      const outgoing = topic.slice(-20).flatMap(({ id, role, parts, metadata }) => {
+        if (role !== 'user' || metadata?.localStudy) return []
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
         return text ? [{ id, role, parts: [{ type: 'text', text }] }] : []
       })
       // A response without sources breaks the chain. An ordinal selection keeps the original list.
       const previous = topic.at(-2)
-      const previousSources = previous && messageReferences(previous)
+      // A local reading plan is private unless the user explicitly refers to one of its items.
+      const asksAboutPlan = /第\s*[一二三四五1-5]\s*(?:篇|条|个结果)|这篇|那篇|这两|前两篇|两者|这俩/.test(outgoing.at(-1)?.parts[0]?.text ?? '')
+      const previousSources = previous && (!previous.metadata?.localStudy || asksAboutPlan) ? messageReferences(previous) : undefined
       let previousList
       if (previous?.metadata?.continued) {
         for (const reply of topic.slice(0, -2).reverse()) {

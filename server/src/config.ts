@@ -44,6 +44,7 @@ const schema = z.object({
   AI_CHAT_OUTPUT: limit(900, 8000),
   AI_GUIDE_OUTPUT: limit(400, 8000),
   AI_INSIGHTS_OUTPUT: limit(2000, 8000),
+  AI_INSIGHTS_CACHE_SIZE: z.coerce.number().int().min(0).max(256).default(32),
   AI_EVENT_OUTPUT: limit(500, 8000),
   AI_GRAMMAR_OUTPUT: limit(400, 8000),
   AI_CACHE_CNY_PER_MILLION: z.coerce.number().nonnegative().max(100000).optional(),

@@ -1,0 +1,155 @@
+// lib/ingest/pipeline.mjs
+// RAG 入库（Ingestion）流水线，整体流程：
+//   读文档 → 切块(chunk) → 调 Ollama 生成向量(embedding) → 事务写入 pgvector
+// 入口是文件末尾的 ingestFile()，由 app/api/upload/route.ts 调用。
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { Tokenizer } from '@huggingface/tokenizers';
+import { readDocument } from '../../scripts/read-document.mjs';
+import { chunkSection } from '../../scripts/chunk-document.mjs';
+import { embedBatch, model } from '../../lib/rag/embedding.mjs';
+import { getPool } from '../../db/pool.mjs';
+
+// 生成稳定的哈希 id（同样输入 → 同样输出）
+const hash = value => createHash('sha256').update(value).digest('hex');
+// 每次请求 embedding 的 chunk 数
+const BATCH = 8;          // 起点，不是服务商的通用上限
+// 每条 INSERT 写入的行数，避免单条 SQL 参数过多
+const INSERT_BATCH = 50;
+
+// 用与 embedding 模型相同的 tokenizer 计数，才能让 maxTokens 预算真正对应模型输入上限；
+// 用 Promise 缓存，避免重复加载，失败时清空以便重试
+let tokenizerPromise;
+function getTokenizer() {
+  if (!tokenizerPromise) {
+    const load = async name =>
+      JSON.parse(await readFile(`.cache/bge-m3/${name}`, 'utf8'));
+    tokenizerPromise = Promise.all([
+      load('tokenizer.json'), load('tokenizer_config.json'),
+    ]).then(([vocab, config]) => new Tokenizer(vocab, config))
+      .catch(error => { tokenizerPromise = undefined; throw error; });
+  }
+  return tokenizerPromise;
+}
+
+// 阶段一：解析 + 切块，产出待入库的 rows（此时还没有向量）
+async function prepare(path, sourceFile, report) {
+  // report 把当前阶段推给调用方（上传接口再推给前端进度条）
+  report({ stage: 'parsing' });
+  // sections：按“页（PDF）/标题（Markdown）”切好的段落；skippedPages：没有文字的页（如扫描件）
+  const { sections, skippedPages } = await readDocument(path);
+  report({ stage: 'chunking', skippedPages });
+
+  const tokenizer = await getTokenizer();
+  // token 计数函数，传给切块器判断每块是否超预算
+  const count = text =>
+    tokenizer.encode(text, { add_special_tokens: false }).ids.length;
+  // docId 由文件名派生：同名文件重传会覆盖旧数据（见 replaceDocument）
+  const docId = hash(sourceFile).slice(0, 24);
+  // 每个 row 对应数据库 chunks 表的一行（先不含 embedding）
+  const rows = [];
+
+  for (const section of sections) {
+    for (const chunk of chunkSection(section, count, {
+      // 每块最多 512 token；相邻块重叠 ≤64 token，防止答案恰好被切断在块边界
+      maxTokens: 512, overlap: 64,
+    })) {
+      // content 是正文；其余（start/end/tokens 等）是位置信息，放进 metadata
+      const { content, ...location } = chunk;
+      // 单个表格/代码块超过预算时无法再拆，直接报错让用户处理，而不是截断丢信息
+      if (chunk.oversized) {
+        const where = section.page !== null
+          ? `第 ${section.page} 页`
+          : section.headingPath.join(' / ') || '无标题区';
+        throw new Error(
+          `OVERSIZED_BLOCK：${where}，偏移 ${chunk.start}–${chunk.end}，` +
+          `${chunk.tokens} Token。请拆分长表格或代码后重传。`
+        );
+      }
+      // chunk id 由位置+内容哈希得出：内容不变则 id 稳定
+      const id = hash(JSON.stringify([
+        docId, section.page, chunk.start, chunk.end, content,
+      ])).slice(0, 32);
+      rows.push({
+        id, docId, content,
+        metadata: {
+          // metadata 用于回答时给出引用来源（文件/页码/标题路径）
+          sourceFile, page: section.page, headingPath: section.headingPath,
+          // offsetUnit：start/end 是 JS 字符串下标（UTF-16），可用来回原文定位
+          offsetUnit: 'utf16', ...location, embeddingModel: model,
+        },
+      });
+    }
+  }
+  // 例如全是扫描件的 PDF：没有文字就没东西可检索
+  if (!rows.length) throw new Error('EMPTY_DOCUMENT：没有可入库的正文。');
+  return { rows, docId, skippedPages };
+}
+
+// 阶段三：整篇文档“先删后插”放在同一事务里，失败回滚，保证库里不会出现半篇文档
+async function replaceDocument(docId, rows, signal) {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    // 同一 docId 的两次提交串行，避免交错删除、插入。
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [docId]
+    );
+    // 每个关键步骤前检查是否已取消，取消则抛错并进入 ROLLBACK
+    signal.throwIfAborted();
+    // 先删旧块：重传同名文档时不会残留旧版本的内容
+    await client.query('DELETE FROM chunks WHERE doc_id = $1', [docId]);
+
+    // 分批多行 INSERT：比逐行插入快得多
+    for (let start = 0; start < rows.length; start += INSERT_BATCH) {
+      signal.throwIfAborted();
+      const args = [];
+      const tuples = rows.slice(start, start + INSERT_BATCH).map(row => {
+        // 参数占位符 $1,$2… 必须连续编号，所以用已有参数数量 n 做偏移
+        const n = args.length;
+        args.push(row.id, docId, row.content,
+          JSON.stringify(row.embedding), JSON.stringify(row.metadata));
+        return `($${n+1},$${n+2},$${n+3},$${n+4}::vector,$${n+5}::jsonb)`; // 向量以 JSON 数组文本传入，再 cast 成 pgvector 类型
+      });
+      await client.query(
+        `INSERT INTO chunks (id, doc_id, content, embedding, metadata)
+         VALUES ${tuples.join(',')}`, args
+      );
+    }
+    signal.throwIfAborted();
+    await client.query('COMMIT');
+  } catch (error) {
+    // 任何失败都回滚：旧数据保留，不会出现半篇文档
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    // 无论成败都把连接还给连接池
+    client.release();
+  }
+}
+
+// 对外入口：report 回调用于向前端汇报进度；signal 用于取消
+export async function ingestFile({ path, sourceFile, report, signal }) {
+  // 1) 解析并切块
+  const { rows, docId, skippedPages } = await prepare(path, sourceFile, report);
+  const total = rows.length;
+  report({ stage: 'embedding', completed: 0, total });
+
+  // 2) 分批生成向量，并把向量挂回对应的 row
+  for (let start = 0; start < total; start += BATCH) {
+    signal.throwIfAborted();
+    const batch = rows.slice(start, start + BATCH);
+    const vectors = await embedBatch(
+      {
+        texts: batch.map(row => row.content),
+        signal,
+      });
+    batch.forEach((row, i) => { row.embedding = vectors[i]; });
+    report({ stage: 'embedding', completed: start + batch.length, total });
+  }
+
+  // 3) 全部向量就绪后才写库：向量生成中途失败时，数据库完全不受影响
+  report({ stage: 'committing', total });
+  await replaceDocument(docId, rows, signal);
+  report({ stage: 'done', docId, total, skippedPages });
+}

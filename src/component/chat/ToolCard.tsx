@@ -13,7 +13,7 @@ const labels = { overview: '公开简介', skills: '技能栈', experience: '工
 const invalid = <p role="status">返回内容不符合接口约定，请重试。</p>
 
 type ToolPart = PortfolioMessage['parts'][number]
-type ToolRenderer = (part: ToolPart, pending: boolean, onArtifact: (artifact: OpenArtifact) => void, onReference: (article: Source) => void, index: ReturnType<typeof useReadingIndex>) => ReactNode
+type ToolRenderer = (part: ToolPart, pending: boolean, onArtifact: (artifact: OpenArtifact) => void, onReference: (article: Source) => void, index: ReturnType<typeof useReadingIndex>, onStudy: (path: string) => void) => ReactNode
 
 // Adding a tool means adding one renderer here and its schema in shared/ai/contracts.ts.
 const renderers: Record<string, ToolRenderer> = {
@@ -36,7 +36,7 @@ const renderers: Record<string, ToolRenderer> = {
       <div className="ai-card-links">{profile.links.map(link => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
     </section>
   },
-  'tool-recommendArticles': (part, pending, _onArtifact, onReference, index) => {
+  'tool-recommendArticles': (part, pending, _onArtifact, onReference, index, onStudy) => {
     if (!('output' in part)) return invalid
     const result = recommendationsSchema.safeParse(part.output)
     if (!result.success) return invalid
@@ -55,6 +55,7 @@ const renderers: Record<string, ToolRenderer> = {
           {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path}>
             <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
           </details>}
+          <button type="button" disabled={pending} onClick={() => onStudy(article.path)}>知识关联</button>
           <button type="button" disabled={pending} onClick={() => onReference(article)}>围绕它问</button>
         </div>
         {activity?.id === 'likes' && <details className="source-experiment" data-reading={part.toolCallId + '-likes'}>
@@ -80,7 +81,8 @@ const renderers: Record<string, ToolRenderer> = {
   },
 }
 
-const ToolCard = ({ part, pending, onArtifact, onReference, index }: {
+const ToolCard = ({ part, pending, onArtifact, onReference, index, onStudy }: {
+  onStudy: (path: string) => void
   index: ReturnType<typeof useReadingIndex>
   part: ToolPart; pending: boolean; onArtifact: (artifact: OpenArtifact) => void; onReference: (article: Source) => void
 }) => {
@@ -90,6 +92,6 @@ const ToolCard = ({ part, pending, onArtifact, onReference, index }: {
     return <p className="chat-muted" role="status">{pending ? '正在准备内容…' : '这张卡片未生成完成。'}</p>
   }
   const render = renderers[part.type]
-  return render ? render(part, pending, onArtifact, onReference, index) : invalid
+  return render ? render(part, pending, onArtifact, onReference, index, onStudy) : invalid
 }
 export default ToolCard

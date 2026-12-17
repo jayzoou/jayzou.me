@@ -1,0 +1,41 @@
+// 向量模型名，可用环境变量切换；会记录到 metadata，便于日后发现“新旧模型混用”
+export const model = process.env.OLLAMA_EMBED_MODEL || 'bge-m3';
+
+const DIM = 1024; // 假设 Ollama 返回的向量维度为 1024，根据实际模型调整
+
+// 调用 Ollama 把文本转成向量。truncate:false 表示超长直接报错而不是悄悄截断
+export async function embedBatch({texts, signal, timeoutMs}) {
+  if (!texts || !Array.isArray(texts) || !texts.every(t => t && t.trim().length)) {
+    throw new Error('EMBED_EMPTY_BATCH：文本数组为空。');
+  }
+  if(texts.some(t => typeof t !== 'string')) {
+    throw new Error('EMBED_TEXT_INVALID：文本必须为字符串。');
+  }
+  if(texts.some(t => t.length > 1000)) {
+    throw new Error('EMBED_TEXT_TOO_LONG：文本长度超过 1000 字符。');
+  }
+
+  // 本地 Ollama 服务；input 传数组即可一次嵌入多段文本
+  const base = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+  const response = await fetch(`${base}/api/embed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, input: texts, truncate: false }),
+    // 用户取消 或 120 秒超时，任一触发就中止请求
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs ?? 120_000)]) : AbortSignal.timeout(timeoutMs ?? 120_000),
+  });
+  if (!response.ok) throw new Error(`EMBED_HTTP_${response.status}`);
+  // 返回的向量顺序与 input 一一对应；先核对数量，避免错位写入
+  const { embeddings } = await response.json();
+  if (!Array.isArray(embeddings) || embeddings.length !== texts.length) {
+    throw new Error('EMBED_COUNT_MISMATCH：返回向量数与本批正文数不一致。');
+  }
+  // 校验向量：全 0 或维度不对的向量会污染检索结果，宁可入库失败
+  for (const vector of embeddings) {
+    if (!Array.isArray(vector) || vector.length !== DIM ||
+        !vector.every(Number.isFinite) || !vector.some(x => x !== 0)) {
+      throw new Error('INVALID_VECTOR：维度、数值或向量长度异常。');
+    }
+  }
+  return embeddings;
+}

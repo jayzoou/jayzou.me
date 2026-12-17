@@ -16,6 +16,10 @@ import { createChatTrace, homeChat } from '../../lib/ai/chatTrace'
 import { useGuideActivity } from '../../lib/ai/guideActivity'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { HomeSkills, ReadingLinks, Shortcuts } from './Shortcuts'
+import type { Study } from '../../../shared/ai/study'
+import { preference, published, stepsFor, studyRequest } from '../../lib/ai/learning'
+import { nextStep, useStudy } from '../../lib/ai/useStudy'
+import StudyPanel, { StudyCard } from './StudyPanel'
 import ReplyProgress from './ReplyProgress'
 import ToolCard from './ToolCard'
 import type { OpenArtifact } from './OpenDemoButton'
@@ -38,6 +42,14 @@ const ChatWorkspace = () => {
   const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
   const saved = useRef(emptyChatSession)
   const [privateChat, setPrivate] = useState(false)
+  const study = useStudy(privateChat)
+  const [preview, setPreview] = useState<Study>()
+  const currentPlan = study.progress?.plan
+  const studyLabel = !currentPlan ? '学习路线' : nextStep(currentPlan, study.progress) ? '继续学习' : '学习回顾'
+  const openStudy = (path?: string) => {
+    const article = path && published(path)
+    setPreview(article ? preference(article.path) : currentPlan ?? preference('/posts/js_core/closure'))
+  }
   useEffect(() => { setPrivate(isPrivateChat()) }, [])
   const [session, setSession] = useState(emptyChatSession)
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
@@ -90,7 +102,7 @@ const ChatWorkspace = () => {
     if (form.current) return homeChat.mount({ trace, form: form.current, conversation })
   }, [trace, conversation])
   const turns = chatTurns(displayed)
-  const readingIndex = useReadingIndex(displayed.some(m => m.parts.some(p => p.type === 'tool-recommendArticles')))
+  const readingIndex = useReadingIndex(!!preview || displayed.some(m => !!m.metadata?.study || m.parts.some(p => p.type === 'tool-recommendArticles')))
   const lastQuestionId = turns[turns.length - 1]?.question.id
   const lastReply = displayed.slice().reverse().find(message => message.role === 'assistant')
   useEffect(() => {
@@ -165,7 +177,13 @@ const ChatWorkspace = () => {
   const navigate = useNavigate()
   useEffect(() => {
     const state: unknown = location.state
-    if (!ready || !state || typeof state !== 'object' || !('askSection' in state)) return
+    if (!ready || !state || typeof state !== 'object') return
+    if ('showStudy' in state && state.showStudy === true) {
+      setPreview(currentPlan ?? preference('/posts/js_core/closure'))
+      void navigate('/', { replace: true, state: null, preventScrollReset: true })
+      return
+    }
+    if (!('askSection' in state)) return
     const result = sourceReferenceSchema.safeParse(state.askSection)
     const ref = result.success && result.data
     const article = ref && getArticle(ref.path)
@@ -175,7 +193,7 @@ const ChatWorkspace = () => {
       textarea.current?.focus()
     }
     void navigate('/', { replace: true, state: null, preventScrollReset: true })
-  }, [location.state, navigate, ready, updateSession])
+  }, [location.state, navigate, ready, updateSession, currentPlan])
 
   const fillDraft = (text: string) => {
     setSuggestion('')
@@ -199,6 +217,36 @@ const ChatWorkspace = () => {
     const { reference, newTopic } = saved.current
     const metadata = { contractVersion, newTopic, reference: reference && { path: reference.path, anchor: reference.anchor, version: reference.version } }
     const question: PortfolioMessage = { id: generateId(), role: 'user', metadata, parts: [{ type: 'text', text: text.trim() }] }
+    const previous = !newTopic && lastReply ? lastReply.metadata?.references ?? messageArticles(lastReply) : undefined
+    const previousPlan = newTopic || reference ? undefined : lastReply?.metadata?.study
+    const focus = reference?.path ?? previousPlan?.target ?? (previous?.length === 1 ? previous[0].path : undefined)
+    const request = studyRequest(text.trim(), focus, currentPlan, previousPlan)
+    if (request) {
+      const { plan, intent } = request
+      const steps = plan ? stepsFor(plan) : []
+      const next = plan && nextStep(plan, study.progress)
+      const answer = !plan ? (intent === 'resume' ? '还没有开始的路线。可以先选一个学习目标。'
+        : '你想学哪一部分？可以从本站已发布的文章里选一个目标。')
+        : intent === 'resume' ? next ? '上次的路线可以从《' + next.article.title + '》继续。' : '这条路线已完成。可以复习，或选择新的目标。'
+          : intent === 'related' ? '可以沿着这条线索继续读，留意每一步之间的联系。'
+            : (plan.practice ? '先动手验证，再回看原理。' : plan.level === 'beginner' ? '从基础开始，每一步只读一个重点。' : '从目标章节开始，再看关联应用。')
+              + '建议预留约 ' + Math.min(plan.minutes, steps.length * 5) + ' 分钟。'
+      const reply: PortfolioMessage = {
+        id: generateId(), role: 'assistant', parts: [{ type: 'text', text: answer }],
+        metadata: { contractVersion, direct: true, continued: false, localStudy: true, study: plan,
+          references: steps.map(({ article, anchor }) => ({ path: article.path + '/', anchor, version: readingIndex?.version })) },
+      }
+      const snapshot = [...messages, { ...question, metadata: { contractVersion, localStudy: true } }, reply]
+      trace.clear()
+      setMessages(snapshot)
+      setSuggestion('')
+      setUndo(undefined)
+      clearError()
+      resumeFollow()
+      updateSession({ ...saved.current, draft: '', reference: undefined, newTopic: false }, snapshot)
+      if (matchMedia('(pointer: coarse)').matches) textarea.current?.blur()
+      return
+    }
     trace.begin(question.id, text.trim().length, false)
     attempt.current = { id: question.id }
     setSuggestion('')
@@ -265,6 +313,7 @@ const ChatWorkspace = () => {
 
   return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     {!!displayed.length && <div className="chat-toolbar">
+      <button type="button" className="study-entry" disabled={!ready || busy} onClick={() => openStudy()}>{studyLabel}</button>
       <button type="button" className="chat-inspect" onClick={event => explore(event.currentTarget, 'trace')}>拆解回复</button>
       <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
@@ -297,7 +346,10 @@ const ChatWorkspace = () => {
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
                   ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown evidence={evidence} text={part.text} trace={retrySnapshot ? undefined : trace} questionId={question.id} final={!streaming} /></Suspense>
-                  : <ToolCard key={index} index={readingIndex} part={part} pending={streaming} onArtifact={setArtifact} onReference={selectSource} />)}
+                  : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onArtifact={setArtifact} onReference={selectSource} />)}
+                {message.metadata?.localStudy && (message.metadata.study && published(message.metadata.study.target)
+                  ? <StudyCard plan={message.metadata.study} study={study} index={readingIndex} edit={() => setPreview(message.metadata?.study)} />
+                  : <button type="button" onClick={() => openStudy()}>选择学习目标</button>)}
                 {!streaming && <div className="reply-actions">
                   {text && <CopyReply text={text} />}
                   {!issue && <button type="button" className="edit-question" disabled={busy}
@@ -382,6 +434,7 @@ const ChatWorkspace = () => {
           </button>)}
         </div>
         <div className="chat-links">
+          <button type="button" className="chat-browse" disabled={!ready} onClick={() => openStudy()}>{studyLabel}</button>
           <a className="chat-browse" href={projectProfiles[0].href} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           <ReadingLinks />
           <Link className="chat-browse" to="/projects/">作品 →</Link>
@@ -393,6 +446,7 @@ const ChatWorkspace = () => {
       </>}
     </div>
     <span className="sr-only" role="status">{notice}</span>
+    {preview && <StudyPanel plan={preview} study={study} index={readingIndex} close={() => setPreview(undefined)} />}
     {artifact && <artifact.Panel artifact={artifact.artifact} trigger={artifact.trigger}
       draft={session.demoDraft} onDraftChange={editDemo} onClose={() => setArtifact(null)} />}
   </section>

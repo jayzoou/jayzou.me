@@ -1,0 +1,88 @@
+.map {
+  position: relative;
+  isolation: isolate;
+  padding: 8px;
+  container-type: inline-size;
+  --rail: 154px;
+  --gutter: 36px;
+  --wire: #798187;
+}
+.lane {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(76px, 9vh, 100px);
+  background: color-mix(in srgb, var(--tint) 3%, transparent);
+  border: 1px solid transparent;
+  border-top-color: #ffffff0d;
+}
+.lane:first-child { border: 0; border-radius: 9px 9px 0 0; }
+.lane[data-group] { border-color: color-mix(in srgb, var(--tint) 20%, transparent); }
+.lane[data-group="start"] { border-radius: 9px 9px 0 0; border-bottom: 0; }
+.lane[data-group="end"] { border-radius: 0 0 9px 9px; border-top-style: dashed; }
+.lane[data-active=true] { background: color-mix(in srgb, var(--tint) 10%, transparent); }
+.map .laneName {
+  display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: .7rem; padding: .6rem .9rem;
+  color: var(--tint); font-size: .88rem; font-weight: 600; line-height: 1.4;
+}
+.laneName[aria-pressed=true] span, .laneName:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.laneName svg { flex: none; width: 18px; }
+.cells { display: grid; grid-template-columns: repeat(5,minmax(0, 1fr)); }
+.empty { grid-column: 1/-1; font-size: .8rem; color: var(--color-muted); text-align: center; }
+.map .stop {
+  grid-row: 1; margin: 0 calc(var(--gutter) / 2); min-width: 0; line-height: 1.35;
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-start; gap: .6rem;
+  border: 1px solid color-mix(in srgb, var(--tint) 33%, #202225); border-radius: 10px;
+  padding: .48rem .7rem; background: color-mix(in srgb, var(--tint) 6%, #202225);
+  color: #f5f6f7; font-weight: 550; font-size: .88rem; text-align: left;
+  box-shadow: 0 2px 5px #0002; transition: border-color .18s, background-color .18s, opacity .18s;
+}
+.map small { display: block; font-size: .7rem; font-weight: 400; color: #b9bdc2; margin-top: 3px; overflow-wrap: anywhere; }
+.number {
+  display: grid; place-items: center; width: 1.35rem; aspect-ratio: 1; flex: none;
+  color: var(--tint); font: 600 .75rem var(--font-code); border-radius: 6px;
+  background: color-mix(in srgb, var(--tint) 12%, transparent);
+}
+.map .stop[data-faded=true]:not(:hover) { opacity: .44; }
+.map .stop:is(:hover,[aria-expanded=true],:focus-visible) {
+  border-color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, #202225);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--tint) 10%, transparent);
+}
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--wire); }
+.wires > path { stroke-width: 1.4px; }
+.wires > path[data-hot=true] { color: var(--color-brand); stroke-width: 2px; }
+.map .wire {
+  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
+  color: var(--wire); width: 26px; height: 26px; z-index: 1;
+}
+.wire::before {
+  content: ''; height: 6px; width: 6px; background: #26282b; border: 1.5px solid currentColor; border-radius: 50%;
+}
+.wire span { display: none; position: absolute; bottom: 95%; font: .75rem var(--font-code); padding: .35rem; color: #eee; background: #151617; border-radius: .4rem; }
+.wire:is(:hover,:focus-visible) { color: var(--color-brand); z-index: 2; }
+.wire:is(:hover,:focus-visible) span { display: block; }
+.nearby { position: absolute; z-index: 4; width: min(408px, 46cqw); }
+.inline { margin-block: 5px; }
+@container (max-width: 995px) {
+  .lane { grid-template-columns: 116px minmax(0, 1fr); }
+  .map .laneName { font-size: .8rem; gap: .35rem; padding-inline: .35rem; }
+  .map .stop { gap: .28rem; margin-inline: 13px; padding: .5rem .28rem; font-size: .8rem; min-height: 48px; justify-content: center; }
+  .number { width: 1rem; font-size: .7rem; }
+  .map small { font-size: .65rem; }
+}
+@container (max-width: 743px) {
+  .lane { grid-template-columns: 98px minmax(0,1fr); padding: 9px 4px; min-height: 68px; }
+  .cells { display: flex; flex-wrap: wrap; gap: 6px; }
+  .map .stop { flex: 1 1 91px; margin: 0; padding: 8px 3px; }
+  .map .laneName { gap: .3rem; padding-left: 0; }
+  .map .laneName svg { width: 15px; }
+  .empty { margin-inline: auto; }
+  .wires,.wire { display: none; }
+}
+@container (max-width: 480px) {
+  .lane { grid-template-columns: 88px minmax(0,1fr); }
+  .map .laneName svg { display: none; }
+  .map .laneName small { font-size: .63rem; letter-spacing: -.02em; }
+  .map .stop small { display: none; }
+  .map .stop { flex-basis: 82px; }
+}

@@ -1,0 +1,38 @@
+import { useContext, useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { isPrivateChat } from '../../lib/ai/chatSession'
+import { stepsFor } from '../../lib/ai/learning'
+import { ReadingIndex } from '../../lib/ai/readingIndex'
+import { nextStep, useStudy } from '../../lib/ai/useStudy'
+import { articleHeadingsContext } from '../articleHeadingsContext'
+
+export default function StudyProgress({ path, footer }: { path: string; footer?: boolean }) {
+  const [privateMode] = useState(isPrivateChat)
+  const { progress, save, complete, volatile } = useStudy(privateMode)
+  const { activeId } = useContext(articleHeadingsContext)
+  const index = useContext(ReadingIndex)
+  const state: unknown = useLocation().state
+  const tracked = !!state && typeof state === 'object' && 'study' in state && state.study === true
+  const step = progress && stepsFor(progress.plan).find(s => s.article.path === path)
+  const done = progress?.done.includes(path)
+  const anchor = index?.anchors[path + '/']?.includes(activeId) ? activeId : undefined
+  // Only a reader who started the route and followed a step link opts into chapter tracking.
+  useEffect(() => {
+    if (footer || !tracked || !progress || !step || done || !anchor || !index) return
+    if (progress.bookmark?.path === path + '/' && progress.bookmark.anchor === anchor && progress.bookmark.version === index.version) return
+    const timer = window.setTimeout(() => save({ ...progress, bookmark: { path: path + '/', anchor, version: index.version } }), 600)
+    return () => clearTimeout(timer)
+  }, [anchor, done, footer, index, path, progress, save, step, tracked])
+  if (!progress || !step) return null
+  const next = nextStep(progress.plan, progress)
+  return <aside className="study-progress" aria-label={footer ? '本步复盘' : '学习进度'} data-knowledge-exclude="">
+    <span>{done ? '已完成' : step.relation} · {step.task}</span>
+    <div>
+      <button type="button" onClick={() => complete(path)}>{done ? '撤销完成' : '完成本步'}</button>
+      {done && next && <Link to={next.article.path + '/' + (next.anchor && index?.anchors[next.article.path + '/']?.includes(next.anchor) ? '#' + next.anchor : '')}
+        state={{ study: true }}>下一步 · {next.article.title} →</Link>}
+      <Link to="/" state={{ showStudy: true }}>回到学习路线</Link>
+      {volatile && <small>仅在当前页面会话记忆</small>}
+    </div>
+  </aside>
+}

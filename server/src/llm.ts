@@ -20,6 +20,7 @@ import { siteContext, siteIntent } from './siteContext.js'
 import type { Profile } from '../../shared/ai/contracts.js'
 import { isSiteProjectQuestion, readingPrompt, textOnly as wantsText, type Reading } from './chatReference.js'
 import type { EventLoopAction } from '../../shared/ai/eventLoopLesson.js'
+import type { Exchange, compact } from './ragMemory.js'
 
 export interface AIContext { knowledge: KnowledgeReader; profile: Profile }
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
@@ -31,6 +32,8 @@ interface ChatOptions {
   report?: ReportTrace
   previousTopic?: SiteId
   reading?: Reading
+  lessonHistory?: Exchange[]
+  lessonSummary?: ReturnType<typeof compact>['learningSummary']
 }
 export interface AIService {
   guide(goal: string, signal: AbortSignal): Promise<unknown>
@@ -105,7 +108,7 @@ function liveService(context: AIContext, config: Config, turn: Turn, fetch?: typ
       })
       return output
     },
-    async *chat(messages, signal, { focus, exploration, agent, report, previousTopic, reading }) {
+    async *chat(messages, signal, { focus, exploration, agent, report, previousTopic, reading, lessonHistory, lessonSummary }) {
       report?.({ stage: 'route', mode: 'live' })
       // Browser-provided assistant messages carry no authority. Only retain prior user questions.
       const history = boundHistory(messages.filter(item => item.role === 'user'), config.AI_HISTORY_CHARS)
@@ -124,11 +127,18 @@ function liveService(context: AIContext, config: Config, turn: Turn, fetch?: typ
         }),
       } : makeTools(focus, report, requested)
       turn.onModelCall = () => report?.({ stage: 'model' })
+      const prompt = reading?.lesson
+        ? JSON.stringify({ learningSummary: lessonSummary?.length ? lessonSummary : undefined,
+          previousTurns: lessonHistory ?? [], currentPosition: reading.lesson.position,
+          current: reading.lesson.current, currentQuestion: query })
+        : history.length > 1
+          ? JSON.stringify({ previousQuestions: history.slice(0, -1).map(item => item.content), currentQuestion: query })
+          : query
       const result = streamText({
         ...settings, maxOutputTokens: config.AI_CHAT_OUTPUT, abortSignal: signal,
-        messages: [{ role: 'user', content: history.length > 1
-          ? JSON.stringify({ previousQuestions: history.slice(0, -1).map(item => item.content), currentQuestion: query })
-          : query }], tools: (!exploration && textOnly) || reading || (exploration && !planning) ? undefined : tools,
+        ...(reading?.lesson && { temperature: 0.2 }),
+        messages: [{ role: 'user', content: prompt }],
+        tools: (!exploration && textOnly) || reading || (exploration && !planning) ? undefined : tools,
         onError: () => { if (!turn.blocked) console.warn('AI stream failed') },
         stopWhen: [stepCountIs(planning ? 1 : chatStepLimit), () => turn.saving || turn.blocked], toolCallConcurrency: 1,
         prepareStep: ({ stepNumber, steps }) => {

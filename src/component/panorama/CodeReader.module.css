@@ -1,0 +1,17 @@
+.editor { min-width: 0; border: 1px solid #393e46; background: #171a1f; border-radius: 10px; overflow: hidden; }
+.file { display: flex; gap: .5rem; align-items: center; padding: .4rem .8rem; background: #22262c; color: #bfc6cf; font: .75rem/1.5 var(--font-code); overflow-wrap: anywhere; }
+.file svg { flex: none; }
+.editor button { color: inherit; cursor: pointer; font: inherit; }
+.file button { margin-left: auto; display: flex; align-items: center; gap: .35rem; flex: none; padding: .3rem; }
+.editor pre { position: relative; padding: .8rem 0; background: transparent; border-radius: 0; max-height: min(56vh, 34rem); overscroll-behavior: contain; }
+.editor code { font: .81rem/1.8 var(--font-code); }
+.row { display: grid; grid-template-columns: 3.1rem minmax(0,1fr); border-left: 2px solid transparent; padding-right: .8rem; }
+.row > :first-child { color: #909aaa; font: inherit; padding: 0 .75rem 0 0; text-align: right; user-select: none; }
+.row > :last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+.row[data-active=true] { background: #ffbf7014; border-color: var(--color-brand); }
+.editor button:hover, .row[data-active=true] > button { color: var(--color-brand); }
+.row button:focus-visible { outline-offset: -2px; }
+.editor[data-compact=true] code { font-size: .74rem; line-height: 1.6; }
+.editor[data-compact=true] .row { grid-template-columns: 2.3rem minmax(0,1fr); }
+.editor[data-compact=true] pre { max-height: 10rem; padding-block: .5rem; }
+@media (pointer: coarse) { .row button { min-height: 36px; } .file button { min-height: 44px; } }

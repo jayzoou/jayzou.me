@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
@@ -14,9 +14,11 @@ import { Heading2, Heading3 } from './HeadingAnchor'
 import ArticleAssistant from './ai/ArticleAssistant'
 import ArticleReturnLink from './ArticleReturnLink'
 import { normalizeRoute } from '../lib/pageRoutes'
+import { useStudyEntry } from '../lib/ai/studyEntry'
 import { ReadingIndex, useReadingIndex } from '../lib/ai/readingIndex'
 import { SetGuideActivity, type GuideActivity } from '../lib/ai/guideActivity'
 
+const StudyProgress = lazy(() => import('./ai/StudyProgress'))
 const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
 const Layout = () => {
@@ -45,6 +47,7 @@ const Layout = () => {
   const entry = getArticleEntry(pathname)
   const published = entry?.article.status === 'published' ? entry : undefined
   const readingIndex = useReadingIndex(!!published)
+  const showStudy = useStudyEntry(published?.article.path, state)
   const category = published?.category
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
@@ -76,7 +79,9 @@ const Layout = () => {
     {category && <TableOfContents />}
     <main key={transition.key} className={`page-content ${pageClass}`} data-entering={transition.key > 0 || undefined}>
       {category && <div className="article-category"><ArticleReturnLink categoryPath={category.path}>← {category.label}</ArticleReturnLink></div>}
+      {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} /></Suspense>}
       <MDXProvider components={mdxComponents}><Outlet /></MDXProvider>
+      {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} footer /></Suspense>}
       {published && <ArticlePagination {...published} />}
     </main>
   </div>

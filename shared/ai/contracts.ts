@@ -1,3 +1,4 @@
+import type { Study } from './study.js'
 import type { SiteInput, SiteResult } from './siteTool.js'
 import type { Proposal } from '../explore/proposal.js'
 import { z } from 'zod'
@@ -132,7 +133,7 @@ export type PortfolioTools = {
   openInteractiveDemo: { input: { topic: string }; output: Artifact }
 }
 export type PortfolioMessage = UIMessage<
-  { contractVersion: string; direct?: boolean; references?: SourceReference[]; continued?: boolean; reference?: SourceReference; newTopic?: boolean },
+  { contractVersion: string; direct?: boolean; localStudy?: boolean; study?: Study; references?: SourceReference[]; continued?: boolean; reference?: SourceReference; newTopic?: boolean },
   { reading: Source[]; insight: Insight; progress: { label: string }; eventLoopHelp: z.infer<typeof eventLoopHelpSchema> },
   PortfolioTools
 >

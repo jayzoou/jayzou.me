@@ -1,4 +1,5 @@
 import { articleTrace } from './scripts/article-trace.ts'
+import { lessonSource } from './scripts/lesson-source.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv, type UserConfig } from "vite";
@@ -26,6 +27,7 @@ const config: StaticSiteConfig = {
   base: "/",
   build: { target: 'es2022', manifest: true },
   plugins: [
+    lessonSource(),
     {
       name: 'page-modules',
       resolveId(id) { if (id === 'virtual:pages') return '\0virtual:pages' },

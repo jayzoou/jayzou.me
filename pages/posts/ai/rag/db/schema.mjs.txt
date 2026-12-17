@@ -1,0 +1,14 @@
+import { index, jsonb, pgTable, text, vector } from 'drizzle-orm/pg-core';
+
+// 向量维度须与 embedding 模型输出一致（bge-m3 = 1024）
+export const dimensions = 1024;
+export const chunks = pgTable('chunks', {
+  id: text('id').primaryKey(),
+  docId: text('doc_id').notNull(),
+  content: text('content').notNull(),
+  embedding: vector('embedding', { dimensions }).notNull(),
+  metadata: jsonb('metadata').notNull(),
+}, table => [
+  // HNSW 近似近邻索引 + 余弦操作符类，需与查询用的 <=> 保持一致才能被命中
+  index('chunks_embedding_cosine_idx').using('hnsw', table.embedding.op('vector_cosine_ops')),
+]);

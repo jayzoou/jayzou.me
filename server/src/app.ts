@@ -1,4 +1,8 @@
 import { siteTopic } from '../../shared/ai/siteTool.js'
+import { ragHelpPath, ragPath } from '../../shared/ai/rag.js'
+import { lessonContext, prepareLesson } from './ragTutor.js'
+import { recallSchema } from '../../shared/ai/ragHistory.js'
+import { RagMemory } from './ragMemory.js'
 import { guideRequest, guidePath, guidePlan, localRoute } from '../../shared/explore/guide.js'
 import { exploreSchema } from '../../shared/explore/context.js'
 import { explainFacts } from '../../shared/explore/facts.js'
@@ -9,6 +13,7 @@ import { isIP } from 'node:net'
 import type { UIMessageChunk } from 'ai'
 import type { ReportTrace } from '../../shared/ai/trace.js'
 import { Budget, openLedger, Throttled, type Endpoint, type Turn } from './budget.js'
+import { InsightCache } from './insightCache.js'
 import { directAnswer } from './direct.js'
 import { siteIntent } from './siteContext.js'
 import { localChat, localReading, localHint, type FallbackReason } from './fallback.js'
@@ -105,6 +110,8 @@ function initBudget(config: Config) {
 export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService)) {
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
+  const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
+  const ragMemory = new RagMemory(config.AI_HISTORY_CHARS)
   function acquire(c: Context<Env>, endpoint: Endpoint) {
     const identity = c.get('identity')
     const key = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/).optional().parse(c.req.header('Idempotency-Key'))
@@ -231,7 +238,41 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     const { articlePath } = insightRequest.parse(await jsonBody(c.req.raw))
     const article = await context.knowledge.article(articlePath)
     if (!article) throw new HTTPException(404, { message: '未找到已发布的文章，请先同步知识库。' })
-    return liveResponse(c, 'insights', (live, signal) => live.insights(article, signal), () => localReading(article))
+    const version = context.knowledge.version
+    const key = version + ':' + article.path
+    const cached = insights.lookup(key, article)
+    if (cached) return eventResponse(cached, c.req.raw.signal)
+    const job = acquire(c, 'insights')
+    if (!job) return eventResponse(localReading(article), c.req.raw.signal)
+    const reservation = insights.reserve(key, article, version)
+    return eventResponse(signal => {
+      const events = guardedStream(job.turn, job.live.insights(article, signal), () => localReading(article))
+      return reservation?.observe(events) ?? events
+    }, c.req.raw.signal, () => {
+      reservation?.cancel()
+      job.turn.release()
+    })
+  })
+  app.post(ragHelpPath, async c => {
+    const { messages, lesson, id, recall } = chatRequest.extend({
+      recall: recallSchema.optional(),
+      lesson: lessonContext, id: z.string().min(1).max(128).optional(),
+    }).parse(await jsonBody(c.req.raw))
+    const last = messages.at(-1)
+    if (last?.role !== 'user') throw new HTTPException(400, { message: '请输入本轮问题。' })
+    const question = z.string().trim().min(1).max(600).parse(z.array(textPart).parse(last.parts).map(p => p.text).join('\n'))
+    const article = await context.knowledge.article(ragPath)
+    if (!article) throw new HTTPException(404, { message: '请先同步 RAG 教程。' })
+    const materials = await prepareLesson(article, lesson, question)
+    if (!materials) throw new HTTPException(400, { message: '无效的源码位置。' })
+    const visitor = c.get('identity')?.visitor
+    const thread = visitor && id ? ragMemory.open(visitor, id, recall && budget
+      ? { recall, query: question, sign: budget.signRagTurn.bind(budget) } : undefined) : undefined
+    return liveResponse(c, 'chat', (live, signal) => {
+      const events = live.chat([{ role: 'user', content: question }], signal,
+        { reading: materials.reading, lessonHistory: thread?.history, lessonSummary: thread?.summary })
+      return thread ? thread.observe(events, signal, { question, ...materials.position }) : events
+    }, reason => localChat(reason, [], materials.hint))
   })
   app.post('/api/articles/event-loop/help', async c => {
     const { exercise, action, messages } = eventLoopHelpRequest.parse(await jsonBody(c.req.raw))

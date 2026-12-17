@@ -1,0 +1,77 @@
+// app/api/upload/route.ts
+// 上传接口：接收文件 → 校验 → 调用 ingestFile 入库，
+// 并用 SSE（Server-Sent Events）把进度实时推给前端（见 app/upload/page.tsx）。
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { ingestFile } from '../../../lib/ingest/pipeline.mjs';
+
+// 先在入口处拦截，避免大文件拖慢解析和向量化
+const LIMIT = 10 * 1024 * 1024;
+
+export async function POST(request: Request) {
+  const form = await request.formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File) || !file.size) {
+    return Response.json({ error: '请选择非空文件。' }, { status: 400 });
+  }
+  if (file.size > LIMIT) {
+    return Response.json({ error: '本地练习每份文件最多 10 MiB。' }, { status: 413 });
+  }
+  // 只取文件名（去掉路径，防止路径穿越），并统一 Unicode 规范化，保证同名文件得到同一个 docId
+  const name = file.name.split(/[\\/]/).at(-1)!.normalize('NFC');
+  const ext = extname(name).toLowerCase();
+  if (!['.pdf', '.md', '.markdown'].includes(ext)) {
+    return Response.json({ error: '只支持 PDF 和 Markdown。' }, { status: 415 });
+  }
+
+  const encoder = new TextEncoder();
+  // 取消信号有两个来源：客户端断开(request.signal)和流被取消(localAbort)，合并后一路传给入库流程
+  const localAbort = new AbortController();
+  const signal = AbortSignal.any([request.signal, localAbort.signal]);
+
+  // 用 ReadableStream 边处理边输出，前端不用等到全部完成才看到进度
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      // SSE 格式：每条消息以 "data: ...\n\n" 结尾；report 会被传给 pipeline 汇报各阶段
+      const report = (event: Record<string, unknown>) => {
+        if (!signal.aborted) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        }
+      };
+      // 异步执行入库，不阻塞 start()，让响应头先返回
+      void (async () => {
+        let dir: string | undefined;
+        try {
+          // 把上传内容落到临时文件，因为解析器按路径读取
+          dir = await mkdtemp(join(tmpdir(), 'kb-qa-'));
+          const path = join(dir, `input${ext}`);
+          await writeFile(path, new Uint8Array(await file.arrayBuffer()));
+          await ingestFile({ path, sourceFile: `uploads/${name}`, report, signal });
+        } catch (error) {
+          console.error('[upload]', name, error);
+          const raw = error instanceof Error ? error.message : '';
+          // 已知业务错误可以展示；数据库细节等内部错误只记服务端日志。
+          const message = /^(PDF_NO_TEXT|OVERSIZED_BLOCK|EMPTY_DOCUMENT|EMBED_HTTP_|EMBED_COUNT_MISMATCH|INVALID_VECTOR)/.test(raw)
+            ? raw : '处理失败，请检查服务端日志、模型服务和数据库连接。';
+          report({ stage: 'error', message: `${name}：${message}` });
+        } finally {
+          // 无论成败都清理临时目录，再关闭流
+          if (dir) await rm(dir, { recursive: true, force: true }).catch(console.error);
+          if (!localAbort.signal.aborted) controller.close();
+        }
+      })();
+    },
+    // 前端中止/断开时触发，取消会沿 signal 传到向量化与数据库事务
+    cancel() { localAbort.abort(); },
+  });
+
+  // text/event-stream 声明为 SSE；no-transform 和 X-Accel-Buffering 防止代理缓冲导致进度“卡住”
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}

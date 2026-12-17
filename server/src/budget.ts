@@ -69,6 +69,10 @@ export class Budget {
     return createHmac('sha256', this.key).update(value).digest('base64url')
   }
 
+  signRagTurn(id: string, data: string) {
+    return this.hash('rag-learning-v1:' + JSON.stringify([id, data]))
+  }
+
   identify(address: string, cookie = '') {
     const now = this.clock()
     const ip = this.hash('ip:' + address)
