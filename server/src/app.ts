@@ -29,8 +29,7 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { type Knowledge, contractVersion, grammarHelpPath, grammarHelpRequestSchema, sourceReferenceSchema } from '../../shared/ai/contracts.js'
-import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
+import { type Knowledge, contractVersion, sourceReferenceSchema } from '../../shared/ai/contracts.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
@@ -305,25 +304,6 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (!section) throw new HTTPException(404, { message: '未找到练习对应的文章章节，请先同步知识库。' })
     return liveResponse(c, 'event', (live, signal) => live.eventLoopHelp(question.focus, section, action, attempt, signal),
       () => localHint(question.hint))
-  })
-  app.post(grammarHelpPath, async c => {
-    c.header('Cache-Control', 'no-store')
-    const attempt = grammarHelpRequestSchema.parse(await jsonBody(c.req.raw))
-    const exercise = grammarExercises[attempt.exercise]
-    const article = await context.knowledge.article(exercise.path)
-    const sections = article?.sections.filter(section => exercise.anchors.includes(section.anchor))
-    if (!sections || sections.length !== exercise.anchors.length) {
-      throw new HTTPException(404, { message: '未找到练习与自查标准，请先同步知识库。' })
-    }
-    const fallback = () => c.json({ source: 'author' as const, ...exercise.hint })
-    const job = acquire(c, 'grammar')
-    if (!job) return fallback()
-    try {
-      const hint = await job.live.grammarHelp(attempt, sections, c.req.raw.signal)
-      return c.json({ source: 'ai' as const, ...hint })
-    } catch {
-      return fallback()
-    } finally { job.turn.release() }
   })
   app.notFound(c => c.json({ error: { code: 'NOT_FOUND', message: '接口不存在。', requestId: c.get('requestId') } }, 404))
   app.onError((error, c) => {

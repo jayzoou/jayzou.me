@@ -10,17 +10,12 @@ import { readConfig } from '../src/config.js'
 import { staticKnowledgeStore } from '../src/knowledge.js'
 import { createLiveService, type AIContext } from '../src/llm.js'
 import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
-import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
-import { grammarHelpPath } from '../../shared/ai/contracts.js'
 
-const exercise = grammarExercises['rewrite-release']
 const context: AIContext = {
   profile: { name: 'Jay', intro: 'test', skills: [], experience: [], education: [], projects: [], links: [] },
   knowledge: staticKnowledgeStore({ version: 'test', articles: [
     { path: eventLoopPath, title: '事件循环', description: 'JS', category: 'JS',
       sections: [{ heading: '示例', anchor: 'heading-8', text: '事件循环的例子。' }] },
-    { path: exercise.path, title: '改写', description: '语法', category: '英语',
-      sections: exercise.anchors.map(anchor => ({ heading: '练习', anchor, text: '检查语法。' })) },
   ] }),
 }
 const settings = (env: NodeJS.ProcessEnv = {}) => readConfig({ BAILIAN_API_KEY: 'dummy', AI_USAGE_DB: ':memory:', ...env })
@@ -168,7 +163,7 @@ test('stale concurrency slots expire and the unauthenticated request cap include
   assert.equal((await app.request('/api/articles')).status, 429)
 })
 
-test('all five paid paths degrade without any provider calls when disabled, over budget or storage fails', async t => {
+test('all four paid paths degrade without any provider calls when disabled, over budget or storage fails', async t => {
   const { path } = database(t)
   for (const env of [{ AI_ENABLED: 'false' }, { AI_USAGE_DB: join(path, 'unavailable') }, { AI_DAILY_CNY: '0.000001' }]) {
     const cfg = settings(env)
@@ -182,7 +177,6 @@ test('all five paid paths degrade without any provider calls when disabled, over
     assert.match(await ask('/api/articles/insights', { articlePath: eventLoopPath }), /data-reading/)
     assert.match(await ask('/api/explore/guide', { goal: '如何学习 AI' }), /"source":"fallback"/)
     assert.match(await ask('/api/articles/event-loop/help', { ...message, exercise: 'order', action: 'hint' }), /作者提示/)
-    assert.match(await ask(grammarHelpPath, { exercise: 'rewrite-release', answer: 'test' }), /"source":"author"/)
     assert.equal(calls, 0)
     assert.equal((await app.request('/api/articles')).status, 200)
   }

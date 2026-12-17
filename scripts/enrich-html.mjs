@@ -1,11 +1,13 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { grammarRedirects } from './grammar-redirects.ts'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { completeArticleReport } from './lib/article-report.mjs'
-import { getArticle, getPageMetadata } from '../src/content/catalog.ts'
+import { getArticleEntry, getPageMetadata } from '../src/content/catalog.ts'
 import { enrichHead } from './lib/html.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
+const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'))
 let count = 0
 function visit(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -14,9 +16,18 @@ function visit(directory) {
     else if (entry.name === 'index.html') {
       const route = '/' + path.relative(dist, file).split(path.sep).join('/').replace(/index\.html$/, '')
       const metadata = getPageMetadata(route)
-      const html = enrichHead(readFileSync(file, 'utf8'), metadata)
+      const entry = getArticleEntry(route)
+      let html = enrichHead(readFileSync(file, 'utf8'), metadata)
+      // Load the standalone lesson's layout before the browser positions a deep link.
+      if (entry && entry.category.path === entry.article.path) {
+        const page = manifest[`pages${entry.article.path}/Index.mdx`]
+        for (const css of page.css ?? []) {
+          const link = `<link rel="stylesheet" crossorigin href="/${css}">`
+          if (!html.includes(link)) html = html.replace('</head>', link + '</head>')
+        }
+      }
       writeFileSync(file, html)
-      if (getArticle(route)?.status === 'published') {
+      if (entry?.article.status === 'published') {
         const report = path.join(directory, 'article-trace.json')
         const data = completeArticleReport(route, JSON.parse(readFileSync(report, 'utf8')), html)
         writeFileSync(report, JSON.stringify(data))
@@ -28,3 +39,15 @@ function visit(directory) {
 visit(dist)
 if (!count) throw new Error('No generated HTML pages found')
 console.log(`Applied catalog metadata to ${count} static pages.`)
+
+for (const [from, to] of grammarRedirects) {
+  const directory = path.join(dist, from)
+  const file = path.join(directory, 'index.html')
+  if (existsSync(file) && !readFileSync(file, 'utf8').includes('data-legacy-redirect')) throw new Error('Redirect would replace ' + from)
+  const canonical = getPageMetadata(to.split('#')[0]).canonical
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(file, `<!doctype html><html lang="zh-CN" data-legacy-redirect><head><meta charset="utf-8">
+<meta name="robots" content="noindex"><link rel="canonical" href="${canonical}">
+<meta http-equiv="refresh" content="0; url=${to}"><title>页面已迁移</title></head>
+<body><a href="${to}">打开新教程</a></body></html>`)
+}

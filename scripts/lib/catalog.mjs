@@ -22,7 +22,11 @@ export function auditCatalog({ root, categories }) {
       if (!article.title?.trim() || !article.description?.trim()) errors.push(`catalog: ${route} needs a title and description`)
       if (!['published', 'planned', 'reserved'].includes(article.status)) errors.push(`catalog: invalid status for ${route}`)
       if (article.status === 'reserved' && !article.reason?.trim()) errors.push(`catalog: reserved page ${route} needs a reason`)
-      const source = path.join(root, `pages${article.path}.mdx`)
+      const standalone = route === category.path
+      if (standalone && (category.articles.length !== 1 || article.status !== 'published' || category.navigation)) {
+        errors.push(`catalog: standalone article ${route} must be the only published entry without category navigation`)
+      }
+      const source = path.join(root, standalone ? `pages${route}/Index.mdx` : `pages${article.path}.mdx`)
       if (article.status !== 'planned' && !existsSync(source)) errors.push(`catalog: ${route} has no MDX source`)
       if (article.status === 'published' && existsSync(source) && !readFileSync(source, 'utf8').trim()) errors.push(`catalog: published article ${route} is empty`)
       if (article.status === 'planned' && existsSync(source)) errors.push(`catalog: planned article ${route} already has an MDX source; publish it or remove the source`)

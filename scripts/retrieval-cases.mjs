@@ -21,10 +21,10 @@ export const questions = [
   ['堆里下标 i 怎么找两个孩子？', 'algorithm/heap', { 3: '2*i+1 和 2*i+2' }],
   ['递归调用层级太深会怎样？', 'algorithm/recursion', { 4: '超过调用栈的容量' }],
   ['对撞指针如何判断 level 这样的回文？', 'algorithm/array', { 3: '这两个下标越走越近' }],
-  ['被动语态的 is being rebuilt 是什么进度？', 'english/grammar-theater/active-passive-voice', { 3: '保留被动关系' }],
-  ['remember to restart 和记得做过有何区别？', 'english/grammar-theater/gerund-infinitive', { 2: '重启是这条提醒指向的任务' }],
-  ['a number of 和 the number of 的主谓一致怎么判断？', 'english/grammar-theater/subject-verb-agreement', { 3: '复数可数名词和复数动词' }],
-  ['Only then 和 Never 放句首怎么倒装？', 'english/grammar-theater/inversion', { 3: '原有的 could 移到主语前' }],
+  ['被动语态的 is being rebuilt 是什么进度？', 'english/grammar', { 6: '动作还在进行' }],
+  ['英语里的关系从句为什么可以省略 that？', 'english/grammar', { 3: '作宾语的关系词可以省略' }],
+  ['现在完成时和过去完成时，has eaten 和 had eaten 怎么选？', 'english/grammar', { 5: '完成式也能讲延续' }],
+  ['从句简化后 After washing the dishes 是谁洗碗？', 'english/grammar', { 4: '主语 the cat' }],
 ]
 // No published evidence or permission to invent a reference.
 export const absent = ['如何做红烧肉？', 'Kotlin 协程有哪些文章？', 'Rust 借用检查器', '明天天气如何？', '巴黎旅游路线',
@@ -40,7 +40,7 @@ export const variants = [
  [5, 'RRF 合并候选只看名次吗？'],
  [10, 'AggregateError 和 Promise.any 的关系？'],
  [7, 'instanceof 如何沿着链寻找构造函数的 prototype？'],
- [22, '主谓一致里 the number of 后接单数吗？'],
+ [22, '现在完成时能讲延续到现在的事情吗？'],
  [12, 'defer 会打断 HTML 解析吗？'],
  [14, '二分查找重复价格怎么确定左右边界？'],
  [18, '递归为什么会把调用栈撑爆？']

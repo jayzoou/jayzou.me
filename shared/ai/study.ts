@@ -35,11 +35,6 @@ export const bridges: readonly Edge[] = [
   ['design_patterns/observer', 'vue/reactive', '比较手动订阅与读取属性时自动收集依赖。'],
   ['vue/reactive', 'vue/runtime', '追踪状态变化如何触发界面更新。'],
   ['frontend/rendering', 'vue/ssr', '对比浏览器构建页面和服务端先送来 HTML 的首屏过程。'],
-  ['english/grammar-essence/simple-sentence', 'english/grammar-theater/be-empty-verb', '从句子骨架找出 be，再判断后面的分词在做什么。'],
-  ['english/grammar-theater/be-empty-verb', 'english/grammar-theater/active-passive-voice', '先分清状态和动作，再决定交接说明让谁做主语。'],
-  ['english/grammar-theater/active-passive-voice', 'english/grammar/tenses', '改写成被动后，核对原句的时态和进度有没有丢。'],
-  ['english/grammar/tenses', 'english/grammar-theater/tense-reference', '把时态表放进真实的故障复盘，找参照时间。'],
-  ['english/grammar-theater/tense-reference', 'english/grammar-theater/release-rewrite', '用发布时间线检查整段交接说明。'],
 ]
 
 // Audited section anchors and a concrete self-check for each featured topic.
@@ -60,9 +55,7 @@ export const tasks: Record<string, Lesson> = {
   'algorithm/tree_binary': [1, 2, '换个插入顺序，比较找到同一个值需要几步。'],
   'algorithm/recursion': [3, 4, '跟踪一次返回，找出递归的停止条件。'],
   'algorithm/stack_practice': [1, 3, '让第二个上传先完成，检查结果放在哪一格。'],
-  'english/grammar-theater/be-empty-verb': [1, 4, '判断分词描述的是一次动作还是一个状态。'],
-  'english/grammar-theater/active-passive-voice': [2, 4, '用主动和被动各写一次交接说明，比较主语。'],
-  'english/grammar/tenses': [3, 4, '对照一般现在时与现在进行时，找进度线索。'],
+  'english/grammar': [1, 6, '把阿橘吃鱼改成被动语态，看看时态有没有变。'],
   'frontend/rendering': [1, 8, '找出改动元素尺寸后需要重做的步骤。'],
   'vue/ssr': [1, 3, '区分收到 HTML 和页面可以交互的时刻。'],
   'vue/reactive': [2, 4, '读写同一属性，追踪依赖收集与通知。'],
@@ -73,9 +66,8 @@ export const terms: [RegExp, string][] = [
   [/ai\s*sdk/i, 'ai/llm-sse-to-ai-sdk'], [/sse|流式|ai\s*工程|大模型|ai\s*应用/i, 'ai/llm-sse-streaming-chat'],
   [/闭包|点赞|closure/i, 'js_core/closure'], [/事件循环|微任务|event\s*loop/i, 'js_core/event_loop'],
   [/promise|异步/i, 'js_core/promise'], [/二分|有序查找/, 'algorithm/binary_search'],
-  [/被动|语态|英文交接/, 'english/grammar-theater/active-passive-voice'],
   [/静态页|vite-react-static|服务端渲染|ssr/i, 'vue/ssr'],
   [/递归/, 'algorithm/recursion'], [/算法|数据结构/, 'algorithm/array'],
-  [/英语|语法/, 'english/grammar-essence/simple-sentence'], [/vue/i, 'vue/reactive'],
+  [/英语|语法|被动|语态|时态|从句/, 'english/grammar'], [/vue/i, 'vue/reactive'],
   [/javascript|\bjs\b|前端/i, 'js_core/scope'], [/\bai\b/i, 'ai/llm-sse-streaming-chat'],
 ]

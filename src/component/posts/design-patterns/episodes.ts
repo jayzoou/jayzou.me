@@ -1,4 +1,4 @@
-import type { Episode } from '../english/grammar-theater/Theater'
+import type { Episode } from '../theater/Theater'
 
 const steps = [
   { id: 'intro', actions: ['continue'] },

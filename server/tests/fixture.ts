@@ -191,7 +191,6 @@ export function createFixtureService(context: MockContext): AIService {
     },
     insights: (article, signal) => insightEvents(article, context.knowledge.version, context.delayMs, signal),
     async guide(goal) { return { steps: localRoute(goal) } },
-    async grammarHelp() { throw new Error('Exercise the authored fallback') },
     async *eventLoopHelp(focus) {
       const question = Object.values(eventLoopExercises).find(item => item.focus === focus)
       if (!question) throw new Error('Unknown exercise')

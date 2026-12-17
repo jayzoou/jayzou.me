@@ -49,6 +49,7 @@ const Layout = () => {
   const readingIndex = useReadingIndex(!!published)
   const showStudy = useStudyEntry(published?.article.path, state)
   const category = published?.category
+  const standalone = published && category?.path === published.article.path
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
   const [transition, setTransition] = useState({ path: pathname, key: 0 })
@@ -82,7 +83,7 @@ const Layout = () => {
       {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} /></Suspense>}
       <MDXProvider components={mdxComponents}><Outlet /></MDXProvider>
       {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} footer /></Suspense>}
-      {published && <ArticlePagination {...published} />}
+      {published && !standalone && <ArticlePagination {...published} />}
     </main>
   </div>
 

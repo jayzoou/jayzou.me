@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import ContentReveal from '../../../ContentReveal'
+import ContentReveal from '../../ContentReveal'
 import { theaterMode, type TheaterMode } from './theaterMode'
 
 export interface TheaterStep {
@@ -161,7 +161,7 @@ export function Theater({ episode, children }: { episode: Episode; children: Rea
 
   return <theaterMode.Provider value={mode}>
     <theaterContext.Provider value={{ steps, trail, revealing, advance }}>
-      <div ref={article} className="grammar-theater" data-lesson-mode={mode} data-story-complete={current.id === steps[steps.length - 1].id || undefined}>
+      <div ref={article} className="article-theater" data-lesson-mode={mode} data-story-complete={current.id === steps[steps.length - 1].id || undefined}>
         <div ref={toolbar} className="lesson-mode" role="group" aria-label="阅读模式">
           <button type="button" aria-pressed={mode === 'interactive'} onClick={() => switchMode('interactive')}>交互阅读</button>
           <button type="button" aria-pressed={mode === 'read'} onClick={() => switchMode('read')}>直接阅读</button>

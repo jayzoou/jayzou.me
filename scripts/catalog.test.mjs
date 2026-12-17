@@ -46,3 +46,14 @@ test('heading IDs are stable, preserve explicit IDs and avoid collisions', () =>
   rehypeHeadings()(tree)
   assert.deepEqual(tree.children.map(node => node.properties.id), ['heading-0-1', 'heading-0', 'heading-2', undefined])
 })
+
+test('an index article replaces its listing only when it is the sole published destination', t => {
+  const root = fixture(t)
+  const standalone = { ...article, path: category.path }
+  const audit = (articles, navigation = false) => auditCatalog({ root, categories: [{ ...category, articles, navigation }] })
+  assert.match(audit([standalone, article]).join('\n'), /standalone article/)
+  rmSync(path.join(root, 'pages/posts/notes/hello.mdx'))
+  assert.match(audit([standalone], true).join('\n'), /standalone article/)
+  assert.match(audit([{ ...standalone, status: 'planned' }]).join('\n'), /standalone article/)
+  assert.deepEqual(audit([standalone]), [])
+})

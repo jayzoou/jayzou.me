@@ -61,7 +61,7 @@ const turns = [
   ['能举个更简单的例子吗？', { previousSources: [promise] }, [promise]],
   ['请再换种说法', { previousSources: [closure] }, [closure]],
   ['关掉文章后会怎样？', { previousSources: [closure] }, [{ ...closure, anchor: 'heading-12' }]],
-  ['那被动语态怎么学？', { previousSources: [closure] }, [{ path: '/posts/english/grammar-theater/active-passive-voice/', anchor: 'heading-5' }]],
+  ['那被动语态怎么学？', { previousSources: [closure] }, [{ path: '/posts/english/grammar/', anchor: 'heading-6' }]],
   ['第二篇讲了什么？', { previousSources: pair }, [promise]],
   ['这两个对比', { previousSources: pair }, pair],
   ['这篇呢？', { previousSources: pair }, []],

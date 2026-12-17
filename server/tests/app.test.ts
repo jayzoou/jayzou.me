@@ -6,11 +6,10 @@ import { DefaultChatTransport, readUIMessageStream, type UIMessageChunk } from '
 import { createApp as runtimeApp } from '../src/app.js'
 import { createFixtureService, type MockContext } from './fixture.js'
 import { readConfig } from '../src/config.js'
-import { grammarHelpPath, grammarHelpResponseSchema, insightSchema, type Knowledge, type PortfolioMessage, type Profile } from '../../shared/ai/contracts.js'
+import { insightSchema, type Knowledge, type PortfolioMessage, type Profile } from '../../shared/ai/contracts.js'
 import { eventResponse } from '../src/stream.js'
 import { loadKnowledgeIndex, loadProfile, staticKnowledgeStore } from '../src/knowledge.js'
 import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
-import { grammarExercises } from '../../shared/ai/grammarTheaterHelp.js'
 
 const profile: Profile = { name: 'Test author', intro: '仅测试数据', skills: [], experience: [], education: [], projects: [], links: [] }
 const knowledge: Knowledge = {
@@ -70,37 +69,6 @@ test('article exercise help accepts a known question and checks its published so
   assert.ok(!Object.hasOwn(hint.data ?? {}, 'simulated'))
   assert.match(hint.data.text, /立即执行/)
 })
-test('grammar help validates the attempt and serves the authored fallback from a published exercise', async () => {
-  const task = grammarExercises['rewrite-release']
-  const source = {
-    path: task.path, title: '结业改写', category: '语法剧场', description: '改写一份说明',
-    sections: [
-      { heading: '原始草稿', anchor: 'heading-1', text: '只重跑中午前失败的检查。' },
-      { heading: '写你自己的版本', anchor: 'heading-4', text: '在公告中保留重跑范围。' },
-      { heading: '四项自查', anchor: 'heading-6', text: '范围和顺序准确。' },
-    ],
-  }
-  const attempt = { exercise: 'rewrite-release', answer: 'We reran all the checks.', reasoning: '我尝试压缩字数。' }
-  const createLesson = (article: typeof source) =>
-    createApp({ profile, knowledge: staticKnowledgeStore({ ...knowledge, articles: [article] }), delayMs: 0 }, config)
-  const lesson = createLesson(source)
-  for (const invalid of [
-    { ...attempt, exercise: 'unknown' },
-    { ...attempt, path: '/posts/private/' },
-    { ...attempt, answer: '   ' },
-    { ...attempt, answer: 'x'.repeat(2001) },
-    { ...attempt, reasoning: 'x'.repeat(601) },
-    { ...attempt, exercise: 'tense-reference' },
-  ]) assert.equal((await lesson.request(grammarHelpPath, json(invalid))).status, 400)
-
-  const incomplete = createLesson({ ...source, sections: source.sections.slice(0, 2) })
-  assert.equal((await incomplete.request(grammarHelpPath, json(attempt))).status, 404)
-  const response = await lesson.request(grammarHelpPath, json(attempt))
-  assert.equal(response.status, 200)
-  assert.equal(response.headers.get('cache-control'), 'no-store')
-  assert.deepEqual(grammarHelpResponseSchema.parse(await response.json()), { source: 'author', ...task.hint })
-})
-
 test('configuration rejects missing credentials and invalid ports', () => {
   assert.throws(() => readConfig({}))
   assert.equal(readConfig({ BAILIAN_API_KEY: 'test-key' }).BAILIAN_MODEL, 'qwen-plus')

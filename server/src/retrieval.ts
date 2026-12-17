@@ -7,9 +7,9 @@ import { articleSource, searchArticles, topics } from './knowledge.js'
 type Article = Knowledge['articles'][number]
 type Section = Article['sections'][number]
 const segmenter = new Intl.Segmenter('zh', { granularity: 'word' })
-const stop = new Set('什么 为什么 怎么 如何 哪些 一个 两个 这些 这个 那个 是不是 可以 还有 还是 时候 如果 一下 介绍 解释 说说 推荐 文章 博客 笔记 相关 关于 讲讲 有没有 里面 哪里 区别 怎样 为何 一些 继续 刚才 站内 问题 说明 进度 知道 帮我 给我 有什么 能不能 已经 自己 第一 第二 这篇 需要 我们 这样 那么 什么样 一起 只要 结果 例子 简单 说法 举例 详细 通俗 现在 真的 中的 根据 使用 出现 直接 请问 了解 想要 the of to is and a'.split(' '))
+const stop = new Set('意思 什么 为什么 怎么 如何 哪些 一个 两个 这些 这个 那个 是不是 可以 还有 还是 时候 如果 一下 介绍 解释 说说 推荐 文章 博客 笔记 相关 关于 讲讲 有没有 里面 哪里 区别 怎样 为何 一些 继续 刚才 站内 问题 说明 进度 知道 帮我 给我 有什么 能不能 已经 自己 第一 第二 这篇 需要 我们 这样 那么 什么样 一起 只要 结果 例子 简单 说法 举例 详细 通俗 现在 真的 中的 根据 使用 出现 直接 请问 了解 想要 the of to is and a'.split(' '))
 
-const technical = new Set('主谓一致 调用栈 闭包 递归 回调 超时 层级 链表 二分 点赞 死区 原型 作用域 分词 防抖 节流 队列 变量 指针 计数器 计数 倒装 渲染 异步 同步 微任务 循环 重排 重绘 缓存 丢失 定时器'.split(' '))
+const technical = new Set('现在完成时 过去完成时 完成时 完成式 延续 关系从句 状语从句 名词性从句 主谓一致 调用栈 闭包 递归 回调 超时 层级 链表 二分 点赞 死区 原型 作用域 分词 防抖 节流 队列 变量 指针 计数器 计数 倒装 渲染 异步 同步 微任务 循环 重排 重绘 缓存 丢失 定时器'.split(' '))
 const synonyms = new Map([
   ['定时器', 'settimeout'], ['少写', '省略'], ['漏写', '省略'], ['省掉', '省略'], ['没写', '省略'], ['忘写', '省略'],
   ['加赞', '点赞'], ['点个赞', '点赞'], ['加一个赞', '点赞'], ['卡住', '超时'], ['撑爆', '容量'], ['溢出', '容量'],
@@ -100,6 +100,7 @@ export function sectionSearch(knowledge: Knowledge, query: string, observe?: (va
   const member = qualified && postings.get(qualified[1] + '_' + qualified[2])
   // Keep exact multi-word English phrases meaningful even when stop words are removed.
   const phrases = query.toLowerCase().match(/[a-z]+(?: +[a-z]+)+/g) ?? []
+  const identifiers = new Set(query.toLowerCase().match(/[a-z_$][\w$]*/g))
   const scores = new Map<number, { title: number; description: number; heading: number; body: number; hits: number }>()
   for (const token of tokens) {
     const list = postings.get(token)
@@ -113,7 +114,8 @@ export function sectionSearch(knowledge: Knowledge, query: string, observe?: (va
       if (fields[0]) s.title += idf * 1.2
       if (fields[1]) s.description += idf * .35
       if (fields[2] && doc.number > 1) s.heading += idf * 1.25
-      s.body += idf * (tf * 2.2) / (tf + 1.2 * (.35 + .65 * doc.length / average))
+      // Give literal identifiers more weight than terms inferred from synonyms.
+      s.body += idf * (identifiers.size === 1 && identifiers.has(token) ? 1.25 : 1) * (tf * 2.2) / (tf + 1.2 * (.35 + .65 * doc.length / average))
       if (tf || fields[0] || fields[2]) s.hits++
       scores.set(id, s)
     }

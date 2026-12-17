@@ -1,5 +1,7 @@
 # 旧语法文章修复方案（保留 URL 与文章语义）
 
+> 历史方案，已由[《英语语法的底层逻辑》](./architecture.md#英语语法的底层逻辑)取代。下文记录当时的设计和路径。
+
 > 状态：已实现（2026-12-11），按推荐方案落地。四篇 MDX + TensesTable 错字修复完成；`npm run check` 全过（174 E2E），四路由桌面/手机结构核对通过。URL 与文章语义保留，catalog 标题/摘要/headingOffset 未动，其余文章未触碰。
 > 来源：精华线路方案 `docs/grammar-essence-plan.md` §8 列出的独立修复任务。
 > 约束（AGENTS.md + 用户指令）：**保留各自 URL 与文章语义**，原地修复不重定位、不改标题/摘要语义；不动其余文章；交付前 `npm run check`。

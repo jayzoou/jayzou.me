@@ -1,3 +1,4 @@
+import { grammarRedirects } from './scripts/grammar-redirects.ts'
 import { articleTrace } from './scripts/article-trace.ts'
 import { lessonSource } from './scripts/lesson-source.ts'
 import { existsSync } from 'node:fs'
@@ -40,6 +41,15 @@ const config: StaticSiteConfig = {
     },
     {
       name: 'static-directory-preview',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const pathname = req.url?.split('?')[0].replace(/\/$/, '')
+          const target = pathname && grammarRedirects.get(pathname)
+          if (!target) return next()
+          res.writeHead(308, { Location: target })
+          res.end()
+        })
+      },
       configurePreviewServer(server) {
         const dist = path.resolve(server.config.root, server.config.build.outDir)
         server.middlewares.use((req, res, next) => {

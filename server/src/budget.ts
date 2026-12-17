@@ -7,7 +7,7 @@ import type { Config } from './config.js'
 const minute = 60000
 const day = 1440 * minute
 const micros = (yuan: number) => Math.round(yuan * 1e6)
-export type Endpoint = 'chat' | 'guide' | 'insights' | 'event' | 'grammar'
+export type Endpoint = 'chat' | 'guide' | 'insights' | 'event'
 export class Throttled extends Error {
   constructor(readonly retryAfter: number, readonly duplicate = false) { super('Request limited') }
 }
@@ -99,7 +99,7 @@ export class Budget {
     const cfg = this.config
     return {
       chat: cfg.AI_CHAT_DAILY_TOKENS, insights: cfg.AI_INSIGHTS_DAILY_TOKENS, event: cfg.AI_EVENT_DAILY_TOKENS,
-      grammar: cfg.AI_GRAMMAR_DAILY_TOKENS, guide: cfg.AI_GUIDE_DAILY_TOKENS,
+      guide: cfg.AI_GUIDE_DAILY_TOKENS,
     }[endpoint] ?? cfg.AI_DAILY_TOKENS
   }
 

@@ -129,19 +129,21 @@ test('the selected category is visible and planned topics expand separately', as
   await expect(page.getByRole('link', { name: /^缓存/ })).toHaveCount(0)
 })
 
-test('English sections share one navigation and keep the original article anchors', async ({ page, isMobile }) => {
-  await openPage(page, '/posts/english/grammar/')
-  const categories = page.getByRole('navigation', { name: '文章分类' })
-  await expect(categories.getByRole('link', { name: '英文阅读' })).toHaveCount(0)
-  await categories.getByRole('link', { name: '语法剧场' }).click()
-  await expect(page.getByRole('heading', { name: '语法剧场', level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Why Vite/ })).toHaveCount(0)
-  await categories.getByRole('link', { name: '语法', exact: true }).click()
-  await page.getByRole('list', { name: '已发布文章' }).getByRole('link', { name: /^时态/ }).click()
-  await expect(page.getByRole('heading', { name: '动词时态', level: 1, exact: true })).toHaveAttribute('id', 'heading-1')
-  await expect(page.locator('#heading-0')).toHaveCount(1)
-  await expect(page.getByText('title: "动词时态"', { exact: false })).toHaveCount(0)
+test('English navigation opens the single interactive article directly', async ({ page }) => {
+  await openPage(page, '/posts/js_core/')
+  await page.getByRole('link', { name: '英语学习' }).click()
+  await expect(page.getByRole('heading', { name: '英语语法的底层逻辑', level: 1 })).toHaveAttribute('id', 'heading-0')
+  await expect(page.getByRole('navigation', { name: '文章分类' })).toHaveCount(0)
+  await page.getByRole('button', { name: '收起两个细节' }).click()
+  await page.getByRole('button', { name: '再缩成三个词' }).click()
+  await expect(page.locator('main [lang="en"]').first()).toHaveText('I know this.')
+})
+
+test('wide tables scroll independently by keyboard', async ({ page, isMobile }) => {
+  await openPage(page, '/posts/vue/reactive/')
   if (isMobile) {
+    // Large text on a narrow phone makes this comparison wider than the viewport.
+    await page.addStyleTag({ content: 'html { font-size: 200% }' })
     const table = page.getByRole('region', { name: '可横向滚动的表格' })
     await table.focus()
     await page.keyboard.press('ArrowRight')
@@ -192,21 +194,21 @@ test('article code highlights and copies; table of contents follows viewport rul
   else await expect(link).toHaveAttribute('aria-current', 'location')
 })
 
-test('math renders and grammar tables fit the mobile page', async ({ page }) => {
+test('math renders and grammar interactions fit the mobile page', async ({ page }) => {
   await openPage(page, '/posts/linear_algebra/introduction/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('线性代数入门')
   await expect(page.locator('main .katex').first()).toBeVisible()
-  await openPage(page, '/posts/english/grammar/tenses/')
-  await expect(page.locator('main table.tenses-table')).toBeVisible()
+  await openPage(page, '/posts/english/grammar/')
+  await expect(page.getByRole('region', { name: '吃鱼时间线' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
 })
 
 test('article images and flowcharts open readable previews and return focus', async ({ page, isMobile }, testInfo) => {
-  await openPage(page, '/posts/english/grammar/introduction/')
+  await openPage(page, '/posts/frontend/rendering/')
   await expect(page.locator('main img').first()).toBeVisible()
-  const image = page.getByRole('button', { name: '放大：英语语法逻辑全景图', exact: true })
+  const image = page.getByRole('button', { name: '放大：renderPipeline', exact: true })
   await image.click()
-  const photo = page.getByRole('dialog', { name: '英语语法逻辑全景图' })
+  const photo = page.getByRole('dialog', { name: 'renderPipeline' })
   await expect(photo.getByRole('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(photo).toHaveCount(0)
@@ -250,12 +252,12 @@ test('every diagram on a multi-diagram article renders its own nodes', async ({ 
   await expect(agent.locator('[data-stop]')).toHaveCount(8)
   await expect(agent.getByRole('button', {name:'连线 · 回填后继续'})).toBeVisible()
   await expect(page.locator('main .article-diagram')).toHaveCount(0)
-  await openPage(page, '/posts/english/grammar-essence/three-clauses/')
-  const diagrams = page.locator('main .article-diagram svg')
-  await expect(diagrams).toHaveCount(2)
-  await expect(diagrams.first()).toContainText('一个完整句子')
-  await expect(diagrams.nth(1)).toContainText('遇到一个从句')
-  await expect(diagrams.first()).not.toContainText('遇到一个从句')
+  await openPage(page, '/posts/vue/compiler/')
+  const diagram = page.locator('main .article-diagram svg')
+  await expect(diagram).toContainText('模板字符串')
+  await openPage(page, '/posts/vue/component/')
+  await expect(diagram).toContainText('父组件的状态')
+  await expect(diagram).not.toContainText('模板字符串')
 })
 
 test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context }) => {
