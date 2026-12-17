@@ -1,0 +1,9 @@
+        stopWhen: [stepCountIs(planning ? 1 : chatStepLimit), () => turn.saving || turn.blocked], toolCallConcurrency: 1,
+        prepareStep: ({ stepNumber, steps }) => {
+          if (reading) return {}
+          if (stepNumber === 0 && requested && chatStepLimit > 1) return { toolChoice: { type: 'tool', toolName: 'exploreSite' } }
+          if (stepNumber >= chatStepLimit - 1 || steps.some(step => step.toolCalls.some(call => call.toolName === 'exploreSite'))) {
+            return { toolChoice: 'none' }
+          }
+          return {}
+        },

@@ -1,10 +1,10 @@
-import { test, expect } from './fixtures'
+import { test, expect, inspectChat } from './fixtures'
 import type { Page } from '@playwright/test'
 
 test.use({ mockApi: false })
 async function home(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: '介绍一下 Jay 的技术背景' })).toBeEnabled()
+  await expect(page.locator('#chat-input')).toBeEnabled()
   return page.getByRole('complementary', { name: '拆开看看' })
 }
 
@@ -15,7 +15,7 @@ test('the inspector follows the actual chat stream and replays without new reque
   const response = page.waitForResponse(r => r.url().endsWith('/api/chat'))
   await page.getByLabel('向 Jay 的助手提问').fill('讲讲闭包，推荐相关文章')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  await page.getByRole('button', { name: '拆解回复' }).click()
+  await inspectChat(page)
   const timeline = panel.getByRole('list', { name: '本轮事件' })
   await expect(timeline).toContainText('最终渲染')
   await expect(timeline).toContainText('知识库检索')
@@ -42,8 +42,7 @@ test('the inspector follows the actual chat stream and replays without new reque
   expect(await page.evaluate(() => sessionStorage.getItem('jay-ai-chat-v1'))).not.toContain('data-chatTrace')
   await panel.getByRole('button', { name: '退出探索' }).click()
   await page.getByRole('button', { name: '新对话' }).click()
-  await page.getByRole('button', { name: '直接看实现' }).click()
-  await panel.getByRole('button', { name: /AI 助手.*流式对话/ }).click()
+  await inspectChat(page)
   await expect(panel.getByText('从一句提问开始')).toBeVisible()
 })
 
@@ -56,18 +55,18 @@ test('closing observation leaves the request active, stop and retry are distinct
     await route.abort().catch(() => {})
   }, { times: 1 })
   try {
-    await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+    await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
     await page.getByRole('button', { name: '发送', exact: true }).click()
-    await page.getByRole('button', { name: '拆解回复' }).click()
+    await inspectChat(page)
     await expect(panel.getByText('组装请求')).toBeVisible()
     await panel.getByRole('button', { name: '退出探索' }).click()
     await page.getByRole('button', { name: '停止生成' }).click()
-    await page.getByRole('button', { name: '拆解回复' }).click()
+    await inspectChat(page)
     await expect(panel.getByRole('list', { name: '本轮事件' })).toContainText('已停止')
     release()
     await panel.getByRole('button', { name: '退出探索' }).click()
     await page.getByRole('button', { name: '重试回复' }).click()
-    await page.getByRole('button', { name: '拆解回复' }).click()
+    await inspectChat(page)
     await expect(panel.getByText('重试提问')).toBeVisible()
     await expect(panel.getByText('最终渲染')).toBeVisible()
     await expect(panel.getByText('本页第 2 次请求')).toBeVisible()
@@ -76,8 +75,7 @@ test('closing observation leaves the request active, stop and retry are distinct
 
 test('an observer opened before submission leaves the real composer accessible and distinguishes a broken stream', async ({ page }) => {
   const panel = await home(page)
-  await page.getByRole('button', { name: '直接看实现' }).click()
-  await panel.getByRole('button', { name: /AI 助手.*流式对话/ }).click()
+  await inspectChat(page)
   await panel.getByRole('button', { name: /去首页输入框/ }).click()
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await expect(input).toBeFocused()
@@ -109,7 +107,7 @@ test('expand real retrieval and tool events, tighten selection and simulate tool
   page.on('request', r => { if (r.url().endsWith('/api/chat')) requests++ })
   await page.getByLabel('向 Jay 的助手提问').fill('讲讲闭包，推荐相关文章')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  await page.getByRole('button', { name: '拆解回复' }).click()
+  await inspectChat(page)
   const list = panel.getByRole('list', { name: '本轮事件' })
   await expect(list).toContainText('最终渲染')
   await expect(list).toContainText('工具 #1 · 文章推荐 · 结果校验通过')
@@ -162,7 +160,7 @@ test('parallel tool IDs are paired on failure without displaying raw input or er
   }))
   await page.getByLabel('向 Jay 的助手提问').fill('讲讲闭包，推荐相关文章')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  await page.getByRole('button', { name: '拆解回复' }).click()
+  await inspectChat(page)
   const list = panel.getByRole('list', { name: '本轮事件' })
   await expect(list).toContainText('工具 #2 · 公开简历 · 工具执行失败')
   await expect(list).toContainText('工具 #1 · 文章推荐 · 结果校验通过')

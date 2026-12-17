@@ -3,7 +3,7 @@ import { siteInput, siteResult } from '../../../shared/ai/siteTool'
 import type { ChatTrace } from './chatTrace'
 import { DefaultChatTransport, generateId, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { artifactSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
+import { contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 
@@ -17,7 +17,6 @@ export const messageSchemas = {
     exploreSite: { inputSchema: siteInput, outputSchema: siteResult },
     showResumeSection: { inputSchema: z.object({ section: sectionSchema }), outputSchema: resumeResultSchema },
     recommendArticles: { inputSchema: z.object({ query: z.string() }), outputSchema: recommendationsSchema },
-    openInteractiveDemo: { inputSchema: z.object({ topic: z.string() }), outputSchema: artifactSchema },
   },
 }
 

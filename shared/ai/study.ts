@@ -54,7 +54,7 @@ export const tasks: Record<string, Lesson> = {
   'ai/llm-sse-streaming-chat': [2, 5, '追踪一段文字到达页面的过程，再找停止信号。'],
   'ai/llm-sse-to-ai-sdk': [3, 4, '数一数一次工具调用需要几次模型请求。'],
   'ai/rag-knowledge-base': [0, 4, '在增强实验中对比向量检索和混合检索，解释为什么按名次合并。'],
-  'ai/agent-loop-guardrails-mcp': [1, 3, '找出工具超时、步数和预算的三个停止条件。'],
+  'ai/agent-loop-guardrails-mcp': [1, 3, '比较工具超时和用户取消，再试试限制模型步数。'],
   'algorithm/binary_search': [3, 4, '先找重复价格的左边界，再试一个空区间。'],
   'algorithm/array': [1, 3, '画出两个下标，每移动一次就说出排除了什么。'],
   'algorithm/tree_binary': [1, 2, '换个插入顺序，比较找到同一个值需要几步。'],

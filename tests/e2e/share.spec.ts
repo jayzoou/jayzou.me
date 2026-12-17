@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, openExplorer, inspectChat } from './fixtures'
 
 test.use({ mockApi: false })
 
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
 async function start(page: Page, name: RegExp) {
   await page.goto('/?draft=private')
-  await page.getByRole('button', { name: '直接看实现' }).click()
+  await openExplorer(page)
   const panel = panelOf(page)
   await panel.getByRole('button', { name }).click()
   return panel
@@ -158,7 +158,7 @@ test('a real retrieval shares public scores without the question, answer or a se
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('闭包 privateQuestion')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  await page.getByRole('button', { name: '拆解回复' }).click()
+  await inspectChat(page)
   const panel = panelOf(page)
   await panel.getByText('拆解 RAG 检索').click()
   await panel.getByRole('slider', { name: /保留上限/ }).press('Home')

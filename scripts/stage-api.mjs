@@ -33,7 +33,7 @@ const knowledgeIndex = JSON.parse(await readFile(new URL('server/data/knowledge.
 await Promise.all(knowledgeIndex.shards.map(shard => access(new URL(`server/data/${shard.file}`, api))))
 await mkdir(new URL('scripts/', api), { recursive: true })
 // Tutors only read the same reviewed text snapshots shown in the lesson.
-for (const course of ['rag', 'streaming', 'sdk']) {
+for (const course of ['rag', 'streaming', 'sdk', 'agent']) {
   const dir = 'pages/posts/ai/' + course + '/'
   await cp(new URL(dir, root), new URL(dir, api), {
     recursive: true, filter: source => !source.split('/').at(-1).includes('.') || source.endsWith('.txt'),

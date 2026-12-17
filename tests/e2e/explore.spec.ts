@@ -1,14 +1,10 @@
-import { test, expect } from './fixtures'
+import { test, expect, openExplorer } from './fixtures'
 import type { Page } from '@playwright/test'
 
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
 async function open(page: Page, url = '/') {
   await page.goto(url)
-  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  const nav = page.getByRole('navigation', { name: '主导航' })
-  const trigger = nav.getByRole('button', { name: '拆开看看' })
-  if (!await trigger.isVisible()) await nav.getByText('更多', { exact: true }).click()
-  await trigger.click()
+  await openExplorer(page)
   const panel = panelOf(page)
   await expect(panel).toBeVisible()
   return panel
@@ -22,8 +18,7 @@ test('explore loads on demand, observes the header and isolates cat changes from
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('留下草稿')
   expect(resources.some(name => /ExploreHost|CatExperiment|CurveExperiment/.test(name))).toBe(false)
-  const entry = page.getByRole('button', { name: '直接看实现' })
-  await entry.click()
+  const entry = await openExplorer(page)
   const panel = panelOf(page)
   await page.getByRole('button', { name: '选择页头小猫' }).click()
   await page.mouse.move(110, 165)
@@ -123,7 +118,7 @@ test('opening the inspector during a reply keeps the real stop button accessible
     await route.abort().catch(() => {})
   })
   await page.goto('/')
-  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const stop = page.getByRole('button', { name: '停止生成' })
   try {
@@ -284,10 +279,15 @@ test.describe('controlled demonstrations', () => {
 
 test.describe('guided tours', () => {
   test.use({ mockApi: false })
-  test('five minute tour follows confirmed steps across pages and stores only completed stops', async ({ page }) => {
+  test('custom tour follows confirmed steps across pages and stores only completed stops', async ({ page }) => {
     const panel = await open(page)
     const click = async (name: string | RegExp) => panel.getByRole('button', { name }).click()
     await click(/智能导览/)
+    await expect(panel.getByRole('button', { name: /五分钟看懂本站/ })).toHaveCount(0)
+    await click('移除把视线反过来')
+    await click('移除拉长起点切线')
+    await panel.getByRole('combobox').selectOption('stream')
+    await panel.getByRole('combobox').selectOption('guard')
     await click(/开始导览/)
     await expect(panel.getByText('第 1 / 4 站')).toBeVisible()
     await click('确认演示')
@@ -306,6 +306,7 @@ test.describe('guided tours', () => {
     await click('跳过本站')
     await click(/前往文章章节/)
     await expect(panel.getByText('已定位 · 护栏三件套')).toBeVisible()
+    await expect(page.locator('[data-stop="steps"]')).toHaveAttribute('aria-expanded', 'true')
     await click(/查看总结/)
     await expect(panel.getByText('本次完成 3 站')).toBeVisible()
     await expect(panel.getByText('已跳过')).toBeVisible()

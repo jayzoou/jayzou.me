@@ -1,4 +1,7 @@
 import { siteTopic } from '../../shared/ai/siteTool.js'
+import { agentContext, prepareAgent } from './agentTutor.js'
+import { agentPath, agentHelpPath } from '../../shared/ai/agentLesson.js'
+import { agentRevision } from '../../shared/ai/agentData.js'
 import { sdkContext, prepareSdk } from './sdkTutor.js'
 import { sdkPath, sdkHelpPath, sdkRevision } from '../../shared/ai/sdkLesson.js'
 import { streamContext, prepareStream } from './streamTutor.js'
@@ -121,6 +124,8 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       prepare: (article: Article, input: unknown, question: string) => prepareLesson(article, lessonContext.parse(input), question) },
     [streamHelpPath]: { path: streamPath, memory: new LessonMemory('streaming:' + streamRevision, config.AI_HISTORY_CHARS),
       prepare: (article: Article, input: unknown) => prepareStream(article, streamContext.parse(input)) },
+    [agentHelpPath]: { path: agentPath, memory: new LessonMemory('agent:' + agentRevision, config.AI_HISTORY_CHARS),
+      prepare: (article: Article, input: unknown) => prepareAgent(article, agentContext.parse(input)) },
     [sdkHelpPath]: { path: sdkPath, memory: new LessonMemory('sdk:' + sdkRevision, config.AI_HISTORY_CHARS),
       prepare: (article: Article, input: unknown) => prepareSdk(article, sdkContext.parse(input)) },
   }

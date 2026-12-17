@@ -4,13 +4,11 @@ import { contractVersion, type Knowledge, type Profile, type Source } from '../.
 import { type ReportTrace } from '../../shared/ai/trace.js'
 import { exploreSite, site } from '../../shared/explore/site.js'
 import { lookup } from './chatTrace.js'
-import { debounceDemo } from './demo.js'
 import { siteIntent } from './siteContext.js'
 import type { SiteId } from '../../shared/ai/siteTool.js'
 
 type Card =
   | { toolName: 'exploreSite'; input: Parameters<typeof exploreSite>[0]; output: ReturnType<typeof exploreSite> }
-  | { toolName: 'openInteractiveDemo'; input: { topic: string }; output: typeof debounceDemo }
   | { toolName: 'showResumeSection'; input: { section: 'overview' }; output: { section: 'overview'; profile: Profile } }
   | { toolName: 'recommendArticles'; input: { query: string }; output: { articles: Source[] } }
 
@@ -50,13 +48,9 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
     return () => answer('这里只展示 Jay 公开的资料和链接。', {
       toolName: 'showResumeSection', input: { section: 'overview' }, output: { section: 'overview', profile },
     })
-  if (/^(?:打开|试试|看|看看|展示|体验|运行|写|做)(?:一个)?(?:react)?防抖(?:组件|搜索)?(?:demo|示例|演示)?$/.test(text))
-    return () => answer('这是可编辑的防抖示例。打开后点击运行，试试连续输入时搜索结果何时更新。', {
-      toolName: 'openInteractiveDemo', input: { topic: '防抖' }, output: debounceDemo,
-    })
   if (/解释|怎么做|如何实现|原理|为什么|区别|对比|分析|总结|讲讲|并且|不要|不用|别给|别打开|不想/.test(text)) return
   const intent = siteIntent(query, previous)
-  if (intent && /^(?:打开|进入|看看|去看|定位|观察|带我|推荐相关|相关主题|还能探索|接着看|五分钟|5分钟|启动)/.test(text)
+  if (intent && /^(?:打开|进入|看看|去看|定位|观察|带我|推荐相关|相关主题|还能探索|接着看|启动)/.test(text)
     && !/文章|笔记|博客里|怎么|为何|如何|介绍|顺便|然后|[，,、]/.test(text)) {
     const entry = site[intent.topic]
     const reply = intent.action === 'guide' ? '先预览路线，确认后再开始。'

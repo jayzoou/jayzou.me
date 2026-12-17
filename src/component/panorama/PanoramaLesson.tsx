@@ -9,7 +9,7 @@ import type { LessonNode, LessonPath, LessonView } from '../../../shared/ai/less
 import type { LessonExperiment } from '../../../shared/ai/lessonHistory'
 import { useClipboardFeedback } from '../../lib/useClipboardFeedback'
 import { useLessonSession, type TutorThread } from '../../lib/ai/lessonSession'
-import FlowMap, { type Lane } from './FlowMap'
+import FlowMap, { type Branch, type Lane } from './FlowMap'
 import CodeReader from './CodeReader'
 import CodeCompare from './CodeCompare'
 import CatFace from '../CatFace'
@@ -39,6 +39,9 @@ export type PanoramaCourse<E extends LessonExperiment> = {
   payload: (name: string, experiment: E) => string
   nodeLab: (props: LabProps<E> & { node: LessonNode }) => ReactNode
   player?: (props: LabProps<E>) => ReactNode
+  branches?: (path: LessonPath) => Branch[] | undefined
+  progress?: (view: LessonView<E>) => Record<string,'done'|'error'> | undefined
+  compareLabel?: string
   cursor?: (view: LessonView<E>) => string | undefined
   supplement?: (path: LessonPath) => { title: string; content: ReactNode } | undefined
   supplementAnchor?: string
@@ -112,7 +115,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
     {technical && <div className={styles.source}>
       {expanded && <div className={styles.between}><small>{course.project} · {revision} 点行号可提问</small>
         <button onClick={() => { setFile(!file); setLine(undefined) }}>{file ? '回到关键行' : '完整文件'} <Code2 size={14}/></button></div>}
-      <CodeCompare reference={expanded && other && !file && <CodeReader key={other.file} file={other.file}
+      <CodeCompare label={course.compareLabel} reference={expanded && other && !file && <CodeReader key={other.file} file={other.file}
         load={loader(other.file)} from={other.start} to={other.end} onSelect={n => {
           revealChat.current = true
           setLine(n)
@@ -218,7 +221,7 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   const chooseMode = (value: boolean) => {
     try { localStorage.setItem(shell, value ? 'code' : 'plain') } catch { /* storage is optional */ }
     setPreferCode(value)
-    update({ technical: value, expanded: value && expanded })
+    update({ technical: value, expanded: value && expanded, build: value && view.build })
   }
   const close = useCallback(() => {
     // React Router writes the hash before its transition commits. A rapid Escape
@@ -305,7 +308,7 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
               <span>{String(i+1).padStart(2,'0')}</span>{n.name}</button>)}
           </div>
           {panel}
-        </div> : <FlowMap key={path.id} lanes={course.lanes(path)} cursor={course.cursor?.(view)} nodes={steps} active={node?.id}
+        </div> : <FlowMap key={path.id} branches={course.branches?.(path)} progress={course.progress?.(view)} lanes={course.lanes(path)} cursor={course.cursor?.(view)} nodes={steps} active={node?.id}
           onPick={(id,wire) => update(selectNode(view,id,wire))}>{panel}</FlowMap>}
         <div className={styles.legend}>
           <span>{course.legend(path)}</span>

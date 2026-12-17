@@ -28,13 +28,10 @@ const issueSchema = z.object({
   retryAt: z.number().int().positive().optional(),
 })
 export type ChatIssue = z.infer<typeof issueSchema>
-const demoDraftSchema = z.object({ '/App.tsx': z.string().max(20000), '/styles.css': z.string().max(5000) })
-export type DemoDraft = z.infer<typeof demoDraftSchema>
 const sessionFields = z.object({
   draft: z.string().max(2000).default(''),
   pending: z.string().optional(),
   issues: z.record(z.string(), issueSchema).default({}),
-  demoDraft: demoDraftSchema.optional(),
   reference: sourceReferenceSchema.extend({ title: z.string().max(4000), heading: z.string().max(4000).optional() }).optional(),
   newTopic: z.boolean().optional(),
 })
@@ -60,10 +57,10 @@ export function loadChatSession(): { messages: unknown[]; session: ChatSession }
     const value: unknown = JSON.parse(raw)
     const parsed = sessionSchema.safeParse(value)
     if (parsed.success) {
-      const { messages, draft, pending, issues, demoDraft, reference, newTopic } = parsed.data
+      const { messages, draft, pending, issues, reference, newTopic } = parsed.data
       return {
         messages,
-        session: { draft, demoDraft, reference, newTopic, issues: pending ? { ...issues, [pending]: { kind: 'interrupted' } } : issues },
+        session: { draft, reference, newTopic, issues: pending ? { ...issues, [pending]: { kind: 'interrupted' } } : issues },
       }
     }
     const legacy = legacySchema.safeParse(value)

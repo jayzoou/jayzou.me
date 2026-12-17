@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises'
 import type { LessonStep, LessonNode } from '../../shared/ai/lesson.js'
 
 // Filenames are selected from the published curriculum, never a request field.
-export async function lessonSource(course: 'streaming' | 'sdk', revision: string, nodes: LessonNode[], step: LessonStep, line?: number) {
-  const path = step.file.startsWith('day11/') ? 'streaming/' + step.file.slice(6) : course + '/' + step.file
+export async function lessonSource(course: 'streaming' | 'sdk' | 'agent', revision: string, nodes: LessonNode[], step: LessonStep, line?: number) {
+  const path = step.file.startsWith('day11/') ? 'streaming/' + step.file.slice(6) :
+    step.file.startsWith('coach/') ? 'sdk/' + step.file.slice(6) : course + '/' + step.file
   const rows = (await readFile(new URL('../../pages/posts/ai/' + path + '.txt', import.meta.url), 'utf8'))
     .trimEnd().split('\n')
   if (line && line > rows.length) return

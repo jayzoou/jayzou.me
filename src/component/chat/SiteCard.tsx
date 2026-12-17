@@ -13,7 +13,6 @@ const questions: Partial<Record<SiteId, string>> = {
   'interactive-cat': '为什么这只猫一直盯着我？',
   'skill-connections': '技能图谱是怎么画出来的？',
 }
-const fiveMinutes = guidePresets[0]
 
 export default function SiteCard({ result }: { result: SiteResult }) {
   const open = useContext(ExploreEntry)
@@ -24,9 +23,8 @@ export default function SiteCard({ result }: { result: SiteResult }) {
   const target = entry.target
   const overview = topic === 'overview'
   const guide = action === 'guide'
-  const goal = guide && entry.lessons.length
-    ? topic === 'stream' ? guidePresets[1] : '探索' + entry.title
-    : fiveMinutes
+  const goal = topic === 'stream' ? guidePresets['AI 工程']
+    : entry.lessons.length ? '探索' + entry.title : guidePresets['交互实验']
   const related = exploreSite({ topic, action }).related.filter(id => result.related.includes(id))
 
   function launch(button: HTMLButtonElement, destination: Destination) {
@@ -56,7 +54,7 @@ export default function SiteCard({ result }: { result: SiteResult }) {
     </button> : null
 
   const tour = <button type="button" onClick={event => launch(event.currentTarget, { kind: 'guide', goal })}>
-    {goal === fiveMinutes ? '带我探索 5 分钟' : '预览主题导览'} <span aria-hidden="true">→</span>
+    预览主题导览 <span aria-hidden="true">→</span>
   </button>
   const primary = guide ? tour : action === 'locate' && observe ? observe
     : overview || action === 'related' ? related[0] && row(related[0]) : row(topic, true)
@@ -81,7 +79,6 @@ export default function SiteCard({ result }: { result: SiteResult }) {
       </div>
       <div className={styles.actions}>
         <button type="button" onClick={event => launch(event.currentTarget, { kind: 'list' })}>自己逛逛</button>
-        {!guide && tour}
       </div>
     </details>
     {active && pending && <div role="group" aria-label="切换探索">

@@ -48,8 +48,8 @@ export const categories: readonly Category[] = [
       },
       {
         "path": "/posts/ai/agent-loop-guardrails-mcp",
-        "title": "从受控两步到自主循环：Agent 护栏与 MCP server 实战",
-        "description": "手写 Agent 循环拆开 SDK 黑盒：护栏三件套的触发记录、按调用组裁剪的 token 对照、证据不足时的部分交付，以及一个通过 Inspector 与干净目录验收的 MCP server。",
+        "title": "手写 AI Agent：工具循环、运行护栏与 MCP 实战",
+        "description": "跟着 Agent 分析一个组件仓库。逐步回放模型和工具的对话，调整步数与预算，追踪 MCP 调用，核对报告里的每一条证据。",
         "status": "published"
       }
     ]

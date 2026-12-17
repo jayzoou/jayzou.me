@@ -124,7 +124,7 @@ export function resolveReading(knowledge: Knowledge, question: string, context: 
     return attach([source], true)
   }
   // Explicit article lists retain the existing tool/teaching flow.
-  if (/推荐.*(?:文章|博客|笔记)|简历|履历|工作经历|技能栈|项目经历|(?:打开|运行|展示).*demo/.test(query)) return {}
+  if (/推荐.*(?:文章|博客|笔记)|简历|履历|工作经历|技能栈|项目经历/.test(query)) return {}
   let event: Reading['event']
   const found = lookup(knowledge, query, e => { if (e.stage === 'search') event = e }, false, true)
   const first = found[0]

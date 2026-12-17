@@ -97,3 +97,8 @@
   .wires > path[data-current=true] { animation: travel 1.2s linear 2; }
   @keyframes travel { to { stroke-dashoffset: -24; } }
 }
+
+.map .branch { margin: .5rem; color: var(--color-brand); font-size: .8rem; }
+.map .stop[data-progress=done]:not([aria-current]) .number { color:#93e4c4; background:#305047; }
+.map .stop[data-progress=error] { border-color:#ff968e; }
+.map .stop[data-progress=error] .number { background:#ff968e; color:#391911; }

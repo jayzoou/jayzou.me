@@ -200,8 +200,8 @@ export default function Guide({ initial, mounted, folded, exit, inspect, seed }:
   inspect: () => void
   initial: string; mounted: Target[]; folded: boolean; exit: () => void
 }) {
-  const [goal, setGoal] = useState(seed ? '' : initial || presets[0])
-  const [steps, change] = useState<LessonId[]>(() => seed ? seed.steps.slice(seed.start) : localRoute(initial || presets[0]))
+  const [goal, setGoal] = useState(seed ? '' : initial || presets['交互实验'])
+  const [steps, change] = useState<LessonId[]>(() => seed ? seed.steps.slice(seed.start) : localRoute(initial || presets['交互实验']))
   const [task, start] = useState<GuideTask>()
   const [history, setHistory] = useState(readRoutes)
   const [pending, setPending] = useState(readBookmark)
@@ -253,9 +253,9 @@ export default function Guide({ initial, mounted, folded, exit, inspect, seed }:
       </div>
     </div>}
     <fieldset disabled={busy}>
-      <div className={styles.suggestions}>{presets.map((preset, i) => <button key={preset} type="button" onClick={() => {
+      <div className={styles.suggestions}>{Object.entries(presets).map(([label, preset]) => <button key={label} type="button" onClick={() => {
         setGoal(preset); change(localRoute(preset)); setNotice('本地推荐 · 可调整顺序和内容')
-      }}>{['五分钟看懂本站', 'AI 工程', '交互实验'][i]}</button>)}</div>
+      }}>{label}</button>)}</div>
       <textarea aria-label="导览目标" value={goal} maxLength={300} onChange={e => setGoal(e.target.value)} />
       <button type="button" disabled={!goal.trim()} onClick={() => void plan()}>让助手规划 →</button>
     </fieldset>

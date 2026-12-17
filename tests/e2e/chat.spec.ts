@@ -3,14 +3,14 @@ import { test, expect } from './fixtures'
 async function home(page: import('@playwright/test').Page) {
   await page.goto('/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  await expect(page.getByRole('button', { name: '介绍一下 Jay 的技术背景' })).toBeEnabled()
+  await expect(page.locator('#chat-input')).toBeEnabled()
 }
 
 test('resume cards restore without replaying tools, and new chat finds article sources', async ({ page }, testInfo) => {
   let requests = 0
   page.on('request', request => { if (request.url().includes('/api/chat')) requests++ })
   await home(page)
-  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
   await expect(page.getByRole('button', { name: '停止生成' })).toHaveCount(0)
@@ -41,7 +41,6 @@ test('resume cards restore without replaying tools, and new chat finds article s
 
 test('public profile link replaces the form and private chats leave no draft or messages', async ({ page }) => {
   await home(page)
-  await expect(page.locator('.chat-links a[href="https://github.com/jayzoou"]')).toBeVisible()
   await expect(page.getByRole('button', { name: '如何联系你？' })).toHaveCount(0)
   const input = page.locator('#chat-input')
   await input.fill('原有草稿')
@@ -49,6 +48,7 @@ test('public profile link replaces the form and private chats leave no draft or 
   await input.fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '公开简介' }).getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/jayzoou')
   await input.fill('仅本次可见')
   await page.reload()
   await expect(page.getByLabel('不保存对话')).toBeChecked()
@@ -60,40 +60,20 @@ test('public profile link replaces the form and private chats leave no draft or 
   await expect(input).toHaveValue('恢复保存')
 })
 
-test('artifact opens editable code on demand and restores keyboard focus', async ({ page }) => {
-  const resources: string[] = []
-  page.on('request', request => resources.push(request.url()))
+test('a previous question can be edited without replacing an unsent draft', async ({ page }) => {
   await home(page)
-  await page.getByRole('button', { name: '打开防抖 Demo' }).click()
+  const input = page.locator('#chat-input')
+  await input.fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  const open = page.getByRole('button', { name: '打开 Demo', exact: true })
-  await open.click()
-  await expect(page.getByRole('dialog', { name: '防抖搜索组件' })).toBeVisible()
-  await expect(page.getByLabel('React 源码')).toHaveValue(/export default/)
-  await page.getByLabel('React 源码').fill('export default function App() { return <h1>Hello</h1> }')
-  expect(resources.filter(url => /SandboxRuntime|sandpack|codesandbox/.test(url))).toEqual([])
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(open).toBeFocused()
-  await open.click()
-  await expect(page.getByLabel('React 源码')).toHaveValue(/Hello/)
-  await page.reload()
-  await open.click()
-  await expect(page.getByLabel('React 源码')).toHaveValue(/Hello/)
-  await page.getByRole('button', { name: '恢复示例' }).click()
-  await expect(page.getByLabel('React 源码')).not.toHaveValue(/Hello/)
-  let release: () => void = () => {}
-  const pending = new Promise<void>(resolve => { release = resolve })
-  await page.route(/\/assets\/SandboxRuntime-[\w-]+\.js$/, async route => {
-    await pending
-    await route.continue()
-  }, { times: 1 })
-  try {
-    await page.getByRole('button', { name: '运行预览' }).click()
-    await expect(page.getByText('正在启动预览…')).toBeVisible()
-    await page.getByRole('button', { name: '返回源码' }).click()
-    await expect(page.getByLabel('React 源码')).toBeVisible()
-  } finally { release() }
+  const edit = page.getByRole('button', { name: '编辑后重问' })
+  await input.fill('还想了解')
+  await edit.click()
+  await page.getByRole('button', { name: '保留原文' }).click()
+  await expect(input).toHaveValue('还想了解')
+  await edit.click()
+  await page.getByRole('button', { name: '追加' }).click()
+  await expect(input).toHaveValue('还想了解\n介绍一下 Jay 的技术背景')
+  await expect(page.getByRole('article', { name: '你的消息' })).toHaveCount(1)
 })
 
 test('refresh restores a draft and a question interrupted before the first chunk', async ({ page }) => {
@@ -160,7 +140,7 @@ test.describe('rate-limited chat', () => {
       return route.fallback()
     })
     await home(page)
-    await page.getByRole('button', { name: '有哪些关于闭包的文章？', exact: true }).click()
+    await page.locator('#chat-input').fill('有哪些关于闭包的文章？')
     await page.getByRole('button', { name: '发送', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('回复中断')
     await expect(page.getByText('这里是已收到的一半。', { exact: true })).toBeVisible()
@@ -209,7 +189,7 @@ test('undoing a new chat restores the draft and completed reply', async ({ page,
   page.on('request', request => { if (new URL(request.url()).pathname === '/api/chat') requests++ })
   await home(page)
   const input = page.getByLabel('向 Jay 的助手提问')
-  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   if (isMobile) await expect(input).not.toBeFocused()
   await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
@@ -236,7 +216,7 @@ test('stop discards a late response and the next conversation remains clean', as
   await page.getByRole('button', { name: '停止生成' }).click()
   release()
   await page.getByRole('button', { name: '新对话', exact: true }).click()
-  await page.getByRole('button', { name: '有哪些关于闭包的文章？' }).click()
+  await page.locator('#chat-input').fill('有哪些关于闭包的文章？')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page.getByRole('link', { name: /^闭包/ }).first()).toBeVisible()
   await expect(page.getByText('迟到的回复')).toHaveCount(0)
@@ -265,7 +245,7 @@ test('composer grows for multiline input, sends with Enter and resets focus', as
   await expect(page.getByRole('region', { name: '公开简介' })).toBeVisible()
   await expect(input).toHaveValue('')
   await page.getByRole('button', { name: '新对话', exact: true }).click()
-  await expect(page.getByRole('button', { name: '介绍一下 Jay 的技术背景' })).toBeVisible()
+  await expect(page.locator('#chat-input')).toBeVisible()
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('')
   await page.screenshot({ path: testInfo.outputPath('home-empty.png'), fullPage: true })

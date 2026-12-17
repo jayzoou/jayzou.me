@@ -71,10 +71,6 @@ export const insightSchema = z.object({
     }
   }
 })
-export const artifactSchema = z.object({
-  id: z.literal('debounce'), title: text, simulated: z.literal(true),
-  files: z.object({ '/App.tsx': z.string().max(20000), '/styles.css': z.string().max(5000) }),
-})
 export const resumeResultSchema = z.object({ section: sectionSchema, profile: profileSchema })
 export const recommendationsSchema = z.object({ articles: z.array(sourceSchema).max(5) })
 export const eventLoopHelpSchema = z.object({ text: z.string().trim().min(1).max(600) })
@@ -124,13 +120,11 @@ export type Knowledge = z.infer<typeof knowledgeSchema>
 export type KnowledgeShard = z.infer<typeof knowledgeShardSchema>
 export type KnowledgeIndex = z.infer<typeof knowledgeIndexSchema>
 export type Insight = z.infer<typeof insightSchema>
-export type Artifact = z.infer<typeof artifactSchema>
 export type Section = z.infer<typeof sectionSchema>
 export type PortfolioTools = {
   exploreSite: { input: SiteInput; output: SiteResult }
   showResumeSection: { input: { section: Section }; output: z.infer<typeof resumeResultSchema> }
   recommendArticles: { input: { query: string }; output: z.infer<typeof recommendationsSchema> }
-  openInteractiveDemo: { input: { topic: string }; output: Artifact }
 }
 export type PortfolioMessage = UIMessage<
   { contractVersion: string; direct?: boolean; localStudy?: boolean; study?: Study; references?: SourceReference[]; continued?: boolean; reference?: SourceReference; newTopic?: boolean },

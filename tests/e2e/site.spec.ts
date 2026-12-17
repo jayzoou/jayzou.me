@@ -2,11 +2,11 @@ import { test, expect } from './fixtures'
 
 test.use({ mockApi: false })
 
-test('site shortcut opens a reusable card, isolated experiments and a five minute preview', async ({ page }, info) => {
+test('site question opens a reusable card and isolated experiments', async ({ page }, info) => {
   let sends = 0
   page.on('request', request => { if (request.url().endsWith('/api/chat')) sends++ })
   await page.goto('/')
-  await page.getByRole('button', { name: '这个网站是怎么做的？' }).click()
+  await page.locator('#chat-input').fill('这个网站是怎么做的？')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const card = page.getByRole('region', { name: '站点探索' })
   const panel = page.getByRole('complementary', { name: '拆开看看' })
@@ -37,12 +37,8 @@ test('site shortcut opens a reusable card, isolated experiments and a five minut
   await card.getByRole('button', { name: '自己逛逛' }).click()
   await expect(panel.getByRole('button', { name: /交互小猫/ })).toBeVisible()
   await exit.click()
-  await card.getByRole('button', { name: /带我探索/ }).click()
-  await expect(panel.getByRole('textbox', { name: '导览目标' })).toHaveValue('五分钟看懂本站')
-  await panel.getByRole('button', { name: /开始导览/ }).click()
-  await expect(panel.getByText(/第 1 \/ 4 站/)).toBeVisible()
+  await expect(card.getByRole('button', { name: /带我探索|预览主题导览/ })).toHaveCount(0)
   expect(sends).toBe(1)
-  await exit.click()
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('推荐相关主题')
   await page.getByRole('button', { name: '发送', exact: true }).click()
@@ -72,9 +68,10 @@ test('site requests resolve a specific lab, contextual recommendations and a tou
   await cards.last().getByText('更多探索').click()
   await expect(cards.last().getByText('推荐关联主题')).toBeVisible()
   await expect(cards.last().getByRole('button', { name: /静态页面/ })).toBeVisible()
-  await ask('带我探索 5 分钟', 3)
+  await ask('带我探索 AI 工程', 3)
   await expect(panel).toHaveCount(0)
-  await cards.last().getByRole('button', { name: /带我探索/ }).click()
+  await cards.last().getByRole('button', { name: /预览主题导览/ }).click()
+  await expect(panel.getByRole('textbox', { name: '导览目标' })).toHaveValue('我熟悉前端，想重点看 AI 工程')
   await expect(panel.getByRole('button', { name: /开始导览/ })).toBeVisible()
 })
 

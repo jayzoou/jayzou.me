@@ -54,7 +54,7 @@ function events(trace: TurnTrace) {
       seen.add(event.number)
       const origin = route === 'direct' ? '站内直达' : route ? '模型调用' : '工具事件'
       const detail = event.phase === 'result'
-        ? (event.simulated ? '模拟结果' : '站内数据') + ' · ' + card + (event.articles === undefined ? '' : ' ' + event.articles + ' 篇')
+        ? '站内数据 · ' + card + (event.articles === undefined ? '' : ' ' + event.articles + ' 篇')
         : event.name + ' · ' + field
       if (event.phase === 'result') results++
       add(at, '工具 #' + event.number + ' · ' + label + ' · ' + phases[event.phase],

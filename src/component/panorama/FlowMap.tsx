@@ -4,6 +4,7 @@ import styles from './FlowMap.module.css'
 
 export type Lane = { id: string; title: string; subtitle: string; color: string; icon: ReactNode; group?: string; empty?: string }
 export type Stop = { id: string; column: number; lane: string; caption: string; detail: string; anchor?: string; separate?: boolean; connection?: string }
+export type Branch = { from:string; to:string; label:string; back?:boolean }
 type Edge = { path: string; x: number; y: number }
 
 // Routes are authored on a fixed grid. Elbows stay in the gap between columns.
@@ -35,7 +36,8 @@ function Nearby({ anchor, children }: { anchor: HTMLElement; children: ReactNode
     style={{ ...floatingStyles, visibility: isPositioned ? 'visible' : 'hidden' }}>{children}</div>
 }
 
-export default function FlowMap({ lanes, nodes, cursor, active, onPick, children }: {
+export default function FlowMap({ lanes, nodes, cursor, active, branches, progress, onPick, children }: {
+  branches?: Branch[]; progress?: Record<string,'done'|'error'>
   lanes: Lane[]; nodes: Stop[]; cursor?: string; active?: string
   onPick: (id?: string, connection?: boolean) => void; children?: ReactNode
 }) {
@@ -43,6 +45,7 @@ export default function FlowMap({ lanes, nodes, cursor, active, onPick, children
   const map = useRef<HTMLDivElement>(null)
   const [layer, setLayer] = useState('')
   const [edges, setEdges] = useState<Edge[]>([])
+  const [links, setLinks] = useState<(Edge & Branch)[]>([])
   const [small, setSmall] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement>()
   const focus = nodes.find(n => n.id === active)
@@ -59,13 +62,25 @@ export default function FlowMap({ lanes, nodes, cursor, active, onPick, children
       const rect = el.getBoundingClientRect()
       const boxes = buttons.sort((a,b) => Number(a.dataset.order) - Number(b.dataset.order)).map(b => b.getBoundingClientRect())
       setEdges(boxes.slice(1).map((box, i) => connect(boxes[i], box, rect)))
+      setLinks((branches ?? []).flatMap(link => {
+        const from = boxes[buttons.findIndex(b => b.dataset.stop === link.from)]
+        const to = boxes[buttons.findIndex(b => b.dataset.stop === link.to)]
+        if (!from || !to) return []
+        if (!link.back) return [{ ...link, ...connect(from, to, rect) }]
+        const x = from.right - rect.left + 14
+        const y = to.top - rect.top - 10
+        const target = to.left - rect.left + to.width * .7
+        const start = from.top - rect.top + from.height / 2
+        return [{ ...link, x, y:(start+y)/2,
+          path:'M'+(x-14)+' '+start+'H'+x+'V'+y+'H'+target+'V'+(y+7) }]
+      }))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     el.querySelectorAll('[data-stop]').forEach(b => observer.observe(b))
     return () => observer.disconnect()
-  }, [sequence, active])
+  }, [sequence, active, branches])
   const pick = (id: string, link = false) => {
     setLayer('')
     onPick(id === active && !link ? undefined : id, link)
@@ -87,7 +102,7 @@ export default function FlowMap({ lanes, nodes, cursor, active, onPick, children
             {!here.length && <span className={styles.empty}>{lane.empty}</span>}
             {here.map(node => {
               const index = nodes.indexOf(node)
-              return <button key={node.id} id={node.anchor} className={styles.stop} type="button" data-stop={node.id} data-order={index}
+              return <button key={node.id} id={node.anchor} className={styles.stop} type="button" data-stop={node.id} data-progress={progress?.[node.id]} data-order={index}
                 aria-current={node.id === cursor ? 'step' : undefined}
                 style={{ gridColumn: node.column + 1 }} data-faded={!!layer && !selected}
                 aria-expanded={node.id === active} onClick={() => pick(node.id)}>
@@ -106,7 +121,15 @@ export default function FlowMap({ lanes, nodes, cursor, active, onPick, children
       </marker></defs>
       {edges.map(({ path }, i) => nodes[i+1]?.separate ? null : <path key={i} d={path} fill="none" stroke="currentColor"
         data-current={!!cursor && nodes[i+1]?.id === cursor} data-hot={!!active && (nodes[i]?.id === active || nodes[i+1]?.id === active)} markerEnd={`url(#${marker})`} />)}
+      {links.map(link => <path key={link.label} d={link.path} fill="none" stroke="currentColor"
+        strokeDasharray={link.back ? '5 3' : undefined} data-current={cursor === link.to}
+        data-hot={link.from === active || link.to === active} markerEnd={`url(#${marker})`}/>)}
     </svg>}
+    {(small ? branches : links)?.map((link,i) => <button key={link.label} type="button"
+      className={small ? styles.branch : styles.wire}
+      style={small ? undefined : { left:links[i]?.x, top:links[i]?.y }}
+      aria-label={'连线 · ' + link.label} onClick={() => pick(link.to,true)}>
+      <span>{link.label}</span></button>)}
     {!small && edges.map(({ x, y }, i) => {
       const node = nodes[i]
       if (nodes[i+1]?.separate || !node?.connection) return null

@@ -40,8 +40,8 @@ export const lessons = {
     takeaway: '关键词检索与向量检索可以互补，再用排名融合合并候选。',
   },
   guard: {
-    title: '谁来叫停 Agent', seconds: 90, topic: 'agent-mcp', heading: '护栏三件套',
-    prompt: '找到护栏演示，对照本次导览的步骤上限和重复动作检查，观察循环如何停下来。',
+    title: '谁来叫停 Agent', seconds: 90, topic: 'agent-mcp', heading: '护栏三件套', anchor: 'agent-steps',
+    prompt: '把模型上限从 2 步改成 3 步，观察那四个读文件请求有没有执行。',
     takeaway: '模型提出下一步，执行器检查权限、预算和重复动作。',
   },
 } as const satisfies Record<string, Lesson>
@@ -63,12 +63,15 @@ export const itinerary = z.array(lessonIds).min(1).max(limits.steps)
 export const guidePlan = z.strictObject({ steps: itinerary })
 export const guideResponse = guidePlan.extend({ source: z.enum(['model', 'fallback']) })
 export const guideRequest = z.strictObject({ goal: z.string().trim().min(1).max(300) })
-export const guidePresets = ['五分钟看懂本站', '我熟悉前端，想重点看 AI 工程', '小猫和技能图谱的交互实验'] as const
+export const guidePresets = {
+  '交互实验': '小猫和技能图谱的交互实验',
+  'AI 工程': '我熟悉前端，想重点看 AI 工程',
+} as const
 export const guidePath = '/api/explore/guide'
 
 export function localRoute(goal: string): LessonId[] {
   const ai = /AI|智能|助手|工程|大模型|后端/i.test(goal)
-  const defaults: LessonId[] = ai ? ['stream', 'retrieval', 'guard'] : ['eyes', 'curve', 'stream', 'guard']
+  const defaults: LessonId[] = ai ? ['stream', 'retrieval', 'guard'] : ['eyes', 'reverse', 'curve', 'bend']
   const matched: LessonId[] = []
   const terms: [RegExp, LessonId[]][] = [
     [/小猫|眼睛|转头/, ['eyes', 'reverse']], [/图谱|曲线|贝塞尔/, ['curve', 'bend']],

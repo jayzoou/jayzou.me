@@ -4,7 +4,6 @@ export const tools = {
   exploreSite: ['站点探索', 'topic · action', '探索卡片，点击后才打开'],
   recommendArticles: ['文章推荐', 'query', '站内来源卡片'],
   showResumeSection: ['公开简历', 'section', '简历卡片'],
-  openInteractiveDemo: ['交互示例', 'topic', '预设防抖示例，不自动运行'],
   unknown: ['未识别工具', '未知', '无法匹配站内卡片'],
 } satisfies Record<ToolName | 'unknown', string[]>
 export const phases = {

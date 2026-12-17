@@ -7,7 +7,7 @@ test('compiled API streams the public profile and article sources through previe
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
 
   const response = page.waitForResponse(response => new URL(response.url()).pathname === '/api/chat')
-  await page.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
+  await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const stream = await response
   expect(stream.headers()['content-type']).toContain('text/event-stream')
@@ -63,6 +63,8 @@ test('the compiled API links public projects and the public contact profile', as
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(page.getByRole('link', { name: '项目页', exact: true })).toHaveAttribute('href', '/projects/')
   await page.getByRole('button', { name: '新对话', exact: true }).click()
-  await expect(page.locator('.chat-links').getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/jayzoou')
+  await input.fill('如何联系 Jay？')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByRole('region', { name: '公开简介' }).getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/jayzoou')
   await expect(page.getByLabel('留言', { exact: true })).toHaveCount(0)
 })

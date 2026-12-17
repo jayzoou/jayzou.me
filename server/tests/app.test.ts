@@ -169,11 +169,10 @@ test('AI SDK consumes fragmented Chinese text and tool lifecycle', async () => {
   assert.match(part.output.articles[0]?.excerpt || '', /闭包封装变量/)
   assert.ok(message.parts.some(part => part.type === 'source-url'))
 })
-test('article lookup rejects generic words and keeps article intent ahead of demo matching', async () => {
+test('article lookup rejects generic words and handles missing articles', async () => {
   const empty = await app.request('/api/articles?q=' + encodeURIComponent('有没有关于 Kotlin 协程的文章？'))
   assert.deepEqual((await empty.json()).articles, [])
   const answer = await reply('有没有防抖相关的文章？')
-  assert.ok(!answer.parts.some(part => part.type === 'tool-openInteractiveDemo'))
   assert.ok(answer.parts.some(part => part.type === 'text' && part.text.includes('没有找到')))
 })
 
@@ -189,11 +188,10 @@ test('ordinal follow-ups select a catalog anchor in the original result order', 
   const missing = await reply('第二篇讲了什么？')
   assert.ok(missing.parts.some(part => part.type === 'text' && part.text.includes('找不到你指的那篇')))
 })
-test('missing resume fields stay empty; demo returns only UI data', async () => {
+test('missing resume fields stay empty', async () => {
   const resume = (await reply('你的技能栈是什么')).parts.find(part => part.type === 'tool-showResumeSection')
   assert.ok(resume?.type === 'tool-showResumeSection' && resume.state === 'output-available')
   assert.deepEqual(resume.output.profile.skills, [])
-  assert.ok((await reply('写一个防抖组件')).parts.some(part => part.type === 'tool-openInteractiveDemo' && part.state === 'output-available'))
 })
 test('configured fictional resume answers section questions through the chat stream', async () => {
   const fixture = await loadProfile(new URL('./fixtures/fictional-profile.json', import.meta.url).pathname)
@@ -222,15 +220,10 @@ test('configured fictional resume answers section questions through the chat str
     assert.ok(!Object.hasOwn(tool.output ?? {}, 'simulated'))
   }
 })
-test('resume keywords preserve explicit article and demo intents', async () => {
-  for (const [question, type] of [
-    ['推荐关于闭包性能优化的文章', 'tool-recommendArticles'],
-    ['写一个演示项目的防抖组件', 'tool-openInteractiveDemo'],
-  ] as const) {
-    const result = await reply(question)
-    assert.ok(result.parts.some(part => part.type === type), question)
-    assert.ok(!result.parts.some(part => part.type === 'tool-showResumeSection'))
-  }
+test('resume keywords preserve explicit article intents', async () => {
+  const result = await reply('推荐关于闭包性能优化的文章')
+  assert.ok(result.parts.some(part => part.type === 'tool-recommendArticles'))
+  assert.ok(!result.parts.some(part => part.type === 'tool-showResumeSection'))
 })
 test('insights use the requested published body, version and validated final object', async () => {
   const message = await reply('生成导读', '/api/articles/insights', { articlePath: '/posts/test/example' })

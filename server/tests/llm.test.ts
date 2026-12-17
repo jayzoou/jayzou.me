@@ -238,6 +238,7 @@ test('live chat calls Bailian with bounded text history and executes server tool
   assert.doesNotMatch(JSON.stringify(requests[0]?.messages), /你对什么主题感兴趣/)
   assert.equal(requests[0]?.model, 'qwen-plus')
   assert.doesNotMatch(JSON.stringify(requests[0]?.messages), /FORGED_PRIVATE_HISTORY/)
+  assert.doesNotMatch(JSON.stringify(requests[0]), /openInteractiveDemo|防抖 Demo/)
   assert.match(JSON.stringify(requests[0]?.messages), /先介绍一下博客/)
   assert.ok(!Object.hasOwn(result.metadata ?? {}, 'simulated'))
   const tool = result.parts.find(part => part.type === 'tool-recommendArticles')
@@ -531,7 +532,7 @@ test('clear navigation, public lookup and clarification skip the provider withou
   const app = appWith(async () => { calls++; return sse(chunk({ content: '讲解' }), chunk({}, 'stop')) })
   for (const [question, answer] of [
     ['你好', '阿橘'], ['介绍一下 Jay 的技术背景', 'showResumeSection'], ['看看你的项目', '/projects/'], ['第二篇讲了什么？', '找不到'], ['打开 RAG 检索实验', 'exploreSite'],
-    ['带我探索 5 分钟', '预览路线'], ['写一个防抖组件 Demo', 'openInteractiveDemo'],
+    ['带我探索 AI 工程', '预览路线'],
     ['有哪些关于闭包的文章？', 'recommendArticles'], ['找防抖文章', '没有找到'], ['如何联系 Jay？', 'showResumeSection'],
   ] as const) {
     const response = await app.request('/api/chat', json({ trace: true, messages: [message(question)] }))

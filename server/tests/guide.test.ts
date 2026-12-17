@@ -6,7 +6,7 @@ import { getSkillDestination, getSkillSelection } from '../../src/content/skills
 import { lessons } from '../../shared/explore/guide.js'
 
 test('guide supports the two product routes and published skill links, rejecting arbitrary actions', () => {
-  assert.deepEqual(localRoute('花五分钟带我了解这个网站是怎么做的'), ['eyes', 'curve', 'stream', 'guard'])
+  assert.deepEqual(localRoute('小猫和技能图谱的交互实验'), ['eyes', 'reverse', 'curve', 'bend'])
   assert.deepEqual(localRoute('我比较熟悉前端，想重点看看你的 AI 工程实现'), ['stream', 'retrieval', 'guard'])
   for (const lesson of Object.values(lessons)) {
     if ('topic' in lesson) {

@@ -1,12 +1,11 @@
 import { siteResult } from '../../../shared/ai/siteTool'
 import type { UIMessageChunk } from 'ai'
-import { artifactSchema, recommendationsSchema, resumeResultSchema, type PortfolioTools } from '../../../shared/ai/contracts'
+import { recommendationsSchema, resumeResultSchema, type PortfolioTools } from '../../../shared/ai/contracts'
 
 const outputs = {
   exploreSite: siteResult,
   recommendArticles: recommendationsSchema,
   showResumeSection: resumeResultSchema,
-  openInteractiveDemo: artifactSchema,
 } satisfies Record<keyof PortfolioTools, unknown>
 export type ToolName = keyof typeof outputs
 function known(name: string): name is ToolName {
@@ -19,7 +18,6 @@ export interface ToolEvent {
   number: number
   step: number
   phase: 'start' | 'input' | 'invalid' | 'failed' | 'denied' | 'result' | 'mismatch'
-  simulated?: boolean
   articles?: number
 }
 
@@ -56,7 +54,7 @@ export function toolTracker() {
     pending.delete(id)
     const result = call.name !== 'unknown' && outputs[call.name].safeParse(chunk.output)
     if (!result || !result.success) return { ...call, phase: 'mismatch' }
-    return { ...call, phase: 'result', simulated: 'simulated' in result.data && result.data.simulated,
+    return { ...call, phase: 'result',
       articles: 'articles' in result.data ? result.data.articles.length : undefined }
   }
 }

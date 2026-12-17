@@ -1,8 +1,24 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createUIMessageStreamResponse, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
 import { contractVersion, knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../../shared/ai/contracts'
+
+export async function openExplorer(page: Page) {
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const nav = page.getByRole('navigation', { name: '主导航' })
+  const button = nav.getByRole('button', { name: '拆开看看' })
+  const more = nav.getByText('更多', { exact: true })
+  const mobile = !await button.isVisible()
+  if (mobile) await more.click()
+  await button.click()
+  return mobile ? more : button
+}
+
+export async function inspectChat(page: Page) {
+  await openExplorer(page)
+  await page.getByRole('complementary', { name: '拆开看看' }).getByRole('button', { name: /AI 助手.*流式对话/ }).click()
+}
 
 const requestSchema = z.object({ messages: z.array(z.object({ parts: z.array(z.object({ type: z.string(), text: z.string().optional() }).passthrough()) })).optional(), articlePath: z.string().optional() })
 
@@ -22,8 +38,7 @@ async function fixtureResponse(pathname: string, body: unknown) {
     events.push({ type: 'data-insight', data: { articlePath: article.path, contentVersion: knowledge.version, points: ['闭包保留词法作用域。', '闭包可以封装私有状态。', '具体示例请阅读原文。'], nodes: [{ id: 'n0', label: article.title, parentId: null }, { id: 'n1', label: '词法作用域', parentId: 'n0' }], sources: [source] } })
   } else {
     events.push({ type: 'text-start', id: 'fixture-text' }, { type: 'text-delta', id: 'fixture-text', delta: '以下内容来自公开资料与站内文章。' }, { type: 'text-end', id: 'fixture-text' })
-    if (/防抖|Demo/.test(text)) tool('openInteractiveDemo', { topic: text }, { id: 'debounce', title: '防抖搜索组件', simulated: true, files: { '/App.tsx': 'export default function App() { return <h1>防抖示例</h1> }', '/styles.css': 'body { color: white }' } })
-    else if (/介绍|技能|简历/.test(text)) tool('showResumeSection', { section: 'overview' }, { section: 'overview', profile: { name: 'Jay Zou', intro: '个人学习笔记与交互演示站点。工作、教育经历和技能履历尚未配置。', skills: [], experience: [], education: [], projects: [], links: [{ label: 'GitHub', url: 'https://github.com/jayzoou' }] } })
+    if (/介绍|技能|简历/.test(text)) tool('showResumeSection', { section: 'overview' }, { section: 'overview', profile: { name: 'Jay Zou', intro: '个人学习笔记与交互演示站点。工作、教育经历和技能履历尚未配置。', skills: [], experience: [], education: [], projects: [], links: [{ label: 'GitHub', url: 'https://github.com/jayzoou' }] } })
     else tool('recommendArticles', { query: text }, { articles: [source] })
   }
   events.push({ type: 'finish', finishReason: 'stop' })

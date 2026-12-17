@@ -1,41 +1,36 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { siteQuestion } from '../../../shared/ai/siteTool'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { siteQuestion } from '../../../shared/ai/siteTool'
 import { publicSource, useReadingIndex } from '../../lib/ai/readingIndex'
-import { projectProfiles } from '../../content/projects'
 import { getArticle, siteMetadata } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageArticles, messageSchemas } from '../../lib/ai/client'
-import { chatTurns, emptyChatSession, isPrivateChat, setPrivateChat, saveChatSession, type ChatIssue, type ChatSession, type DemoDraft } from '../../lib/ai/chatSession'
+import { chatTurns, emptyChatSession, isPrivateChat, setPrivateChat, saveChatSession, type ChatIssue, type ChatSession } from '../../lib/ai/chatSession'
 import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
 import { contractVersion, sourceReferenceSchema, type PortfolioMessage, type Source } from '../../../shared/ai/contracts'
 import { createChatTrace, homeChat } from '../../lib/ai/chatTrace'
 import { useGuideActivity } from '../../lib/ai/guideActivity'
-import { ExploreEntry } from '../../lib/explore/entry'
-import { HomeSkills, ReadingLinks, Shortcuts } from './Shortcuts'
+import HomeSkills from '../skills/HomeSkills'
 import type { Study } from '../../../shared/ai/study'
 import { preference, published, stepsFor, studyRequest } from '../../lib/ai/learning'
 import { nextStep, useStudy } from '../../lib/ai/useStudy'
 import StudyPanel, { StudyCard } from './StudyPanel'
 import ReplyProgress from './ReplyProgress'
 import ToolCard from './ToolCard'
-import type { OpenArtifact } from './OpenDemoButton'
 import CopyReply from './CopyReply'
+import DebounceDemo from './DebounceDemo'
 import ReplyStatus from './ReplyStatus'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
 const prompts = [
   { text: '介绍一下 Jay 的技术背景', icon: '◈' },
   { text: '有哪些关于闭包的文章？', icon: '⌕' },
-  { text: '打开防抖 Demo', icon: '⌘' },
-  { text: siteQuestion, icon: '◇' },
 ]
 
 const ChatWorkspace = () => {
-  const explore = useContext(ExploreEntry)
   const [trace] = useState(createChatTrace)
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => trace.clear, [trace])
@@ -45,7 +40,6 @@ const ChatWorkspace = () => {
   const study = useStudy(privateChat)
   const [preview, setPreview] = useState<Study>()
   const currentPlan = study.progress?.plan
-  const studyLabel = !currentPlan ? '学习路线' : nextStep(currentPlan, study.progress) ? '继续学习' : '学习回顾'
   const openStudy = (path?: string) => {
     const article = path && published(path)
     setPreview(article ? preference(article.path) : currentPlan ?? preference('/posts/js_core/closure'))
@@ -55,16 +49,12 @@ const ChatWorkspace = () => {
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
   const attempt = useRef<{ id: string; previous?: PortfolioMessage[]; issue?: ChatIssue; stopped?: boolean } | undefined>(undefined)
   const [suggestion, setSuggestion] = useState('')
+  const [demoTrigger, setDemoTrigger] = useState<HTMLButtonElement>()
   const updateSession = useCallback((next: ChatSession, snapshot?: PortfolioMessage[]) => {
     saved.current = next
     setSession(next)
     if (snapshot) saveChatSession(next, snapshot)
   }, [])
-  const editDemo = useCallback((demoDraft?: DemoDraft) => {
-    const previous = saved.current.demoDraft
-    if (previous?.['/App.tsx'] === demoDraft?.['/App.tsx'] && previous?.['/styles.css'] === demoDraft?.['/styles.css']) return
-    updateSession({ ...saved.current, demoDraft })
-  }, [updateSession])
   const { messages, setMessages, sendMessage, status, stop, clearError, regenerate } = useChat<PortfolioMessage>({
     transport, throttle: 40, messageMetadataSchema: messageSchemas.metadataSchema, dataPartSchemas: messageSchemas.dataSchemas,
     onError(error) {
@@ -88,7 +78,6 @@ const ChatWorkspace = () => {
       updateSession({ ...saved.current, pending: undefined, issues }, snapshot)
     },
   })
-  const [artifact, setArtifact] = useState<OpenArtifact | null>(null)
   const [notice, setNotice] = useState('')
   const [resetting, setResetting] = useState(false)
   const mounted = useRef(true)
@@ -292,7 +281,6 @@ const ChatWorkspace = () => {
       setMessages([])
       setRetrySnapshot(undefined)
       clearError()
-      setArtifact(null)
       setNotice('新对话已开始，可撤销')
       updateSession(emptyChatSession, [])
       scrollToLatest()
@@ -313,8 +301,6 @@ const ChatWorkspace = () => {
 
   return <section className={`chat-workspace${displayed.length ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     {!!displayed.length && <div className="chat-toolbar">
-      <button type="button" className="study-entry" disabled={!ready || busy} onClick={() => openStudy()}>{studyLabel}</button>
-      <button type="button" className="chat-inspect" onClick={event => explore(event.currentTarget, 'trace')}>拆解回复</button>
       <button className="chat-new" type="button" disabled={!ready || resetting} onClick={() => { void startNewChat() }}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M16 3l5 5M10 14l1-5 7-7 5 5-7 7z" /></svg>新对话
       </button>
@@ -323,6 +309,7 @@ const ChatWorkspace = () => {
       {!displayed.length && <div className="chat-welcome">
         <h1>{siteMetadata.name}</h1>
         <p>前端、算法和英语笔记，还有一些动手实验。</p>
+        <HomeSkills />
       </div>}
       <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
         {turns.map(({ question, replies }) => {
@@ -346,7 +333,7 @@ const ChatWorkspace = () => {
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
                   ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown evidence={evidence} text={part.text} trace={retrySnapshot ? undefined : trace} questionId={question.id} final={!streaming} /></Suspense>
-                  : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onArtifact={setArtifact} onReference={selectSource} />)}
+                  : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onReference={selectSource} />)}
                 {message.metadata?.localStudy && (message.metadata.study && published(message.metadata.study.target)
                   ? <StudyCard plan={message.metadata.study} study={study} index={readingIndex} edit={() => setPreview(message.metadata?.study)} />
                   : <button type="button" onClick={() => openStudy()}>选择学习目标</button>)}
@@ -371,13 +358,6 @@ const ChatWorkspace = () => {
       {undo && <div className="chat-undo"><span>已开始新对话</span>
         <button className="chat-undo-button" type="button" onClick={restoreChat}>撤销</button>
       </div>}
-      {conversation && <div className="conversation-actions">
-        <Shortcuts compact />
-        <button type="button" className="change-topic" disabled={busy} onClick={() => {
-          updateSession({ ...saved.current, reference: undefined, newTopic: true }, displayed)
-          textarea.current?.focus()
-        }}>换主题</button>
-      </div>}
       {(session.reference || session.newTopic) && <div className="draft-context">
         <span>{session.reference ? '围绕《' + session.reference.title + '》' + (session.reference.heading || '') : '新主题 · 不带入之前的问题'}</span>
         <button type="button" aria-label={session.reference ? '移除引用' : '取消换主题'} onClick={() => {
@@ -400,12 +380,16 @@ const ChatWorkspace = () => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229 && !matchMedia('(pointer: coarse)').matches) { event.preventDefault(); submit(input) }
         }} />
         <div className="chat-composer-footer">
+          {conversation && !session.newTopic && <button type="button" className="change-topic" disabled={busy} onClick={() => {
+            updateSession({ ...saved.current, reference: undefined, newTopic: true }, displayed)
+            textarea.current?.focus()
+          }}>换主题</button>}
           <small id="chat-input-hint">{input.length > 0 && input.length < 1800 ? `${input.length}/2000 · ` : ''}Enter 发送 · Shift + Enter 换行</small>
           {input.length >= 1800 && <span className="draft-count">{input.length}/2000</span>}
           <label className="chat-privacy" title="清除本标签页已存的对话和草稿。提问仍会发送给模型服务。">
             <input type="checkbox" checked={privateChat} disabled={!ready} onChange={event => {
               const enabled = event.target.checked
-              if (!enabled && (displayed.length || input || session.demoDraft) &&
+              if (!enabled && (displayed.length || input) &&
                 !window.confirm('恢复保存后，当前对话和草稿也会保存在本标签页。继续吗？')) return
               setPrivateChat(enabled)
               setPrivate(enabled)
@@ -424,31 +408,23 @@ const ChatWorkspace = () => {
           </button>
         </div>
       </form>
-      <p id="chat-disclosure" className="chat-disclaimer">提问和近期上下文可能发送至 AI 服务，请勿填写隐私信息。</p>
-      {!conversation && <>
-        <Shortcuts compact={false} />
-        <div className="chat-prompts" role="group" aria-label="示例问题，点选后可编辑">
-          {prompts.map(({ text, icon }) => <button type="button" disabled={!ready || busy} key={text}
-            title="填入输入框，编辑后发送" onClick={() => suggest(text)}>
-            <span aria-hidden="true">{icon}</span>{text}
-          </button>)}
-        </div>
-        <div className="chat-links">
-          <button type="button" className="chat-browse" disabled={!ready} onClick={() => openStudy()}>{studyLabel}</button>
-          <a className="chat-browse" href={projectProfiles[0].href} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          <ReadingLinks />
-          <Link className="chat-browse" to="/projects/">作品 →</Link>
-          <button type="button" className="chat-browse" onClick={event => explore(event.currentTarget)}>
-            <span aria-hidden="true">◇</span>直接看实现
-          </button>
-        </div>
-        <HomeSkills />
-      </>}
+      <p id="chat-disclosure" className="chat-disclaimer">提问和上下文可能发给 AI，请勿填写隐私信息。</p>
+      {!conversation && <div className="chat-prompts" role="group" aria-label="快捷入口">
+        {prompts.map(({ text, icon }) => <button type="button" key={text} disabled={!ready || resetting}
+          onClick={() => suggest(text)}>
+          <span aria-hidden="true">{icon}</span>{text}
+        </button>)}
+        <button type="button" onClick={event => setDemoTrigger(event.currentTarget)}>
+          <span aria-hidden="true">⌘</span>打开防抖 Demo
+        </button>
+        <button type="button" disabled={!ready || resetting} onClick={() => suggest(siteQuestion)}>
+          <span aria-hidden="true">◇</span>{siteQuestion}
+        </button>
+      </div>}
     </div>
     <span className="sr-only" role="status">{notice}</span>
+    {demoTrigger && <DebounceDemo trigger={demoTrigger} close={() => setDemoTrigger(undefined)} />}
     {preview && <StudyPanel plan={preview} study={study} index={readingIndex} close={() => setPreview(undefined)} />}
-    {artifact && <artifact.Panel artifact={artifact.artifact} trigger={artifact.trigger}
-      draft={session.demoDraft} onDraftChange={editDemo} onClose={() => setArtifact(null)} />}
   </section>
 }
 export default ChatWorkspace

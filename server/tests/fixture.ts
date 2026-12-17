@@ -12,7 +12,6 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { UIMessageChunk } from 'ai'
 import { articleSource, type KnowledgeReader } from '../src/knowledge.js'
-import { debounceDemo } from '../src/demo.js'
 import { contractVersion, insightSchema } from '../../shared/ai/contracts.js'
 import type { Knowledge, Profile, Section, Source } from '../../shared/ai/contracts.js'
 import { isSiteProjectQuestion } from '../src/chatReference.js'
@@ -73,17 +72,13 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
   } else if (isSiteProjectQuestion(query)) {
     yield* textEvents('站点的公开作品和工具集中在[项目页](/projects/)，可以从那里查看简介和项目链接。', context.delayMs, signal)
   } else if (/^(你好|您好|hello|hi)[！!。,.，\s]*$/i.test(question)) {
-    yield* textEvents('你好，我是 Jay 的数字助手。你可以询问公开简历、查找站内文章，或让我展示一个 React 防抖 Demo。', context.delayMs, signal)
+    yield* textEvents('你好，我是 Jay 的数字助手。你可以询问公开简历或查找站内文章。', context.delayMs, signal)
   } else if (section) {
     const content = section === 'overview'
       ? [context.profile.name, ...context.profile.links.map(link => `${link.label}：${link.url}`)]
       : context.profile[section]
     yield* textEvents(context.profile.intro + '\n\n' + (content.length ? content.join('\n\n') : '简历中未提及该部分信息，尚未填写。'), context.delayMs, signal)
     yield* toolEvents('showResumeSection', { section }, { section, profile: context.profile })
-  } else if (/demo|沙盒|(?:写|做|展示|运行).*防抖|写.*组件|运行.*代码/i.test(question) &&
-      (!/文章|博客|笔记|站内/.test(question) || /(?:打开|运行|启动|体验).*(?:demo|沙盒)/i.test(question))) {
-    yield* textEvents('这是预设的 React 防抖示例。打开面板后可编辑代码，再点击运行预览。', context.delayMs, signal)
-    yield* toolEvents('openInteractiveDemo', { topic: question }, debounceDemo)
   } else {
     const generic = /^(?:请(?:帮我|给我)?|帮我|给我)?(?:推荐(?:几篇|一些)?|有(?:哪些|什么)|看看)?(?:站内)?(?:博客文章|文章|博客|笔记)[？?！!。\s]*$/.test(question)
     const knowledge = await context.knowledge.snapshot()
@@ -95,7 +90,7 @@ export async function* chatEvents(query: string, context: MockContext, signal: A
     } else {
       yield* textEvents(knowledge.articles.length
         ? '目前没有找到匹配的站内内容。可以试试“闭包”“事件循环”，或询问我的简历、项目与联系方式。'
-        : '文章知识库尚未导入。可以先查看简历资料或体验防抖 Demo；导入博客构建的知识文件后即可查询正文。', context.delayMs, signal)
+        : '文章知识库尚未导入。可以先查看简历资料，导入博客构建的知识文件后即可查询正文。', context.delayMs, signal)
     }
   }
   yield { type: 'finish-step' }

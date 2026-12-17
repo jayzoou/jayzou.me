@@ -2,12 +2,13 @@ import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { gzipSync } from 'node:zlib'
 import { categories } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
+import { agentPath, agentNodes } from '../shared/ai/agentLesson.ts'
 import { sdkNodes, sdkPath } from '../shared/ai/sdkLesson.ts'
 import { streamNodes, streamPath } from '../shared/ai/streaming.ts'
 import { activities } from '../shared/ai/activities.ts'
 import { activityIndex, extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
 
-const lessons = new Map([[streamPath, streamNodes], [sdkPath, sdkNodes]])
+const lessons = new Map([[streamPath, streamNodes], [sdkPath, sdkNodes], [agentPath, agentNodes]])
 const root = new URL('../dist/', import.meta.url)
 const output = new URL('../build/api/server/data/', import.meta.url)
 const shardDirectory = new URL('knowledge/', output)

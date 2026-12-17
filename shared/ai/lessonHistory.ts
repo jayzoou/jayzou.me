@@ -1,3 +1,4 @@
+import { agentExperiment, agentLabel } from './agentState.js'
 import { sdkExperiment, scenarioLabel } from './sdkState.js'
 import { streamExperiment } from './streamState.js'
 import { z } from 'zod'
@@ -9,12 +10,13 @@ export const experimentSchema = z.strictObject({
 
 const exchange = z.strictObject({
   path: z.string().max(60), node: z.string().max(40), title: z.string().max(80),
-  technical: z.boolean(), location: z.string().max(240), experiment: z.union([experimentSchema, streamExperiment, sdkExperiment]),
+  technical: z.boolean(), location: z.string().max(240), experiment: z.union([experimentSchema, streamExperiment, sdkExperiment, agentExperiment]),
   question: z.string().min(1).max(600), answer: z.string().min(1).max(16000),
 })
 export type Exchange = z.infer<typeof exchange>
 export type LessonExperiment = Exchange['experiment']
 export function experimentLabel(e: LessonExperiment, path: string) {
+  if ('run' in e) return agentLabel(e, path)
   if ('protocol' in e) return scenarioLabel(e, path)
   if ('k' in e) return 'K=' + e.k
   if (path === '追问怎么记住') return '会话 ' + e.session + ' · 请求 ' + e.turn

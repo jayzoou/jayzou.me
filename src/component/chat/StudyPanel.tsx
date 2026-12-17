@@ -69,7 +69,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
     save({ plan, done: progress?.done ?? [] })
     setNotice('已开始。打开路线中的文章后会记住阅读章节，完成进度由你确认。')
   }
-  return <dialog ref={dialog} className="local-panel study-panel" aria-label="学习路线" onCancel={close}>
+  return <dialog ref={dialog} className="study-panel" aria-label="学习路线" onCancel={close}>
     <header><h2>学习路线</h2><button type="button" onClick={close}>关闭</button></header>
     <small>本站文章 · 本地规划，不调用模型</small>
     <label>想学什么
@@ -124,7 +124,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
     {ai && <button type="button" onClick={event => {
       if (exploring && !window.confirm('切换会结束当前探索。继续吗？')) return
       close()
-      explore(event.currentTarget, undefined, { kind: 'guide', goal: guidePresets[1] })
+      explore(event.currentTarget, undefined, { kind: 'guide', goal: guidePresets['AI 工程'] })
     }}>预览 AI 工程导览 →</button>}
     {project && <Link to={'/projects/#project-' + project.id}>对照本站静态构建作品 · {project.title} →</Link>}
     {progress && <div className="study-footer">

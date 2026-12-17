@@ -66,7 +66,7 @@ const rag = z.strictObject({
       })))
 })
 const agent = z.strictObject({
-  kind: z.literal('agent'), name: z.enum(['recommendArticles', 'showResumeSection', 'openInteractiveDemo', 'exploreSite', 'unknown']),
+  kind: z.literal('agent'), name: z.enum(['recommendArticles', 'showResumeSection', 'exploreSite', 'unknown']),
   mode: z.enum(['成功', '参数错误', '执行失败']), step: z.int().min(1).max(chatStepLimit), cursor: z.int().nonnegative(),
 }).refine(data => data.cursor <= (data.step === chatStepLimit ? 0
   : data.name === 'unknown' || data.mode === '参数错误' ? 1 : data.mode === '执行失败' ? 2 : 3))

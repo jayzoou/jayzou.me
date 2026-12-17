@@ -10,8 +10,8 @@ export function ScenarioSwitch<T extends string>({ label, choices, value, onChan
   </div>
 }
 
-export function ExecutionTimeline({ steps, index, change, paused, limit = steps.length - 1 }: {
-  steps: string[]; index: number; change: (step: number) => void; paused?: boolean; limit?: number
+export function ExecutionTimeline({ steps, index, change, paused, compact, limit = steps.length - 1 }: {
+  steps: string[]; index: number; change: (step: number) => void; paused?: boolean; compact?: boolean; limit?: number
 }) {
   const [playing, play] = useState(false)
   useEffect(() => {
@@ -25,7 +25,8 @@ export function ExecutionTimeline({ steps, index, change, paused, limit = steps.
       if (index >= limit) change(0)
       play(!playing)
     }}>{playing ? <Pause size={15}/> : index >= limit ? <RotateCcw size={15}/> : <Play size={15}/>}</button>
-    {steps.map((label,i) => <button key={label} disabled={i>limit} aria-current={index === i ? 'step' : undefined}
+    {compact && <small>自动回放</small>}
+    {!compact && steps.map((label,i) => <button key={label} disabled={i>limit} aria-current={index === i ? 'step' : undefined}
       onClick={() => { play(false); change(i) }}><span>{i+1}</span>{label}</button>)}
   </div>
 }

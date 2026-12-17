@@ -10,7 +10,7 @@ type Note = ReturnType<typeof note>
 function note(t: Turn, query: string, size: number) {
   const flags = Object.entries(t.experiment).filter(([, value]) => value === true).map(([key]) => key)
   return { round: t.round, flags: flags.length ? flags : undefined, topic: t.title, at: t.location, k: 'k' in t.experiment ? t.experiment.k : undefined,
-    scenario: 'protocol' in t.experiment ? experimentLabel(t.experiment, t.path) : undefined,
+    scenario: 'protocol' in t.experiment || 'run' in t.experiment ? experimentLabel(t.experiment, t.path) : undefined,
     replay: 'tick' in t.experiment ? [t.experiment.tick, t.experiment.end] : undefined,
     question: excerpt(t.question, query, size), answer: excerpt(t.answer, query, size * 2) }
 }
