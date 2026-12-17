@@ -8,7 +8,7 @@
 
 1. 在生产 ECS 同地域准备私有 OSS Bucket。发布对象放在 `jayzou-api/` 下，可以给 `jayzou-api/releases/` 配置对象保留期限，ECS 上的版本目录继续保留用于回滚。
 2. 给实例绑定 RAM 角色，保留实例已有授权，并授予 `oss:GetObject` 到 `acs:oss:*:*:<Bucket>/jayzou-api/*`。在 ECS 安装 [ossutil 2.4.1](https://help.aliyun.com/zh/oss/developer-reference/ossutil-overview/) 到 `/usr/local/bin/ossutil`。脚本使用实例角色和同地域 OSS 内网地址。
-3. 在 RAM 创建 [GitHub OIDC 身份提供商和角色](https://github.com/aliyun/configure-aliyun-credentials-action)。发行方为 `https://token.actions.githubusercontent.com`，Audience 为 `sts.aliyuncs.com`。角色信任策略的 `oidc:sub` 用 `StringEquals` 限定为 `repo:jayzoou/jayzou.me:environment:production`，同时限定 `oidc:iss` 和 `oidc:aud` 为上述发行方和 Audience。
+3. 在 RAM 创建 [GitHub OIDC 身份提供商和角色](https://github.com/aliyun/configure-aliyun-credentials-action)。发行方为 `https://token.actions.githubusercontent.com`，Audience 为 `sts.aliyuncs.com`。角色信任策略的 `oidc:sub` 用 `StringEquals` 限定为 `repo:jayzoou/jayzou.me:environment:Production`，同时限定 `oidc:iss` 和 `oidc:aud` 为上述发行方和 Audience。
 4. 为该 GitHub 角色授予如下权限。把尖括号中的字段替换为实际值。`CommandId` 来自下面创建的固定云助手命令。 [InvokeCommand 权限](https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-invokecommand) · [DescribeInvocationResults 权限](https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-describeinvocationresults)
 
 ```json
@@ -55,7 +55,7 @@ exec /usr/local/sbin/deploy-jayzou-from-oss
 
 ### GitHub
 
-创建仓库的 `production` Environment，将部署分支限定为 `main`。在该环境添加以下 **Variables**。所有这些值都是资源标识，百炼配置仍从服务器环境文件读取。
+使用仓库现有的 `Production` Environment，将部署分支限定为 `main`。在该环境添加以下 **Variables**。OIDC 主题里的环境名与 workflow 保持同样的大小写。所有这些值都是资源标识，百炼配置仍从服务器环境文件读取。
 
 | 变量 | 值 |
 | --- | --- |
