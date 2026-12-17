@@ -1,18 +1,41 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Lab } from './Kit'
+import { Source } from './Lesson'
+import { makeList } from './linkModel'
 
-export default function Links() {
-  const [nodes, setNodes] = useState(['A', 'B', 'C'])
-  function move(key: string, append: boolean) {
-    const rest = nodes.filter(item => item !== key)
-    setNodes(append ? [...rest, key] : rest)
+const letters = ['A','B','C']
+
+export default function Links({ children }: { children: ReactNode }) {
+  const [keys, set] = useState(letters)
+  const [note, explain] = useState('先摘下 B，看看 A 和 C 怎么接上。')
+  const [line, focus] = useState(1)
+  const list = makeList()
+  keys.forEach(list.append)
+
+  function move(key: string) {
+    const removed = list.remove(key)
+    if (removed) {
+      explain((removed.prev.key || '旧端')+' 和 '+(removed.next.key || '新端')+' 直接相连。'+key+' 暂时离开。')
+      focus(2)
+    } else {
+      explain(key+' 接在 '+(keys.at(-1) || '旧端')+' 后面，成为最新的一件。')
+      list.append(key)
+      focus(9)
+    }
+    set(list.order())
   }
-  return <section className="lesson-panel" aria-label="移动节点">
-    <p role="status">{['旧端', ...nodes, '新端'].join(' ↔ ')}</p>
-    <div className="lesson-controls">
-      {['A', 'B', 'C'].map(key => <button key={key} onClick={() => move(key, !nodes.includes(key))}>
-        {nodes.includes(key) ? '摘下' : '接到末尾'} {key}
-      </button>)}
-      <button onClick={() => setNodes(['A', 'B', 'C'])}>重来</button>
-    </div>
-  </section>
+  return <>
+    <Lab title="移动节点">
+      <div className="ao-chain" role="status">{['旧端',...keys,'新端'].map((key,i) =>
+        <span key={key}>{i>0 && ' ↔ '}<b>{key}</b></span>)}</div>
+      <div className="ax-status">{note}</div>
+      <div className="al-actions ao-free">
+        {letters.map(key => <button key={key} onClick={() => move(key)}>
+          {keys.includes(key) ? '摘下' : '接到末尾'} {key}
+        </button>)}
+      </div>
+      <button className="ax-swap" onClick={() => {set(letters); explain('先摘下 B，看看 A 和 C 怎么接上。'); focus(1)}}>重置</button>
+    </Lab>
+    <Source line={line}>{children}</Source>
+  </>
 }

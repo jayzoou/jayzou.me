@@ -1,0 +1,95 @@
+/* The active day is blue. The item we compare against is mint. */
+.ak-forecast, .ak-sales, .ak-tree {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  user-select: none;
+}
+.ak-forecast svg, .ak-tree svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.ak-forecast { height: clamp(84px, 24cqw, 126px); margin-bottom: 26px; }
+.algo :is(.ak-forecast,.ak-sales) button {
+  position: relative; flex: 1; min-width: 0; padding: 0; color: var(--muted);
+  border: 0; background: transparent; gap: 0; flex-direction: column; justify-content: end;
+}
+.algo :is(.ak-forecast,.ak-sales) button[aria-pressed=true] { color: var(--blue); }
+.algo .ak-forecast button[data-past=true] { color: #e5f3ff; }
+.algo .ak-forecast button[aria-pressed=true] { background: #90ceff12; box-shadow: inset 0 0 0 1px #90ceff67; }
+.ak-forecast button span {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: currentColor;
+  transform: translateY(-50%);
+}
+.ak-forecast button[aria-pressed=true] span { box-shadow: 0 0 0 5px #90ceff25; }
+.ak-forecast b { white-space: nowrap; position: absolute; line-height: 1.2; left: 50%; transform: translateX(-50%); bottom: 100%; }
+.ak-waits { position: absolute; inset: 100% 0 auto; display: flex; color: var(--muted); font-size: .79rem; padding-top: 3px; }
+.ak-waits span { flex: 1; }
+.ak-waits [data-found=true] { color: var(--green); font-weight: 600; }
+
+.ak-list, .ak-track, .ak-tally, .ak-scores { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.ak-list { margin: .65rem 0 .35rem; min-height: 48px; color: var(--muted); }
+.ak-track { width: min(78%, 24rem); font-size: .86rem; background: #151b204d; border-radius: 10px; min-height: 46px; }
+.ak-chip {
+  display: grid; line-height: 1.35; flex: 1; max-width: 58px; padding: 4px 0;
+  color: #e1b4ff; border-radius: 9px; background: #dfbaff14;
+}
+.ak-chip small { font-size: .7rem; white-space: nowrap; }
+.ak-chip[data-focus=true] { background: #89e0bd1a; color: var(--green); box-shadow: inset 0 0 0 1px #89e0bd70; }
+.ak-tally { font-size: .83rem; color: var(--muted); margin-top: .55rem; justify-content: space-between; flex-wrap: wrap; }
+.ak-tally b { color: var(--green); }
+.ak-status + .ax-decide { margin-top: .5rem; }
+.ak-status ~ .al-slider { margin-top: .45rem; }
+.ak-status ~ .al-pick { margin-top: .75rem; }
+.ak-status ~ .al-slider b { color: #e1b4ff; }
+
+.ak-sales { height: clamp(118px,32cqw,166px); cursor: ew-resize; touch-action: pan-y; }
+.ak-window {
+  position: absolute; inset-block: 0; border: 1px solid #9cd2ff94; border-radius: 11px;
+  background: #8ccaff0e; transition: left .25s, width .25s;
+}
+.ak-sales:active .ak-window { transition: none; }
+.algo .ak-sales button { cursor: inherit; color: var(--blue); }
+.ak-sales button span { width: 52%; max-width: 38px; background: currentColor; border-radius: 4px 4px 0 0; opacity: .7; }
+.algo .ak-sales [data-state=best] { color: var(--green); }
+.algo .ak-sales [data-state=out] { color: #a3afba; }
+.algo .ak-sales [data-state=out] span { opacity: .23; }
+.algo .ak-sales [data-state=expired] { color: var(--peach); }
+.ak-sales [data-state=expired] b { text-decoration: line-through; }
+.ak-sales small { margin-block: 2px; }
+
+.ak-scores { max-width: 26rem; margin-inline: auto; }
+.ak-scores button { padding: 0; flex: 1; color: var(--muted); }
+.ak-scores [data-state=in] { color: var(--green); border-color: #89e0bd51; }
+.ak-scores [data-state=out] { text-decoration: line-through; }
+.ak-tree { max-width: 21rem; margin: .6rem auto; height: clamp(122px,36cqw,158px); }
+.ak-tree span, .ak-tree button {
+  position: absolute; width: clamp(39px,11cqw,50px); aspect-ratio: 1; translate: -50% -50%;
+  display: grid; place-content: center; border-radius: 50%; color: #e1b4ff; font-weight: 600;
+  border: 1px solid #b48dca; background: #42394e; padding: 0; font-size: 1rem;
+  transition: top .32s, left .32s, background .25s;
+}
+.ak-tree button { width: clamp(44px,11cqw,50px); color: var(--blue); background: #24394e; border-color: var(--blue); }
+.ak-tree button:disabled { opacity: 1; }
+.ak-tree [data-root=true] { background: #25483e; color: var(--green); border-color: var(--green); box-shadow: 0 0 14px #89e0bd24; }
+.ak-tree [data-current=true] { color: var(--peach); border-color: var(--peach); background: #503528; }
+.ak-tree [data-empty=true] { border: 1px dashed #738394; background: #272e35; color: var(--muted); }
+@media (hover:hover) {
+  .algo :is(.ak-forecast,.ak-sales,.ak-scores,.ak-tree) button:not(:disabled):hover { background-color: #35485a; color: white; }
+}
+@container (max-width: 360px) {
+  .ak-status { min-height: 3.6em; font-size: .81rem; }
+  .ak-status ~ .ax-player .al-actions { margin-top: .4rem; flex-wrap: nowrap; }
+  .ak-status ~ .ax-player .al-primary { padding-inline: clamp(5px, 4cqw, 12px); }
+  .ak-sales ~ .al-pick:has(:nth-child(4)) { grid-template-columns: repeat(4,1fr); }
+  .ak-forecast small, .ak-sales small, .ak-chip small { font-size: clamp(.625rem,3.6cqw,.74rem); }
+  .ak-list { margin: .25rem 0; min-height: 42px; gap: 3px; }
+  .ak-track { min-height: 41px; gap: 2px; }
+  .ak-tally { font-size: .75rem; }
+  .ak-tree { margin: .25rem auto; height: 112px; }
+  .ak-tree:has(button), .ak-tree:has(span:nth-of-type(4)) { height: 126px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ak-chip, .ak-waits [data-found=true] { animation: ak-enter .21s ease-out; }
+  @keyframes ak-enter { from { opacity: .4; translate: 0 -5px; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-window, .ak-tree span, .ak-tree button { transition: none; }
+}

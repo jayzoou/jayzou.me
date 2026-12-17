@@ -1,27 +1,35 @@
 import { useState } from 'react'
-import { Choices, Lab, Results } from './Reading'
+import { Choices, Lab } from './Reading'
 
-const positions = ['外层', '会员函数内'] as const
+const positions = ['外层', '阅读页面内'] as const
 const declarations = ['不声明', 'var', 'let', 'const'] as const
 
 export function Lookup() {
   const [defined, setDefined] = useState<typeof positions[number]>('外层')
-  const [called, setCalled] = useState<typeof positions[number]>('会员函数内')
-  const discount = 0.9
-  const getPrice = () => 100 * discount
-  function getMemberPrice() {
-    const discount = 0.8
-    const localPrice = () => 100 * discount
-    return defined === '外层' ? getPrice() : localPrice()
+  const [called, setCalled] = useState<typeof positions[number]>('阅读页面内')
+  const current = 'A'
+  const getTitle = () => current
+  function read() {
+    const current = 'B'
+    const inside = () => current
+    return defined === '外层' ? getTitle() : inside()
   }
   const inaccessible = defined !== '外层' && called === '外层'
-  return <Lab title="跟着 getPrice 找折扣">
+  return <Lab title="跟着 getTitle 找 current">
     <Choices label="定义位置" options={positions} value={defined} onChange={setDefined} />
     <Choices label="调用位置" options={positions} value={called} onChange={setCalled} />
-    <Results rows={[
-      ['查找路径', inaccessible ? '外层找不到内层的 getPrice' : 'getPrice → ' + (defined === '外层' ? '外层的 0.9' : '会员函数的 0.8')],
-      ['100 元的商品', inaccessible ? 'ReferenceError，函数还没被调用' : (called === '外层' ? getPrice() : getMemberPrice()) + ' 元'],
-    ]} />
+    <div className="js-scope">
+      外层 <b data-lit={!inaccessible && defined === '外层'}>current = A</b>
+      {defined === '外层' && <samp>getTitle = () =&gt; current</samp>}
+      {called === '外层' && <samp>getTitle()</samp>}
+      <div className="js-scope">
+        阅读页面 <b data-lit={!inaccessible && defined !== '外层'}>current = B</b>
+        {defined !== '外层' && <samp>getTitle = () =&gt; current</samp>}
+        {called !== '外层' && <samp>getTitle()</samp>}
+      </div>
+    </div>
+    <p role="status">{inaccessible ? 'ReferenceError，外层找不到内层的 getTitle。' :
+      'getTitle → ' + defined + ' → 文章 ' + (called === '外层' ? getTitle() : read())}</p>
   </Lab>
 }
 

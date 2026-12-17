@@ -8,6 +8,11 @@ export interface Article {
   reason?: string
   headingOffset?: number
   partTitle?: string
+  experiment?: {
+    branch: 'find' | 'reuse' | 'order' | 'keep' | 'split'
+    method: string
+    condition: string
+  }
 }
 
 export interface Category {
@@ -16,6 +21,7 @@ export interface Category {
   label: string
   section: 'blog' | 'english'
   navigation: boolean
+  page?: { title: string; description: string }
   articles: readonly Article[]
 }
 
@@ -62,45 +68,9 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
-        "path": "/posts/js_core/type",
-        "title": "值与类型",
-        "description": "购物车里有 1 件商品，点加号却变成了 11 件。从输入框的值讲到类型转换、相等比较和对象复制。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/scope",
-        "title": "作用域",
-        "description": "全店九折，会员八折。跟着同一个 discount 找出函数实际用的折扣，再试试 var、let 和 const。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/closure",
-        "title": "闭包",
-        "description": "两篇文章各有一个点赞按钮。创建计数器的函数已经执行完了，点赞数怎么还在？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/this",
-        "title": "this",
-        "description": "同一个点赞函数，换一种调用方式，更新的可能就是另一篇文章。试试 call、bind 和箭头函数。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/prototype",
-        "title": "原型",
-        "description": "两篇文章可以共用点赞方法，为什么不能共用评论数组？沿着原型链找一遍就明白了。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/promise",
-        "title": "Promise",
-        "description": "加载文章再找作者，少写一个 return 会怎样？逐步观察 Promise 的结果、错误传递和并发请求。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/js_core/event_loop",
-        "title": "Event Loop",
-        "description": "搜索时明明改了两次 DOM，为什么只看到「完成」？用浏览器推演事件循环，观察微任务和绘制时机。",
+        "path": "/posts/js_core",
+        "title": "JavaScript 的底层逻辑",
+        "description": "给 A 点赞，怎么加到了 B？从一次错位的点赞看懂值、作用域、闭包、this、原型、Promise 与事件循环。",
         "status": "published"
       },
       {
@@ -108,7 +78,7 @@ export const categories: readonly Category[] = [
         "title": "执行上下文",
         "description": "执行上下文与调用栈",
         "status": "reserved",
-        "reason": "历史空白占位：执行上下文尚未发布，保留已有 URL"
+        "reason": "执行上下文已融入单页教程，保留历史空白 URL"
       },
       {
         "path": "/posts/js_core/event_loop copy",
@@ -127,51 +97,9 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
-        "path": "/posts/design_patterns/strategy",
-        "title": "策略模式",
-        "description": "普通配送满百包邮，加急按重量收费。结账时，怎么选出这一单该用的运费算法？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/factory",
-        "title": "工厂模式",
-        "description": "保存文章、修改资料、上传头像都要弹提示。页面只提供结果和文案，颜色、图标和关闭方式由谁来定？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/singleton",
-        "title": "单例模式",
-        "description": "登录、收藏、评论都能打开登录框。关掉再打开，怎么知道用的还是刚才那一个？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/observer",
-        "title": "发布-订阅模式",
-        "description": "小明取关以后，谁来把他从通知名单里删掉？从 UP 主发视频说起，聊聊发布订阅和观察者的区别。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/iterator",
-        "title": "迭代器模式",
-        "description": "订单 A、B 在第一页，C 在第二页。跟着四次 next()，看看 for...of 怎么知道还有没有下一条。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/adapter",
-        "title": "适配器模式",
-        "description": "一只 29.9 元的杯子，换个接口怎么就成了 2990 元？让商品页和购物车继续用原来的字段和单位。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/decorator",
-        "title": "装饰器模式",
-        "description": "奶茶加珍珠、加椰果，还想再加一份珍珠。每种搭配都要在菜单上单独定价吗？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/design_patterns/proxy",
-        "title": "代理模式",
-        "description": "商品页刚查过杯子，购物车还要再查一次吗？用同一个查询函数比较缓存代理和日志装饰器。",
+        "path": "/posts/design_patterns",
+        "title": "设计模式的底层逻辑",
+        "description": "阿橘的小店又改需求了。从接口、运费、弹窗到订单，亲手试八种设计模式，再组合适配器、代理和装饰器。",
         "status": "published"
       }
     ]
@@ -180,107 +108,105 @@ export const categories: readonly Category[] = [
     "id": "algorithm",
     "path": "/posts/algorithm",
     "label": "算法",
+    "page": { "title": "算法实验室", "description": "从四条订单读懂算法，按问题探索查找、窗口、队列和树的交互实验。" },
     "section": "blog",
     "navigation": true,
     "articles": [
       {
         "path": "/posts/algorithm/algorithm_analysis",
-        "partTitle": "一 · 代码为什么会慢？",
-        "title": "算法分析基础 · 写出来的代码为什么越来越慢？",
-        "description": "给订单补上商品名。只查一次和连查十批，值得先建一张表吗？",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/frequency_count",
-        "title": "一行代码到底执行了多少次？",
-        "description": "拆开 map 和 find，用频率计数法算出一万条数据去重要比多少次。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/algorithm/asymptotic_notation",
-        "title": "O(n) 到底是什么意思？",
-        "description": "数据变成原来的十倍，遍历两次和嵌套查找各要多做多少事？从这里读懂渐近记号。",
+        "title": "算法的底层逻辑",
+        "description": "四条订单为什么要比较十次？从频率计数到时间复杂度和渐近记号，动手用索引省掉重复查找。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/hash",
+        "experiment": { "branch": "find", "method": "Map 与 Set", "condition": "订单号重复了，保留哪条发货状态？" },
         "title": "Map 与 Set 为什么这么好用？",
         "description": "两页订单都有 A02。怎样只留一行，又能看到刚更新的发货状态？",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/array",
-        "partTitle": "二 · 数组里的规律",
+        "experiment": { "branch": "reuse", "method": "双指针", "condition": "数组去重，能把新数字写回原位吗？" },
         "title": "数组去重为什么要用两个下标？",
         "description": "边读边写，看看快慢指针为什么不会盖掉还没读到的数，再试试从两头找。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/sliding_window",
+        "experiment": { "branch": "reuse", "method": "滑动窗口", "condition": "最近三天的销售额，哪两天能直接沿用？" },
         "title": "滑动窗口，为什么不用从头再算？",
-        "description": "从连续三天的销售额，到一段没有重复字符的字符串。",
+        "description": "拖动滑动窗口，比较连续三天的合计和最大值，再试最长无重复子串。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/binary_search",
+        "experiment": { "branch": "find", "method": "二分查找", "condition": "价格排好序了，怎样圈出 100 到 200 元的商品？" },
         "title": "二分查找",
         "description": "猜数字时一次排除一半。价格有重复，怎样找全 100 到 200 元的商品？",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_base",
-        "partTitle": "三 · 数据怎么存，先取哪一个？",
+        "experiment": { "branch": "order", "method": "栈与队列", "condition": "撤销两笔画，重做时先恢复哪一笔？" },
         "title": "撤销和重做是怎么实现的？",
-        "description": "连续撤销两笔，先恢复哪一笔？用画板认识栈和队列。",
+        "description": "在画板上撤销、重做，再切换打印顺序，对比栈的后进先出和队列的先进先出。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_practice",
+        "experiment": { "branch": "order", "method": "并发队列", "condition": "20 个文件，怎样让空闲的上传位置马上补上？" },
         "title": "20 个文件，怎么同时只上传 3 个？",
-        "description": "从任务队列领取文件，让先完成的人接着上传，失败也能按原顺序返回结果。",
+        "description": "调节并发上限，比较分批上传和空位补齐。让第二份文件先失败，再按原顺序返回结果。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/chain",
+        "experiment": { "branch": "order", "method": "链表与 LRU", "condition": "缓存满了，怎样淘汰最久没用的那一项？" },
         "title": "有了数组，为什么还需要链表？",
-        "description": "在双向链表中挪动一个节点，再用 Map 找到它，实现 LRU 缓存。",
+        "description": "同步对照 FIFO 和 LRU 缓存，用 Map 定位商品，在双向链表里摘下并移动节点。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/stack_advanced",
+        "experiment": { "branch": "keep", "method": "单调栈", "condition": "一次升温，能结束多少天的等待？" },
         "title": "下一次升温要等几天？",
-        "description": "一天的气温能回答好几天的问题。跟着还在等升温的日期推导单调栈。",
+        "description": "调节最后一天的气温，让单调栈逐个回答哪些天等到了升温，再比较两种找法。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/monotonic_queue",
+        "experiment": { "branch": "keep", "method": "单调队列", "condition": "窗口在移动，哪些数已经不可能成为最大值？" },
         "title": "窗口里的最大值怎么找？",
-        "description": "有些数字还没离开窗口就可以删掉。看看单调队列为什么敢这么做。",
+        "description": "拖动销售额窗口，从队首移除过期日期，从队尾淘汰不再可能成为最大值的候选。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/recursion",
-        "partTitle": "四 · 从递归到树",
+        "experiment": { "branch": "split", "method": "递归", "condition": "把部门人数交给下级去算，什么时候停？" },
         "title": "递归，自己调用自己怎么就算出来了？",
-        "description": "统计公司人数，看看函数在哪儿停下，又怎样一层层把结果送回来。",
+        "description": "点组织图，把人数一层层报回公司。改变小组人数，观察递归调用栈和停止条件。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree",
+        "experiment": { "branch": "split", "method": "树遍历", "condition": "看一棵 DOM 树，先看下一层还是下一个兄弟？" },
         "title": "一棵树，应该从哪里开始遍历？",
-        "description": "同一棵 DOM 树，换用栈和队列，比较深度优先和广度优先。",
+        "description": "切换 DOM 树的遍历顺序，比较深度优先 DFS 和广度优先 BFS，找出最近的错误。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/tree_binary",
+        "experiment": { "branch": "split", "method": "二叉搜索树", "condition": "换个插入顺序，为什么查找要走更多层？" },
         "title": "二叉搜索树每次都能排除一半吗？",
-        "description": "同样七个数，换个插入顺序，查找可能要走七层，也可能只走三层。",
+        "description": "用七个数字搭一棵二叉搜索树，换个插入顺序比较查找路径，再按中序遍历读出结果。",
         "status": "published"
       },
       {
         "path": "/posts/algorithm/heap",
+        "experiment": { "branch": "keep", "method": "堆与 Top K", "condition": "只要前三名，还需要把所有人排一遍吗？" },
         "title": "堆与堆排序 · 找前三名为什么用小顶堆？",
-        "description": "从三份成绩推导上浮和下沉，再用优先队列选出最热门的十个搜索词。",
+        "description": "改变 K 和念分顺序，亲手让分数上浮、下沉，再用优先队列选出热门搜索词。",
         "status": "published"
       }
     ]
@@ -293,39 +219,9 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
-        "path": "/posts/vue/design_thinking",
-        "title": "Vue的设计思路",
-        "description": "从计数器出发，看 Vue 的三件工作：响应式盯数据、编译器翻模板、渲染器建页面。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/vue/reactive",
-        "title": "响应式系统",
-        "description": "从手动通知到自动收集，拆 Vue2 defineProperty 与 Vue3 Proxy 两种拦法的差别。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/vue/compiler",
-        "title": "编译器",
-        "description": "用同一个模板走完解析、转换、生成三步，看编译期优化省在哪里。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/vue/runtime",
-        "title": "运行时",
-        "description": "从 VNode 到挂载、diff 与 key，看描述对象怎样变成真实页面。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/vue/component",
-        "title": "组件化",
-        "description": "按职责拆界面，props 向下事件向上，组合式函数拆逻辑。",
-        "status": "published"
-      },
-      {
-        "path": "/posts/vue/ssr",
-        "title": "服务端渲染",
-        "description": "服务端拼 HTML、客户端 hydration 接管，以及 mismatch 与代价取舍。",
+        "path": "/posts/vue",
+        "title": "Vue 的底层逻辑",
+        "description": "给阿橘的购物车加一罐汽水，跟着一次点击看懂响应式、模板编译、页面更新、组件和服务端渲染。",
         "status": "published"
       }
     ]
@@ -339,8 +235,8 @@ export const categories: readonly Category[] = [
     "articles": [
       {
         "path": "/posts/frontend/rendering",
-        "title": "渲染流程",
-        "description": "浏览器渲染的流程和机制",
+        "title": "浏览器的底层逻辑",
+        "description": "加了一罐汽水，结算按钮怎么跑了？透视购物车，沿全景图看懂从 DOM 到屏幕的渲染流程，再动手修好小店。",
         "status": "published"
       },
       {
@@ -391,7 +287,7 @@ export const categories: readonly Category[] = [
 ]
 
 export const sections = [
-  { id: 'blog', label: '技术文章', defaultCategory: 'js_core' },
+  { id: 'blog', label: '技术文章', defaultCategory: 'ai' },
   { id: 'english', label: '英语学习', defaultCategory: 'english/grammar' },
 ] as const
 
@@ -432,7 +328,11 @@ export function getPageMetadata(pathname: string) {
   const article = getArticle(pathname)
   if (article) return { title: `${article.title} · ${siteMetadata.name}`, description: article.description, noindex: article.status !== 'published', canonical }
   const category = categories.find(item => normalizeRoute(item.path) === normalizeRoute(pathname))
-  if (category) return { title: `${category.label} · ${siteMetadata.name}`, description: `${category.label}学习笔记与文章目录`, noindex: false, canonical }
+  if (category) return {
+    title: `${category.page?.title ?? category.label} · ${siteMetadata.name}`,
+    description: category.page?.description ?? `${category.label}学习笔记与文章目录`,
+    noindex: false, canonical,
+  }
   const page = standalonePages[normalizeRoute(pathname)] || standalonePages['/']
   return { ...page, noindex: false, canonical }
 }

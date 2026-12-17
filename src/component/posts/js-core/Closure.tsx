@@ -1,29 +1,59 @@
 import { useState } from 'react'
 import { Choices, Lab, Results } from './Reading'
 
-function createLikes() {
+function createLike() {
   let count = 0
-  return {
-    like: () => ++count,
-    reset: () => { count = 0 },
-    getCount: () => count,
-  }
+  return () => ++count
 }
 
-function Counter({ title }: { title: string }) {
-  const [counter] = useState(createLikes)
-  const [value, setValue] = useState(0)
-  return <div className="lesson-controls">
-    <button type="button" onClick={() => setValue(counter.like())}>给{title}点赞</button>
-    <button type="button" onClick={() => { counter.reset(); setValue(counter.getCount()) }}>重置{title}</button>
-    <span role="status">{title} · {value} 赞</span>
-  </div>
+function counters() {
+  const a = createLike()
+  const b = createLike()
+  return { A: a, B: b }
 }
+const modes = ['每次重建', '共用一个', '各自保存'] as const
 
 export function Counters() {
+  const [mode, setMode] = useState<typeof modes[number]>('各自保存')
+  const [pair, create] = useState(counters)
+  const [values, display] = useState({ A: 0, B: 0 })
+  const [ended, end] = useState(false)
+  function restart(next: typeof mode) {
+    create(counters())
+    display({ A: 0, B: 0 })
+    setMode(next)
+    end(false)
+  }
+  function hit(id: 'A' | 'B') {
+    const counter = mode === modes[0] ? createLike() : mode === modes[1] ? pair.A : pair[id]
+    const n = counter()
+    display(mode === modes[1] ? { A: n, B: n } : { ...values, [id]: n })
+  }
   return <Lab activity="likes" title="两篇文章，各点几次">
-    <Counter title="作用域" />
-    <Counter title="闭包" />
+    <Choices label="计数器" options={modes} value={mode} onChange={restart} />
+    <div className="js-path">{(['A', 'B'] as const).map(id => <span key={id}>
+      <b>{id} · {values[id]} 赞</b>
+      <button onClick={() => hit(id)}>给 {id} 点赞</button>
+    </span>)}</div>
+    <p role="status">{mode === modes[0] ? '每点一次都从 0 开始，结果总是 1。' : mode === modes[1] ?
+      '两个按钮使用同一个 count。' : ended ? '创建函数已离开调用栈。再点一下，两个闭包仍能访问各自的 count。' : '每篇文章都拿到自己的 like，试试给 A 多点几次。'}</p>
+    <div className="lesson-controls">
+      {mode === modes[2] && <button onClick={() => end(!ended)}>{ended ? '看创建过程' : '看函数返回后'}</button>}
+      <button onClick={() => restart(mode)}>重置计数</button>
+    </div>
+    {ended && <div className="js-source">调用栈 createLike 已返回<br />按钮 A → like → count = {values.A}<br />按钮 B → like → count = {values.B}</div>}
+  </Lab>
+}
+
+export function Life() {
+  const [kept, keep] = useState(true)
+  const [open, setOpen] = useState(true)
+  return <Lab title="哪些地方还引用着点赞函数？">
+    <div className="lesson-controls">
+      <button onClick={() => setOpen(!open)}>{open ? '移除按钮' : '恢复按钮'}</button>
+      <button onClick={() => keep(!kept)}>{kept ? '清除缓存' : '缓存回调'}</button>
+    </div>
+    <p role="status">{open || kept ? [open && '按钮', kept && '缓存'].filter(Boolean).join('、') + ' → like → count' : '没有可达的引用了，环境有机会被回收。这里只演示引用关系。'}</p>
   </Lab>
 }
 

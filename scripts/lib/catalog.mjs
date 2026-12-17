@@ -23,8 +23,8 @@ export function auditCatalog({ root, categories }) {
       if (!['published', 'planned', 'reserved'].includes(article.status)) errors.push(`catalog: invalid status for ${route}`)
       if (article.status === 'reserved' && !article.reason?.trim()) errors.push(`catalog: reserved page ${route} needs a reason`)
       const standalone = route === category.path
-      if (standalone && (category.articles.length !== 1 || article.status !== 'published' || category.navigation)) {
-        errors.push(`catalog: standalone article ${route} must be the only published entry without category navigation`)
+      if (standalone && (category.articles.some(other => other !== article && other.status !== 'reserved') || article.status !== 'published')) {
+        errors.push(`catalog: standalone article ${route} must be the only published entry`)
       }
       const source = path.join(root, standalone ? `pages${route}/Index.mdx` : `pages${article.path}.mdx`)
       if (article.status !== 'planned' && !existsSync(source)) errors.push(`catalog: ${route} has no MDX source`)

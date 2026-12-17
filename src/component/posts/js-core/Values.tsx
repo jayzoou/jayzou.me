@@ -5,38 +5,41 @@ export function Quantity() {
   const [raw, setRaw] = useState('1')
   const number = Number(raw)
   const valid = raw.trim() && Number.isSafeInteger(number) && number >= 1
-  return <Lab title="试一试购物车的加减按钮">
-    <label>输入框里的数量<input value={raw} onChange={event => setRaw(event.target.value)} /></label>
-    <div className="lesson-controls">
-      {['1', '2件', ' ', '', '1e2'].map(item => <button key={item} type="button" onClick={() => setRaw(item)}>
-        {item === ' ' ? '一个空格' : item || '清空'}
-      </button>)}
+  const [convert, setConvert] = useState(false)
+  return <Lab title="多点一个赞，结果是 2 还是 11？">
+    <div className="js-between">
+      <label>初始赞数 <input value={raw} inputMode="numeric" onChange={event => setRaw(event.target.value)} /></label>
+      <button className="js-link" onClick={() => { setRaw('1'); setConvert(false) }}>重置</button>
     </div>
-    <Results rows={[
-      ['value（字符串）', JSON.stringify(raw)], ['value + 1', JSON.stringify(raw + 1)],
-      ['Number(value)', String(number)], ['转成数字后减 1', String(number - 1)],
-      ['校验后加 1', !valid ? '请输入正整数' : Number.isSafeInteger(number + 1) ? number + 1 : '超出安全整数范围'],
-    ]} />
+    <Choices label="读取方式" options={['输入框的值', '转成数字'] as const} value={convert ? '转成数字' : '输入框的值'} onChange={v => setConvert(v === '转成数字')} />
+    <div className="js-formula" role="status">{convert ? String(number) : JSON.stringify(raw)} + 1 = <b>{convert ? String(number + 1) : JSON.stringify(raw + 1)}</b></div>
+    <p>{convert ? '两个数相加。' : '输入框给的是字符串，加号把两段文字拼了起来。'}</p>
+    <details><summary>试试空值和非法输入</summary>
+      <div className="lesson-controls">
+        {['1', '2件', ' ', '', '1e2'].map(item => <button key={item} type="button" onClick={() => setRaw(item)}>
+          {item === ' ' ? '一个空格' : item || '清空'}
+        </button>)}
+      </div>
+      <Results rows={[['Number(value)', String(number)], ['校验后加 1', valid ? Number.isSafeInteger(number + 1) ? number + 1 : '超出安全整数范围' : '请输入正整数']]} />
+    </details>
   </Lab>
 }
 
-const copies = ['直接赋值', '只复制数组', '连商品一起复制'] as const
-export function CopyCart() {
-  const [mode, setMode] = useState<typeof copies[number]>(copies[0])
+const copies = ['直接赋值', '只复制外层', '连统计一起复制'] as const
+
+export function CopyArticle() {
+  const [mode, setMode] = useState<typeof copies[number]>('直接赋值')
   const [added, setAdded] = useState(0)
-  const cart = [{ quantity: 1 }]
-  const backup = mode === copies[0] ? cart : mode === copies[1] ? [...cart] : cart.map(item => ({ ...item }))
-  backup[0].quantity += added
-  return <Lab title="修改备份，原来的商品会变吗？">
+  const post = { stats: { count: 1 } }
+  const backup = mode === copies[0] ? post : mode === copies[1] ? { ...post } : { stats: { ...post.stats } }
+  backup.stats.count += added
+  return <Lab title="修改备份，原文也会变吗？">
     <Choices label="复制方式" value={mode} options={copies} onChange={setMode} />
-    <div className="lesson-controls">
-      <button type="button" onClick={() => setAdded(n => n + 1)}>备份里的杯子加一件</button>
-      <button type="button" onClick={() => setAdded(0)}>重置数量</button>
-    </div>
-    <Results rows={[
-      ['原购物车', cart[0].quantity + ' 件'], ['备份', backup[0].quantity + ' 件'],
-      ['cart === backup', String(cart === backup)], ['cart[0] === backup[0]', String(cart[0] === backup[0])],
-    ]} />
+    <div className="js-source">{['backup = post', 'backup = { ...post }', 'backup = { stats: { ...post.stats } }'][copies.indexOf(mode)]}</div>
+    <div className="js-path"><span>原文<b>{post.stats.count} 赞</b></span>
+      <small>{post.stats === backup.stats ? '↖ 共享统计 ↗' : '各有一份'}</small><span>备份<b>{backup.stats.count} 赞</b></span></div>
+    <div className="lesson-controls"><button onClick={() => setAdded(n => n + 1)}>给备份点赞</button><button onClick={() => setAdded(0)}>重置</button></div>
+    <Results rows={[['post === backup', String(post === backup)], ['post.stats === backup.stats', String(post.stats === backup.stats)]]} />
   </Lab>
 }
 

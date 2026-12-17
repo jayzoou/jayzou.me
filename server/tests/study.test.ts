@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { studySchema } from '../../shared/ai/study.ts'
 import { articles } from '../../src/content/catalog.ts'
 import { preference, stepsFor, studyRequest } from '../../src/lib/ai/learning.ts'
 
@@ -40,4 +41,20 @@ test('every selectable topic has a finite, unique route to published articles on
     assert.equal(new Set(steps.map(s => s.article.path)).size, steps.length)
     assert.ok(steps.every(s => s.article.status === 'published' && s.task))
   }
+})
+
+test('algorithm goals start at the overview, with specific experiments and legacy plans still reachable', () => {
+  const plan = studyRequest('我想学算法')?.plan
+  assert.ok(plan)
+  assert.equal(plan.target, '/posts/algorithm/algorithm_analysis')
+  assert.equal(stepsFor(plan)[1]?.article.path, '/posts/algorithm/hash')
+  for (const [old, topic, section] of [['frequency_count', '频率计数', 'heading-30'], ['asymptotic_notation', '渐近记号', 'heading-31']]) {
+    const resumed = studySchema.parse({ ...plan, target: '/posts/algorithm/' + old })
+    assert.equal(resumed.target, plan.target)
+    assert.equal(stepsFor(resumed)[0]?.anchor, section)
+    const direct = studyRequest('我想学' + topic)?.plan
+    assert.ok(direct)
+    assert.equal(stepsFor(direct)[0]?.anchor, section)
+  }
+  assert.equal(studyRequest('我想学滑动窗口算法')?.plan?.target, '/posts/algorithm/sliding_window')
 })

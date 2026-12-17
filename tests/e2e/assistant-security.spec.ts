@@ -33,13 +33,13 @@ test('article fallback links to real headings without suggesting AI authored a s
   await page.route('**/api/articles/insights', async route => {
     const events = [
       { type: 'start', messageId: 'local' },
-      { type: 'data-reading', data: [{ title: '闭包', path: '/posts/js_core/closure/', anchor: 'heading-0', description: '闭包', excerpt: '原文' }] },
+      { type: 'data-reading', data: [{ title: '闭包', path: '/posts/js_core/', anchor: 'heading-0', description: '闭包', excerpt: '原文' }] },
       { type: 'finish' },
     ]
     await route.fulfill({ headers: { 'x-vercel-ai-ui-message-stream': 'v1' }, contentType: 'text/event-stream',
       body: events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('') + 'data: [DONE]\n\n' })
   })
-  await page.goto('/posts/js_core/closure/')
+  await page.goto('/posts/js_core/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   await page.getByRole('button', { name: 'AI 导读', exact: true }).click()
   const panel = page.getByRole('complementary', { name: '文章 AI 导读' })
@@ -50,8 +50,8 @@ test('article fallback links to real headings without suggesting AI authored a s
 
 test('citations require this reply’s current chapter and supporting text', async ({ page }) => {
   const { version } = await (await page.request.get('/reading-index.json')).json()
-  const ref = { path: '/posts/js_core/closure/', anchor: 'heading-12', version }
-  const stale = { path: '/posts/js_core/promise/', anchor: 'heading-16', version: 'old' }
+  const ref = { path: '/posts/js_core/', anchor: 'heading-12', version }
+  const stale = { path: '/posts/js_core/', anchor: 'heading-16', version: 'old' }
   const references = [ref, stale]
   await page.route('**/api/chat', async route => {
     const events = [
@@ -63,7 +63,7 @@ test('citations require this reply’s current chapter and supporting text', asy
       { type: 'text-start', id: 'content' },
       { type: 'text-delta', id: 'content', delta: [
         '相关数据可以被垃圾回收。【1】', '火星的天气。【1】', '垃圾回收。【2】', '相关数据。【9】',
-        '[虚构出处](/posts/js_core/closure/#heading-3)',
+        '[虚构出处](/posts/js_core/#heading-3)',
       ].join('\n\n') },
       { type: 'text-end', id: 'content' }, { type: 'finish' },
     ]

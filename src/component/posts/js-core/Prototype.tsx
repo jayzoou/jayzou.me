@@ -5,11 +5,12 @@ const properties = ['title', 'like', 'toString', 'missing'] as const
 
 export function LookupChain() {
   const [key, setKey] = useState<typeof properties[number]>('like')
+  const [likes, setLikes] = useState(0)
   const [own, setOwn] = useState(false)
   const [step, setStep] = useState(0)
-  const methods = { like() {} }
-  const article = Object.create(methods, { title: { value: '闭包' } }) as object
-  if (own) Object.defineProperty(article, 'like', { value: () => 2 })
+  const methods = { like(this: { count: number }) { this.count++ } }
+  const article: { title: string; count: number; like: () => void } = Object.assign(Object.create(methods), { title: '英语语法', count: likes })
+  if (own) Object.defineProperty(article, 'like', { value: () => { article.count += 2 } })
   const path: string[] = []
   let current: object | null = article
   while (current !== null) {
@@ -28,6 +29,9 @@ export function LookupChain() {
       </button>
       <button type="button" onClick={() => setStep(0)}>从头查找</button>
     </div>
+    <div className="js-chips">{path.map((label, i) => <span key={label} data-lit={i === step}>{label}</span>)}</div>
+    {key === 'like' && <div className="js-between"><button disabled={!done} onClick={() => { article.like(); setLikes(article.count) }}>执行 a.like()</button>
+      <span>A · {likes} 赞 B · 0 赞</span></div>}
     <p role="status">{path.slice(0, step + 1).join(' → ')} · {done
       ? current ? '在这里找到 ' + key : '查找结束，得到 undefined'
       : '这里没有 ' + key}</p>

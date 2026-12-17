@@ -11,10 +11,10 @@
 新增文章只需添加 MDX 和相应分类的目录项。例如：
 
 ```ts
-{ path: '/posts/js_core/new-topic', title: '新主题', description: '文章摘要', status: 'published' }
+{ path: '/posts/algorithm/new-topic', title: '新主题', description: '文章摘要', status: 'published' }
 ```
 
-新增分类时，在目录中添加分类和文章，并创建 `Index.mdx`：导入通用 `CategoryPage`，传入该分类的 `id`。一级栏目和二级分类读取目录，文章按已发布、待发布分组，各组沿用目录顺序。`navigation: false` 的分类不会出现在分类导航中。如果栏目只有一篇独立教程，允许唯一的已发布文章与分类共用路径，关闭分类导航，直接将正文写入该目录的 `Index.mdx`。
+新增分类时，在目录中添加分类和文章，并创建 `Index.mdx`：导入通用 `CategoryPage`，传入该分类的 `id`。一级栏目和二级分类读取目录，文章按已发布、待发布分组，各组沿用目录顺序。`navigation: false` 的分类不会出现在分类导航中。如果栏目只有一篇独立教程，允许唯一的已发布文章与分类共用路径，直接将正文写入该目录的 `Index.mdx`。导航可直接指向教程，同分类只允许另有 reserved 历史空白页。
 
 `check:content` 会检查元数据遗漏、状态/源文件矛盾、重复路径、分类首页缺失及静态 head 与目录不一致。`scripts/content-policy.mjs` 只是目录中 reserved 项的兼容导出，不单独维护例外。
 
@@ -50,11 +50,57 @@
 
 [LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help`、`/api/articles/streaming/help`、`/api/articles/sdk/help` 或 `/api/articles/agent/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。生产环境下四个入口共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1`、`jay.streaming.learning.v1`、`jay.sdk.learning.v1` 和 `jay.agent.learning.v1`。
 
+## 算法的底层逻辑
+
+[单页总纲](../pages/posts/algorithm/algorithm_analysis.mdx)沿用算法分析的地址和原章节锚点。分类页使用 CategoryPage 的自定义正文，用总纲入口和全景图替代通用文章列表。全景图按 catalog 的 `experiment.branch` 分组，仅链接已发布的实验，名称与入口条件由同一条目的 `method` 和 `condition` 提供。后续文章仍按原路由按需加载。
+
+[算法实验室](../src/component/posts/algorithm/Directory.tsx)、总纲末尾和 13 个实验的原生对话框共用 [Panorama](../src/component/posts/algorithm/Panorama.tsx)。分类页在查询参数 q 和 branch 中保留筛选与展开状态。返回时按来源恢复链接焦点，浏览器后退沿用路由的滚动恢复。总纲分支存于当前历史记录，不改动原章节锚点。实验页底部按分支给出相邻文章。
+
+[LabPage](../src/component/posts/algorithm/Lesson.tsx) 复用交互阅读和直接阅读。合并订单按请求顺序和版本重算，双指针、滑动窗口和二分查找用可回退的实验步骤。切到直接阅读或打开全景图会暂停播放，组件卸载清除定时器。主实验的代码由 MDX 在构建时高亮，步骤只选择对应的行。滑动窗口支持拖动图形和键盘调整滑块，统计加减次数。二分查找统计访问的中点，另计复制结果的成本。
+
+「安排先后」的三篇共用上述入口和阅读模式。画板记录操作，切换撤销规则时按同一组操作重放。上传时间线按预设耗时计算各个文件的起止时刻，演示整批等待和空位补齐，失败也占用原有耗时。缓存将同一组读写交给 FIFO 与 LRU，用 [Map 和双向链表](../src/component/posts/algorithm/linkModel.ts) 维护节点顺序，支持预设步骤和自由读写。画板和缓存不依赖旧剧场进度。
+
+「留下候选」的三个实验从第一次有选择的地方开始，重置或重播可从头观察。单调栈按日期入栈和出栈回放，统计整组气温的比较次数。单调队列从同一份[操作记录](../src/component/posts/algorithm/monotone.ts)读取整天结果和两端进出的步骤。堆与 Top K 按已读份数重算[小顶堆](../src/component/posts/algorithm/topK.ts)，节点按输入位置标识，换位练习读取每次交换前的树。记录只用于短样例回放，正文复杂度指不保留历史的实现。
+
+「拆开问题」的三篇共用可点选的[树图](../src/component/posts/algorithm/TreePlot.tsx)。递归从实际调用与返回记录每一级的小计。树遍历从同一棵 DOM 树生成深度、广度两种顺序和每一步待处理的栈或队列，切换策略保持已访问的节点数。直接阅读时显示 Mermaid 结构图。旧剧场的章节锚点和阅读模式参数仍有效，实验不读取旧的解锁记录。二叉搜索树按插入顺序构造，查找路径、树高和中序遍历均取自实际生成的树。最后一篇可回到总纲的全景图。
+
+[演示](../src/component/posts/algorithm/)沿用 Reading。实验和动态结果排除在知识库外，正文和 Shiki 代码静态输出。四件商品按实际查找轨迹点亮，切换阅读模式保留选择并暂停回放。大规模订单、增长曲线和批次对比按公式推算操作次数，不测运行耗时。按批次更新时，每两个相邻批次间同步一个改名项。
+
+[旧链接](../scripts/article-redirects.ts)将频率计数和渐近记号分别导向 heading-30 与 heading-31，查询参数和已知小节片段随链接迁移。旧学习目标按主题恢复到总纲，泛算法学习从第一节开始。构建后运行 `npm run test:e2e -- algorithm` 检查迁移、全景分支、计数与各分支实验。检索回归增加了频率计数和时间复杂度两题，共 26 题，要求至少 22 题命中支持片段，另外逐题验证最终选用的证据。
+
+## 浏览器的底层逻辑
+
+[浏览器教程](../pages/posts/frontend/rendering.mdx)保留原正文地址、两张插图与 heading-0 到 heading-25 的含义。heading-26 新增 DOM 与画面时差，Vue 与 JS 直接链接到这里。分类导航从目录计算，只有一篇已发布文章时直接打开它。前端开发的分类页仍可从正文返回，五个待写条目继续由目录维护。
+
+[实验组件](../src/component/posts/frontend/)复用汽水插图、文章目录、章节锚点和阅读开关。带 ?mode=read 和章节片段的首次访问，在折起实验后重新定位标题。切换阅读方式保留本页选择，停止推进隐藏的回放。实验用 data-knowledge-exclude 排除，重要结论、示例和两张静态图保留在正文。页面末尾使用现有 ExploreEntry 打开文章构建记录，标题观察只在选中后读取布局，退出或离页解除订阅。
+
+开场位移来自按钮和原位标记的相对位置，布局卡用 ResizeObserver 跟踪尺寸。读写对照对同一批独立元素执行两种操作，耗时包含最后一次几何读取。加载模型按 100 ms 一格推演头部两份外部经典脚本，首屏取示例商品已解析、样式表就绪且主线程可用的时刻。绘制分层、合成路径和屏幕回放仅作示意，综合实验按示例条件给出相对压力档位。构建后运行 `npm run test:e2e -- browser-rendering.spec.ts` 检查桌面、手机与窄屏。
+
+## 设计模式的底层逻辑
+
+[单页教程](../pages/posts/design_patterns/Index.mdx) 是设计模式分类唯一的文章。四个小店场景、八个模式、包装对比、综合实验和判断图共用一个目录。实验位于 [design-patterns](../src/component/posts/design-patterns/)，沿用 JavaScript 教程的阅读开关。切换直接阅读时保留实验状态，暂停播放。各节正文、示例和答案静态输出，实验和动态结果用 `data-knowledge-exclude` 排除在知识库外。
+
+同一笔订单共享配送方式和奶茶小料。查询实验从内向外组合用户选择的函数，每轮用独立缓存查询两次。结果、日志、读库次数和回放均来自实际调用。页面不请求真实商品数据。`shared/ai/chapters.ts` 将八个旧标识解析到新章节，学习路线和助手对照按章节定位。`scripts/article-redirects.ts` 在开发和静态构建中把旧链接导向相应实验，保留阅读参数，日志和代理的对比锚点指向第五节。
+
+## JavaScript 的底层逻辑
+
+`pages/posts/js_core/Index.mdx` 是 JS 核心唯一的已发布正文。`src/component/posts/js-core/` 提供开场点赞、可点读代码、全景图、分章实验和结尾修复。实验与阅读开关用 `data-knowledge-exclude` 排除，静态正文保留示例、推导和答案。`?mode=read` 隐藏实验，同页切换保留选择并暂停播放。
+
+点赞实验用两个本地对象和原生 Promise 模拟请求，读者控制服务器回复顺序。结尾对照回调读取 current 和点击时保存 target。作用域声明和并发耗时采用固定示例。`src/component/posts/event-loop/` 的两道顺序题支持逐步推演和浏览器原生回调验证。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。模型请求失败时界面标明作者提示来源，离线判题和正文解析在浏览器本地完成。
+
+`shared/ai/chapters.ts` 让学习路线沿用七个旧标识，页面链接和文章引用统一指向 `/posts/js_core/` 的章节。`scripts/article-redirects.ts` 与开发服务器、构建脚本共用跳转表。兼容页面标记 noindex，由浏览器转换旧章节片段并保留查询参数。没有脚本时仍能到达对应章节。两条历史空白 URL 保留 reserved 状态。
+
+## Vue 的底层逻辑
+
+Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正文可以出现在技术文章的分类导航里，仍须是该分类唯一的已发布条目。原六篇正文从目录移除，[旧地址映射](../scripts/article-redirects.ts)复用语法教程的开发转发和静态兼容页。学习路线和检索引用统一指向单页锚点。学习目标可带可选的 topic，明确提到 nextTick 或 SSR 时分别从第 5、7 章开始。
+
+[实验区](../src/component/posts/vue/)由 React 管理，首屏、依赖图、首屏加载时间线和回放使用教学模型。为验证 key、nextTick 和组件生命周期，直接声明锁文件已有的 Vue 3.5.27。仅本页挂载后动态加载 Vue 运行时，在三个独立容器中执行实验，退出时分别卸载。Vite 插件在构建时通过 vue/compiler-sfc 编译两份固定模板，页面只获取输出字符串。构建后用 `npm run test:e2e -- vue.spec.ts` 检查桌面和手机操作、全景图与兼容链接。
+
 ## 英语语法的底层逻辑
 
 「英语学习」从目录直达[单页正文](../pages/posts/english/grammar/Index.mdx)。布局省略重复的分类返回链接与翻页，保留文章目录、章节复制和阅读工具。构建时从 Vite manifest 取得该独立页面样式并链接到静态 HTML，让浏览器在定位章节前按最终尺寸排版。
 
-[交互例句](../src/component/posts/english/Grammar.tsx)只用局部状态，初次渲染与静态输出一致。正文保留检索证据，按钮和操作提示不进入知识库。学习路线的阅读起点和练习分别指向第 1、6 节。原练习接口、模型配额和专用测试命令已移除。算法和设计模式共用的 [Theater](../src/component/posts/theater/Theater.tsx) 仍独立运行。
+[交互例句](../src/component/posts/english/Grammar.tsx)只用局部状态，初次渲染与静态输出一致。正文保留检索证据，按钮和操作提示不进入知识库。学习路线的阅读起点和练习分别指向第 1、6 节。原练习接口、模型配额和专用测试命令已移除。
 
 [旧地址映射](../scripts/grammar-redirects.ts)在开发时由 Vite 转发，静态站点在生成正文后输出带 noindex、canonical 和跳转目标的兼容页。旧地址不在内容目录中。更改章节时一并检查跳转、学习路线、检索证据和页尾回看链接。构建后运行 `npm run test:e2e -- grammar.spec.ts` 检查交互与书签。
 
@@ -222,21 +268,15 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 知识导出按分类分片：`export-knowledge.mjs` 从 catalog 选择 published 文章、从静态 HTML 的 main 提取正文和 h1–h3 锚点（排除 AI 导读、导航、复制控件与图表源码），分类内按 gzip 50 KiB 贪心打包成 `build/api/server/data/knowledge/<分类-slug>[-N].json` 分片，逐片原子替换；manifest `knowledge.json`（version + 分片文件/篇数/路径）最后提交，是读取端的提交点（commit point），提交后清理未列出的旧分片。内容哈希生成 version，分片与 manifest 分别通过 Zod 校验。服务端启动只解析 manifest（`KnowledgeStore`），正文分片按需懒加载并缓存：`/health` 与计数不触发分片读取，搜索/导读加载全量快照，单篇点拨只加载所在分片。生产启动要求 manifest 存在。开发正文变化后运行 `npm run build:knowledge`，然后重启 API。
 
-JS 核心的《值与类型》《作用域》《闭包》《this》《原型》和《Promise》在连续正文中插入实验。组件位于 `src/component/posts/js-core/`。每篇只导入自己的实验和共用的 `Reading`，不阻断目录、文章导读和上下篇导航。`?mode=read` 隐藏实验，同页切换保留实验状态。题目解析和示例结果保留在静态正文中，实验面板与阅读开关不进入知识快照。作用域声明使用预设推导，Promise 链使用手动完成的本地请求，并发时间线按固定耗时计算。
-
-《事件循环》的正文和解析由同一个 MDX 文件渲染。交互阅读按预设步骤显示场景，分支选择保存在本机。直接阅读展开完整正文，指向未揭晓章节的文章锚点可直接打开对应章节。模式切换保留练习状态，两道顺序题分别使用固定推演步骤和浏览器原生回调。可交互面板用 `data-knowledge-exclude` 标记，知识快照保留代码和解析。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。模型请求失败时界面标明作者提示来源，离线判题和正文解析在浏览器本地完成。
-
 逐幕推进与折叠解析共用 `ContentReveal`。文章控制何时播放，样式控制入场节奏并遵循系统的减少动态效果设置。恢复阅读进度时直接显示已揭晓的正文。
 
-设计模式系列的八篇文章也使用 `Theater` 与 `SceneQuestion`。常规写法、新需求和前后对照使用 `src/component/posts/design-patterns/` 中的本地实验。对照将同一组操作分别交给两版实现，两栏先显示本篇要比较的观察项，重跑时从相同的初始数据开始。幕次保存在本机，实验状态在同一页面切换阅读模式时保留。新版使用独立存储键，读过旧版的读者可以从第一幕开始。直接阅读和静态正文保留操作结果与解析，旧章节锚点指向重写后的对应内容。分类页和上下篇的阅读顺序来自 `src/content/catalog.ts`。
-
-算法系列共 16 篇，分组标题由目录中每组首篇的 `partTitle` 提供，筛选时隐藏。读者可按分析与查表、数组与查找、栈与队列及链表、递归与树的顺序阅读。算法分析、Map 与 Set、数组、二分查找、栈与队列基础、链表、树遍历沿用剧场和直接阅读，其他文章在正文中嵌入可选演示。交互组件位于 `src/component/posts/algorithm/`，使用本地数据，上传时间线按固定时长推算，不发请求。演示区不进入知识快照，推导、代码和示例结果保留在静态正文。
+算法实验室有一篇总纲和 13 个独立实验。每个实验沿用原网址，进入即可操作，也可切到直接阅读。交互组件位于 `src/component/posts/algorithm/`，使用本地数据，上传时间线按固定时长推算，不发请求。演示区不进入知识快照，推导、代码和示例结果保留在静态正文。
 
 `shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件；ToolCard 用按工具名注册的渲染表，新增工具只需添加渲染器与契约 Schema。首页在当前标签页保存草稿、待完成问题和最近的完整对话轮次，流式期间存储写入经 400ms 防抖并在页面隐藏/卸载时落盘；会话恢复与持久化、滚动跟随、撤销计时分别由 `useChatSession`、`useChatFollow`、`useChatUndo` 承担。未收到结束事件的流标记为中断，重试成功后才替换原回复。文章问答传输有界的用户问题及所选章节、近期列表的路径、锚点和可选版本，由 API 从已发布快照解析。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
 
 ### 首页文章检索与追问
 
-1. `scripts/export-knowledge.mjs` 保留段落与代码块的换行边界。构建按 `shared/ai/activities.ts` 核对交互组件标记、目标与关联锚点，仅登记《闭包》的点赞和循环变量实验。部署到静态站的 `reading-index.json` 只列版本和已发布文章的可用锚点。文章页和有来源卡片的对话按需读取该文件，未通过核对时不提供相应操作。
+1. `scripts/export-knowledge.mjs` 保留段落与代码块的换行边界。构建按 `shared/ai/activities.ts` 核对交互组件标记、目标与关联锚点，仅登记 JavaScript 闭包章节的点赞和循环变量实验。部署到静态站的 `reading-index.json` 只列版本和已发布文章的可用锚点。文章页和有来源卡片的对话按需读取该文件，未通过核对时不提供相应操作。
 2. 每份知识快照第一次执行章节查询时建立内存倒排索引。正文每段最多约 440 字符，超长块相邻片段重叠 80 字符。中文用 `Intl.Segmenter` 配合技术词表和语法术语，英文保留标识符和成员访问。问题里只有一个明确的英文标识符时，正文中该词的匹配权重提高四分之一。按词的稀有度、正文词频及长度打分，结合标题、摘要、小节、实验词和覆盖率，降低只复述问题的片段排名。每篇取最佳片段，保留最高分 52% 以上的前三篇。无明确对象且前两名接近时先询问读者。
 3. `server/src/chatReference.ts` 解析本轮指定的对象、手选章节、上一轮来源与有序列表。客户端不上传助手回答或卡片摘录。序号按原列表解释，疑义或过期引用可直接澄清。追问可在同篇重搜，明确切换文章时从当前问题重新组织历史。手选引用随提问消费一次，移除引用时在下一条消息标记上下文起点。开始新对话后不再带入旧消息。文章返回使用路由状态，带回章节不会自动发送。不保存模式离开页面后不会恢复旧会话。
 4. 命中阅读分支后调用一次模型，只提供问题、必要的用户历史和一至两段带编号的证据，不提供工具、站点实现目录或个人简历。来源由服务端在 SSE 开始时发出。暂停生成、预算耗尽或首段失败时仍可查看来源。纯文字模式保留引用元数据，隐藏卡片。明确的推荐列表、站点探索和工具教学仍走各自流程。

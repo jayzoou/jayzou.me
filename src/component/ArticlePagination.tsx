@@ -4,7 +4,8 @@ import { readArticleListOrigin } from '../lib/articleNavigation'
 import ArticleReturnLink from './ArticleReturnLink'
 
 const ArticlePagination = ({ article, category }: { article: Article; category: Category }) => {
-  const published = category.articles.filter(item => item.status === 'published')
+  const branch = article.experiment?.branch
+  const published = category.articles.filter(item => item.status === 'published' && (!branch || item.experiment?.branch === branch))
   const index = published.indexOf(article)
   const previous = index > 0 ? published[index - 1] : undefined
   const next = published[index + 1]
@@ -14,10 +15,10 @@ const ArticlePagination = ({ article, category }: { article: Article; category: 
   return <nav className="article-pagination" aria-label="继续阅读">
     {(previous || next) && <div className="article-neighbors">
       {previous && <Link to={previous.path} state={state} rel="prev">
-        <span>← 上一篇</span><strong>{previous.title}</strong>
+        <span>{branch ? '← 同一分支' : '← 上一篇'}</span><strong>{previous.title}</strong>
       </Link>}
       {next && <Link to={next.path} state={state} rel="next">
-        <span>下一篇 →</span><strong>{next.title}</strong>
+        <span>{branch ? '同一分支 →' : '下一篇 →'}</span><strong>{next.title}</strong>
       </Link>}
     </div>}
     <ArticleReturnLink categoryPath={category.path} className="article-back">返回{category.label}目录</ArticleReturnLink>

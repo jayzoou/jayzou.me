@@ -1,77 +1,66 @@
-import SalesWindow from '../../../src/component/posts/algorithm/SalesWindow'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import MovingWindow, { Substring } from '../../../src/component/posts/algorithm/MovingWindow'
 
-# 滑动窗口，为什么不用从头再算？
+# 滑动窗口
 
-小店开张六天，每天的销售额分别是 3、5、2、8、4、6 万元。哪三个连续的日子卖得最多？
+<LabPage>
 
-头三天是 3 加 5 加 2，一共 10 万。第二天到第四天呢？
+<Heading2 id="heading-1" className="al-first">连续三天，哪几天卖得最多？</Heading2>
 
-刚要写下 5 加 2 加 8，你可能就发现了，5 和 2 刚才已经加过一遍了。
-
-## 拿掉第一天，添上第四天
-
-| 哪几天 | 怎么算 | 合计（万元） |
-| --- | --- | ---: |
-| 1 到 3 | 3 + 5 + 2 | 10 |
-| 2 到 4 | 10 − 3 + 8 | 15 |
-| 3 到 5 | 15 − 5 + 4 | 14 |
-| 4 到 6 | 14 − 2 + 6 | 18 |
-
-<SalesWindow />
-
-想象拿张纸，挖个刚好能看见三个数字的方框。每往右挪一格，左边少一个数，右边多一个数。这个方框就是**滑动窗口**。
+<MovingWindow>
 
 ```js
 function bestSales(sales, days) {
   if (!Number.isInteger(days) || days < 1 || days > sales.length) return null
-
-  let sum = 0
-  for (let i = 0; i < days; i++) sum += sales[i]
+  let sum = sales[0]
+  for (let i = 1; i < days; i++) sum += sales[i]
   let best = sum
-
-  for (let right = days; right < sales.length; right++) {
-    sum -= sales[right - days]
-    sum += sales[right]
+  for (let i = days; i < sales.length; i++) {
+    sum = sum - sales[i - days] + sales[i]
     best = Math.max(best, sum)
   }
   return best
 }
 ```
 
-假如改成连续 30 天，窗口每挪一次，依然只做一次减法和一次加法。把第一段也算进去，每天的钱加进来一次，最多减出去一次，总共花 $O(n)$ 时间。
+</MovingWindow>
 
-## 窗口一定要一样宽吗？
+小店头三天卖了 3、5、2 万元，合计 10 万。第四天卖了 8 万。框住连续三天，每往右挪一格，**左边少一个数，右边多一个数**。这就是滑动窗口。中间的 5 和 2 都算过了，直接用昨天的合计，减去 3，加上 8，得到 15 万。
 
-看看 `abcbd`。想在里面截一段连续的字母，越长越好，但每个字母只能出现一次。
+**三天刚好打平。** 从头加三个数要两次加法，复用要一次减法、一次加法。把连续天数调到五天，再移动一次。从头算要四次，复用仍然只要两次。窗口只有两天时，直接相加反而更省。
 
-读到 `abc`，一切顺利。再来一个 b，变成 `abcb`。从左边拿走 a，剩下 `bcb`，怎么还有两个 b？那就继续拿，直到把旧的 b 拿走。剩下 `cb`，接上 d 就是 `cbd`。
+一共 $n$ 天，窗口宽 $k$ 天。从头算要做 $(n-k+1)(k-1)$ 次加法。复用时，第一段做 $k-1$ 次加法，之后每次两步，一共 $k-1+2(n-k)$ 次加减。时间 $O(n)$。只需记住当前合计和迄今最高合计，额外空间 $O(1)$。
 
-所以最长有三个字母，`abc` 和 `cbd` 都行。不能只把中间那个 b 挖掉，拼成 `acbd`，题目要的是连续的一段。
+<Heading2 id="heading-2">窗口一定要一样宽吗？</Heading2>
+
+在 `abcbd` 里截出一段连续的字母，越长越好，每个字母只能出现一次。右边读到第二个 b，左边要往里收几次？
+
+<Substring>
 
 ```js
 function longestUnique(text) {
-  const letters = Array.from(text)
-  const seen = new Set()
-  let left = 0
-  let best = 0
-  for (let right = 0; right < letters.length; right++) {
-    while (seen.has(letters[right])) {
-      seen.delete(letters[left])
-      left++
-    }
-    seen.add(letters[right])
-    best = Math.max(best, right - left + 1)
+  const letters = Array.from(text), seen = new Set()
+  let left = 0, best = 0
+  for (const letter of letters) {
+    while (seen.has(letter)) seen.delete(letters[left++])
+    seen.add(letter)
+    best = Math.max(best, seen.size)
   }
   return best
 }
 ```
 
-## 左边为什么不用退回去？
+</Substring>
 
-刚才为了留下第二个 b，开头的 a 和第一个 b 都被移出去了。将来再接多少字母，只要从 a 或第一个 b 开始，里面还是有两个 b。这两个起点以后都不用试了。
+读到 `abcb`，从左边移走 a，还剩 `bcb`，仍然有两个 b。再移走旧的 b，留下 `cb`，接上 d 得到 `cbd`。最长是三个字母，`abc` 和 `cbd` 都行。挖掉中间一个 b 拼出的 `acbd` 不连续。
 
-再看代码，`for` 里面还有个 `while`，会不会是平方级？右边最多走完整串，左边也最多走完整串。按集合操作平均常数时间估算，合起来仍是 $O(n)$。这里把字符串按 Unicode 码点拆开，数组和集合最多占 $O(n)$ 空间。
+<Heading2 id="heading-3">左边为什么不用退回去？</Heading2>
 
-回到销售额。要找每三天里**最高的一天**，原来的最高值一旦移出去，该拿什么补上？留着这个问题，到[单调队列](/posts/algorithm/monotonic_queue/)再试。
+只要从 a 或旧的 b 开始，再往右添多少个字母，都绕不开两个 b。这两个起点以后不用再试。虽然循环里还有循环，左右两边各自最多走完整串。按集合操作平均常数时间估算，合计 $O(n)$ 时间。按 Unicode 码点拆开的数组和集合最多占 $O(n)$ 空间。
 
-刚才我们一次跳过了两个不可能的起点。假如数字有序，有时一眼就能排除一半。[猜个数试试](/posts/algorithm/binary_search/)。
+回到销售额，切到「最高一天」，把三天的窗口拉到最后。8 万离开后，光知道昨天的最高值是 8，推不出今天最高是 6。想想还得记住哪些候选。
+
+<Takeaway answers={['找连续一段的最佳结果','边界向前走，能更新窗口内的信息','重算相邻窗口共享的部分','要维护合计、集合或其他候选数据']} next="monotonic_queue" question="最高的那天离开后，谁能接替它？" />
+
+</LabPage>

@@ -98,14 +98,14 @@ test('the preview and the skills canvas share a curve experiment and switch live
 })
 
 test('the article remains usable after exploring a feature without a mounted instance', async ({ page }) => {
-  const panel = await open(page, '/posts/js_core/closure/')
+  const panel = await open(page, '/posts/js_core/')
   await panel.getByRole('button', { name: /技能图谱.*独立实验/ }).click()
   await expect(panel.getByRole('slider', { name: '终点控制距离' })).toBeVisible()
   await panel.getByRole('button', { name: '返回功能列表' }).click()
   await panel.getByRole('button', { name: /交互小猫/ }).click()
   await expect(panel.getByText('实时 · 页头小猫')).toBeVisible()
   await panel.getByRole('button', { name: '退出探索' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('闭包')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')
   await expect(page.getByRole('button', { name: 'AI 导读' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })

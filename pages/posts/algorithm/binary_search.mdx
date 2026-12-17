@@ -1,157 +1,84 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { binarySearch } from '../../../src/component/posts/algorithm/episodes'
-import { GuessNumber, PriceScan, PriceBoundaries } from '../../../src/component/posts/algorithm/PriceBoundaries'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import { GuessNumber, PriceBoundaries, Late } from '../../../src/component/posts/algorithm/PriceBoundaries'
 
-# 二分查找为什么能少找一半？
+# 二分查找
 
-我想了一个 1 到 100 之间的整数。你猜 50，我说小了。接下来，你还会猜 49 吗？
+<LabPage>
 
-只猜了一个数，却排除了五十个。要是把这 100 个数写在卡片上，打乱后扣在桌上，请你找出 75，翻开正中间那张是 50，你还能把左边的都拿走吗？
+<Heading2 id="heading-4" className="al-first">圈出 100 到 200 元的商品</Heading2>
 
-**看完一个位置，能不能确定一整段都不用再看？** 这是我们用二分查找之前要想清楚的事。
-
-<Theater episode={binarySearch}>
-
-<Scene beat="initial" label="猜完数字，再来筛商品">
-
-<h2 id="heading-1">猜完数字，再来筛商品</h2>
-
-<Interaction>
-  <GuessNumber />
-</Interaction>
-
-假如范围是 1 到 15，猜 8，无论偏大偏小，最多都只剩七个数。猜 1 要是小了，却还有十四个数要考虑。这就是我们喜欢先猜中间那个数的原因。
-
-现在，顾客把预算调到了 100 到 200 元，两头都算。商品已经按价格排好了。
-
-70、90、100、100、150、200、200、220、260。
-
-先不管顺序，看看逐条筛选会留下哪几件。
-
-<Interaction>
-  <PriceScan />
-</Interaction>
-
-<Answer summary="核对逐条筛选">
-
-检查 9 件，留下 5 件，价格是 100、100、150、200、200 元。没有顺序保证时，逐条看是很自然的做法。
+<PriceBoundaries>
 
 ```js
-const matches = prices.filter(price => price >= 100 && price <= 200)
-```
-
-</Answer>
-
-<Continue beat="initial">看看排好序的列表能省掉什么</Continue>
-
-</Scene>
-
-<Scene beat="challenge" label="价格已经有序，可以跳过哪一段">
-
-<h2 id="heading-2">价格已经有序，可以跳过哪一段？</h2>
-
-用户经常拖动预算滑杆，每次都要对同一份列表重新筛选。既然价格已经排好，符合预算的商品会连在一起。只要找到它们从哪里开始、到哪里结束，就能把这一段取出来。
-
-先问每件商品一个问题，“到 100 元了吗？”
-
-否、否、**是**、是、是、是、是、是、是。
-
-我们要找的是第一个“是”。中间那件 150 元，答案是“是”。它右边当然也都是“是”，可它们已经没机会当第一个了。先记住 150，再往左找。
-
-左边四件，取靠左的中点 90。连 90 都不够，它前面的也不用看了。剩下两件都是 100，取靠左那件，找到起点。
-
-<Continue beat="challenge">用同样的办法找到另一条边界</Continue>
-
-</Scene>
-
-<Scene beat="idea" label="找到两个第一个">
-
-<h2 id="heading-3">一个找起点，一个找取到哪里为止</h2>
-
-- **起点**找第一件大于或等于 100 元的商品。两件 100 元都要留下，所以遇到 100 还要往左找。
-- **终点**找第一件严格大于 200 元的商品。本例是 220 元。取到这件之前就停，两件 200 元都会留下。
-
-为什么第二次不找“最后一个等于 200”？假如没有 200，只有 190 和 220，我们照样知道该在 220 前面停下来。把问题改成“超过 200 了吗”，又得到一串先否后是的答案。
-
-下面的 `left` 和 `right` 都算在待查范围里。中点已经查过，下一轮就从它旁边开始。`first` 记下目前最靠左的“是”，一个都没找到就保留数组长度。
-
-```js
-function firstPrice(prices, meetsCondition) {
-  let left = 0
-  let right = prices.length - 1
-  let first = prices.length
-
+function boundary(prices, value, upper, any = false) {
+  let left = 0, right = prices.length - 1
+  let answer = prices.length
   while (left <= right) {
-    const mid = left + Math.floor((right - left) / 2)
-    if (meetsCondition(prices[mid])) {
-      first = mid
+    const mid = Math.floor((left + right) / 2)
+    if (any && prices[mid] === value) return mid
+    if (upper ? prices[mid] > value : prices[mid] >= value) {
+      answer = mid
       right = mid - 1
-    } else {
-      left = mid + 1
-    }
+    } else left = mid + 1
   }
-  return first
+  return any ? prices.length : answer
 }
-
-const start = firstPrice(prices, price => price >= 100)
-const end = firstPrice(prices, price => price > 200)
-const matches = prices.slice(start, end)
+const start = boundary(prices, min, false)
+const end = boundary(prices, max, true)
+const result = prices.slice(start, end)
 ```
 
-如果从头到尾都没有符合条件的商品，边界就在列表末尾之后。两条边界重合时，没有一段可以取，结果自然是空列表。
+</PriceBoundaries>
 
-<Continue beat="idea">自己走一遍两个边界</Continue>
+九件商品，逐条检查要看九次。价格从低到高排好了，就能先看正中的 150。只要找到两条边界，中间整段都符合条件。这里的次数只算看了几个中点，两趟分别找起点和终点。
 
-</Scene>
+<Heading2 id="heading-2">价格已经有序，可以跳过哪一段？</Heading2>
 
-<Scene beat="compare" label="自己决定每一步该查哪边">
+找第一件至少 100 元的商品。150 符合，先记下它，右边不可能有更早的位置。接着看左半边的 90，它不够，左边也都不够。这样每次都能排除约一半候选。
 
-<h2 id="heading-4">自己决定每一步该查哪边</h2>
+换成「找任意一个」，第一次遇到 100 就能停。切回「找第一个」，相同价格可能还有更早的位置。**什么时候停，取决于你要的答案。**
 
-先试 100–200 元。每次看中点，判断要不要先记下它。完成后再试「恰好 200 元」和没有匹配的区间。点错会提示当前价格为什么应该留下或排除。
+<Heading2 id="heading-3">二分查找价格区间，起点和终点怎么找？</Heading2>
 
-<Interaction>
-  <PriceBoundaries />
-</Interaction>
+商品价格有重复，100 到 200 元两头都算。**起点**找第一件大于或等于 100 元的商品。遇到 100 还要往左找，直到确认没有更早的一件。本例从第 3 件开始。
 
-<Answer summary="核对默认区间的两次查找">
+**终点**找第一件严格大于 200 元的商品。遇到 200 要继续往右。本例到第 8 件的 220 元之前停，取第 3 到第 7 件，两件 100 和两件 200 都留下了。
 
-| 找哪一条边界 | 按顺序检查的中点 | 答案 |
-| --- | --- | --- |
-| 第一件至少 100 元 | 150、90、100 | 第 3 件，100 元 |
-| 第一件超过 200 元 | 150、200、220 | 第 8 件，220 元 |
+这就是左闭右开区间 $[start,end)$。两条边界相同，结果为空。比如 101 到 140 元，两边都指向 150。若没有商品符合边界条件，就把边界放到列表末尾之后。
 
-取第 3 件到第 8 件之前，和逐条筛选得到同样的 5 件商品。逐条筛选看了 9 件，二分共检查了 6 次中点。把这 5 件拿出来也有成本。找边界需要 $O(\log n)$ 次量级的检查，再取出 $k$ 个结果，总时间按 $O(\log n + k)$ 算。这里的列表已经排好序，排序成本需要另算。
+<details className="al-extra">
+<summary>把六次检查按顺序写下来</summary>
 
-</Answer>
+| 找哪一条线 | 先看 | 再看 | 最后看 | 停在哪里 |
+| --- | --- | --- | --- | --- |
+| 第一个至少 100 | 150，记下 | 90，太低 | 100，记下 | 第 3 件 |
+| 第一个超过 200 | 150，太低 | 200，还不够 | 220，记下 | 第 8 件 |
 
-<Continue beat="compare">换成时间戳判断一次</Continue>
+第一趟记下 150 时，右边还有符合条件的商品。它们都比 150 出现得晚，所以不用继续比较。第二趟重新搜索全表，目标变了，第一趟排除的部分里可能恰好藏着终点。
 
-</Scene>
+</details>
 
-<Scene beat="practice" label="找到第一条超过截止时间的记录">
+<Heading2 id="heading-1">猜数字也能一次排除一半</Heading2>
 
-<h2 id="heading-5">时间有序，也可以找第一条越界记录</h2>
+<GuessNumber />
 
-活动签到按时间排好。9:00 整签到还算准时。若要找到第一条迟到记录，搜索条件应该是哪一个？
+从 1 到 15 中猜一个整数。先猜 8，不管偏大偏小，最多剩七个候选。再选剩余部分的中间，最多剩三个，再剩一个。最多四次就能猜中。
 
-<SceneQuestion beat="practice" options={[
-  { value: 'retry', label: '时间大于或等于 9:00', hint: '把 9:00 整代进去。按题意，这条记录应该留在准时组里。' },
-  { value: 'apply', label: '时间严格晚于 9:00' },
-]} />
+<Heading2 id="heading-5">时间有序，也能找第一条越界记录</Heading2>
 
-</Scene>
+签到记录按时间排列。9:00 整还算准时，要找到第一条迟到记录，应该用哪个条件？
 
-<Scene beat="complete" label="先识别有序条件，再决定能丢掉哪一半">
+<Late />
 
-<h2 id="heading-6">先检查顺序，再找边界</h2>
+迟到从严格晚于 9:00 开始。只要判断结果沿着列表从「不符合」变到「符合」，中间最多切换一次，就可以用二分法找第一个符合的位置。
 
-给定截止时间，前面的签到都准时，后面的签到都迟到，边界就在中间那处变化上。二分能这么快，是因为看一个位置之后，能确定一整段都不必再查。如果当前数据按姓名排，时间顺序没有保证，就猜完数字，再来筛商品。
+<Heading2 id="heading-6">先检查顺序，再找边界</Heading2>
 
-如果你只想按编号取一件商品，[用 Map 建索引](/posts/algorithm/hash/)也很方便。
+打乱价格再找 100 到 200 元。第一件 200 被漏掉，第六件 70 反而落在区间里。判断结果来回变化，排除整段的理由就不成立了。
 
-到这里，我们已经试过从头找、从两头找、从中间找。接下来换个场景，画板上按一下撤销，为什么总能找到最后画的那一笔？[去画两笔试试](/posts/algorithm/stack_base/)。
+有序时，找两条边界花 $O(\log n)$ 时间，额外空间 $O(1)$。把 $k$ 件商品复制出来还要 $O(k)$ 时间和空间。只查一次无序数据，逐条检查通常更合算。
 
-</Scene>
+<Takeaway answers={['一次找全区间内的商品','每条边界的判断只从假变真一次','逐件核对区间外的商品','要有顺序，还要分清等号放哪边']} next="tree_binary" question="同样利用大小关系，换成树也能每次排除一半吗？" />
 
-</Theater>
+</LabPage>

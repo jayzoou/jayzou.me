@@ -21,7 +21,8 @@ const PageList = ({ category, progress }: {
   const query = hydrated ? search.get('q') || '' : ''
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const published = category.articles.filter(page => page.status === 'published' &&
-    terms.every(term => `${page.title} ${page.description}`.toLowerCase().includes(term)))
+    terms.every(term => [page.title, page.description, page.experiment?.method, page.experiment?.condition]
+      .join(' ').toLowerCase().includes(term)))
   const planned = category.articles.filter(page => page.status === 'planned')
 
   useEffect(() => setHydrated(true), [])

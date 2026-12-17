@@ -1,89 +1,49 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { lruList } from '../../../src/component/posts/algorithm/episodes'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
 import LruCache from '../../../src/component/posts/algorithm/LruCache'
 import Links from '../../../src/component/posts/algorithm/Links'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 有了数组，为什么还需要链表？
+# 链表与 LRU
 
-假设我们把刚看过的三件商品缓存在本地。再点进去，直接从缓存里读，省得重新请求。等你点开第四件，就得腾个位置了。
+<LabPage>
 
-你会删掉哪一件？
+<Heading2 id="heading-1" className="al-first">刚看过 A，还要删它吗？</Heading2>
 
-<Theater episode={lruList}>
-
-<Scene beat="initial" label="缓存满了，逐出最早进来的">
-
-<h2 id="heading-1">缓存满了，逐出最早进来的</h2>
-
-依次存 A、B、C，读一次 A，再存 D。容量 3，D 进来时谁被逐出？
-
-<Interaction>
-  <LruCache stage="initial" />
-</Interaction>
-
-<Answer summary="查看第一版的写法和结果">
-
-删掉 A。按放进来的顺序，它确实最早。`Map` 会保留插入顺序，取出第一个键就能找到它。已有的键只更新值，不必腾位置。
+<LruCache>
 
 ```js
 const cache = new Map()
-function put(key, val) {
-  if (!cache.has(key) && cache.size >= 3) cache.delete(cache.keys().next().value)
-  cache.set(key, val)
+function get(key) {
+  if (!cache.has(key)) return
+  const value = cache.get(key)
+  put(key, value)
+  return value
+}
+function put(key, value) {
+  cache.delete(key)
+  cache.set(key, value)
+  if (cache.size > 3) cache.delete(cache.keys().next().value)
 }
 ```
 
-</Answer>
+</LruCache>
 
-<Continue beat="initial">A 刚被读过，也被逐出？</Continue>
+小店只缓存三件商品，已经按顺序存了 A、B、C。刚刚又看了一次 A，现在想把 D 也放进去。两种策略都只做一件事，删掉最左边的商品。**差别在于读 A 时，要不要把它挪到最右边。**
 
-</Scene>
+<Heading2 id="challenge-chain">刚用过的也被淘汰了</Heading2>
 
-<Scene beat="challenge" label="刚用过的也被逐出">
+按进入顺序，最先来的 A 先离开。这就是 FIFO。按最近使用顺序，读完 A，队伍变成 B、C、A。最左边是最久没用的 B，轮到它离开。
 
-<h2 id="challenge-chain">刚用过的也被逐出</h2>
+每次淘汰最久没有使用的一项，叫作 LRU。哪怕 B 昨天被读了一百次，只要它最后一次被读的时间最早，还是会被淘汰。**最近用过和经常用是两个问题。**
 
-可我们刚刚才看过 A。假如正在对比 A 和 D，下一次回头点开 A，还能直接读到吗？
+JavaScript 的 `Map` 会记住插入顺序。只更新已有的键，它还留在原位。上面的简写先删再插，就把访问过的商品送到末尾了。下面再拆开看，这一步怎样用链表实现。
 
-<Interaction>
-  <LruCache stage="challenge" />
-</Interaction>
+<Heading2 id="heading-2">把中间的 B 挪到最后</Heading2>
 
-<Answer summary="核对新需求下的结果">
+在数组 A、B、C、D 中抽走 B，C 和 D 都得往前挪一格。如果 B 后面有一万项，就得挪一万项。能不能只让 A 和 C 直接连起来？
 
-得重新请求。试着把顺序写在纸上，从左到右，越往右，最后一次访问的时间就越近。
-
-存好三件是 A、B、C。读一次 A，把它移到最后，变成 B、C、A。这次再存 D，自然就轮到 B 离开了。
-
-每次删掉最久没有使用的那一项，叫作 LRU。哪怕 B 昨天被读了一百次，只要它最后一次被读的时间最早，还是要删它。
-
-</Answer>
-
-<Continue beat="challenge">让缓存记住使用顺序</Continue>
-
-</Scene>
-
-<Scene beat="idea" label="把中间的 B 挪到最后">
-
-<h2 id="heading-2">把中间的 B 挪到最后</h2>
-
-先不管缓存，单看“挪一下”这个动作。如果是数组 `[A, B, C, D]`，拿走 B 以后，C、D 得各往前挪一格，才能空出末尾。B 后面要是还有一万项呢？
-
-换个存法。每件商品都记住下一件是谁。A 记着 B，B 记着 C。现在让 A 直接指向 C，B 就从中间摘下来了。C 和 D 待在原地就好。这就是链表。
-
-可如果手里只有 B，我们怎么知道前面是谁？给每个节点再加一个 `prev`，记住前一位。有来有回，就是双向链表。
-
-<ArticleDiagram label="双向链表两端各有一个固定的空节点" style={{maxWidth: '36rem', margin: '1rem auto'}}>{`flowchart LR
-  H[旧端] <--> A <--> B <--> C <--> T[新端]
-  M[Map 里的 B] -.-> B
-`}</ArticleDiagram>
-
-<Interaction>
-  <Links />
-</Interaction>
-
-用两个固定的空节点 `head` 和 `tail` 夹住所有商品。这样即使摘的是第一件，也有前一位可以接手。下面两段操作合在一起，就能把 B 从 A 和 C 中间挪到 C 后面。
+<Links>
 
 ```js
 function detach(node) {
@@ -99,7 +59,23 @@ function append(node, tail) {
 }
 ```
 
-不管链表有多长，**已经拿到节点**，改这几个引用只花 $O(1)$ 时间。要是还得从头找 B，最坏要走完整条链。所以我们让 `Map` 按编号保存节点本身。
+</Links>
+
+链表里的每个节点都记住下一位 `next`。再记住前一位 `prev`，就成了**双向链表**。拿到 B，顺着它就能找到 A 和 C。摘下 B 时，把 A 的下一位改成 C，把 C 的前一位改成 A。
+
+<ArticleDiagram label="双向链表两端各有一个固定的空节点" style={{maxWidth: '36rem', margin: '1rem auto'}}>{`flowchart LR
+  H[旧端] <--> A <--> B <--> C <--> T[新端]
+  M[Map 里的 B] -.-> B
+`}</ArticleDiagram>
+
+用两个固定的空节点 `head` 和 `tail` 夹住商品。这样即使摘的是第一件，也有前一位可以接手。再把 B 接到 C 和新端之间，原来的 A、C 都不用搬家。
+
+**已经拿到节点**时，摘下、接回只改固定几个引用，花 $O(1)$ 时间。如果还要从头找 B，最坏要走完整条链。所以让 [Map](/posts/algorithm/hash/) 按编号保存节点本身，链表只管维护顺序。
+
+<details className="al-extra">
+<summary>把 Map 和双向链表接成完整缓存</summary>
+
+配合上面的 `detach` 和 `append`，命中时先摘再接。写入已有键也刷新位置，写入新键且容量已满时，同时从链表和 Map 中删除最旧的一项。
 
 ```js
 function makeCache(capacity) {
@@ -138,68 +114,30 @@ function makeCache(capacity) {
 }
 ```
 
-按 `Map` 平均常数成本估算，读和写平均都是 $O(1)$。在 JavaScript 里还有个简便写法，命中时从 `Map` 删除这个键，再插回去，它就排到最后了。只对已有键调用 `set` 不会改变顺序。
 
-<Continue beat="idea">用同一组操作对照</Continue>
+</details>
 
-</Scene>
+按 Map 平均常数成本估算，读写平均都是 $O(1)$。容量为 $k$ 时，索引和节点占用 $O(k)$ 空间。
 
-<Scene beat="compare" label="同样存 A B C，读 A，存 D，再读 A">
+<Heading2 id="comparison-chain">同样存 D，谁还能读到 A？</Heading2>
 
-<h2 id="comparison-chain">同样存 A B C，读 A，存 D，再读 A</h2>
-
-两版走同一组操作。看谁被逐出，以及最后再读 A 命中没有。
-
-<Interaction>
-  <LruCache stage="compare" />
-</Interaction>
-
-<Answer summary="查看完整对比">
-
-| 同一组操作后 | 按插入顺序 | LRU 按最近使用 |
+| 同一组操作 | 按进入顺序 | 按最近使用 |
 | --- | --- | --- |
-| 逐出 | A（刚读过） | B（最久没碰） |
-| 缓存 | B、C、D | C、D、A |
-| 再读 A | 未命中 | 命中 |
+| 存 A、B、C | A、B、C | A、B、C |
+| 读 A | A、B、C | B、C、A |
+| 存 D | B、C、D | C、A、D |
+| 再读 A | 未命中 | 命中，变成 C、D、A |
 
-第一次读完 A，顺序是 B、C、A，存入 D 后变成 C、A、D。最后再读一次 A，才得到表里的 C、D、A。
+<Heading2 id="heading-3">只读一次，顺序也要变吗？</Heading2>
 
-</Answer>
+第一次读 A，两边都能拿到值。把更新顺序的操作删掉，光检查这次读取看不出问题。等到缓存满了再存 D，刚读过的 A 就会消失。
 
-<Continue beat="compare">命中时该做什么</Continue>
+换成先读 C。它本来就在最右边，读完也不用改变顺序，两边这次都淘汰 A。也可以选「自由操作」，试试连续存两次同一件商品。更新已有键不会多占一个位置。
 
-</Scene>
+<Heading2 id="heading-4">等到缓存满了，才知道谁该留下</Heading2>
 
-<Scene beat="practice" label="只读一次，顺序也要变吗？">
+LRU 假设近期访问过的内容更可能再用到。若下一次恰好要读 B，这次反倒是 FIFO 命中。淘汰策略是否合适，取决于接下来的访问习惯。
 
-<h2 id="heading-3">只读一次，顺序也要变吗？</h2>
+<Takeaway answers={['缓存满了，快速找到最久没用的一项','命中和写入都要更新最近使用顺序','遍历找节点，以及搬动后面的元素','保存索引和前后引用，并保持两者一致']} next="stack_advanced" question="如果只留下还在等升温的日期，一天能解决几天的等待？" />
 
-假如把 `get` 里的 `detach` 和 `append` 都删掉，第一次读 A 仍然能返回正确的内容。问题什么时候才会暴露？
-
-缓存命中时，除了返回值还必须做什么？
-
-<SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "什么都不做，顺序不用管",
-    "hint": "回想 A 为什么被逐出。读它这件事，缓存记下来了吗？"
-  },
-  {
-    "value": "apply",
-    "label": "把它挪到最近使用端"
-  }
-]} />
-
-</Scene>
-
-<Scene beat="complete" label="等到缓存满了">
-
-<h2 id="heading-4">等到缓存满了</h2>
-
-直到存 D，刚读过的 A 又被删掉了。只检查读取结果，还真看不出这个错误。
-
-这里为了下一次能找到最久没用的商品，每次访问都要更新顺序。换个问题，记下一串气温，能不能在升温的那天，顺手算出前面几天各等了多久？[再拿出我们的栈来试试](/posts/algorithm/stack_advanced/)。
-
-</Scene>
-
-</Theater>
+</LabPage>

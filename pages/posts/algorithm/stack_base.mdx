@@ -1,79 +1,21 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { stackQueue } from '../../../src/component/posts/algorithm/episodes'
-import UndoRedo from '../../../src/component/posts/algorithm/UndoRedo'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import UndoRedo, { Printer } from '../../../src/component/posts/algorithm/UndoRedo'
 
-# 撤销和重做是怎么实现的？
+# 栈与队列
 
-在画板上先画一个圆，再画一个方块。连按两次撤销，画布空了。
+<LabPage>
 
-现在按一次重做，回来的是圆，还是方块？
+<Heading2 id="heading-1" className="al-first">连撤两笔，先恢复哪一笔？</Heading2>
 
-这个问题稍微有点绕。我们先把“撤销”写出来。
-
-<Theater episode={stackQueue}>
-
-<Scene beat="initial" label="撤销就是拿走最后一步">
-
-<h2 id="heading-1">撤销就是拿走最后一步</h2>
-
-假设画板只能添加图形。我们把每一笔依次记在一个数组里，照着数组从头画一遍，就能还原整张画。要是把最后一项拿掉再画呢？
-
-<Interaction>
-  <UndoRedo stage="initial" />
-</Interaction>
-
-<Answer summary="查看第一版的写法和结果">
-
-方块不见了。刚才最后记进去的一笔，恰好是我们最想先拿出来的那一笔。
+<UndoRedo>
 
 ```js
-const history = []
-history.push('圆')
-history.push('方')
-history.pop() // '方'，最后做的最先撤
-```
-
-像这样，只在同一头放进去、拿出来，就把数组当成了**栈**。这一头叫栈顶。最后进去的最先出来，简称后进先出。
-
-</Answer>
-
-<Continue beat="initial">试试把方块画回来</Continue>
-
-</Scene>
-
-<Scene beat="challenge" label="撤销把操作丢了，重做回不来">
-
-<h2 id="challenge-stack">撤销把操作丢了，重做回不来</h2>
-
-`pop()` 有个很方便的地方。它拿走方块的同时，还会把方块返回给我们。刚才的代码接住这个返回值了吗？试试撤销以后再按一次重做。
-
-<Interaction>
-  <UndoRedo stage="challenge" />
-</Interaction>
-
-<Answer summary="核对新需求下的结果">
-
-没有。我们连刚刚撤掉的是什么都不知道，当然画不回来。拿个变量记下来行吗？撤一次倒是够了，撤两次，第二笔就把第一笔给盖掉了。
-
-</Answer>
-
-<Continue beat="challenge">挪到另一个栈里存着</Continue>
-
-</Scene>
-
-<Scene beat="idea" label="两个栈：历史栈和重做栈">
-
-<h2 id="heading-2">两个栈：历史栈和重做栈</h2>
-
-再拿一个数组。第一次撤销，把方块放进去。第二次撤销，把圆也放进去。现在里面依次是方块、圆。
-
-想恢复到只撤了一次的样子，应该把圆画回来。圆在哪儿？恰好也在末尾。原来重做也要用一个栈。
-
-```js
-const history = []
-const redoStack = []
-
-function draw(op) { history.push(op); redoStack.length = 0 }
+const history = [], redoStack = []
+function draw(shape) {
+  history.push(shape)
+  redoStack.length = 0
+}
 function undo() {
   if (history.length) redoStack.push(history.pop())
 }
@@ -82,69 +24,59 @@ function redo() {
 }
 ```
 
-`draw` 里为什么还有一句清空重做栈的代码？试着画圆、画方，撤掉方块，再画一个三角形。我们约定这时只保留新画法，旧的方块就不能再重做了。
+</UndoRedo>
 
-<Continue beat="idea">用同一组操作对照</Continue>
+画布上先有圆，再有方。撤销一次，方块消失。再撤销，圆也消失。现在按重做，**先回来的是圆**。因为我们要回到上一个画面，那个画面上只有圆。
 
-</Scene>
+把每一笔记在数组末尾，撤销就从末尾拿一笔。放进来和拿出去都在同一头，这一头叫**栈顶**。最后进去的最先出来，叫**后进先出**。
 
-<Scene beat="compare" label="把两种写法放在一起试试">
+<Heading2 id="challenge-stack">直接丢掉最后一笔会怎样？</Heading2>
 
-<h2 id="comparison-stack">把两种写法放在一起试试</h2>
+`pop()` 会删掉末尾那一项，同时把它返回给我们。切到「撤销即丢弃」，看看没有接住返回值会怎样。画布还是能清空，却再也不知道该画回什么。
 
-先画圆，再画方块，撤销一步，然后重做。两块画布上各剩下什么？
+用一个变量记住撤掉的图形呢？第一次存了方，第二次存圆就把方覆盖了。要连续重做，得把撤掉的每一步都按顺序保存。
 
-<Interaction>
-  <UndoRedo stage="compare" />
-</Interaction>
+<Heading2 id="heading-2">撤销和重做，共用两摞记录</Heading2>
 
-<Answer summary="查看完整对比">
+把撤掉的笔画放进**重做栈**。每行的右边是栈顶，下一次拿的就是最右边那一项。
 
-| 同一组操作后 | 撤销即丢弃 | 两个栈 |
+| 操作 | 历史栈 | 重做栈 |
 | --- | --- | --- |
-| 画布 | 圆 | 圆、方 |
-| 重做栈 | 不存在 | 先存方，重做后清空 |
+| 画圆，再画方 | 圆、方 | 空 |
+| 撤销方 | 圆 | 方 |
+| 撤销圆 | 空 | 方、圆 |
+| 重做圆 | 圆 | 方 |
+| 重做方 | 圆、方 | 空 |
 
-如果在画完方块后连撤两次，重做栈就变成了“方、圆”。依次重做，先回来的是圆，接着才是方块。浏览器里后退两页再前进，也可以用这个办法来理解。
+撤销是从历史栈挪到重做栈，重做就反过来。这里的图形只会被添加，按历史记录重画就行。两次栈操作按均摊 $O(1)$ 估算，重画 $n$ 笔还需要 $O(n)$ 时间。
 
-</Answer>
+<Heading2 id="comparison-stack">撤掉方块，再画三角呢？</Heading2>
 
-<Continue beat="compare">换成排队领任务</Continue>
+重置画板，撤销一步，然后画三角。方块原本躺在重做栈里，现在消失了。我们约定只保留一条编辑历史。画出新的一笔，就放弃之前那条走法。浏览器后退再打开新页面，也有类似的体验。
 
-</Scene>
+<Heading2 id="heading-3">打印机也该从最后一份拿吗？</Heading2>
 
-<Scene beat="practice" label="打印机也能用栈吗？">
+A 最早提交，接着是 B、C。打完一份，再来一份。换个取件规则，观察 A 要等多久。
 
-<h2 id="heading-3">打印机也能用栈吗？</h2>
+<Printer />
 
-你先发了一份文档去打印，同事晚了一分钟又发来一份。要是打印机也用 `pop`，只要不断有人提交，你就可能一直等下去。
+如果总取栈顶，后来的人每次都能排到 A 前面。普通打印机要照顾先来的人，新任务从队尾加入，下一份从队首取出。**先进先出**，就是队列。
 
-普通打印任务按提交顺序处理，新的从末尾加入，旧的从开头取走。这种先进先出的结构叫**队列**。
+```js
+const waiting = ['A', 'B', 'C']
+let head = 0
+waiting.push('D')
+if (head < waiting.length) {
+  const next = waiting[head++] // A
+}
+```
 
-打印任务排成一队，应该从哪一头取？
+这里用下标指向下一份，取件不用搬动后面的元素。长时间运行的队列还得释放已经取出的记录，可以定期整理数组，或用循环队列。
 
-<SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "最后提交的那个（栈顶）",
-    "hint": "先提交的人等得最久。如果总取最新的，先来的任务会怎样？"
-  },
-  {
-    "value": "apply",
-    "label": "最先提交的那个（队首）"
-  }
-]} />
+<Heading2 id="heading-4">如果一次能处理三份呢？</Heading2>
 
-</Scene>
+先提交的任务先开始。如果 A 有一百页，B 只有一页，两台打印机同时启动，B 可能先结束。开始的顺序和结束的顺序就这样分开了。
 
-<Scene beat="complete" label="如果一次能处理三个呢？">
+<Takeaway answers={['决定下一步从哪头取','撤销看最后一步，排队看最早一项','每次都重新寻找下一项','重做需要保存记录，队列需要回收空间']} next="stack_practice" question="三个位置同时上传，谁先传完，谁就能接下一份吗？" />
 
-<h2 id="heading-4">如果一次能处理三个呢？</h2>
-
-最先提交的先开始。可如果同时有三台打印机，先开始的那份就一定先结束吗？一页纸和一百页纸，显然不一样。
-
-[下一篇把打印换成上传，看看怎么让 20 个文件排队，每次最多传 3 个](/posts/algorithm/stack_practice/)。
-
-</Scene>
-
-</Theater>
+</LabPage>

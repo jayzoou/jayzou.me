@@ -28,7 +28,7 @@ async function fixtureResponse(pathname: string, body: unknown) {
   const dataDir = 'build/api/server/data/'
   const index = knowledgeIndexSchema.parse(JSON.parse(readFileSync(`${dataDir}knowledge.json`, 'utf8')))
   const knowledge = knowledgeSchema.parse({ version: index.version, articles: index.shards.flatMap(shard => knowledgeShardSchema.parse(JSON.parse(readFileSync(`${dataDir}${shard.file}`, 'utf8'))).articles) })
-  const article = knowledge.articles.find(item => pathname.endsWith('/insights') ? item.path.replace(/\/$/, '') === input.articlePath?.replace(/\/$/, '') : item.path.includes('/closure/'))
+  const article = knowledge.articles.find(item => pathname.endsWith('/insights') ? item.path.replace(/\/$/, '') === input.articlePath?.replace(/\/$/, '') : item.path === '/posts/js_core/')
   if (!article) throw new Error('Fixture requires a published article')
   const source = { path: article.path, title: article.title, description: article.description, anchor: article.sections[0]?.anchor || '', excerpt: article.sections[0]?.text.slice(0, 180) || article.description }
   const events: UIMessageChunk[] = [{ type: 'start', messageId: 'fixture-answer', messageMetadata: { contractVersion } }]

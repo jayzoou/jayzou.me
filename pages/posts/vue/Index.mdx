@@ -1,3 +1,284 @@
-import CategoryPage from '../../../src/component/CategoryPage.tsx'
+import { Overview } from '../../../src/component/posts/vue/Overview'
+import { Manual, Dependencies, Compiler, Patch } from '../../../src/component/posts/vue/Experiments'
+import { Live } from '../../../src/component/posts/vue/Live.tsx'
+import { Delivery, Replay } from '../../../src/component/posts/vue/Playback'
 
-<CategoryPage category="vue" />
+# Vue 的底层逻辑
+
+<Overview />
+
+阿橘开了一家小店。一罐汽水 12 块，你多买一罐，收银台就得多收 12 块。这么简单的事，为什么还需要一个框架？
+
+先替阿橘写一次收银台。只要会读一点 JavaScript 就可以跟上。下面每个实验都从一笔独立的订单开始，随时可以跳着试。
+
+## 01　谁改了小计？
+
+如果让我来写，按下加号就把数量加一，再找到页面上写着小计的地方，把新金额填进去。很快就能写完。
+
+第二天，阿橘说满三罐免运费，结算按钮上还得写清一共买了几件。好，再多改两处。试试下面这笔订单，看看我漏掉了什么。
+
+<Manual />
+
+问题出在**同一个事实，被我手动抄到了好几个地方**。加号、减号、恢复上次的购物车，每个入口都得记得改全。
+
+换个写法。只保存数量，写下小计等于单价乘数量，满三罐就免运费。这样无论数量从哪儿变，页面该显示什么都有了答案。这种写法叫**声明式渲染**。
+
+<details>
+<summary>看一眼两种写法</summary>
+
+手动更新时，得自己找到每一个要改的地方。
+
+```js
+function add() {
+  quantity++
+  count.textContent = quantity
+  subtotal.textContent = '¥' + 12 * quantity
+  shipping.hidden = quantity < 3
+}
+```
+
+用 Vue 3 写成一个组件，按钮只管改数量。模板里可以直接读到 ref 的值。
+
+```vue
+<script setup>
+import { ref, computed } from 'vue'
+
+const quantity = ref(1)
+const total = computed(() => 12 * quantity.value)
+</script>
+
+<template>
+  <button @click="quantity++">＋</button>
+  <span>{{ quantity }} 罐</span>
+  <span>¥{{ total }}</span>
+  <small v-if="quantity >= 3">免运费</small>
+</template>
+```
+
+</details>
+
+剩下的麻烦就交给 Vue 了。**它怎么知道谁用了数量？怎么读懂你写的模板？又怎么把结果放到页面上？**
+
+## 02　谁在用这个数？
+
+想象小计是一张会自己登记的订货单。计算时读了数量，就在数量那里留个名字。读了单价，也在单价那里留个名字。以后哪个值变了，就按名单通知。
+
+这就是响应式里最重要的两步。**读的时候记录依赖，写的时候通知依赖。** 前者叫 `track`，后者叫 `trigger`。先改昵称，再切到特价，最后改原价。
+
+<Dependencies />
+
+小计改用特价以后，原价就不再影响它。每次重新计算，使用的值都可能不同，旧的依赖关系也需要清理。`computed` 会缓存计算结果，依赖变了，等需要读取时再求值。
+
+这个实验把问候和小计分开画，方便看清各自的依赖。真实的 Vue 里，登记的是正在执行的计算或组件渲染等任务。同一组件里的两段文字可以共用一次渲染。断开通知是为了演示漏掉通知的后果。
+
+<details>
+<summary>自己写一个只有一个值的响应式模型</summary>
+
+```js
+const readers = new Set()
+let active
+let value = 1
+
+const quantity = {
+  get value() {
+    if (active) readers.add(active)
+    return value
+  },
+  set value(next) {
+    if (Object.is(value, next)) return
+    value = next
+    readers.forEach(run => run())
+  }
+}
+
+function autorun(run) {
+  active = run
+  try { run() } finally { active = undefined }
+}
+
+autorun(() => console.log(12 * quantity.value))
+quantity.value++ // 先打印 12，再打印 24
+```
+
+这里只展示登记和通知。嵌套执行、切换分支时清理旧依赖、调度和停止监听都省略了。
+
+</details>
+
+那 Vue 怎么知道我们读过一个值？Vue2 用 `Object.defineProperty` 给已有属性装上 getter 和 setter。Vue3 的 `reactive` 借助 Proxy，给**整个对象套一层拦截网**。通过代理读写属性、新增或删除键，都有机会被拦住。
+
+| 你做的事 | Vue 2 的对象 | Vue 3 的 reactive 对象 |
+| --- | --- | --- |
+| 改已有数量 | 属性的 setter | 代理的 set |
+| 补一个新属性 | 用 Vue.set | 直接通过代理赋值 |
+| 删掉一个属性 | 用 Vue.delete | 通过代理 delete |
+
+单独一个数字没有属性可以拦。`ref(1)` 给它一个带 `.value` 的小容器，读写这个属性就能被记录。把普通数字从响应式对象里解构出来，只拿到了当时的值，后续读它不会再经过原来的代理。
+
+## 03　模板怎么变成函数？
+
+我们已经知道什么时候需要重算了。但浏览器并不认识双花括号。阿橘写下「商品名」和「小计」以后，谁来把它变成能执行的 JavaScript？
+
+点一下模板里的两段文字。再把固定的商品名换成从数据里读取，看看哪一步变了。
+
+<Compiler />
+
+编译器先**解析**模板，得到一棵表示嵌套关系的语法树，也叫 AST。接着**转换**这棵树，找出会变的部分。最后**生成**一个渲染函数，通常叫 `render`。
+
+注意这件事发生的时间。常见的 .vue 单文件组件在构建时就编译好了。卖掉一罐汽水时，直接用新的数量调用函数就行。生产页面可以只带运行时。
+
+<details>
+<summary>不用模板，能手写渲染函数吗？</summary>
+
+```js
+import { h } from 'vue'
+
+function render() {
+  return h('div', [
+    h('b', '阿橘汽水'),
+    h('span', '¥' + total.value)
+  ])
+}
+```
+
+这段手写版本省去了编译器生成的缓存和标记。实验里实际输出中的 `TEXT` 提醒渲染器，这个节点要留意文字变化。
+
+</details>
+
+## 04　页面哪里要动？
+
+渲染函数的返回值是一份描述。比如「一个 span，里面是 ¥12」。这样的描述对象叫虚拟节点，简称 **VNode**。很多节点连起来就是常说的虚拟 DOM。
+
+第一次打开，渲染器照着描述创建真实元素，插入页面，叫挂载。再买一罐时，渲染器手里有了新旧两份描述。切换下面三个视角，再加一罐。
+
+<Patch />
+
+找差异常叫 diff，把变化落实到页面上的过程叫 patch。这里商品名没变，两个 span 也都可以沿用，改掉里面的文字就够了。编译器留下的标记还能帮渲染器跳过一些检查。
+
+**如果整行商品换了位置呢？** 拿铁原本不加糖，调到第一行以后，备注有没有跟它一起走？
+
+<Live demo="Keys" />
+
+不写 key，这几行长得一样，Vue 可以按位置复用组件。用下标也有这个问题，第一行永远是 0。用稳定的商品 ID 做 `key`，渲染器就能把同一个商品前后的行对应起来，输入框里的本地状态也会跟着走。
+
+<details>
+<summary>在模板里给每一行写上身份</summary>
+
+```vue
+<ItemRow
+  v-for="item in cart"
+  :key="item.id"
+  :item="item"
+/>
+```
+
+同一个商品可以在购物车里分成两行时，应该用购物车行的唯一 ID。同级节点的 key 要能区分彼此，重新渲染时还要稳定。
+
+</details>
+
+## 05　连加三次会怎样？
+
+刚才把过程放慢了看，好像写一次数据，页面就立刻跟着动一次。现在把三次加一写在同一个函数里。你猜，函数执行到最后一行，页面上的数字是多少？
+
+<Live demo="Batch" />
+
+数据每次都立即改变。Vue 的调度器把同一组件待执行的更新去重，等这段同步代码跑完，再在微任务里处理队列。于是三次写入，这个组件只更新了一次。这里的记录来自组件的 `onUpdated` 和真实 DOM 的文字。
+
+<details>
+<summary>看实验里的两次读取</summary>
+
+```js
+async function addThree() {
+  quantity.value++
+  quantity.value++
+  quantity.value++
+  console.log(countElement.textContent) // 1
+  await nextTick()
+  console.log(countElement.textContent) // 4
+}
+```
+
+假设起点是 1，countElement 只显示数量。这里用的是从 vue 导入的 nextTick。
+
+</details>
+
+如果你要等新元素出现，再给它焦点，可以在修改数据之后 `await nextTick()`。它等的是这一轮 **DOM 更新完成**。浏览器什么时候把新像素画出来，属于[浏览器的渲染流程](/posts/frontend/rendering/#heading-26)。
+
+## 06　谁管整个购物车？
+
+商品多起来，阿橘想把每一行交给一个小组件。现在有个问题。汽水那一行知道自己加了一罐，底部的合计又怎么知道？
+
+打开组件边界，加一罐汽水，再让拿铁进出购物车。
+
+<Live demo="Cart" />
+
+**谁需要一起协调这些数据，就把它们放在谁那里。** 这里购物车要算合计，所以它保存所有数量。商品行通过 `props` 接收数量，点加号时通过 `emit` 发出加一的请求。父组件改数量，新的值再传下来。
+
+每一行都有自己的一生。加入购物车、创建好页面节点时是 mounted。数量变了、这一行更新完是 updated。移除商品时是 unmounted，适合在这里取消自己创建的定时器或订阅。
+
+<details>
+<summary>父子组件各写几行，其他功能放哪儿？</summary>
+
+父组件传数据，监听请求。
+
+```vue
+<ItemRow :quantity="item.quantity" @add="item.quantity++" />
+```
+
+子组件只表达用户做了什么。
+
+```vue
+<script setup>
+defineProps({ quantity: Number })
+const emit = defineEmits(['add'])
+</script>
+
+<template>
+  <span>{{ quantity }}</span>
+  <button @click="emit('add')">＋</button>
+  <slot />
+</template>
+```
+
+想让父组件决定行尾放什么，可以留一个 slot 插槽。多个页面都要用同一套购物车计算，可以抽成 useCart 这样的组合式函数。隔了好几层都要读店铺配置，可以用 provide 和 inject 沿组件树传递。
+
+</details>
+
+## 07　看得见却点不动？
+
+最后一次刷新小店。假设浏览器先收到一个空壳，要下载并运行 JavaScript，才能把汽水显示出来。这条路叫客户端渲染，简称 CSR。
+
+如果服务器先把商品写进 HTML 发回来，浏览器可以提前显示它。这条路叫服务端渲染，简称 SSR。**看得见商品和能点加号，是两个时刻。** 试试把脚本调慢，或者干脆停掉。
+
+<Delivery />
+
+这个时间线用假设的耗时演示先后顺序。真实加载会受缓存、请求并行和服务器耗时影响。服务端做的事越多，第一份 HTML 也可能来得越晚。
+
+客户端拿着同一份初始数据，把组件和已有 DOM 对上，接好事件和响应式更新，这一步叫 **hydration**。如果服务端写着两罐，客户端却从一罐起步，就发生了 mismatch，可能需要修正文字甚至重建节点。
+
+<details>
+<summary>两端怎样从同一份订单开始？</summary>
+
+```js
+// 服务端，每次请求创建自己的应用
+const app = createSSRApp(Cart, { initialQuantity: 1 })
+const html = await renderToString(app)
+
+// 浏览器，#app 中已有服务端输出的 html
+createSSRApp(Cart, { initialQuantity: 1 }).mount('#app')
+```
+
+createSSRApp 来自 vue，renderToString 来自 vue/server-renderer。真实项目要把本次请求的初始状态安全地交给浏览器。首屏直接读取随机数、本地时间或窗口宽度，都可能让两端结果不一样。
+
+</details>
+
+你现在读的博客也会先送来 HTML。点上面的「拆开当前文章」，能看到它在**构建时**就用 React 生成了静态正文，这叫 SSG。页面打开后再由浏览器接管，文中的三个实机实验在各自的小区域里运行 Vue 3。
+
+## 回到最初的那次点击
+
+现在先别点。心里过一遍，数量变成 2 的时候，页面上有没有可能还写着 1？小计从 12 变成 24，需要再编译一次模板吗？
+
+<Replay />
+
+再看一眼开头的加号。你负责说清楚**页面和数据的关系**。数据改变时，响应式找到需要更新的组件，调度器合并工作，渲染函数给出新的描述，渲染器把差异落实到页面。
+
+下次遇到「明明改了值，页面却没变」，就顺着这条路找。改的是[当初读取的响应式数据](#heading-2)吗？组件有没有[收到新值](#heading-6)？还是你在[更新之前](#heading-5)就读了页面？

@@ -46,6 +46,7 @@
     "react-markdown": "10.1.0",
     "react-router-dom": "^7.5.0",
     "remark-gfm": "^4.0.1",
+    "vue": "3.5.27",
     "zod": "4.6.7"
   },
   "devDependencies": {

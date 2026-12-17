@@ -52,8 +52,10 @@ test('an index article replaces its listing only when it is the sole published d
   const standalone = { ...article, path: category.path }
   const audit = (articles, navigation = false) => auditCatalog({ root, categories: [{ ...category, articles, navigation }] })
   assert.match(audit([standalone, article]).join('\n'), /standalone article/)
+  assert.deepEqual(audit([standalone, { ...article, status: 'reserved', reason: 'Preserve legacy URL' }]), [])
   rmSync(path.join(root, 'pages/posts/notes/hello.mdx'))
-  assert.match(audit([standalone], true).join('\n'), /standalone article/)
+  assert.match(audit([standalone, { ...article, status: 'planned' }]).join('\n'), /standalone article/)
+  assert.deepEqual(audit([standalone], true), [])
   assert.match(audit([{ ...standalone, status: 'planned' }]).join('\n'), /standalone article/)
   assert.deepEqual(audit([standalone]), [])
 })

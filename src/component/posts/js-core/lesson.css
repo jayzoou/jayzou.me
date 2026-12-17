@@ -1,0 +1,104 @@
+.prose:has(.js-start) {
+  --gold: #ffdb79; --soft: #c4c3bb; --surface: #2a2a28; --rule: #4a4a44;
+  --tint: var(--gold); max-width: 47rem; font-variant-numeric: tabular-nums;
+}
+[data-tint="0"] { --tint: #99cefa; }
+[data-tint="1"] { --tint: #90dfbd; }
+[data-tint="2"] { --tint: #d0b5ff; }
+[data-tint="3"] { --tint: #ffc084; }
+.prose:has(.js-start) > h2 { margin-top: 3rem; font-size: clamp(1.24rem, 4vw, 1.55rem); }
+.prose:has(.js-start) > h3 { margin-top: 2rem; font-size: 1.12rem; }
+.prose:has(.js-start) > details { border-block: 1px solid var(--color-border); padding-block: .4rem; }
+.prose:has(.js-start) summary:not(.article-action) { padding: 10px 0; color: var(--gold); cursor: pointer; }
+.prose:has(.js-start) > .lesson-controls { margin: 0 0 1rem; gap: 4px; }
+.prose:has(.js-start) > .lesson-controls button { font-size: .84rem; padding: .35rem .7rem; border-radius: 8px; }
+.prose:has(.js-start) :is(.lesson-panel, .js-box), .js-summary {
+  border-radius: 18px; border: 1px solid var(--rule); background: var(--surface); padding: clamp(14px, 3.5vw, 24px);
+  margin: 1.4rem 0; color: #f2efe6; line-height: 1.68; font-size: .93rem; overflow-wrap: anywhere;
+}
+.js-experiment:has(.js-start) .js-start { margin-top: 0; padding-bottom: 10px; }
+.js-box { text-align: center; container-type: inline-size; }
+.js-question { font-size: clamp(16px, 4.7cqw, 22px); margin: 0 0 16px; font-weight: 600; text-wrap: balance; }
+.js-box small, .js-path small, .js-summary small { font-size: .81rem; color: var(--soft); }
+.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button {
+  color: inherit; background: #ffffff08; border: 1px solid var(--rule); padding: 6px 13px; min-height: 44px; border-radius: 10px;
+  transition: color .15s, background .15s, border-color .15s; font-size: .9rem;
+}
+.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button[aria-pressed=true],
+.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button:hover:not(:disabled,[aria-disabled=true]) {
+  color: var(--tint); background: color-mix(in srgb, var(--tint) 8%, var(--surface)); border-color: var(--tint);
+}
+.prose:has(.js-start) button:disabled { cursor: default; opacity: .43; }
+.js-between, .js-buttons, .js-card-head, .js-player, .js-route, .js-chips { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; }
+.js-between, .js-card-head { justify-content: space-between; }
+.js-buttons { margin: 12px auto 4px; }
+.js-cards, .js-questions, .js-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.js-cards { max-width: 500px; margin: 14px auto; }
+.prose .js-cards .js-card {
+  --cover: #ffbd63; --page: #fff3dc; --leaf: #98dbb7; --juice: var(--gold); --outline: #54331e;
+  display: flex; flex-direction: column; gap: 5px; align-items: center; padding: 10px clamp(6px, 2vw, 16px);
+  font-size: .89rem; border-radius: 14px; font-weight: 550;
+}
+.js-card[aria-disabled=true] { cursor: default; }
+.js-card-head { width: 100%; font-family: var(--font-code); font-size: .86rem; }
+.js-card-head small { font: 400 .78rem var(--font-body); }
+.js-card[aria-pressed=true] small { color: var(--gold); }
+.js-card > svg { height: 86px; }
+.js-card b { display: flex; align-items: center; gap: 6px; font-size: 1.06rem; }
+.js-card b[data-hit=true] { color: #ff9c92; }
+.js-route, .js-chips { margin-top: 16px; font-size: .82rem; color: var(--soft); gap: 4px; }
+.js-route span, .js-chips span { padding: 3px 7px; border-radius: 6px; }
+.prose:has(.js-start) [data-lit=true] { color: var(--gold); background: #ffdb7917; }
+.js-prompt, .js-reason { min-height: 3.4em; margin: 12px auto 0; max-width: 31em; text-align: center; text-wrap: pretty; }
+.prose:has(.js-start) .js-buttons .js-primary { color: #362b14; background: var(--gold); font-weight: 600; border-color: transparent; }
+.prose:has(.js-start) button.js-link, .js-box a { color: var(--gold); background: none; border-color: transparent; font-size: .86rem; display: inline-flex; align-items: center; min-height: 44px; }
+.js-source, .js-program { background: #20211f; border-radius: 12px; margin-block: 12px; padding: 14px; font: .9rem/1.8 var(--font-code); white-space: pre-wrap; text-align: left; overflow-wrap: anywhere; }
+.prose:has(.js-start) .js-box .js-source button {
+  display: inline; min-height: 34px; padding: 0 2px; font: inherit; border-color: transparent;
+  border-bottom: 1px dashed currentColor; border-radius: 4px; color: var(--tint); background: transparent;
+}
+.prose:has(.js-start) .js-box .js-source button:is(:hover,[aria-pressed=true]) { background: color-mix(in srgb,var(--tint) 20%,transparent); }
+.js-rail { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 12px 6px; gap: 6px; margin-top: 16px; background: #ffffff06; border: 1px solid var(--color-border); border-radius: 10px; font-size: .79rem; color: var(--color-muted); }
+.js-rail b { grid-column: 1 / -1; color: #ffdb79; }
+.js-rail [data-active=true], .js-rail:hover span { color: var(--tint); }
+.js-mobile.article-action { display: none; }
+body:has(.js-atlas[open]) { overflow: hidden; }
+.prose:has(.js-start) .js-atlas { padding: 0; margin: auto; width: min(34rem,96vw); max-width: 96vw; max-height: 94dvh; overscroll-behavior: contain; }
+.js-atlas::backdrop { background: #101010bc; }
+.js-sheet { padding: 14px clamp(12px, 4cqw, 24px); }
+.js-sheet .js-between { font-size: 1.05rem; }
+.js-sheet .js-questions button { color: var(--tint); }
+.js-reason { background: #ffffff08; border-radius: 10px; text-align: left; padding: 10px 14px; }
+.js-path, .js-formula { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0; text-align: center; }
+.js-formula { font: 1.25rem var(--font-code); white-space: pre-wrap; flex-wrap: wrap; }
+.js-path > span { flex: 1 1 0; background: #ffffff06; border-radius: 10px; padding: 12px 4px; font-size: .84rem; }
+.js-path b, .js-formula b { display: block; color: var(--gold); font-size: 1.14rem; }
+.js-path button { margin-top: 10px; }
+.js-scope { border: 1px dashed #8ddabe88; padding: 12px; border-radius: 10px; margin-top: 8px; }
+.js-scope samp, .js-program samp { display: block; color: #97dcbc; font: .87rem/1.9 var(--font-code); }
+.prose:has(.js-start) .lesson-panel input[type=range] { width: 0; flex: 1; height: 44px; padding: 0; accent-color: var(--gold); }
+.prose:has(.js-start) .lesson-panel input:not([type=range]) { max-width: 100%; }
+.js-player button { min-width: 44px; }
+.js-summary strong { grid-column: 1/-1; }
+.js-summary a { padding: 12px; color: var(--gold); border-radius: 10px; background: #ffffff08; }
+.js-summary small { display: block; }
+@media (max-width: 1024px) {
+  .js-mobile.article-action { display: inline-flex; color: var(--gold); }
+  .prose:has(.js-start) .article-actions { gap: 4px; flex-wrap: wrap; }
+  .prose:has(.js-start) .article-action { padding-inline: clamp(4px, 2vw, 12px); }
+}
+@media (max-width: 540px) {
+  .prose:has(.js-start) .js-cards .js-card { font-size: .77rem; padding: 9px 4px; }
+  .js-card > svg { height: 69px; }
+  .js-card-head { padding-inline: 6px; }
+  .js-route { font-size: .78rem; gap: 1px; }
+  .js-route span { padding-inline: 4px; }
+  .js-source, .js-program { padding: 9px; font-size: clamp(.68rem, 3.3vw, .85rem); }
+  .js-prompt { font-size: .86rem; }
+  .prose:has(.js-start) .js-buttons button { font-size: .85rem; padding-inline: 9px; }
+  .prose:has(.js-start) .lesson-controls { gap: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js-card [data-hit=true] { animation: js-like .5s ease-out; }
+  @keyframes js-like { 45% { transform: scale(1.24); } }
+}

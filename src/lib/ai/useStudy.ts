@@ -1,3 +1,4 @@
+import { studyKeyFor } from '../../../shared/ai/chapters'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { studySchema, type Study } from '../../../shared/ai/study'
@@ -25,13 +26,13 @@ function read(privateMode: boolean) {
     const steps = stepsFor(plan)
     if (!steps.length) return
     return { plan, done: [...new Set(done.filter(p => published(p)?.path === p))],
-      bookmark: steps.some(s => s.article.path + '/' === bookmark?.path) ? bookmark : undefined }
+      bookmark: steps.some(s => bookmark && s.article.path === studyKeyFor(bookmark.path, bookmark.anchor)) ? bookmark : undefined }
   } catch { return }
 }
 
 export function nextStep(plan: Study, progress?: Progress) {
   const remaining = stepsFor(plan).filter(s => !progress?.done.includes(s.article.path))
-  return remaining.find(s => s.article.path + '/' === progress?.bookmark?.path) ?? remaining[0]
+  return remaining.find(s => progress?.bookmark && s.article.path === studyKeyFor(progress.bookmark.path, progress.bookmark.anchor)) ?? remaining[0]
 }
 
 export function useStudy(privateMode: boolean) {
@@ -68,7 +69,7 @@ export function useStudy(privateMode: boolean) {
   function complete(path: string) {
     if (!progress) return
     const done = progress.done.includes(path) ? progress.done.filter(p => p !== path) : [...progress.done, path].slice(-100)
-    save({ ...progress, done, bookmark: progress.bookmark?.path === path + '/' ? undefined : progress.bookmark })
+    save({ ...progress, done, bookmark: progress.bookmark && studyKeyFor(progress.bookmark.path, progress.bookmark.anchor) === path ? undefined : progress.bookmark })
   }
   return { progress, volatile, save, complete }
 }

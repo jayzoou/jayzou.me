@@ -1,4 +1,4 @@
-import { grammarRedirects } from './grammar-redirects.ts'
+import { articleRedirects, migrationScript } from './article-redirects.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,7 @@ visit(dist)
 if (!count) throw new Error('No generated HTML pages found')
 console.log(`Applied catalog metadata to ${count} static pages.`)
 
-for (const [from, to] of grammarRedirects) {
+for (const [from, to] of articleRedirects) {
   const directory = path.join(dist, from)
   const file = path.join(directory, 'index.html')
   if (existsSync(file) && !readFileSync(file, 'utf8').includes('data-legacy-redirect')) throw new Error('Redirect would replace ' + from)
@@ -48,6 +48,6 @@ for (const [from, to] of grammarRedirects) {
   mkdirSync(directory, { recursive: true })
   writeFileSync(file, `<!doctype html><html lang="zh-CN" data-legacy-redirect><head><meta charset="utf-8">
 <meta name="robots" content="noindex"><link rel="canonical" href="${canonical}">
-<meta http-equiv="refresh" content="0; url=${to}"><title>页面已迁移</title></head>
+${migrationScript(from, to)}<meta http-equiv="refresh" content="0; url=${to}"><title>页面已迁移</title></head>
 <body><a href="${to}">打开新教程</a></body></html>`)
 }

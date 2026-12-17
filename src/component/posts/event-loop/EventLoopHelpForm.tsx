@@ -1,20 +1,20 @@
-import { useContext, useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
 import type { PortfolioMessage } from '../../../../shared/ai/contracts'
-import { eventLoopExercises, type EventLoopAction, type EventLoopExercise } from '../../../../shared/ai/eventLoopLesson'
+import type { eventLoopExercises, EventLoopAction, EventLoopExercise } from '../../../../shared/ai/eventLoopLesson'
 import { createChatTransport, messageSchemas } from '../../../lib/ai/client'
 import ContentReveal from '../../ContentReveal'
-import { lessonMode } from './lessonMode'
 
-export default function EventLoopHelpForm({ exercise, prediction }: { exercise: EventLoopExercise; prediction?: string }) {
+export default function EventLoopHelpForm({ exercise, prediction, mode, question }: {
+  exercise: EventLoopExercise; prediction?: string; mode: 'read' | 'interactive'
+  question: typeof eventLoopExercises[EventLoopExercise]
+}) {
   const transport = useMemo(() => createChatTransport('/api/articles/event-loop/help', { exercise }), [exercise])
   const { messages, status, error, sendMessage, setMessages, stop, clearError } = useChat<PortfolioMessage>({ transport, ...messageSchemas })
-  const mode = useContext(lessonMode)
   const [reasoning, setReasoning] = useState('')
   const id = useId()
   const busy = status === 'submitted' || status === 'streaming'
   const part = messages.at(-1)?.parts.find(item => item.type === 'data-eventLoopHelp')
-  const question = eventLoopExercises[exercise]
 
   useEffect(() => () => { void stop() }, [stop])
   useEffect(() => { if (mode === 'read') void stop() }, [mode, stop])

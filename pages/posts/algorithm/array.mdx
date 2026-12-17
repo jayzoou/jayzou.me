@@ -1,167 +1,121 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { twoPointers } from '../../../src/component/posts/algorithm/episodes'
-import TwoPointers, { PointerWalk } from '../../../src/component/posts/algorithm/TwoPointers'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import TwoPointers, { Inward, SumPair } from '../../../src/component/posts/algorithm/TwoPointers'
 import ArticleImage from '../../../src/component/ArticleImage'
 import twoPointersSvg from './assets/two-pointers.svg'
 
-# 数组去重为什么要用两个下标？
+# 双指针
 
-去掉一串商品编号里的重复项，写一句 `[...new Set(ids)]` 就够了。
+<LabPage>
 
-可如果编号已经排好序了呢？看见第一个 3 的时候，你还会担心后面又冒出一个 1 吗？
+<Heading2 id="heading-1" className="al-first">有序数组，第二个 1 怎么办？</Heading2>
 
-<Theater episode={twoPointers}>
-
-<Scene beat="initial" label="先把有序列表去重">
-
-<h2 id="heading-1">先把有序列表去重</h2>
-
-我们再用[之前的办法](/posts/algorithm/frequency_count/)试一次。依次读 1、1、2、2、3、4、4。每读到一个数，用 `includes` 去已经留下的数里找一遍。有没有哪一次查找，其实一眼就知道答案？
-
-<Interaction>
-  <TwoPointers stage="initial" />
-</Interaction>
-
-<Answer summary="查看第一版的写法和结果">
-
-留下的是 1、2、3、4。`includes` 每次都从结果开头找，七轮分别比较了 0、1、1、2、2、3、4 次，加起来 13 次。最后那个 4，明明上一个就是 4，我们却又从 1 找起。
+<TwoPointers>
 
 ```js
-function unique(list) {
-  const result = []
-  for (const value of list) {
-    if (!result.includes(value)) result.push(value)
+let write = values.length ? 1 : 0
+for (let read = 1; read < values.length; read++) {
+  if (values[read] !== values[write - 1]) {
+    values[write++] = values[read]
   }
-  return result
+}
+values.length = write
+```
+
+</TwoPointers>
+
+相同的数排在一起。留下第一个 1 以后，第二个 1 只要跟它比一次，没必要再用 `includes` 把所有留下的数字找一遍。
+
+<Heading2 id="challenge-array">两个地方共用这份数组</Heading2>
+
+列表和导出功能都引用原数组。另建一份去重结果交给列表，导出仍然有七项。这次要直接改原数组，让两个地方都看见变化。
+
+<details className="al-extra">
+<summary>用一份共享列表验证区别</summary>
+
+```js
+const values = [1, 1, 2, 2, 3, 4, 4]
+const exportRows = values
+const result = []
+for (const value of values) {
+  if (!result.includes(value)) result.push(value)
+}
+console.log(result.length)     // 4
+console.log(exportRows.length) // 7
+```
+
+把页面交给 `result` 只会改变页面读取的数据。用上面实验里的读写指针改写 `values`，再读取 `exportRows.length`，才会得到 4。若其他地方需要保留原样，另存一份反而合适。
+
+</details>
+
+<Heading2 id="heading-2">读到 2，写到哪里？</Heading2>
+
+蓝色的**读指针**每次前进一格。绿色的**写指针**停在下一个空位，只有保留一个新数才前进。第一个 1 留下，第二个 1 跳过。轮到 2 时，就把它写进第二格。
+
+为什么不会盖掉还没读到的数？每读一项，最多写一项。写指针最多追平读指针。写指针之前是已经去重的结果，两个指针中间的旧值可以随时覆盖。读完把数组截短，剩下的就是答案。
+
+<Heading2 id="comparison-array">同一份数据，13 次和 6 次</Heading2>
+
+另存结果，每次用 `includes` 顺序找，七轮分别比较 0、1、1、2、2、3、4 次，共 13 次。全是不同的数时，时间会增长到 $O(n^2)$。快慢指针只和最后留下的数比，七项比六次，时间 $O(n)$，额外空间 $O(1)$。
+
+**打乱顺序**再试。两个 1 被拆开，第二个 1 又被留下了。无序且要保留第一次出现的顺序，可以用 [Set](/posts/algorithm/hash/)。如果先排序，还得算上排序成本。
+
+<Heading2 id="heading-3">对撞指针，怎样判断回文？</Heading2>
+
+判断 `level` 是不是回文，把一个下标放在开头，一个放在末尾。两端都是 l，就一起往里走，再比 e 和 e。**这两个下标越走越近**，相遇或交错就检查完了。遇到一对不同的字母就能提前停下。
+
+<Inward />
+
+<details className="al-extra">
+<summary>把两支向内的箭头写成代码</summary>
+
+```js
+function isPalindrome(word) {
+  const letters = Array.from(word)
+  let left = 0, right = letters.length - 1
+  while (left < right) {
+    if (letters[left] !== letters[right]) return false
+    left++
+    right--
+  }
+  return true
 }
 ```
 
-</Answer>
+偶数个字母时，最后两个下标交错。奇数个字母时，最后一个字母不用和自己比。这里按 Unicode 码点逐个比较，大小写和空格都会影响结果。
 
-<Continue beat="initial">列表和导出共享同一份数据</Continue>
-
-</Scene>
-
-<Scene beat="challenge" label="要求原地去重，新数组帮不上忙">
-
-<h2 id="challenge-array">要求原地去重，新数组帮不上忙</h2>
-
-假设页面和导出功能拿到的是同一个数组。我们希望整理完以后，两边都能读到去重的结果。把刚才的函数跑一遍，再看看原数组。
-
-<Interaction>
-  <TwoPointers stage="challenge" />
-</Interaction>
-
-<Answer summary="核对新需求下的结果">
-
-函数返回了四项，导出时读到的却还是七项。如果约定要修改原数组，而且不另外开一块地方存结果，我们可以把新数字写到哪儿？
-
-</Answer>
-
-<Continue beat="challenge">第二个 1 还有用吗？</Continue>
-
-</Scene>
-
-<Scene beat="idea" label="把 2 写到哪里？">
-
-<h2 id="heading-2">把 2 写到哪里？</h2>
-
-第一个 1 留下。第二个也是 1，跳过。接下来读到 2，正好可以写在第二个 1 的位置上。
-
-| 刚读到 | 数组此时的样子 | 已经整理好的部分 |
-| --- | --- | --- |
-| 第一个 2 | 1 2 2 2 3 4 4 | 1 2 |
-| 第二个 2 | 1 2 2 2 3 4 4 | 1 2 |
-| 3 | 1 2 3 2 3 4 4 | 1 2 3 |
-
-中间剩下的那个 2 不用管。我们只需要记住两件事，**读到哪儿了，整理到哪儿了**。
-
-<Interaction>
-  <PointerWalk />
-</Interaction>
-
-用 `read` 记正在读的位置，`write` 记最后留下的位置。新数和最后留下的数不同，才往后多写一格。
-
-```js
-function uniqueInPlace(list) {
-  if (list.length === 0) return list
-  let write = 0
-  for (let read = 1; read < list.length; read++) {
-    if (list[read] !== list[write]) {
-      write++
-      list[write] = list[read]
-    }
-  }
-  list.length = write + 1
-  return list
-}
-```
-
-这样写，会不会把后面还没读到的数据盖掉？
-
-每读一个数，最多留下一个。即使一个重复的都没有，`write` 也只能赶上 `read`，这时无非是把一个数写回原位。只要跳过一次，写的位置就落在后面了。
-
-一个每次都往前走，一个偶尔才动。大家常把这两个下标叫作**快慢指针**。最后留下的 4 在下标 3，长度就改成 4。空数组里连第一个数都没有，直接返回就好。
-
-<Continue beat="idea">用同一份数据对照</Continue>
-
-</Scene>
-
-<Scene beat="compare" label="同一份列表，两种去重">
-
-<h2 id="comparison-array">同一份列表，两种去重</h2>
-
-还是这七个数。两种办法留下的数都一样，比较次数差了多少？导出时拿到的又是哪一份？
-
-<Interaction>
-  <TwoPointers stage="compare" />
-</Interaction>
-
-<Answer summary="查看完整对比">
-
-| 对照项 | 新数组 + includes | 快慢指针原地 |
-| --- | --- | --- |
-| 比较次数 | 13 次 | 6 次 |
-| 原数组 | 7 项，仍有重复 | 1、2、3、4，原地生效 |
-| 额外数组 | 1 个 | 0 个 |
-
-每次只跟最后留下的数比，一共比了六次。换成 $n$ 个数，扫一遍花 $O(n)$ 时间，额外只记两个下标，占 $O(1)$ 空间。
-
-试试 `[1, 2, 1]` 就知道为什么要先说明有序。最后那个 1 跟 2 不同，也会留下来。无序时还想保留原来的顺序，可以用[上一篇的 Set](/posts/algorithm/hash/)。
-
-</Answer>
-
-<Continue beat="compare">如果从两头开始呢？</Continue>
-
-</Scene>
-
-<Scene beat="practice" label="从两头向中间走">
-
-<h2 id="heading-3">从两头向中间走</h2>
-
-想知道一个词倒过来读是否一样，比如 `level`。只要两头都是 l，就把两头暂时拿掉，接着看 `eve`。再拿掉两个 e，只剩一个 v，自然就读完了。这两个下标越走越近，叫对撞指针。
+</details>
 
 <ArticleImage src={twoPointersSvg} width={900} height={500} alt="左右下标从两端向中间移动，逐对比较" style={{maxWidth: '100%'}} />
 
-上图用五个位置表示这两个下标怎么走。要是让它们一左一右，圈住中间连续的一段，就能用来找[最长的不重复子串](/posts/algorithm/sliding_window/#heading-2)。
+<Heading2 id="heading-4">两数之和，为什么能放心跳过 1？</Heading2>
 
-先换个问题。在排好序的 `[1, 3, 5, 8]` 里找两个和为 11 的数。两头加起来只有 9，下一步可以排除谁？
+在排好序的 1、3、5、8 中找两个和为 11 的数。两头加起来只有 9，下一步可以排除谁？
 
-<SceneQuestion beat="practice" options={[
-  { value: 'retry', label: '排除 8', hint: '8 换个搭档，和 3 加起来是多少？' },
-  { value: 'apply', label: '排除 1' }
-]} />
+<SumPair />
 
-</Scene>
+1 加上最大的 8 都不够，换谁也不够。左边移到 3，刚好得到 11。反过来，和太大时，最大数连最小的搭档都嫌大，可以排除最大数。
 
-<Scene beat="complete" label="为什么能放心跳过 1？">
+<details className="al-extra">
+<summary>找到一对就停，没找到怎么办？</summary>
 
-<h2 id="heading-4">为什么能放心跳过 1？</h2>
+```js
+function pair(values, target) {
+  let left = 0, right = values.length - 1
+  while (left < right) {
+    const sum = values[left] + values[right]
+    if (sum === target) return [left, right]
+    if (sum < target) left++
+    else right--
+  }
+  return null
+}
+```
 
-1 加上最大的 8 都不够，换谁来都不够。把左边移到 3，刚好得到 11。反过来，如果和太大，最右边那个数和最小的搭档都超了，只好让右边往回走。
+数组按从小到大排列。每一轮都排除一个下标，最多比较 `values.length - 1` 对。下标相遇时，已经找不到两个不同的位置，返回 `null`。
 
-两个下标还可以标出一段连续的范围。比如想找连续三天卖得最多的是哪三天，这段范围该怎么挪？[下一篇来试试滑动窗口](/posts/algorithm/sliding_window/)。
+</details>
 
-</Scene>
+<Takeaway answers={['让原数组只留下不同的数','相同的值已经排在一起','反复扫描留下的数，也省一份数组','会改动原数组，乱序时不能直接用']} next="sliding_window" question="如果两个下标之间是一段连续的日子，能复用昨天的结果吗？" />
 
-</Theater>
+</LabPage>

@@ -1,4 +1,4 @@
-import { grammarRedirects } from './scripts/grammar-redirects.ts'
+import { articleRedirects, migrationScript } from './scripts/article-redirects.ts'
 import { articleTrace } from './scripts/article-trace.ts'
 import { lessonSource } from './scripts/lesson-source.ts'
 import { existsSync } from 'node:fs'
@@ -30,6 +30,21 @@ const config: StaticSiteConfig = {
   plugins: [
     lessonSource(),
     {
+      name: 'vue-lesson-examples',
+      resolveId(id) { if (id === 'virtual:vue-examples') return '\0virtual:vue-examples' },
+      async load(id) {
+        if (id !== '\0virtual:vue-examples') return
+        const { compileTemplate } = await import('vue/compiler-sfc')
+        const examples = ['阿橘汽水', '{{ name }}'].map(label => {
+          const source = '<div><b>' + label + '</b><span>¥{{ total }}</span></div>'
+          const { code, errors } = compileTemplate({ source, filename: 'Order.vue', id: 'order' })
+          if (errors.length) throw new Error(errors.join('\n'))
+          return code
+        })
+        return 'export default ' + JSON.stringify(examples)
+      },
+    },
+    {
       name: 'page-modules',
       resolveId(id) { if (id === 'virtual:pages') return '\0virtual:pages' },
       load(id, options) {
@@ -44,8 +59,14 @@ const config: StaticSiteConfig = {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const pathname = req.url?.split('?')[0].replace(/\/$/, '')
-          const target = pathname && grammarRedirects.get(pathname)
-          if (!target) return next()
+          const target = pathname && articleRedirects.get(pathname)
+          if (!target || !pathname) return next()
+          const migration = migrationScript(pathname, target)
+          if (migration) {
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+            res.end(`<!doctype html><meta charset="utf-8">${migration}<meta http-equiv="refresh" content="0; url=${target}">`)
+            return
+          }
           res.writeHead(308, { Location: target })
           res.end()
         })

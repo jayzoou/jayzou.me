@@ -14,10 +14,10 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
   frontend: [
     { id: 'html', label: 'HTML', description: '用语义化标签组织页面结构，让内容在不同设备上都能阅读。' },
     { id: 'css', label: 'CSS', description: '用 CSS 实现响应式布局、界面状态与过渡动效。' },
-    { id: 'javascript', label: 'JavaScript', description: '从作用域、闭包和原型，读到异步与事件循环。', reference: { category: 'js_core' } },
-    { id: 'vue', label: 'Vue', description: '从计数器入手，理解 Vue 的框架设计与响应式系统。', reference: { category: 'vue' } },
+    { id: 'javascript', label: 'JavaScript', description: '从作用域、闭包和原型，读到异步与事件循环。', reference: { article: '/posts/js_core' } },
+    { id: 'vue', label: 'Vue', description: '从购物车的一次点击，看懂 Vue 怎样更新页面。', reference: { article: '/posts/vue' } },
     { id: 'react', label: 'React', description: '本站使用 React 构建静态页面、文章里的交互练习和对话界面。' },
-    { id: 'browser', label: '浏览器', description: '沿着浏览器的渲染流程，理解页面如何从源码变成屏幕上的像素。', reference: { category: 'frontend' } },
+    { id: 'browser', label: '浏览器', description: '从购物车的一次位移，理解布局、绘制与合成。', reference: { article: '/posts/frontend/rendering' } },
   ],
   backend: [
     { id: 'node', label: 'Node.js', description: '本站用 Node.js 运行 API，并在构建时导出文章知识快照。' },

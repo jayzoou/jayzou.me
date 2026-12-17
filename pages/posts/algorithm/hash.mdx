@@ -1,180 +1,143 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { mapSet } from '../../../src/component/posts/algorithm/episodes'
+import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway, Aliases } from '../../../src/component/posts/algorithm/Lesson'
 import DeliveryPages from '../../../src/component/posts/algorithm/DeliveryPages'
 import Buckets from '../../../src/component/posts/algorithm/Buckets'
 
-# Map 和 Set 为什么这么好用？
+# Map 与 Set
 
-前面我们用 `Map` 记住了每个商品的名字。给它一个编号，就能拿到对应的名字。
+<LabPage>
 
-你可能会想，数组不也可以吗？把 3 号商品放在 `products[3]` 里，取起来一样方便。
+<Heading2 id="heading-1" className="al-first">两页都有 A02，该留哪条？</Heading2>
 
-可订单编号长得像 `A02`。我们还想按下单顺序把它们列出来。更麻烦的是，翻到下一页，刚刚看过的 A02 又出现了。
-
-<Theater episode={mapSet}>
-
-<Scene beat="initial" label="两页都返回了 A02">
-
-<h2 id="heading-1">先把两页直接接起来</h2>
-
-<span id="heading-2" className="lesson-anchor" /><span id="heading-5" className="lesson-anchor" />第一页是 A01、A02，第二页是 A02、A03。要是直接拼起来，顾客大概会以为自己买了两次。删掉后面那条行不行？先看看这两条记录。
-
-<Interaction>
-  <DeliveryPages stage="initial" />
-</Interaction>
-
-<Answer summary="核对直接追加的结果">
-
-列表有 4 行。A02 先出现为「待发货」，稍后又出现为「已发货」。两行编号一样，是同一张订单的两次记录。页面应该只给它留一个位置。
-
-</Answer>
-
-<Continue beat="initial">先试试跳过见过的编号</Continue>
-
-</Scene>
-
-<Scene beat="challenge" label="重复行没了，状态却留在旧的那条">
-
-<h2 id="deduplicate-orders">只留第一次，订单还没变成「已发货」</h2>
-
-<span id="heading-11" className="lesson-anchor" /><span id="heading-14" className="lesson-anchor" />我们在手边放一张纸，每显示一条订单，就把它的编号写下来。以后再见到这个编号，跳过去就好了。`Set` 就是这张纸。
-
-<Interaction>
-  <DeliveryPages stage="challenge" />
-</Interaction>
-
-<Answer summary="核对 Set 保留了哪一条">
-
-看到第一个 A02 时，记下编号，留下记录。第二个 A02 已经见过，整条跳过。列表只剩 3 行，重试也不会多出一行。A02 还显示「待发货」，因为「已发货」那条也一起跳过了。
+<DeliveryPages>
 
 ```js
+const orders = pages.flat()
+
 const seen = new Set()
-const uniqueOrders = incoming.filter(order => {
+const first = orders.filter(order => {
   if (seen.has(order.id)) return false
   seen.add(order.id)
   return true
 })
+
+const byId = new Map()
+for (const order of orders) {
+  const old = byId.get(order.id)
+  if (!checkVersion || !old || old.version < order.version) {
+    byId.set(order.id, order)
+  }
+}
+const result = [...byId.values()]
 ```
 
-这里的 `incoming` 包含两页按顺序收到的记录。如果改成 `new Set(incoming)` 呢？即使两次收到的对象内容一模一样，只要它们是分别创建的对象，`Set` 也会把它们都留下。我们认的是编号，所以记下 `order.id` 就够了。
+</DeliveryPages>
 
-</Answer>
+<Aliases ids={[2,5]} />
 
-<Continue beat="challenge">同一个编号，也可以换成刚收到的记录</Continue>
+第一页的 A02 还在等发货，第二页的 A02 已经寄出。直接拼接得到四行，可仓库只接了三笔订单。重试第二页还会再添两行。
 
-</Scene>
+<Heading2 id="deduplicate-orders">Set 只回答「见过吗」</Heading2>
 
-<Scene beat="idea" label="Map 给一个编号留一个位置">
+<Aliases ids={[11,14]} />
 
-<h2 id="heading-6">要保留订单内容，就按编号存整条记录</h2>
+每读一行，先看编号在不在集合里。没见过就留下，再把编号写进 Set。按页码读，两次 A02 只留下第一次的「待发货」。**行数对了，状态还不对。**
 
-<span id="heading-3" className="lesson-anchor" /><span id="heading-7" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" /><span id="heading-12" className="lesson-anchor" />纸上光写一个 A02，我们只知道它出现过。假如在旁边再写上订单内容，第二次看到 A02，就可以擦掉旁边的“待发货”，填上“已发货”。
+两次请求各自创建的对象，即使字段完全一样，引用也不同。`new Set(orders)` 会把它们当成两条。要按订单号去重，存进去的应该是 `order.id`。
 
-在 `Map` 里，左边的编号叫键，右边的订单叫值。键没变，改的是值。
+<details className="al-extra">
+<summary>两条长得一样的订单，Set 会留下几条？</summary>
 
 ```js
-const byId = new Map()
-for (const order of incoming) {
-  byId.set(order.id, order)
-}
-const rows = [...byId.values()]
+const a = { id: 'A02', status: '待发货' }
+const b = { id: 'A02', status: '待发货' }
+new Set([a, b]).size       // 2
+new Set([a, a]).size       // 1
+new Set([a.id, b.id]).size // 1
 ```
 
-`set` 更新已经存在的键时，A02 还是原来的位置，所以显示顺序仍然是 A01、A02、A03。想单独拿到 A02，也可以直接按编号查 `byId.get('A02')`。
+第一行和第二行各创建了一个对象。把同一个对象放进去两次，集合里才只有一个对象。取出两个编号再存，比较的就是两个字符串。
 
-<Continue beat="idea">对照两种写法怎样处理 A02</Continue>
+</details>
 
-</Scene>
+<Heading2 id="heading-6">Map 还能回答「它是什么」</Heading2>
 
-<Scene beat="compare" label="同样三行，A02 的状态不同">
+<Aliases ids={[3,7,10,12]} />
 
-<h2 id="heading-27">两边都有三行，再看 A02 的状态</h2>
+在[总纲](/posts/algorithm/algorithm_analysis/#heading-14)里，商品编号对应名字。现在把订单号当成键，整条记录当成值。第二次 `set('A02', order)` 会更新原位置的值，A02 仍排在 A01 和 A03 之间。
 
-同样加载两页并重试第 2 页。别急着看行数，先看两栏第一行的「A02 的状态」。
+<Heading3 id="heading-27">同样三行，为什么状态不同？</Heading3>
 
-<Interaction>
-  <DeliveryPages stage="compare" />
-</Interaction>
+<Aliases ids={[28,29,30]} />
 
-<Answer summary="核对 A02 的状态和列表顺序">
+Set 配合跳过规则保留先到的一条，Map 反复写入保留最后到的一条。切换两种方法，盯住 A02 就能看出差别。
 
-| 对照项 | Set 跳过重复编号 | Map 更新同编号记录 |
-| --- | --- | --- |
-| A02 的状态 | 待发货 | 已发货 |
-| 加载两页后的行数 | 3 | 3 |
-| 重试第 2 页后的行数 | 3 | 3 |
-| 显示顺序 | A01、A02、A03 | A01、A02、A03 |
+<Heading2 id="heading-22">重复时，到底要做什么？</Heading2>
 
-实验里约定，后收到的记录可以覆盖先收到的记录。真实请求可能乱序返回。若接口提供版本号，就比较版本再决定是否覆盖，晚到的旧数据也不会把状态改回去。
+<Aliases ids={[24,25,4,26,35]} />
 
-</Answer>
+勾选列表只关心哪些编号被选中，用 Set。打开订单需要查发货进度，用 Map。两种方法都得先想清楚，哪些记录算同一条。
 
-<Continue beat="compare">换成别的业务判断一次</Continue>
+<Heading3 id="heading-36">最后到的不一定最新</Heading3>
 
-</Scene>
+<Aliases ids={[37,38,39,40]} />
 
-<Scene beat="practice" label="你只要记编号，还是也要保留内容">
+勾上「让旧请求晚到」。v2 先到，v1 后到，直接覆盖就会退回「待发货」。若服务端给每笔订单的修改分配递增版本号，更新前比较版本，就能保留较新的记录。没有可靠版本时，需要先约定冲突规则。
 
-<h2 id="heading-22">先问清楚重复时要做什么</h2>
+<details className="al-extra">
+<summary>如果分别收到 v2、v1、v2，哪次需要写入？</summary>
 
-<span id="heading-24" className="lesson-anchor" /><span id="heading-25" className="lesson-anchor" />列表的多选状态只想记「勾过哪个编号」，`Set` 就合适。订单状态、按编号读取用户资料、按商品编号记录数量，这些还要保存一个对应的值，可以用 `Map`。
+第一次，还没有这笔订单，写入 v2。第二次，版本倒退，跳过 v1。第三次，版本没变，跳过重试的 v2。最后列表里只有一条 A02，只写入过一次。这个规则要求同一版本对应同样的内容。
 
-<span id="heading-4" className="lesson-anchor" /><span id="heading-26" className="lesson-anchor" /><span id="heading-35" className="lesson-anchor" />再想想刚才的发货状态。
+```js
+function merge(byId, incoming) {
+  const current = byId.get(incoming.id)
+  if (current && current.version >= incoming.version) return
+  byId.set(incoming.id, incoming)
+}
+```
 
-如果实时订单列表收到了两次 A02，第二条只是旧消息晚到了，应该凭哪条信息决定是否覆盖？
+</details>
 
-<SceneQuestion beat="practice" options={[
-  { value: 'retry', label: '永远留下最后收到的一条', hint: '这次最后收到的正是旧消息。它的到达时间能代表这条订单的状态更新顺序吗？' },
-  { value: 'apply', label: '比较两条记录的版本，再更新同一个编号', },
-]} />
+<Heading3 id="heading-18">查得快，代价在哪里？</Heading3>
 
-</Scene>
+<Aliases ids={[19,20,21]} />
 
-<Scene beat="complete" label="按编号去重之后，再决定如何更新">
+把编号映射到抽屉，查找时先算出抽屉号，通常只用检查少量记录。下面只用末位数字演示哈希表，实际引擎可以有不同实现。
 
-<h2 id="heading-36">保留哪一条，是业务规则</h2>
+<Heading3 id="heading-8">A12 也进 2 号抽屉，怎么办？</Heading3>
 
-<span id="heading-37" className="lesson-anchor" /><span id="heading-38" className="lesson-anchor" /><span id="heading-39" className="lesson-anchor" />用稳定的订单编号识别同一张订单，再决定保留最早记录、接受更新还是合并字段。实验中 `Set` 帮我们记住见过谁，`Map` 帮我们给每个编号存一条记录。
+<Buckets />
 
-<h3 id="heading-18">查东西快，代价放在哪里？</h3>
+<Aliases ids={[9,13,41]} />
 
-<span id="heading-19" className="lesson-anchor" /><span id="heading-20" className="lesson-anchor" /><span id="heading-21" className="lesson-anchor" /><span id="heading-28" className="lesson-anchor" /><span id="heading-29" className="lesson-anchor" /><span id="heading-30" className="lesson-anchor" /><span id="heading-40" className="lesson-anchor" />假设我们有十个抽屉，编号从 0 到 9。把订单放进去的时候，约好看编号的最后一位。A02 放 2 号抽屉，A03 放 3 号抽屉。
+A02 和 A12 落进同一个抽屉叫**哈希冲突**。仍要比较完整的键，不能因为末位一样就覆盖。假如所有编号都挤进同一个抽屉，逐条核对又会变慢。
 
-下次找 A02，直接拉开 2 号抽屉就行。能省掉前面那些查找，全靠存和取用的是同一条规则。
+<Heading3 id="heading-32">同一张表还能记什么？</Heading3>
 
-<h3 id="heading-8">A12 也要放进 2 号抽屉，怎么办？</h3>
+<Aliases ids={[15,16,17,33,34]} />
 
-<span id="heading-9" className="lesson-anchor" /><span id="heading-13" className="lesson-anchor" /><span id="heading-41" className="lesson-anchor" />放在一起就好。拉开抽屉后，再核对完整编号，别把 A12 当成 A02。
-
-<Interaction>
-  <Buckets />
-</Interaction>
-
-把键换算成抽屉编号的规则叫**哈希函数**，抽屉叫桶。不同的键落进同一个桶，叫冲突。这就是一种简单的哈希表。
-
-如果所有订单都以 2 结尾呢？我们又得挨个找了。所以要尽量分得均匀，装得太满还得多准备些桶，重新分配。我们说哈希表平均查一次只要 $O(1)$，用的就是分布合理、桶里平均只有少数几项的假设。JavaScript 要求 `Map` 平均访问成本低于线性增长，具体实现可以不同。
-
-有 $u$ 个不同的编号，索引要多存 $u$ 项。按前面的平均成本估算，给 $n$ 件商品建表，再查 $m$ 条订单，合起来是 $O(n+m)$。这就是[第一篇](/posts/algorithm/algorithm_analysis/)省下重复扫描的办法。
-
-<h3 id="heading-32">同一张表还能记什么？</h3>
-
-<span id="heading-15" className="lesson-anchor" /><span id="heading-16" className="lesson-anchor" /><span id="heading-17" className="lesson-anchor" /><span id="heading-33" className="lesson-anchor" /><span id="heading-34" className="lesson-anchor" />把键换成搜索词，值换成出现次数。每搜一次，就把原来的次数加一。没见过的词从零算起。
+统计搜索词时，词是键，出现次数是值。每遇到一次就加一。只想知道[最热门的十个词](/posts/algorithm/heap/)，还可以用堆。
 
 ```js
 const counts = new Map()
-for (const word of searches) {
+for (const word of words) {
   counts.set(word, (counts.get(word) ?? 0) + 1)
 }
 ```
 
-到[最后一篇](/posts/algorithm/heap/)，我们会用这张表选出最热门的十个词。
+<Aliases ids={[23]} />
 
-<span id="heading-23" className="lesson-anchor" />如果想让刚读过的记录排到最后，直接更新值可不够，要先删掉再插入。[链表篇](/posts/algorithm/chain/)会用到这一点。
+想让刚访问的记录排到最后，可以先删掉再插入。[LRU 缓存](/posts/algorithm/chain/)也要维护最近使用的顺序。
 
-<span id="heading-31" className="lesson-anchor" />如果键是 DOM 对象，希望对象不再被使用时关联信息也能被回收，可以了解 `WeakMap`。
+<Aliases ids={[31]} />
 
-<span id="heading-42" className="lesson-anchor" />再想想开头的去重。假如编号已经排好了，所有 A02 都挨在一起，我们还需要记住见过的每一个编号吗？[下一篇只用两个下标试试](/posts/algorithm/array/)。
+如果键是 DOM 对象，希望这张表不妨碍对象被回收，可以了解 `WeakMap`。
 
-</Scene>
+<Aliases ids={[42]} />
 
-</Theater>
+按单次查表和更新平均 $O(1)$ 估算，合并 $n$ 条记录平均花 $O(n)$ 时间。去掉输入和输出，只要记录 $k$ 个不同编号，就要额外使用 $O(k)$ 空间。
+
+<Takeaway answers={['合并重复订单，留下正确状态','用稳定的编号认出同一笔订单','每来一条都重扫已保留的列表','为不同编号留空间，约定更新规则']} next="array" question="相同编号已经挨在一起，还需要记住所有编号吗？" />
+
+</LabPage>

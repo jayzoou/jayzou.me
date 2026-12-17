@@ -1,56 +1,103 @@
-import { useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import ContentReveal from '../../ContentReveal'
+import { lessonMode } from '../event-loop/lessonMode'
+import { Lab, Pick, Slider } from './Kit'
+import { Player, Source } from './Lesson'
+import { usePlayer } from './usePlayer'
+import TreePlot, { type Point } from './TreePlot'
+import { walks, type Method } from './walkTrace'
 
-type Node = { id: string; children?: Node[] }
-const tree: Node = {
-  id: 'page',
-  children: [
-    { id: 'header', children: [{ id: 'logo' }, { id: 'nav' }] },
-    { id: 'main', children: [{ id: 'article' }] },
-  ],
+const methods = Object.keys(walks) as Method[]
+
+function Pending({ method, step }: { method: Method; step: number }) {
+  const { frames, order } = walks[method]
+  return <div className="at-line">
+    <span>{method === '深度优先' ? '栈顶在右' : '队首在左'}</span>
+    <div>{step === order.length ? '空' : frames[step].map(id =>
+      <b key={id} data-first={id === order[step]}>{id}</b>
+    )}</div>
+  </div>
 }
 
-function Walker({ bfs }: { bfs: boolean }) {
-  const [visited, setVisited] = useState<string[]>([])
-  const [frontier, setFrontier] = useState<Node[]>([tree])
+export default function TreeWalk({ children, intro }: { children: ReactNode; intro: string }) {
+  const [method, select] = useState<Method>('深度优先')
+  const { order, nodes, frames } = walks[method]
+  const player = usePlayer(order.length, 2)
+  const { index, go, hint, done } = player
+  const breadth = method === '广度优先'
+  const visited = order.slice(0,index)
+  const current = visited.at(-1)
+  const points: Point<string>[] = nodes.map(node => {
+    const number = visited.indexOf(node.id)+1
+    return {
+      ...node, badge: number || undefined,
+      state: current === node.id ? 'active' : number ? 'visited' : frames[index].includes(node.id) ? 'waiting' : undefined,
+    }
+  })
 
-  const step = () => {
-    if (!frontier.length) return
-    const node = bfs ? frontier[0] : frontier[frontier.length - 1]
-    const rest = bfs ? frontier.slice(1) : frontier.slice(0, -1)
-    const kids = node.children ?? []
-    setVisited([...visited, node.id])
-    setFrontier(bfs ? [...rest, ...kids] : [...rest, ...[...kids].reverse()])
+  function choose(id: string) {
+    if (id === order[index]) go(index+1)
+    else if (visited.includes(id)) go(index,'已经访问过 '+id+' 了。')
+    else go(index, breadth ? '先看同层的节点，从队首取。' : '先走完眼前的分支，从栈顶取。')
   }
 
   return <>
-    <div className="lesson-controls">
-      <button type="button" onClick={step} disabled={!frontier.length}>走一步</button>
-    </div>
-    <p>{bfs ? '队列从左边取' : '栈从右边取'}{!frontier.length && '，已经走完了'}</p>
-    <ol className="algorithm-prices" aria-label={bfs ? '待访问的队列' : '待访问的栈'}>
-      {frontier.map((item, index) => {
-        const next = index === (bfs ? 0 : frontier.length - 1)
-        return <li key={item.id} data-state={next ? 'selected' : undefined}>{item.id}{next && ' · 下一步'}</li>
-      })}
-    </ol>
-    <dl>
-      <div className="lesson-experiment-primary"><dt>已访问</dt><dd>{visited.join(' → ') || '—'}</dd></div>
-    </dl>
+    <Lab title="DOM 遍历">
+      <Pick label="遍历方式" options={methods} value={method} change={value => { select(value); go(index) }}/>
+      <TreePlot label="点下一个元素" points={points} choose={done ? undefined : choose}/>
+      <div className="ax-status at-status" role="status">
+        <strong>{done ? '六个元素都走完了' : !current ? '从根节点开始' : '刚读完 '+current+'，下一站呢？'}</strong>
+        {hint || (done ? '切换走法，看看第 3 个是谁。' : breadth ? '点下一个节点，先走完同一层。' : '点下一个节点，先走完当前分支。')}
+      </div>
+      <Player player={player} next="走一步"/>
+      <Pending method={method} step={index}/>
+      <div className="at-order" aria-label="访问顺序">{visited.join(' → ') || '还没开始'}</div>
+    </Lab>
+    <Source intro={intro} line={breadth ? (index ? 14 : 12) : (index ? 4 : 2)}>{children}</Source>
   </>
 }
 
-export default function TreeWalk({ stage }: { stage: 'initial' | 'challenge' | 'compare' }) {
-  return <section className="lesson-panel lesson-experiment" aria-label="DOM 遍历">
-    <p>组件树：page 下有 header 和 main，header 下有 logo 和 nav，main 下有 article。一步步走，看访问顺序。</p>
-    {stage === 'compare' ? <div className="lesson-trace">
-      <div role="group" aria-label="深度优先">
-        <strong>深度优先：一条路走到底</strong>
-        <Walker bfs={false} />
+export function WalkCompare() {
+  const [step, change] = useState(3)
+  return <Lab title="同步对照两种顺序">
+    <Slider label="走到第几步" value={step} min={0} max={walks['深度优先'].order.length} change={change}/>
+    {methods.map(method => {
+      const { order } = walks[method]
+      return <div className="at-compare" key={method} role="group" aria-label={method}>
+        <div className="al-caption">{method}<span>{step ? '刚读完 '+order[step-1] : '还没开始'}</span></div>
+        <div className="at-order">{order.slice(0,step).join(' → ') || '—'}</div>
+        <Pending method={method} step={step}/>
       </div>
-      <div role="group" aria-label="广度优先">
-        <strong>广度优先：一层走完再下一层</strong>
-        <Walker bfs />
-      </div>
-    </div> : <Walker bfs={stage === 'challenge'} />}
-  </section>
+    })}
+  </Lab>
+}
+
+export function Nearest() {
+  const [method, select] = useState<Method>()
+  const { order, nodes } = walks[method ?? '深度优先']
+  const faults = ['main','logo']
+  const stop = order.findIndex(id => faults.includes(id))
+  const found = nodes.find(node => node.id === order[stop])
+  const path = method ? order.slice(0,stop+1) : []
+  const points: Point<string>[] = nodes.map(node => ({
+    ...node, state: faults.includes(node.id) ? 'error' : path.includes(node.id) ? 'visited' : undefined,
+    badge: path.indexOf(node.id)+1 || undefined,
+  }))
+  return <Lab title="找最近的错误">
+    <TreePlot points={points} label="main 和 logo 有错误"/>
+    <div className="ax-status at-status" role="status">
+      <strong>{method && found ? '先遇到 '+found.id+'，在第 '+(found.depth+1)+' 层' : '遇到第一个错误就停，怎么走？'}</strong>
+      {!method ? '橙色的两个节点都有错，要找最近的。' :
+        <ContentReveal key={method} animation="inline">
+          {method === '广度优先' ? '对，读完第二层才可能去第三层。' : '还有更近的 main，试试按层走。'}
+        </ContentReveal>}
+    </div>
+    <div className="al-actions ax-decide">
+      {methods.map(value => <button key={value} aria-pressed={method === value} onClick={() => select(value)}>{value}</button>)}
+    </div>
+  </Lab>
+}
+
+export function ReadDiagram({ children }: { children: ReactNode }) {
+  return useContext(lessonMode) === 'read' ? children : null
 }

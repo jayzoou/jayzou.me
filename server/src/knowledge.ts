@@ -99,7 +99,7 @@ export function resolveSources(knowledge: Knowledge, references: SourceReference
 export const topics = [
   ['闭包', 'closure'], ['事件循环', 'event loop', 'event_loop'], ['防抖', 'debounce'],
   ['节流', 'throttle'], ['作用域', 'scope'], ['原型链', 'prototype chain'],
-  ['渲染流程', '浏览器渲染', 'rendering pipeline'],
+  ['渲染流程', '浏览器渲染', '浏览器的底层逻辑', 'rendering pipeline'],
 ]
 const queryPhrases = /请(?:帮我|给我)?|帮我|给我|有(?:没有|哪些|什么)|找(?:一|几)篇|推荐|一些|讲讲|解释|介绍|关于|相关(?:的)?|站内|(?:一|几)篇|的(?:文章|博客|笔记)|文章|博客|笔记|是什么|什么意思|怎么|如何|一下|什么|第[一二三四五12345]+(?:篇|条|个)|这篇|刚才|讲了/gu
 

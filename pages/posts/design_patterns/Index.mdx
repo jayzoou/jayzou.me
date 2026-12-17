@@ -1,3 +1,411 @@
-import CategoryPage from '../../../src/component/CategoryPage.tsx'
+import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
+import { Reading, Experiment } from '../../../src/component/posts/js-core/Reading'
+import { Opening, Adapter, Cache } from '../../../src/component/posts/design-patterns/Shop'
+import { Cashier } from '../../../src/component/posts/design-patterns/Cashier'
+import { Factory, Singleton } from '../../../src/component/posts/design-patterns/Windows'
+import { Subscriptions, Iterator } from '../../../src/component/posts/design-patterns/Orders'
+import { Pair, Compare, Workshop } from '../../../src/component/posts/design-patterns/Query'
 
-<CategoryPage category="design_patterns" />
+# 设计模式的底层逻辑
+
+<Reading>
+
+<Opening />
+
+阿橘的小店开张了。一只马克杯，卖 29.90 元。以前供货商发来 `price`，今天改发 `priceInCents`，值是 2990。直接把这个数贴上价签，一只杯子就要卖 2990 元了。
+
+我赶紧改了商品页。刚松一口气，阿橘又发来一张截图。购物车里的杯子连名字都没了。
+
+同样一份数据，商品页、购物车、收藏夹和订单页都在读。可以四处各改一遍，也可以在数据进店时统一翻译一次。两种写法今天都能交差。**明天供货商再换接口，哪几处得跟着改？**
+
+带着这个问题逛一圈小店。只要会读一点 JavaScript，就可以从任意一站开始。
+
+<Heading2 id="heading-1">01　商品从哪里来？</Heading2>
+
+先解决杯子的两个问题。不同供货商的报价怎么读？同一件商品为什么要反复查？
+
+<Heading3 id="heading-8">适配器 · 接口换了，页面照旧</Heading3>
+
+先想想购物车需要什么。一个叫 `name` 的名字，一个叫 `price` 的价格，单位是元。至于供货商怎么称呼它们，让门口的适配器去操心。
+
+<Adapter />
+
+在新接口里，`title` 变成 `name`，`priceInCents / 100` 得到 29.9。第三方接口又换了个写法，给的是字符串 `"29.90"`，转成数字就好。三条路进来，页面都可以读 `product.price`。
+
+**适配器模式（Adapter）让已有的东西符合调用者需要的约定。** 这里变化的是供货商格式，稳定的是页面拿到的商品。
+
+<details>
+<summary>看看代码 · 三种格式，一个出口</summary>
+
+```js
+function adapt(product) {
+  if ('priceInCents' in product) {
+    return { name: product.title, price: product.priceInCents / 100 }
+  }
+  if ('amount' in product) {
+    return { name: product.label, price: Number(product.amount) }
+  }
+  return product
+}
+
+const cup = adapt({ title: '阿橘马克杯', priceInCents: 2990 })
+console.log(cup.name, cup.price.toFixed(2)) // 阿橘马克杯 29.90
+```
+
+图片从一张变成多张时，购物车可以取 `images[0] ?? placeholder` 当封面，商品页仍可以保留整个相册。旧约定允许演进。如果只有一个页面在用，直接改它往往更简单。
+
+</details>
+
+<Heading3 id="heading-9">代理 · 刚查过，还要再查吗？</Heading3>
+
+顾客刚看过杯子，又打开购物车。两处都调用 `read('cup')`。如果数据暂时没变，第二次查询可以直接把刚才的结果还给她。
+
+<Cache />
+
+第一次读商品库，第二次命中缓存。把杯子改成 39.90 元再查，缓存里却还是 29.90 元。清掉这条记录，下次查询才会取到新价。
+
+**代理模式（Proxy）替调用者把守访问入口。** 外面仍然用同一种方式查商品，代理决定何时真正访问商品库。
+
+<details>
+<summary>看看代码 · 什么时候该清缓存？</summary>
+
+```js
+function withCache(read) {
+  const values = new Map()
+  function query(id) {
+    if (!values.has(id)) values.set(id, read(id))
+    return values.get(id)
+  }
+  query.invalidate = id => values.delete(id)
+  return query
+}
+
+let price = 29.9
+const query = withCache(() => price)
+console.log(query('cup')) // 29.9
+price = 39.9
+console.log(query('cup')) // 29.9
+query.invalidate('cup')
+console.log(query('cup')) // 39.9
+```
+
+收到改价通知就清除对应记录，也可以设有效期。结账时的价格和库存要由服务端重新确认。如果每次都得拿最新结果，直接查询更合适。
+
+</details>
+
+把缓存代理放在适配器外面，第一次查到的价格会先转换再保存。再次查询时可以直接返回 29.90 元。关掉其中一层，看看少了什么。
+
+<Pair />
+
+<Heading2 id="heading-2">02　这笔账怎么算？</Heading2>
+
+阿橘的小店也卖奶茶了。一笔 80 元的订单里，有 70 元的其他商品和一杯 10 元的原味奶茶。接下来两次实验共用这张小票。
+
+<Heading3 id="heading-10">策略 · 这次按哪条规则算？</Heading3>
+
+以前运费一律 6 元。现在普通配送满 100 元包邮，加急按重量收费，自提免费。把一笔 2 公斤的订单从普通切到加急，看看总价。
+
+<Cashier>
+
+80 元普通配送共 86 元。加急首公斤 12 元，第二公斤再加 4 元，共 96 元。如果新增同城配送，5 公里收 9 元，算下来是 89 元。
+
+结账只要拿到一个运费。至于怎么算，可以按配送方式挑一条规则，`rules[delivery](order)`。**策略模式（Strategy）让一组做同一件事的算法可以独立替换。**
+
+<details>
+<summary>看看代码 · 加一条同城规则</summary>
+
+```js
+const rules = {
+  standard: o => o.subtotal >= 100 ? 0 : 6,
+  express: o => 12 + 4 * Math.max(0, o.kg - 1),
+  pickup: () => 0,
+  local: o => 5 + 2 * Math.max(0, o.km - 3)
+}
+
+function checkout(order) {
+  return order.subtotal + rules[order.delivery](order)
+}
+
+console.log(checkout({ subtotal: 80, delivery: 'local', km: 5 })) // 89
+```
+
+同城配送要新增算法和可选入口，结账函数本身不用动。调整加急费，两种写法都可能只改一个数字。单独的规则可以直接试算和测试。运费永远只有 6 元和 12 元两档时，一行判断就很好。
+
+</details>
+
+<Heading3 id="heading-12">装饰器 · 再加一份珍珠</Heading3>
+
+顾客点了一杯原味奶茶，加珍珠、加椰果，又要多加一份珍珠。如果每种组合都得提前写进菜单，这一杯就可能找不到对应的价格了。
+
+</Cashier>
+
+一份珍珠只管在已有价格上加 2 元。最里面是 10 元，加完一层是 12 元，再往外是 15 元、17 元。中间每一层都可以被当成一杯能算价的奶茶。
+
+**装饰器模式（Decorator）保留原来的调用方式，在外面叠加能力。** 配送费每次选一条规则，小料却能重复添加。把加完料的奶茶放回订单，两种做法可以一起用。
+
+<details>
+<summary>看看代码 · 真开奶茶店也要一层层包吗？</summary>
+
+```js
+const original = () => 10
+const pearl = price => () => price() + 2
+const coconut = price => () => price() + 3
+
+const tea = pearl(coconut(pearl(original)))
+console.log(tea()) // 17
+```
+
+如果小料只是标价，把价格放进数组求和更直接。包装函数在另一种场合尤其有用。比如给算价函数加日志，等总价算完再打印一次，调试结束就把外面这层拿掉。
+
+```js
+const withLog = price => () => {
+  const total = price()
+  console.log('本次总价', total)
+  return total
+}
+
+const getPrice = withLog(() => 17)
+getPrice() // 打印并返回 17
+```
+
+</details>
+
+<Heading2 id="heading-3">03　对象应该怎么创建？</Heading2>
+
+小店里有两种小窗口。提示可以同时出现好几条，登录框却想一直共用同一个。
+
+<Heading3 id="heading-13">工厂 · 谁来创建提示？</Heading3>
+
+加入购物车、提交订单、付款都有可能失败。阿橘希望每条错误提示都带关闭按钮。我先改了购物车，另外两个入口又漏掉了。
+
+<Factory />
+
+这次把创建提示的工作交给一个函数。页面只传操作结果和文案，`createToast('error', '付款失败')`。图标、颜色、能否关闭，由工厂统一决定。
+
+这里用的是**简单工厂**。共享一套创建规则，仍然能造出三条独立的提示。关掉一条，另外两条还在。
+
+<details>
+<summary>看看代码 · 再加一个黄色提醒</summary>
+
+```js
+const styles = {
+  success: { icon: '✓', close: false },
+  error: { icon: '×', close: true },
+  warning: { icon: '!', color: 'gold', close: true }
+}
+function createToast(kind, text) {
+  return { ...styles[kind], text }
+}
+
+const a = createToast('warning', '库存不多了')
+const b = createToast('warning', '库存不多了')
+console.log(a === b) // false
+```
+
+当几组样式就能说清楚，用配置表加一个函数已经足够。设计模式书里还有工厂方法和抽象工厂，它们分别关注让子类决定创建什么、如何创建一组配套对象。这里无需引入继承。
+
+</details>
+
+<Heading3 id="heading-14">单例 · 上次那个登录框还在吗？</Heading3>
+
+点登录、收藏商品、提交订单，都可能要先登录。每次打开都只看见一个弹窗，能说明它们是同一个对象吗？试试打开、关闭、再换个入口，留意编号。
+
+<Singleton />
+
+每次新建会看到 #1、#2、#3。共用登录框并在关闭时隐藏，三次都是 #1。要是关闭时销毁实例，下次就得重新创建。
+
+**单例模式（Singleton）关心在指定范围内是否共用同一个实例。** 工厂回答谁来创建，单例回答创建几个。工厂也可以负责返回同一份实例。
+
+<details>
+<summary>看看代码 · 每个标签页各有一份</summary>
+
+```js
+function createLoginDialog() {
+  return { visible: false }
+}
+
+let dialog
+function getDialog() {
+  return dialog ??= createLoginDialog()
+}
+
+const first = getDialog()
+const second = getDialog()
+console.log(first === second) // true
+```
+
+这里的范围是当前页面。第一次点击才创建，叫延迟创建。也可以一进页面就创建好，之后一直共用。隐藏弹窗时记得清空密码和旧错误。每个用户都需要独立保存的数据，别放进跨请求共享的实例。
+
+</details>
+
+<Heading2 id="heading-4">04　订单怎么流转？</Heading2>
+
+白天，后厨希望有单就响铃。晚上，阿橘只想按自己的速度一笔笔查账。
+
+<Heading3 id="heading-11">发布订阅 · 谁需要收到通知？</Heading3>
+
+新订单来了，后厨接单，库存和顾客通知也要跟上。销售统计昨天刚加入，今天又要暂停。如果下单函数挨个点名，名单一变就得改它。
+
+<Subscriptions />
+
+观察者和发布订阅模式的区别在哪里？看谁保管名单。用**观察者**时，后厨直接向订单系统登记回调。换成**发布订阅**，后厨向消息中心订阅「订单已创建」，订单系统只向这个频道发布消息。增加打印小票，只要再订阅一次。
+
+取消后就收不到下一单。重新订阅也不会自动补发错过的订单，想补看可以查历史记录。
+
+<details>
+<summary>看看代码 · 增加一个订阅，再取消它</summary>
+
+```js
+const topics = new Map()
+function subscribe(topic, receive) {
+  if (!topics.has(topic)) topics.set(topic, new Set())
+  const listeners = topics.get(topic)
+  listeners.add(receive)
+  return () => listeners.delete(receive)
+}
+function publish(topic, order) {
+  topics.get(topic)?.forEach(receive => receive(order))
+}
+
+const off = subscribe('created', order => console.log(order))
+publish('created', 'A') // 收到 A
+off()
+publish('created', 'B') // 没有收到 B
+```
+
+如果只要维护一份名单，直接用一个 Set 就够了。这里的本地实验只演示通知关系。真实下单还要单独处理库存一致性、重复消息和失败重试。
+
+</details>
+
+<Heading3 id="heading-15">迭代器 · 给我下一条</Heading3>
+
+晚上，阿橘要导出订单。A、B 在第一页，C、D 在第二页。导出程序每次只需要一条，谁来记住当前读到了哪一页？
+
+<Iterator />
+
+取到 B 时只读了第一页。再取一次，才读第二页。拿到 D 之后还要再问一次，迭代器才会告诉你 `done: true`。改成每页一条或四条，导出的顺序仍然是 A、B、C、D。
+
+**迭代器模式（Iterator）把如何遍历藏在统一的读取动作后面。** 刚才是订单来了推给我，现在是我有需要时主动拉下一条。
+
+<details>
+<summary>看看代码 · 生成器和分页读取</summary>
+
+```js
+function* orders(pages) {
+  for (const page of pages) yield* page
+}
+
+const it = orders([['A', 'B'], ['C', 'D']])
+console.log(it.next()) // { value: 'A', done: false }
+for (const order of it) console.log(order) // B C D
+```
+
+实验从本地数组分批读取，切换分页方式会按已取的条数重新推演。数据本来就是完整数组，直接用 `for...of` 就行。网络分页可以用异步生成器。
+
+```js
+async function* ordersFrom(readPage, pages) {
+  for (let page = 1; page <= pages; page++) {
+    yield* await readPage(page)
+  }
+}
+```
+
+用 `for await...of` 每次等待下一条。如果读到 B 就退出，第二页的请求不会发出去。
+
+</details>
+
+<Heading2 id="heading-5">05　包一层，差在哪？</Heading2>
+
+回到那只马克杯。给查询函数包一层，有三种完全不同的理由。想让页面读懂新字段，想记录每次查询，或者想少读一次商品库。
+
+<Compare />
+
+| 连查两次同一件商品 | 实际读库 | 多做了什么 |
+| --- | --- | --- |
+| 适配器 | 2 次 | 把分换成元 |
+| 日志装饰器 | 2 次 | 记了 2 条日志 |
+| 缓存代理 | 1 次 | 第二次直接返回 |
+
+把三层组合起来，再交换日志和缓存的位置。日志在外，每次请求都会经过它。缓存在外，第二次查询提前返回，里面的日志函数就没有机会执行。
+
+**要统计顾客查了多少次，把日志放在缓存外面。要统计商品库被访问了多少次，把日志放在缓存里面。** 同两层代码，换个顺序，回答的问题也跟着变了。
+
+<Heading2 id="heading-6">06　阿橘又提需求了</Heading2>
+
+新供应商的杯子标价 2990 分。顾客先看详情，再打开购物车。阿橘要求两次都能读到正确的名称和元价，只访问一次商品库，同时留下两条查询日志。
+
+<Experiment>
+
+从页面往下放入需要的能力，用箭头换序。每改一次，系统就从空缓存开始，重新查询这只杯子两次。
+
+</Experiment>
+
+<Workshop />
+
+关键在于让日志先于缓存执行。适配器放在缓存里面，可以连转换好的数据一起保存。
+
+<details>
+<summary>看一种可行的写法</summary>
+
+```js
+const source = id => ({ title: '阿橘马克杯', priceInCents: 2990 })
+const adapt = read => id => {
+  const item = read(id)
+  return { name: item.title, price: item.priceInCents / 100 }
+}
+const cache = read => {
+  const saved = new Map()
+  return id => {
+    if (!saved.has(id)) saved.set(id, read(id))
+    return saved.get(id)
+  }
+}
+const log = read => id => {
+  console.log('查询商品', id)
+  return read(id)
+}
+
+const query = log(cache(adapt(source)))
+query('cup')
+query('cup')
+```
+
+第一次，先记日志，缓存为空，向内读库，转换后缓存。第二次，仍然先记日志，缓存直接返回结果。也可以把适配器移到缓存外面，这样缓存里保留的是原始数据，页面每次都会做转换。
+
+</details>
+
+<Heading2 id="heading-7">07　下次怎么选？</Heading2>
+
+<div className="dp-guide">
+  <div data-area="0">
+    <strong>数据访问</strong>
+    <a href="#heading-8"><b>格式不兼容 → 适配器</b><small>第三方接口换了字段</small></a>
+    <a href="#heading-9"><b>控制访问 → 代理</b><small>相同查询想复用结果</small></a>
+  </div>
+  <div data-area="1">
+    <strong>业务规则</strong>
+    <a href="#heading-10"><b>多选一 → 策略</b><small>一笔订单选一种支付方式</small></a>
+    <a href="#heading-12"><b>叠加能力 → 装饰器</b><small>给请求加日志和耗时统计</small></a>
+  </div>
+  <div data-area="2">
+    <strong>对象创建</strong>
+    <a href="#heading-13"><b>统一创建 → 工厂</b><small>根据文件类型创建解析器</small></a>
+    <a href="#heading-14"><b>共享实例 → 单例</b><small>页面共用一个登录框</small></a>
+  </div>
+  <div data-area="3">
+    <strong>对象协作</strong>
+    <a href="#heading-11"><b>有事通知 → 发布订阅</b><small>登录后通知多个组件</small></a>
+    <a href="#heading-15"><b>逐个获取 → 迭代器</b><small>分批读取大量数据</small></a>
+  </div>
+  <strong>只有两个简单、稳定的条件？写个 if 就好。</strong>
+</div>
+
+阿橘的小店刚开张时，一句 `if` 就能把运费算清楚。那时候，它就是一份很好的代码。
+
+后来有了加急配送、不同供应商和越来越多的订单，我们才开始把那些容易变化的地方一点点拆开。这些解决办法被很多人反复用过，慢慢就有了名字。
+
+下次写代码，先问自己三句。**什么会变？谁来负责？其他地方能不能不用改？**
+
+然后，选择足够简单的写法。
+
+</Reading>

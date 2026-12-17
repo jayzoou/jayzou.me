@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { eventLoopExercises } from '../../../../shared/ai/eventLoopLesson'
+import { Playback } from '../js-core/Playback'
 import EventLoopHelp from './EventLoopHelp'
 import { runSequence, sequenceSteps } from './sequence'
 
@@ -12,11 +13,14 @@ export default function EventLoopSequence({ nested = false }: { nested?: boolean
   const [guess, setGuess] = useState('')
   const [checked, setChecked] = useState(false)
   const [step, setStep] = useState(0)
+  const [attempt, setAttempt] = useState(0)
   const [actual, setActual] = useState('')
   const [running, setRunning] = useState(false)
   const cancel = useRef<() => void>(undefined)
   const runId = useRef(0)
   const snapshot = steps[step]
+  // The later steps return to callbacks registered by the first five lines.
+  const line = step <= 5 ? step : step === steps.length - 1 ? 2 : snapshot.output.endsWith('D') ? 4 : 3
   const wrong = [...guess].findIndex((letter, index) => letter !== expected[index])
   const hint = wrong < 2 ? eventLoopExercises.order.hint
     : guess[wrong] === 'E' ? 'E 属于后续任务。先检查还有哪些微任务在等。'
@@ -38,7 +42,12 @@ export default function EventLoopSequence({ nested = false }: { nested?: boolean
   }
 
   return <section className="lesson-panel" aria-label={nested ? '推演题二' : '推演题一'}>
-    <p>依次选择字母，预测日志顺序。</p>
+    <div className="js-program" aria-label="当前执行位置">
+      {["console.log('A')", "setTimeout(logE, 0)", "Promise.resolve().then(logC)", "queueMicrotask(logD)", "console.log('B')"].map((code, i) =>
+        <samp key={code} data-lit={line === i + 1}>{code}</samp>)}
+    </div>
+    {!running && <Playback key={attempt} step={step} seek={setStep} last={steps.length - 1} label="事件循环位置" />}
+    <details><summary>先猜一下输出顺序</summary>
     <div className="lesson-controls" role="group" aria-label="选择输出">
       {[...expected].sort().map(letter => <button type="button" key={letter} aria-disabled={guess.includes(letter)}
         onClick={() => {
@@ -50,6 +59,7 @@ export default function EventLoopSequence({ nested = false }: { nested?: boolean
       <button type="button" disabled={guess.length !== expected.length} onClick={() => setChecked(true)}>检查预测</button>
     </div>
     <p role="status">你的预测：{arrows(guess)}{checked && (wrong < 0 ? '。顺序正确。' : `。从第 ${wrong + 1} 项重新想一想。${hint}`)}</p>
+    </details>
     <dl className="lesson-trace" aria-label="逐步推演">
       <div><dt>当前步骤</dt><dd aria-live="polite">{snapshot.current}</dd></div>
       <div><dt>微任务队列</dt><dd>{arrows(snapshot.microtasks)}</dd></div>
@@ -57,12 +67,12 @@ export default function EventLoopSequence({ nested = false }: { nested?: boolean
       <div><dt>推演输出</dt><dd>{arrows(snapshot.output)}</dd></div>
     </dl>
     <div className="lesson-controls">
-      <button type="button" disabled={step === steps.length - 1} onClick={() => setStep(value => value + 1)}>下一步</button>
-      <button type="button" disabled={running} onClick={run}>运行到结束</button>
+      <button type="button" disabled={running} onClick={run}>浏览器实际运行</button>
       <button type="button" onClick={() => {
         stop()
         setGuess('')
         setChecked(false)
+        setAttempt(value => value + 1)
         setStep(0)
         setActual('')
         setRunning(false)

@@ -1,4 +1,5 @@
-import { bridges, tasks, terms } from '../../shared/ai/study.js'
+import { chapterSets, studyKeyFor } from '../../shared/ai/chapters.js'
+import { bridges, lessonFor, terms, vueTopic } from '../../shared/ai/study.js'
 import type { Knowledge, Source, SourceReference } from '../../shared/ai/contracts.js'
 import type { Ranking, TraceEvent } from '../../shared/ai/trace.js'
 import { retrieve, sectionSearch } from './retrieval.js'
@@ -41,7 +42,7 @@ type Resolution = { reading?: Reading; notice?: string; choices?: Source[] }
 
 export function readingPrompt(reading: Reading, plain: boolean) {
   if (reading.lesson) return reading.lesson.prompt
-  const paths = reading.sources.map(s => s.path.slice('/posts/'.length, -1))
+  const paths = reading.sources.map(s => studyKeyFor(s.path, s.anchor).slice('/posts/'.length))
   const bridge = bridges.find(([a, b]) => paths.includes(a) && paths.includes(b))
   const evidence = reading.sources.map(({ title, heading, excerpt, activity }, i) =>
     ({ id: i + 1, title, heading, excerpt, activity: activity?.capability }))
@@ -78,10 +79,23 @@ export function resolveReading(knowledge: Knowledge, question: string, context: 
   })
   const selected = context.reference ?? (previous.length === 1 ? previous[0] : undefined)
   const namedSource = (article: Knowledge['articles'][number]) => {
-    const task = tasks[article.path.slice('/posts/'.length, -1)]
+    const task = lessonFor(article.path.slice('/posts/'.length, -1), vueTopic(query))
     const section = task && article.sections.find(s => s.anchor === 'heading-' + task[0])
     if (section) return articleSource(article, section)
     return searchArticles(knowledge, article.title).find(s => s.path === article.path) ?? articleSource(article)
+  }
+  if (comparing) {
+    for (const { path, chapters } of chapterSets) {
+      const article = knowledge.articles.find(item => item.path === path + '/')
+      if (!article) continue
+      const matches = chapters.flatMap(ch => {
+        const alias = terms.find(([, slug]) => '/posts/' + slug === path + '/' + ch.slug)
+        const at = alias ? query.search(alias[0]) : -1
+        const section = article.sections.find(s => s.anchor === 'heading-' + ch.id)
+        return section && at >= 0 ? [{ at, section }] : []
+      }).sort((a, b) => a.at - b.at)
+      if (matches.length >= 2) return attach(matches.slice(0, 2).map(({ section }) => articleSource(article, section)), false, true)
+    }
   }
   if (named.length >= 2 && comparing) return attach(named.slice(0, 2).map(namedSource), false, true)
   if (selected && named.length === 1 && named[0] && named[0].path !== selected.path
@@ -91,7 +105,7 @@ export function resolveReading(knowledge: Knowledge, question: string, context: 
   }
   if (pair) {
     const two = resolveSources(knowledge, list.slice(0, 2))
-    if ((list.length !== 2 && !/前两篇|第[一1]篇/.test(query)) || !two[0] || !two[1] || two[0].path === two[1].path) {
+    if ((list.length !== 2 && !/前两篇|第[一1]篇/.test(query)) || !two[0] || !two[1] || (two[0].path === two[1].path && two[0].anchor === two[1].anchor)) {
       return { notice: '想比较哪两篇？请告诉我两个标题，或说“前两篇”。', choices }
     }
     return attach([two[0], two[1]], true, true)

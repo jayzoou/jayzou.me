@@ -8,7 +8,7 @@ const homepage = new URL('https://example.test/?goal=secret#private-heading')
 const cat: Shared<'feature'> = { kind: 'feature', feature: features[0].id, version: 1,
   values: { radius: 3.2, rotation: 14, shift: 0, direction: 'away', guides: false }, compare: true,
   spot: { x: -33.5, y: 74 }, steps: ['curve', 'guard'] }
-const article: Shared<'article'> = { kind: 'article', path: '/posts/js_core/closure', view: '实验',
+const article: Shared<'article'> = { kind: 'article', path: '/posts/js_core', view: '实验',
   lab: '阅读目录', highlight: 'HTML', outline: '仅二级', live: false, anchor: 'heading-3' }
 
 test('public snapshots round-trip and omit the surrounding query and fragment', () => {

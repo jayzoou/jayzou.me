@@ -40,7 +40,7 @@ function findArticle(path) {
 }
 evaluate('keywords', searchArticles)
 const results = evaluate('sections', retrieve)
-assert.ok(results.sections >= 20 && results.excerpts >= 20, 'Need supporting passages for at least 20/24')
+assert.ok(results.sections >= 22 && results.excerpts >= 22, 'Need supporting passages for at least 22/26')
 assert.deepEqual(results.falseHits, [])
 
 // Check the actual evidence selected for the model, not just the top three candidates.
@@ -53,9 +53,9 @@ for (const [query, slug, allowed] of [...questions, ...reworded]) {
   assert.ok(quote && source.excerpt.includes(quote), query)
 }
 console.log('Verified the chosen evidence for', questions.length, 'original questions and', reworded.length, 'paraphrases')
-assert.equal(resolveReading(knowledge, '这两个点赞按钮为什么会一起变？', {}).reading?.sources[0]?.path, '/posts/js_core/closure/')
-const closure = { path: '/posts/js_core/closure/', anchor: 'heading-8' }
-const promise = { path: '/posts/js_core/promise/', anchor: 'heading-16' }
+assert.equal(resolveReading(knowledge, '这两个点赞按钮为什么会一起变？', {}).reading?.sources[0]?.path, '/posts/js_core/')
+const closure = { path: '/posts/js_core/', anchor: 'heading-9' }
+const promise = { path: '/posts/js_core/', anchor: 'heading-16' }
 const pair = [closure, promise]
 const turns = [
   ['能举个更简单的例子吗？', { previousSources: [promise] }, [promise]],
@@ -81,26 +81,30 @@ for (const [question, context, expected] of turns) {
 assert.ok(textOnly('这是什么意思？不要卡片'))
 console.log('Verified', turns.length, 'context scenarios')
 
+const { studyPath, studyKeyFor } = await import('../shared/ai/chapters.ts')
+const topicArticle = slug => findArticle(studyPath('/posts/' + slug) + '/')
+
 // Validate the actual public snapshot, including both reading and practice targets.
 const { tasks, bridges, terms } = await import('../shared/ai/study.ts')
 for (const [slug, [read, practice]] of Object.entries(tasks)) {
-  const article = findArticle('/posts/' + slug + '/')
+  const article = topicArticle(slug)
   for (const number of [read, practice]) {
     assert.ok(article.sections.some(s => s.anchor === 'heading-' + number), 'Missing study step: ' + slug + '#' + number)
   }
 }
-for (const [, slug] of terms) findArticle('/posts/' + slug + '/')
+for (const [, slug] of terms) topicArticle(slug)
 for (const [a, b] of bridges) {
   assert.notEqual(a, b)
-  findArticle('/posts/' + a + '/')
-  findArticle('/posts/' + b + '/')
+  topicArticle(a)
+  topicArticle(b)
 }
 for (const [question, expected] of [
   ['闭包和作用域有什么联系？', ['js_core/closure', 'js_core/scope']],
   ['Promise 和事件循环的关系是什么？', ['js_core/promise', 'js_core/event_loop']],
+  ['缓存代理和装饰器模式的区别是什么？', ['design_patterns/proxy', 'design_patterns/decorator']],
   ['RAG 和 Agent 有什么关联？', ['ai/rag-knowledge-base', 'ai/agent-loop-guardrails-mcp']],
 ]) {
   const result = resolveReading(knowledge, question, {})
-  assert.deepEqual(result.reading?.sources.map(s => s.path), expected.map(s => '/posts/' + s + '/'), question)
+  assert.deepEqual(result.reading?.sources.map(s => studyKeyFor(s.path, s.anchor)), expected.map(s => '/posts/' + s), question)
 }
 console.log('Verified', bridges.length, 'connections and', Object.keys(tasks).length, 'guided topics')

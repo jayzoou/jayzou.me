@@ -4,6 +4,13 @@ import styles from './Reading.module.css'
 
 const cases = ['返回标题', '等待作者', '忘记 return', '抛出错误', '失败后返回默认标题'] as const
 type Scenario = typeof cases[number]
+const handlers: Record<Scenario, string> = {
+  '返回标题': 'article => article.title',
+  '等待作者': 'article => { return loadAuthor(article.authorId) }',
+  '忘记 return': 'article => { loadAuthor(article.authorId) }',
+  '抛出错误': "article => { throw new Error('标题处理失败') }",
+  '失败后返回默认标题': 'article => article.title',
+}
 type Request = {
   success: () => void
   failure: () => void
@@ -11,7 +18,7 @@ type Request = {
 }
 
 export function Chain() {
-  const [scenario, setScenario] = useState<Scenario>('返回标题')
+  const [scenario, setScenario] = useState<Scenario>('等待作者')
   const [states, setStates] = useState<string[]>([])
   const [author, setAuthor] = useState('')
   const active = useRef<Request | undefined>(undefined)
@@ -20,7 +27,7 @@ export function Chain() {
     setScenario(choice)
     setStates(['pending', 'pending', 'pending'])
     setAuthor('')
-    const request: Request = { success: () => resolve({ title: 'JavaScript 闭包', authorId: 100 }), failure: () => reject(new Error('文章不存在')) }
+    const request: Request = { success: () => resolve({ title: '英语语法的底层逻辑', authorId: 100 }), failure: () => reject(new Error('文章不存在')) }
     active.current = request
     let resolve: (article: { title: string; authorId: number }) => void
     let reject: (error: Error) => void
@@ -56,6 +63,7 @@ export function Chain() {
   return <Lab title="手动返回文章和作者">
     <p>p1 取文章，p2 是 then 返回的 Promise，p3 是 catch 返回的 Promise。选择一种写法就会发起一轮模拟请求。</p>
     <Choices label="写法" options={cases} value={scenario} onChange={start} />
+    <div className="js-source">p2 = p1.then({handlers[scenario]}){'\n'}p3 = p2.catch({scenario === '失败后返回默认标题' ? "() => '文章不存在'" : 'err => { throw err }'})</div>
     <div className="lesson-controls">
       <button type="button" onClick={() => start(scenario)}>{states.length ? '重新请求' : '请求文章'}</button>
       <button type="button" disabled={states[0] !== 'pending'} onClick={() => active.current?.success()}>文章成功</button>

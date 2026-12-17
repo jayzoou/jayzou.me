@@ -1,99 +1,90 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Lab, Pick } from './Kit'
+import { Player, Source } from './Lesson'
+import { usePlayer } from './usePlayer'
 
-const source = [1, 1, 2, 2, 3, 4, 4]
+const sorted = [1,1,2,2,3,4,4]
+const shuffled = [1,2,1,2,4,4,3]
 
-function withCopy(list: readonly number[]) {
-  let comparisons = 0
-  const result: number[] = []
-  for (const value of list) {
-    let seen = false
-    for (const kept of result) {
-      comparisons++
-      if (kept === value) { seen = true; break }
-    }
-    if (!seen) result.push(value)
-  }
-  return { comparisons, result }
+function trace(values: number[]) {
+  const buffer = [...values]
+  const copy: number[] = []
+  let write = 0
+  let scans = 0
+  return values.map((value, read) => {
+    if (!copy.some(item => { scans++; return item === value })) copy.push(value)
+    const keep = !write || value !== buffer[write-1]
+    if (keep) buffer[write++] = value
+    if (read === values.length-1) buffer.length = write
+    return { cells: [...buffer], write, scans, copy: [...copy], keep }
+  })
 }
 
-function inPlace(list: number[]) {
-  let comparisons = 0
-  if (!list.length) return { comparisons, result: [] }
-  let slow = 0
-  for (let fast = 1; fast < list.length; fast++) {
-    comparisons++
-    if (list[fast] !== list[slow]) {
-      slow++
-      list[slow] = list[fast]
-    }
+export default function TwoPointers({ children }: { children: ReactNode }) {
+  const [messy, mix] = useState(false)
+  const values = messy ? shuffled : sorted
+  const frames = trace(values)
+  const player = usePlayer(frames.length-1)
+  const { index, go, done, hint } = player
+  const { cells, write, scans, copy, keep } = frames[index]
+  const read = index+1
+  const duplicate = values[read] === cells[write-1]
+  function decide(skip: boolean) {
+    if (skip === duplicate) go(read)
+    else go(index, '再看看，'+values[read]+(duplicate ? ' 和刚留下的数相同，不用再写。' : ' 和刚留下的数不同，要保留。'))
   }
-  list.length = slow + 1
-  return { comparisons, result: [...list] }
+  return <>
+    <Lab title="逐个去重">
+      <div className="al-caption">已读 {read} / {values.length}<button className="ax-swap" onClick={() => { mix(!messy); go(0) }}>{messy ? '恢复有序' : '打乱顺序'}</button></div>
+      <div className="ax-cells" aria-label="原数组">
+        {values.map((_, i) => <div key={i} data-state={i<write ? 'kept' : i<read ? 'out' : i===read ? 'mid' : undefined}>
+          {i===read && <small>读 ↓</small>}
+          {cells[i] ?? '·'}
+          {i===write && !done && <small className="ax-below">↑ 写</small>}
+        </div>)}
+      </div>
+      <div className="ax-status" role="status">
+        <strong>已留下 {cells.slice(0,write).join('、')}</strong>
+        {hint || (done ? messy ? '还有重复！相同的数字被隔开了。用 Set 才能记住它们。' : '截掉尾部，原数组只剩 '+write+' 项。'
+          : '读到 '+ values[read] +'，和刚留下的 '+cells[write-1]+' 比一比。')}
+      </div>
+      <div className="al-actions ax-decide">
+        <button disabled={done} onClick={() => decide(true)}>跳过</button>
+        <button disabled={done} onClick={() => decide(false)}>{done ? '写完了' : '写到第 '+(write+1)+' 格'}</button>
+      </div>
+      <Player player={player}/>
+      <div className="al-versus">
+        <div role="group" aria-label="改写前">includes · 另存<b>比较 {scans} 次</b><span>{copy.join('、')}</span>原数组 {values.length} 项，未改动</div>
+        <div role="group" aria-label="改写后">双指针 · 原地<b>比较 {index} 次</b><span>{cells.slice(0,write).join('、')}</span>额外数组 0 个</div>
+      </div>
+      {messy && <div className="al-note">Set 按首次出现顺序保留 {[...new Set(values)].join('、')}</div>}
+    </Lab>
+    <Source line={done ? 7 : !index ? 1 : keep ? 4 : 3}>{children}</Source>
+  </>
 }
 
-export default function TwoPointers({ stage }: { stage: 'initial' | 'challenge' | 'compare' }) {
-  const [ran, setRan] = useState(false)
-  const copied = ran ? withCopy(source) : undefined
-  const inplace = ran && stage === 'compare' ? inPlace([...source]) : undefined
+const words = ['level', 'lemon'] as const
 
-  return <section className="lesson-panel lesson-experiment" aria-label="有序列表去重">
-    <p>有序列表：1、1、2、2、3、4、4。{stage === 'initial'
-      ? '目标：去掉重复，留下 1、2、3、4。'
-      : '列表组件和导出功能共享这一份数组，要求原地去重。'}</p>
-    <div className="lesson-controls"><button type="button" onClick={() => setRan(true)}>跑一遍去重</button></div>
-    <div role="status" aria-atomic="true">
-      {copied ? <div className="lesson-trace">
-        <div role="group" aria-label={stage === 'compare' ? '改写前' : '新数组去重'}>
-          <strong>{stage === 'compare' ? '改写前：新数组' : '新数组去重'}</strong>
-          <dl>
-            <div className="lesson-experiment-primary"><dt>includes 比较</dt><dd>{copied.comparisons} 次</dd></div>
-            <div><dt>去重结果</dt><dd>{copied.result.join('、')}</dd></div>
-            <div><dt>原数组</dt><dd>{stage === 'initial' ? '未改动' : '7 项，仍有重复'}</dd></div>
-            <div><dt>额外数组</dt><dd>1 个</dd></div>
-          </dl>
-        </div>
-        {inplace && <div role="group" aria-label="改写后">
-          <strong>改写后：快慢指针</strong>
-          <dl>
-            <div className="lesson-experiment-primary"><dt>与末项比较</dt><dd>{inplace.comparisons} 次</dd></div>
-            <div><dt>原数组</dt><dd>{inplace.result.join('、')}（原地生效）</dd></div>
-            <div><dt>额外数组</dt><dd>0 个</dd></div>
-          </dl>
-        </div>}
-      </div> : <p>等待运行</p>}
-    </div>
-  </section>
+export function Inward() {
+  const [word, change] = useState<typeof words[number]>('level')
+  const [left, set] = useState(0)
+  const right = word.length-1-left
+  const equal = word[left] === word[right]
+  return <Lab title="对撞指针">
+    <Pick label="选择单词" options={words} value={word} change={w => {change(w);set(0)}}/>
+    <div className="ax-cells">{[...word].map((c,i) => <div key={i} data-state={i<left || i>right ? 'kept' : i===left || i===right ? 'mid' : undefined}>
+      {c}{i===left && <small>左 ↓</small>}{i===right && <small className="ax-below">↑ 右</small>}
+    </div>)}</div>
+    <div role="status">{left === right ? '只剩中间一个字母，是回文。' : word[left]+(equal ? ' = ' : ' ≠ ')+word[right]+(equal ? '，两边各往里一步。' : '，不是回文。')}</div>
+    <div className="al-actions"><button disabled={!equal || left===right} onClick={() => set(left+1)}>向中间走</button><button onClick={() => set(0)}>重置</button></div>
+  </Lab>
 }
 
-export function PointerWalk() {
-  const [list, setList] = useState(source)
-  const [read, setRead] = useState(1)
-  const [write, setWrite] = useState(0)
-  const [hint, setHint] = useState('')
-  function choose(keep: boolean) {
-    if (keep !== (list[read] !== list[write])) {
-      setHint(`再看看，最后留下的是 ${list[write]}，现在读到的是 ${list[read]}。`)
-      return
-    }
-    if (keep) {
-      const next = [...list]
-      next[write + 1] = list[read]
-      setList(next)
-      setWrite(write + 1)
-    }
-    setHint('')
-    setRead(read + 1)
-  }
-  return <section className="lesson-panel" aria-label="逐个去重">
-    <ul className="algorithm-prices">{list.map((number, i) =>
-      <li key={i} data-state={i <= write ? 'selected' : 'outside'}>{number}{i === read && ' 读'}{i === write && ' 写'}</li>)}</ul>
-    <div className="lesson-controls">
-      {read < list.length && <>
-        <button onClick={() => choose(false)}>跳过</button>
-        <button onClick={() => choose(true)}>写到第 {write + 2} 格</button>
-      </>}
-      <button onClick={() => { setList(source); setRead(1); setWrite(0); setHint('') }}>重来</button>
-    </div>
-    <p role="status">{hint || '已留下 ' + list.slice(0, write + 1).join('、')}</p>
-  </section>
+export function SumPair() {
+  const [answer, set] = useState(0)
+  return <Lab title="两数之和">
+    <div className="ax-cells">{[1,3,5,8].map(n => <div key={n} data-state={answer===1 && n===1 ? 'out' : n===(answer===1 ? 3 : 1) || n===8 ? 'mid' : undefined}>{n}</div>)}</div>
+    <div className="al-actions">{[8,1].map(n => <button key={n} aria-pressed={answer===n} onClick={() => set(n)}>排除 {n}</button>)}</div>
+    <div className="ax-status" role="status">{answer===1 ? '3 + 8 = 11。最小的 1 可以放心排除。' : answer===8 ? '8 还能和更大的数配对。试试保留它。' : '1 + 8 = 9，离 11 还差 2。'}</div>
+  </Lab>
 }

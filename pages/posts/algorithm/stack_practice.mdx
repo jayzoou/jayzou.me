@@ -1,95 +1,86 @@
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
 import UploadPool from '../../../src/component/posts/algorithm/UploadPool'
 
-# 20 个文件，怎么同时只上传 3 个？
+# 并发队列
 
-写一个批量上传功能，选好文件，点一下按钮。
+<LabPage>
 
-```js
-await Promise.all(files.map(file => upload(file)))
-```
+<Heading2 id="heading-1" className="al-first">空出一个位置，谁来补？</Heading2>
 
-想把同时上传的文件数限制在三个，应该改哪里？
-
-不妨把这行代码拆开。
-
-## 请求什么时候就发出去了？
-
-```js
-const requests = files.map(file => upload(file))
-await Promise.all(requests)
-```
-
-假设 `upload` 一调用就开始上传。第一行执行完，20 个文件的上传就都已经发起了。至于网络上同时传几个，还得看浏览器和服务器。
-
-第二行才轮到 `Promise.all` 出场。哪怕删掉这一行，第一行发起的请求也不会少。
-
-所以，想控制并发，得让后面那 17 个文件先别调用 `upload`。
-
-```js
-const tasks = files.map(file => () => upload(file))
-```
-
-只多了一个 `() =>`。现在数组里装着 20 个函数。什么时候调用，什么时候才开始传。
-
-<h2 id="batch">分成几批，每批三个，行不行？</h2>
-
-当然行。不过，假如前三个文件分别要传 8 秒、2 秒和 3 秒，第二个文件传完，明明空出了一个位置，第四个却还得等 6 秒。
-
-试着给六个文件安排上传时间。假定每个文件的耗时固定，彼此不抢带宽。
-
-<UploadPool />
-
-同时传三个，A、B、C 从第 0 秒开始。第 2 秒 B 传完，D 就可以接上。第 3 秒 C 传完，E 接上。第 6 秒 D 传完，F 接上。最后一份在第 8 秒传完。
-
-这跟银行排队差不多。开三个窗口，谁空下来，谁就叫下一位。
-
-<h2 id="heading-2">三个窗口怎么拿到不同的文件？</h2>
-
-只要共用一个号码 `next`。领了号先加一，再去等上传完成。
+<UploadPool>
 
 ```js
 async function runPool(tasks, limit) {
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new RangeError('并发数必须是正整数')
-  }
-
+  if (!Number.isInteger(limit) || limit < 1) throw new RangeError()
   const results = new Array(tasks.length)
   let next = 0
-
   async function worker() {
     while (next < tasks.length) {
       const index = next++
       try {
-        const value = await tasks[index]()
-        results[index] = { status: 'fulfilled', value }
+        results[index] = { status: 'fulfilled', value: await tasks[index]() }
       } catch (reason) {
         results[index] = { status: 'rejected', reason }
       }
     }
   }
-
   const count = Math.min(limit, tasks.length)
   await Promise.all(Array.from({ length: count }, worker))
   return results
 }
 ```
 
+</UploadPool>
+
+20 个文件，最多同时上传 3 个。先拿前 6 个看清楚。图里一行是一个上传位置，蓝色正在传，绿色已经完成，灰色还没开始，斜纹表示空闲。白线每次停在有文件结束的时刻。
+
+请求什么时候就发出去了？看这两行。
+
 ```js
-const results = await runPool(files.map(file => () => upload(file)), 3)
+const requests = files.map(file => upload(file))
+await Promise.all(requests)
 ```
 
-这里又用到了 `Promise.all`，这次它等的是三个 `worker`。每个 `worker` 在自己的 `await` 结束前都不会再领一个任务。三个加在一起，同时等着的上传就不会超过三个。
+假设调用 `upload` 就会发起请求。第一行跑完，20 个请求已经发出去了。第二行的 `Promise.all` 只管等它们，限制不了同时启动的数量。把调用放进函数里，等轮到它时再执行。
 
-在同一个 JavaScript 线程里，从检查 `next` 到把它加一，中间没有暂停。下一个窗口来拿号时，号码已经变了。
+```js
+const tasks = files.map(file => () => upload(file))
+const results = await runPool(tasks, 3)
+```
 
-<h2 id="heading-3">第二个先传完，结果放在哪儿？</h2>
+<Heading2 id="batch">分成几批，每批三个，行不行？</Heading2>
 
-B 虽然先完成，依然写进 `results[1]`。假如用 `push`，第一个显示成功的很可能是 A 那一行，用户就看糊涂了。
+A、B、C 分别要 8、2、3 秒。第 2 秒，B 传完了。选「整批等齐」，D 得等 A 结束，空位白白闲了 6 秒。选「空位就补」，D 在第 2 秒就能启动。
 
-某个文件传失败了，也把失败原因放回它自己的位置，然后继续领下一个。这是这里选定的处理方式。要是业务要求一出错就停，还得另外决定已经开始的请求要不要取消。
+| 位置 | 整批等齐 | 空位就补 |
+| --- | --- | --- |
+| 1 | A 传到第 8 秒，D 传到第 12 秒 | A 传到第 8 秒 |
+| 2 | B 传到第 2 秒，等到第 8 秒再传 E | B 结束接 D，第 6 秒再接 F |
+| 3 | C 传到第 3 秒，等到第 8 秒再传 F | C 结束接 E，第 7 秒结束 |
 
-<h2 id="heading-4">窗口开得越多越好吗？</h2>
+在这组固定耗时下，一个接一个传要 23 秒，整批等齐要 12 秒，空位就补只要 8 秒。三种方式传的是同一批文件，节省的是位置空着等的时间。
 
-把并发数改成 1，所有任务就会依次执行。调大也未必更快，带宽有限，单个大文件也可能拖到最后。
+<Heading2 id="heading-2">三个位置怎么拿到不同的文件？</Heading2>
 
-刚才我们总是取最早排队的任务。可是缓存满了，也该删掉最早放进去的那条吗？[假设它刚刚才被读过呢？](/posts/algorithm/chain/)
+把每个位置想成一个不断领任务的人，也就是 `worker`。大家共用一个号码 `next`。先拿走号码并加一，再去等待上传完成。
+
+同一个 JavaScript 线程中，从检查 `next` 到执行 `next++` 之间没有暂停。下一个人来取时，号码已经变了。如果等上传结束才加一，三个位置就可能拿到同一个文件。
+
+这次 `Promise.all` 等的是三个 worker。每个 worker 一次只等一份上传，三个加起来就不会超过三个。任务少于三个时，只启动需要的数量。
+
+<Heading2 id="heading-3">第二个文件先完成，结果放在哪儿？</Heading2>
+
+B 虽然先完成，依然写进 `results[1]`。如果直接 `push`，第一格就会是 B 的结果，按原列表展示时会把 B 的状态贴到 A 上。
+
+勾选「让 B 失败」。第 2 秒，第二格留下失败记录，D 依然能接着传。在这里，每次失败都单独捕获，其他任务继续。如果业务要求出错就停，还得决定怎样取消已经开始的请求。
+
+默认六份文件按 B、C、D、E、A、F 的顺序结束，其中 A、F 同时结束，图中同一秒按文件原序列出。最终返回的顺序始终是 A、B、C、D、E、F。
+
+<Heading2 id="heading-4">位置开得越多越好吗？</Heading2>
+
+把并发上限调到 6，还是要等 A 的 8 秒。这里假定每个文件耗时固定。真实上传会共享带宽，还受浏览器、服务器和限流策略影响。切到 20 个文件，可以继续比较不同上限下的空闲时间。
+
+<Takeaway answers={['让空位置马上领下一份任务','先保存函数，拿到号码后才启动','同批任务互相等待的时间','要限制在途数量，按原下标记录成败']} next="chain" question="排队看谁先来。缓存满了，也该删掉最早进来的那条吗？" />
+
+</LabPage>

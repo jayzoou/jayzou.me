@@ -1,9 +1,14 @@
-import { type Study, bridges, tasks, terms } from '../../../shared/ai/study.js'
+import { chapterSets, studyChapter, studyPath } from '../../../shared/ai/chapters.js'
+import { type Study, bridges, lessonFor, terms, vueTopic } from '../../../shared/ai/study.js'
 import { articles, getArticle, getArticleEntry, type Article } from '../../content/catalog.ts'
 
 export const published = (path: string) => {
-  const article = getArticle(path)
-  return article?.status === 'published' ? article : undefined
+  const key = path.replace(/\/$/, '')
+  const chapter = studyChapter(key)
+  const article = getArticle(studyPath(key))
+  if (article?.status !== 'published') return
+  // Preserve topic identities for per-chapter completion, but only link to the public article.
+  return chapter ? { ...article, title: chapter.title, path: key } : article
 }
 const slug = (path: string) => path.slice('/posts/'.length)
 export type Step = { article: Article; relation: string; reason: string; task: string; anchor: string }
@@ -15,15 +20,17 @@ export function stepsFor(plan: Study): Step[] {
   const limit = Math.min(5, Math.max(1, Math.floor(plan.minutes / 5)))
   const add = (path: string, relation: string, reason: string) => {
     const article = published(path)
-    if (!article || plan.omit.includes(article.path) || steps.some(s => s.article === article) || steps.length >= limit) return
-    const task = tasks[slug(article.path)]
+    if (!article || plan.omit.includes(article.path) || steps.some(s => s.article.path === article.path) || steps.length >= limit) return
+    const topic = plan.target === '/posts/frontend/rendering' ? 'ssr' : plan.topic
+    const task = lessonFor(slug(article.path), topic)
     steps.push({ article, relation, reason, task: task?.[2] ?? article.description,
       anchor: task ? 'heading-' + task[plan.practice ? 1 : 0] : '' })
   }
   const series = getArticleEntry(target.path)?.category.articles.filter(a => a.status === 'published') ?? []
   const position = series.indexOf(target)
   if (plan.level === 'beginner' && limit > 1 && !plan.practice) {
-    const edge = bridges.find(([, to]) => to === slug(target.path))
+    const edge = bridges.find(([from, to]) => to === slug(target.path)
+      && (plan.topic !== 'ssr' || from === 'frontend/rendering'))
     const prior = series[position - 1]
     if (edge) add('/posts/' + edge[0], '前置', edge[2])
     else if (prior) add(prior.path, '回顾', '从同系列的上一篇补齐背景。')
@@ -46,6 +53,10 @@ export function stepsFor(plan: Study): Step[] {
 
 export function targetFor(text: string) {
   const goal = text.split(/想学|想看|目标是|准备学|学习目标/).at(-1) || text
+  for (const group of chapterSets) {
+    const chapter = group.chapters.find(ch => goal.includes(ch.title))
+    if (chapter) return published(group.path + '/' + chapter.slug)
+  }
   const title = articles.filter(a => a.status === 'published' && goal.toLowerCase().includes(a.title.toLowerCase()))
     .sort((a, b) => b.title.length - a.title.length)[0]
   const term = terms.find(([pattern]) => pattern.test(goal))?.[1]
@@ -55,7 +66,13 @@ export function targetFor(text: string) {
 export function preference(target: string, text = ''): Study {
   const duration = text.match(/(\d{1,3}|五|十|十五|二十|三十)\s*(?:分钟|min)/i)?.[1]
   const numbers: Record<string, number> = { 五: 5, 十: 10, 十五: 15, 二十: 20, 三十: 30 }
-  return { target, level: /有基础|熟悉|学过|进阶|掌握|基础不错|会写/.test(text) && !/没有基础|没学过/.test(text) ? 'familiar' : 'beginner',
+  let topic: Study['topic']
+  if (target === '/posts/vue') topic = vueTopic(text)
+  if (target === '/posts/algorithm/algorithm_analysis') {
+    if (/频率计数/.test(text)) topic = 'frequency'
+    else if (/复杂度|渐近记号/.test(text)) topic = 'growth'
+  }
+  return { target, topic, level: /有基础|熟悉|学过|进阶|掌握|基础不错|会写/.test(text) && !/没有基础|没学过/.test(text) ? 'familiar' : 'beginner',
     minutes: Math.max(1, Math.min(60, duration ? numbers[duration] ?? Number(duration) : /半小时/.test(text) ? 30 : 15)),
     practice: /练习|动手|实操|实战|做题|先练|怎么练/.test(text), omit: [] }
 }
@@ -68,7 +85,7 @@ export function studyIntent(text: string) {
 }
 
 export function samePlan(a: Study, b?: Study) {
-  return a.target === b?.target && a.minutes === b.minutes && a.level === b.level && a.practice === b.practice
+  return a.target === b?.target && a.topic === b.topic && a.minutes === b.minutes && a.level === b.level && a.practice === b.practice
     && a.omit.join(',') === b.omit.join(',')
 }
 

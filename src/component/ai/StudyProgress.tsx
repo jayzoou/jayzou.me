@@ -1,3 +1,4 @@
+import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { useContext, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { isPrivateChat } from '../../lib/ai/chatSession'
@@ -13,8 +14,10 @@ export default function StudyProgress({ path, footer }: { path: string; footer?:
   const index = useContext(ReadingIndex)
   const state: unknown = useLocation().state
   const tracked = !!state && typeof state === 'object' && 'study' in state && state.study === true
-  const step = progress && stepsFor(progress.plan).find(s => s.article.path === path)
-  const done = progress?.done.includes(path)
+  const hash = useLocation().hash.slice(1)
+  const key = studyKeyFor(path, activeId || hash)
+  const step = progress && stepsFor(progress.plan).find(s => s.article.path === key || s.article.path === path)
+  const done = progress?.done.includes(step?.article.path ?? key)
   const anchor = index?.anchors[path + '/']?.includes(activeId) ? activeId : undefined
   // Only a reader who started the route and followed a step link opts into chapter tracking.
   useEffect(() => {
@@ -28,8 +31,8 @@ export default function StudyProgress({ path, footer }: { path: string; footer?:
   return <aside className="study-progress" aria-label={footer ? '本步复盘' : '学习进度'} data-knowledge-exclude="">
     <span>{done ? '已完成' : step.relation} · {step.task}</span>
     <div>
-      <button type="button" onClick={() => complete(path)}>{done ? '撤销完成' : '完成本步'}</button>
-      {done && next && <Link to={next.article.path + '/' + (next.anchor && index?.anchors[next.article.path + '/']?.includes(next.anchor) ? '#' + next.anchor : '')}
+      <button type="button" onClick={() => complete(step.article.path)}>{done ? '撤销完成' : '完成本步'}</button>
+      {done && next && <Link to={studyPath(next.article.path) + '/' + (next.anchor && index?.anchors[studyPath(next.article.path) + '/']?.includes(next.anchor) ? '#' + next.anchor : '')}
         state={{ study: true }}>下一步 · {next.article.title} →</Link>}
       <Link to="/" state={{ showStudy: true }}>回到学习路线</Link>
       {volatile && <small>仅在当前页面会话记忆</small>}

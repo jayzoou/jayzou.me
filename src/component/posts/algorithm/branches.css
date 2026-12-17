@@ -1,0 +1,96 @@
+/* A fixed slot for each level keeps the tree still while a step changes. */
+.at-plot {
+  --rise: clamp(58px, 14cqw, 76px);
+  width: min(100%, 28rem); padding: 26px 0; margin: .75rem auto .35rem;
+}
+.at-plot:first-child { margin-top: 0; }
+.at-plot[data-round=true] { max-width: 24rem; }
+.at-plot[data-tall=true] { --rise: clamp(36px, 9cqw, 50px); }
+.at-canvas { position: relative; isolation: isolate; }
+.at-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; }
+.at-canvas line { stroke: #596876; stroke-width: 2; }
+.at-canvas line[data-state=excluded] { stroke: #424a51; stroke-dasharray: 4 4; }
+.at-canvas line[data-state=waiting] { stroke: #b59169; }
+.at-canvas line[data-state=visited] { stroke: #67af9a; }
+.at-canvas line[data-state=active] { stroke: var(--blue); stroke-width: 2.5; }
+.at-canvas line[data-state=return] { stroke: var(--green); stroke-width: 3; }
+.at-canvas :is(button,span) {
+  display: flex; align-items: center; justify-content: center; position: absolute; translate: -50% -50%;
+  width: clamp(76px, 23cqw, 96px); padding: 0; height: 42px; border-radius: 12px;
+  font-size: clamp(.8rem, 3.9cqw, .93rem); font-weight: 550; line-height: 1.2;
+  background: #343d46; border: 1px solid #768797; color: #e8eff5;
+  transition: background-color .22s, color .22s, border-color .22s, opacity .22s;
+}
+.at-plot[data-round=true] :is(button,span) {
+  width: clamp(39px, 12cqw, 48px); height: clamp(39px, 12cqw, 48px); min-height: 0;
+  border-radius: 50%; font-size: 1rem;
+}
+.at-canvas [data-state=waiting]:not(line) { background: #49392e; color: var(--peach); border-color: #d6a672; }
+.at-canvas [data-state=active]:not(line) { background: #233f56; color: #b6dfff; border-color: var(--blue); box-shadow: 0 0 0 4px #88caff18; }
+.at-canvas [data-state=visited]:not(line) { background: #25423c; color: var(--green); border-color: #72bc9d; }
+.at-canvas [data-state=excluded]:not(line) { background: #2b3035; border-color: #454f57; color: #939fa9; }
+.at-canvas [data-state=error]:not(line) { background: #533629; color: var(--peach); border-color: var(--peach); }
+.at-canvas b {
+  position: absolute; display: grid; place-items: center; top: -7px; right: -5px;
+  border: 1px solid #293037; border-radius: 50%; width: 20px; height: 20px; font-size: .72rem;
+  background: #798895; color: #0d1820;
+}
+.at-canvas b[data-left=true] { right: auto; left: -5px; }
+.at-canvas [data-state=active] b { background: var(--blue); }
+.at-canvas [data-state=visited] b { background: var(--green); }
+.at-canvas [data-state=waiting] b, .at-canvas [data-state=error] b { background: var(--peach); }
+.at-line, .at-key, .at-numbers { display: flex; align-items: center; justify-content: center; gap: .55rem; }
+.at-line { justify-content: space-between; margin: .4rem auto; font-size: .87rem; min-height: 36px; color: var(--muted); }
+.at-line > span { white-space: nowrap; }
+.at-line > div { display: flex; flex-wrap: wrap; gap: 5px; color: #dae3eb; justify-content: end; }
+.at-line b { font-weight: 500; background: #ffffff0a; border-radius: 7px; padding: 5px 9px; white-space: nowrap; }
+.at-line b[data-first=true], .at-line b:not([data-first]):last-child { color: var(--blue); background: #8bcaff1a; }
+.at-key { gap: 1.25rem; font-size: .8rem; color: var(--muted); margin-top: .4rem; }
+.at-key span::before { content: ''; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; background: var(--blue); }
+.at-key span:nth-child(2)::before { background: var(--peach); }
+.at-key span:last-child::before { background: var(--green); }
+.at-order { font-size: .87rem; color: var(--green); line-height: 1.65; text-wrap: balance; }
+.at-compare { text-align: left; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.at-compare .at-order { margin-top: .45rem; }
+.al-pick + .at-status { margin-top: .6rem; }
+.at-numbers { gap: 4px; max-width: 23rem; margin: auto; }
+.at-numbers button { flex: 1; padding: 0; }
+.at-numbers button:disabled { background: #89e0bd17; color: var(--green); }
+.at-read { border-top: 1px solid var(--line); padding-top: .8rem; margin: .8rem 0 0; }
+.at-read button { flex-shrink: 0; }
+.at-read div { color: var(--green); text-align: right; }
+.at-empty { display: grid; place-items: center; color: var(--muted); height: clamp(168px, 28cqw + 52px, 204px); margin: .75rem auto .35rem; }
+.at-status + .ax-decide button { padding-inline: 4px; }
+@media (hover: hover) {
+  .at-canvas button:hover { border-color: white; color: white; }
+}
+@container (max-width: 390px) {
+  .at-plot { --rise: 65px; padding: 23px 0; margin: .65rem auto .25rem; }
+  .at-plot[data-tall=true] { --rise: 35px; }
+  .at-empty { height: 176px; margin: .65rem auto .25rem; }
+  .at-status { min-height: 3.6em; font-size: .82rem; }
+  .at-status strong { font-size: .93rem; }
+  .al-pick + .at-status { min-height: 5.1em; }
+  .at-status ~ .ax-player .al-actions { margin-top: .35rem; flex-wrap: nowrap; }
+  .at-status ~ .ax-player .al-primary { padding-inline: clamp(5px, 4cqw, 12px); }
+  .at-line { font-size: clamp(.72rem, 3.7cqw, .84rem); gap: 4px; }
+  .at-line b { padding: 5px; }
+  .at-line > div { gap: 3px; }
+  .at-order { font-size: .8rem; min-height: 3.3em; }
+  .at-read button { font-size: .81rem; padding-inline: 6px; }
+}
+@container (max-width: 285px) {
+  .at-plot { --rise: 56px; padding: 22px 0; margin: .45rem auto .1rem; }
+  .at-plot[data-tall=true] { --rise: 32px; }
+  .at-canvas :is(button,span) { width: 70px; font-size: .79rem; }
+  .at-plot[data-tall=true] :is(button,span) { width: 36px; height: 36px; }
+  .at-empty { height: 156px; margin: .45rem auto .1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .at-canvas { transition: height .22s ease-out; }
+  .at-canvas line:is([data-state=active],[data-state=return]) { stroke-dasharray: 7 4; animation: at-flow .55s ease-out; }
+  @keyframes at-flow { from { stroke-dashoffset: 55; } to { stroke-dashoffset: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-canvas :is(button,span) { transition: none; }
+}

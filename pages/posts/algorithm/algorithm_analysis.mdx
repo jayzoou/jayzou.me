@@ -1,174 +1,195 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { algorithmAnalysis } from '../../../src/component/posts/algorithm/episodes'
-import LookupCost from '../../../src/component/posts/algorithm/LookupCost'
+import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { CountSteps, Indexing, OrderSheet, Variants } from '../../../src/component/posts/algorithm/CountSteps'
+import { Dimensions, Growth, Multiply, Scale } from '../../../src/component/posts/algorithm/Growth'
+import LookupCost, { Halve, Ordered, Practice, Rename } from '../../../src/component/posts/algorithm/LookupCost'
+import { Panorama } from '../../../src/component/posts/algorithm/Panorama'
 
-# 写出来的代码，为什么越来越慢？
+# 算法的底层逻辑
 
-一道算法题，想了半个小时也没想出来。翻开答案一看，原来几行代码就够了。过两天再做，还是不会。
+<Reading>
+<OrderSheet>
 
-那几行代码倒是很好懂。难的是，当初怎么会想到这么写呢？
+<div className="al-intro"><strong>同样的结果，能不能少做一点？</strong><a href="#heading-26">算法全景图 ↓</a></div>
 
-这个系列想多花点时间聊聊这件事。我们就从一段你很可能写过的代码开始。
+<Heading2 id="heading-1" className="al-first">01　四单，怎么比了十次？</Heading2>
 
-订单里只有商品编号，页面上却要显示商品名。好在我们还有一张商品表，每件商品都有唯一的编号。
+<CountSteps>
 
 ```js
-const names = orderIds.map(id => {
-  const product = products.find(item => item.id === id)
-  return product?.name ?? '找不到商品'
-})
+const names = orderIds.map(id =>
+  products.find(item =>
+    item.id === id
+  )?.name ?? '缺货'
+)
 ```
 
-十条订单，十件商品，这样写挺方便。要是订单和商品各有一万条呢？
+</CountSteps>
 
-我们先把数字改小一点，看看时间都花在哪儿了。
+<span className="al-anchor" id="heading-2" /><span className="al-anchor" id="heading-3" /><span className="al-anchor" id="heading-4" /><span className="al-anchor" id="heading-5" />阿橘收到四条订单，按顺序各买一件咖啡、牛奶、面包和苹果。订单里只有商品编号，得去商品表里查名字。每件商品的编号都不同。
 
-<Theater episode={algorithmAnalysis}>
+找到咖啡，只比一次。找牛奶，`find` 又从咖啡开始。轮到最后的苹果，前面三件都要再看一遍。
 
-<Scene beat="initial" label="先把三条订单查完">
+四条订单，外面的 `map` 确实只跑了 4 次回调。里面的 `item.id === id` 呢？**1 + 2 + 3 + 4，一共比较了 10 次。**
 
-<h2 id="heading-1">先把三条订单查完</h2>
+<Heading2 id="heading-30">02　代码不动，只换订单</Heading2>
 
-<span id="heading-2" className="lesson-anchor" /><span id="heading-3" className="lesson-anchor" /><span id="heading-4" className="lesson-anchor" /><span id="heading-5" className="lesson-anchor" />商品表里的编号依次是 1、2、3、4。三条订单分别要找 1 号、4 号和已经下架的 5 号。你觉得，找不到的那一件，比找最后一件更费事吗？
+如果四单都买咖啡呢？如果四单买的都是已经下架的 05 号呢？
 
-<Interaction>
-  <LookupCost stage="initial" />
-</Interaction>
+<Variants />
 
-<Answer summary="核对 9 次比较从哪来">
+全买第一件，4 次就够了。每次都找不到，就得扫完四行，共 16 次。买到最后一件和买不到一样费事，区别在最后一格才揭晓。
 
-1 号排第一，比 1 次。4 号排最后，比 4 次。5 号在表里没有，也得比完 4 次才能确认。合起来是 **9 次编号比较**。
+还有个办法。三单买苹果、一单买咖啡，把苹果从末尾移到第一位，比较次数从 13 降到 5。可要是每件各买一次，换了顺序还是 10 次。四个位置早晚都要找一回。
 
-后两次都看完了整张表。区别只在于，最后一次比较完，我们得到的答案不同。把 `find` 展开来写，这件事就很清楚了。
+选定一步关键操作，数出它发生了多少次，就叫**频率计数**。先说清数哪一步、遇到什么输入，次数才有意义。
+
+<Heading2 id="heading-6">03　放大到一万条</Heading2>
+
+<span className="al-anchor" id="heading-7" /><span className="al-anchor" id="heading-10" /><span className="al-anchor" id="heading-11" />让订单和商品一起变多。全买第一件只填一列，每件各买一次填出三角形，全部缺货填满整个方块。
+
+<Scale />
+
+<span className="al-anchor" id="heading-12" /><span className="al-anchor" id="heading-13" />一万件商品，全部买第一件要比 **10,000 次**，全部找不到要比 **100,000,000 次**。同样一万条订单，差了整整一万倍。
+
+每件买一次呢？把两个一样的阶梯三角形拼起来，正好是 $n$ 行、$n+1$ 列。取一半就得到 $1+2+…+n=n(n+1)/2$。代入一万，共 **50,005,000 次**。
+
+<Heading2 id="heading-31">04　数据翻倍会怎样？</Heading2>
+
+一万条变成两万条。全买第一件，比较次数翻倍。全都找不到呢？订单多了一倍，**每条订单要找的商品也多了一倍**，合起来就是原来的四倍。
+
+<Multiply />
+
+看一遍是 $n$ 次，看两遍是 $2n$ 次，耗费的工作确实不同。可数据翻倍，两者都跟着翻倍，都按线性增长，通常写成 **O(n)**。一整块正方形的面积按平方增长，写成 **O(n²)**。
+
+这就是用时间复杂度看代码的好处。即使现在跑得很快，也能提前发现，哪些工作在数据变多以后会迅速膨胀。
+
+<Heading3 id="heading-32">把不同的增长速度放在一起</Heading3>
+
+<Growth />
+
+读数组第一项，步数固定。二分查找每轮排除一半，数据翻倍只多一轮。归并排序把数据分层合并，约有 $\log_2 n$ 层，每层处理 $n$ 项。枚举所有子集时，每个元素都可以选或不选，一共有 $2^n$ 种组合。
+
+<Heading3 id="heading-33">只增加订单，商品不变呢？</Heading3>
+
+<Dimensions />
+
+有 $m$ 条订单、$n$ 件商品，逐条查找最多比较 $mn$ 次。固定商品数，只把订单翻倍，最多比较的次数也只翻倍。两个数都等于 $n$ 时，乘积才刚好是 $n^2$。
+
+<Heading3 id="heading-36">O 一定表示最坏情况吗？</Heading3>
+
+O 描述增长的上界。先选要分析的情况，再描述它的增长。找一件商品，最好只比一次，最坏要比 $n$ 次。两种情况都可以用渐近记号描述。
+
+<details className="al-extra">
+<summary>展开看上界 O、下界 Ω 和紧确界 Θ</summary>
+
+当 $n≥5$ 时，$3n+5$ 一直不超过 $4n$，所以可以用 $O(n)$ 描述它的**渐近上界**。写 $O(n²)$ 也没错，只是这个范围宽了许多。
+
+它也一直不小于 $3n$，所以有下界 $Ω(n)$。上下都能用 $n$ 的固定正数倍夹住，就得到了紧确界 $Θ(n)$。找商品的最好情况是 $Θ(1)$，最坏情况是 $Θ(n)$。
+
+每件各买一次，比较次数是 $n²/2+n/2$。当 $n≥1$，它就在 $n²/2$ 和 $n²$ 之间，因此是 $Θ(n²)$。这也解释了为什么描述增长时可以略去常数因子和低次项。
+
+</details>
+
+<Heading2 id="heading-14">05　把看过的商品记下来</Heading2>
+
+<span className="al-anchor" id="heading-8" /><span className="al-anchor" id="heading-15" /><span className="al-anchor" id="heading-16" /><span className="al-anchor" id="heading-17" />找苹果时，我们明明已经看过牛奶。下一单刚好买牛奶，为什么还要从头再找？
+
+把每个编号和名字配成一对，放进 `Map`。这张按编号查名字的表，就叫**索引**。
+
+<Indexing>
 
 ```js
-function findProduct(products, id) {
-  for (const product of products) {
-    if (product.id === id) return product.name
-  }
-  return '找不到商品'
+const index = new Map()
+for (const item of products) {
+  index.set(item.id, item.name)
+}
+const names = orderIds.map(id =>
+  index.get(id) ?? '缺货'
+)
+```
+
+</Indexing>
+
+再看那一万条全都找不到的订单。原来要比较一亿次编号。现在先写入一万项，再按编号查询一万次。查不到的商品，依旧显示缺货。
+
+按 `Map` 每次操作平均花常数时间估算，总工作量是 **O(n + m)**。代价是多存 $n$ 项索引，额外空间从 O(1) 变成 O(n)。两种方案都要返回的名字列表不计入这笔额外开销。
+
+**算法**安排解决问题的步骤，**数据结构**决定怎样组织信息。把编号和名字的对应关系存下来，后面的步骤就可以少做很多。
+
+<Heading2 id="heading-18">06　这张索引值得建吗？</Heading2>
+
+<span className="al-anchor" id="heading-19" /><span className="al-anchor" id="heading-20" /><span className="al-anchor" id="heading-21" />先看每批三条订单，找第一件、最后一件和一件缺货商品。商品从 4 件加到 8 件，再到 16 件，编号比较从 9 次变成 17 次、33 次。因为只有后两单要扫完整张表，合起来是 $1+2n$ 次。
+
+<LookupCost />
+
+8 件商品，只查第一件，一次就找到了。建表却要先写 8 项。如果连续查十批三条订单，原来比较 170 次，现在写 8 次、查 30 次。**同一张表能用多久，决定了准备工作能被分摊多少次。**
+
+一次写入、一次查询和一次编号比较，实际耗时各不相同。只靠次数算不出页面能快几倍。
+
+<Heading3 id="heading-37">如果商品经常改名呢？</Heading3>
+
+<Rename />
+
+商品表里的牛奶改成了燕麦奶，旧索引里存的仍是牛奶。想让顾客看到正确的名字，就得同步更新索引。频繁变化的数据，还要算上这份维护成本。
+
+<Heading3 id="heading-22">如果编号已经排好序呢？</Heading3>
+
+<span className="al-anchor" id="heading-9" /><span className="al-anchor" id="heading-23" /><span className="al-anchor" id="heading-24" /><span className="al-anchor" id="heading-25" />先看中间一件。编号小了，它和左边的全都可以跳过。编号大了，右半边就不用找了。
+
+<Ordered />
+
+这就是[二分查找](/posts/algorithm/binary_search/)。如果表还没排好，为了一次查找专门排序，还得算上排序的成本。只给一个用户查一张四行的角色表，我会先直接扫一遍。
+
+<Heading3 id="heading-34">换一道题，还能数出来吗？</Heading3>
+
+`includes` 去重时，已经留下了几个不同的数？`filter` 后接 `map` 时，究竟有多少项交给了下一步？
+
+<Practice />
+
+<details className="al-extra">
+<summary>核对数组去重和两次遍历的次数</summary>
+
+```js
+const result = []
+for (const value of list) {
+  if (!result.includes(value)) result.push(value)
 }
 ```
 
-</Answer>
+第一轮结果数组还是空的，比较 0 次。四个数都不同，比较 $0+1+2+3=6$ 次。一万个不同的数，要比较 $n(n-1)/2$，一共 **49,995,000 次**。如果全都相同，从第二个数起每次只比一下。
 
-<Continue beat="initial">把商品表放大一倍</Continue>
+`list.filter(isActive).map(toRow)` 先筛选再转换。100 项剩下 30 项，回调一共执行 130 次。换成先去重再显示，100 条记录只留下 3 个编号，显示这一步就只做 3 次。
 
-</Scene>
+</details>
 
-<Scene beat="challenge" label="商品翻倍，要多找多少次">
+<Heading3 id="heading-35">每轮只留一半，要走几步？</Heading3>
 
-<h2 id="heading-6">订单行数一样，商品表变长了</h2>
+当 `n > 0` 时反复执行 `n = Math.floor(n / 2)`。从 16 到 8、4、2、1、0，循环体执行五次。从 32 开始呢？第一步就回到了 16，只多一次。
 
-<span id="heading-7" className="lesson-anchor" /><span id="heading-10" className="lesson-anchor" /><span id="heading-11" className="lesson-anchor" />把商品数换成 8，再换成 16。每次仍查三行订单，分别找第一件、最后一件和一件下架商品。第一件永远比一次，另外两行各要找多久？
+<Halve />
 
-<Interaction>
-  <LookupCost stage="growth" />
-</Interaction>
+<Heading3 id="heading-38">下次拿到一道题，先问五个问题</Heading3>
 
-<Answer summary="核对每次扩表后的比较次数">
+<span className="al-anchor" id="heading-27" /><span className="al-anchor" id="heading-28" /><span className="al-anchor" id="heading-29" />从最后的索引方案回头看，一开始只想给订单补个名字。
 
-<span id="heading-12" className="lesson-anchor" />后两行都要扫完整张表。商品多一倍，这两行各自要比较的次数也多一倍。
+<div className="al-recap">
+  <span>要什么？<b>补上商品名</b></span>
+  <span>怎么做？<b>逐条查找</b></span>
+  <span>哪步重复？<b>从头比较</b></span>
+  <span>能省什么？<b>记住编号</b></span>
+  <span>代价呢？<b>存储和更新</b></span>
+</div>
 
-| 商品表 | 找第一件 | 找最后一件 | 找不到 | 合计 |
-| ---: | ---: | ---: | ---: | ---: |
-| 4 件 | 1 次 | 4 次 | 4 次 | 9 次 |
-| 8 件 | 1 次 | 8 次 | 8 次 | 17 次 |
-| 16 件 | 1 次 | 16 次 | 16 次 | 33 次 |
+<Heading2 id="heading-26">算法实验室全景图</Heading2>
 
-<span id="heading-13" className="lesson-anchor" />把商品数写成 $n$，三行一共要比 $1 + 2n$ 次。可是开头的问题里，订单也变多了。假如一万条订单上的商品都已下架，每一条都得比一万次，加起来恰好是一亿次。
+从你遇到的问题出发，挑一个实验。
 
-</Answer>
+<Panorama />
 
-<Continue beat="challenge">试试先把商品编号排进索引</Continue>
+[↑ 回到四条订单](#heading-1)
 
-</Scene>
+还想接着做订单？翻到第二页，A02 又出现了。第一页说待发货，第二页说已发货。[用 Map 和 Set 试试，该留下哪一条？](/posts/algorithm/hash/)
 
-<Scene beat="idea" label="先做一次索引，后面按编号查">
-
-<h2 id="heading-14">多存一张索引，省掉反复扫描</h2>
-
-<span id="heading-8" className="lesson-anchor" /><span id="heading-15" className="lesson-anchor" /><span id="heading-16" className="lesson-anchor" /><span id="heading-17" className="lesson-anchor" />最可惜的是，每次找不到，我们都把整张商品表看了一遍。下一条订单来了，又得从第一件看起。
-
-既然已经读过一遍，能不能顺手把每个编号对应的名字记下来？JavaScript 里，`Map` 就能帮我们做这件事。
-
-```js
-const nameById = new Map()
-for (const product of products) {
-  nameById.set(product.id, product.name)
-}
-
-const names = orderIds.map(id => nameById.get(id) ?? '找不到商品')
-```
-
-这张按编号查名字的表，叫作索引。我们得先把整张商品表读一遍，有 16 件商品，就多记 16 对编号和名字。两种写法最后都要返回一份名字列表，多出来的只有这张索引。
-
-<Continue beat="idea">把建索引的成本也算进去</Continue>
-
-</Scene>
-
-<Scene beat="compare" label="查一次和查十批，怎么选">
-
-<h2 id="heading-18">建表值不值，要看它能用几次</h2>
-
-<span id="heading-19" className="lesson-anchor" /><span id="heading-20" className="lesson-anchor" /><span id="heading-21" className="lesson-anchor" />用 8 件商品，先选「只查第一件」，再选「查十批订单」。两边收到同样的编号，找出来的名字也应该一样。看建表那 8 次写入，能不能在后面反复查找时摊开。
-
-<Interaction>
-  <LookupCost stage="compare" />
-</Interaction>
-
-<Answer summary="核对两类查找各做了哪些工作">
-
-| 8 件商品 | 逐条找 | 先建表再查 |
-| --- | --- | --- |
-| 只查第一件 | 比 1 次 | 写 8 项，查 1 次 |
-| 查三行订单 | 比 17 次 | 写 8 项，查 3 次 |
-| 连续查十批 | 比 170 次 | 写 8 项，查 30 次 |
-
-查第一件时，明明看一眼就知道名字，却要先读完整张表，确实有点多余。但查十批呢？那 8 项只写一次，以后每批只需要查 3 次。要是商品改了名，别忘了顺手把索引也更新。
-
-这里数的是做了多少次。查一次 `Map` 和比较一次编号花的时间可能不同，拿 170 除以 38，可算不出页面快了多少倍。
-
-</Answer>
-
-<Continue beat="compare">换成角色名称来判断</Continue>
-
-</Scene>
-
-<Scene beat="practice" label="用查询次数决定要不要建表">
-
-<h2 id="heading-22">只查一条时，先看看要不要建表</h2>
-
-<span id="heading-9" className="lesson-anchor" /><span id="heading-23" className="lesson-anchor" /><span id="heading-24" className="lesson-anchor" /><span id="heading-25" className="lesson-anchor" />比如管理后台要给几十行用户补角色名，重复查同一小份角色表时，可以复用一张索引。至于页面卡顿，还要分开查浏览器渲染、接口等待和实际计算。查找次数只解释其中的计算工作。
-
-如果现在只显示一个用户的角色名，角色表只有 4 条，也不会复用索引，你会先用哪种做法？
-
-<SceneQuestion beat="practice" options={[
-  { value: 'apply', label: '直接扫一遍角色表' },
-  { value: 'retry', label: '每次打开都先建一张索引', hint: '建表也要把 4 条读一遍。这张表建好以后，还会接着查第二次吗？' },
-]} />
-
-</Scene>
-
-<Scene beat="complete" label="看输入、看操作、看是否复用">
-
-<h2 id="heading-26">先数清真正重复的工作</h2>
-
-<span id="heading-27" className="lesson-anchor" />只查这一次，直接找就好。哪怕运气最差，也只需要看四条。建表同样得读完四条，还要找地方存下来。
-
-给定一批订单，怎样一步步查到商品名，就是我们为这个问题设计的**算法**。用数组依次存放商品，或用 `Map` 记住编号和名字的对应关系，是在选择**数据结构**。两件事常常要一起考虑。
-
-<span id="heading-28" className="lesson-anchor" /><span id="heading-29" className="lesson-anchor" />接下来，我们会沿着四个问题往下走。
-
-| 从哪里读起 | 想弄明白的事 |
-| --- | --- |
-| 1–4 · [数一数代码做了多少事](/posts/algorithm/frequency_count/) | 什么时候值得用空间换时间？ |
-| 5–7 · [数组里的两个下标](/posts/algorithm/array/) | 哪些数看过一遍就够了？ |
-| 8–12 · [从撤销一笔画开始](/posts/algorithm/stack_base/) | 哪些数据要留着，下次先取哪一个？ |
-| 13–16 · [从统计人数到找前三名](/posts/algorithm/recursion/) | 大问题怎样拆开算？一棵树能帮我们省多少事？ |
-
-回到开头那行 `map`。如果一万件商品都能找到，还会比一亿次吗？[下一篇一起算算](/posts/algorithm/frequency_count/)。
-
-</Scene>
-
-</Theater>
+</OrderSheet>
+</Reading>

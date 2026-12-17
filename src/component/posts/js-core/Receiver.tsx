@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Lab, Results } from './Reading'
+import { Lab } from './Reading'
 
 function createArticles() {
   function like(this: { count: number } | void, n = 1) {
@@ -19,6 +19,7 @@ function createArticles() {
       ['like.call(b)', () => like.call(b)],
       ['like.apply(b, [2])', () => like.apply(b, [2])],
       ['bound.call(b)', () => bound.call(b)],
+      ['() => a.like()', () => (() => a.like())()],
     ] as const,
   }
 }
@@ -38,7 +39,7 @@ export function Receiver() {
     }
   }
   return <Lab title="这次给哪篇文章点赞？">
-    <p>这里的 bound 是 like.bind(a)。</p>
+    <div className="js-source">{'function like(n = 1) { this.count += n }'}<br />{'const bound = like.bind(a)'}</div>
     <div className="lesson-controls">
       {articles.calls.map(([label, call]) =>
         <button type="button" key={label} onClick={() => invoke(label, call)}>{label}</button>)}
@@ -48,8 +49,9 @@ export function Receiver() {
         setLast('选一种调用方式')
       }}>重置</button>
     </div>
+    <div className="js-path"><span data-lit={last.endsWith('指向 a')}>文章 A<b>{counts[0]} 赞</b></span>
+      <small>← this →</small><span data-lit={last.endsWith('指向 b')}>文章 B<b>{counts[1]} 赞</b></span></div>
     <p role="status">{last}</p>
-    <Results rows={[['文章 a', counts[0] + ' 赞'], ['文章 b', counts[1] + ' 赞']]} />
   </Lab>
 }
 

@@ -1,3 +1,325 @@
-import CategoryPage from '../../../src/component/CategoryPage.tsx'
+import { Link } from 'react-router-dom'
+import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
+import { Reading, Experiment } from '../../../src/component/posts/js-core/Reading'
+import { Opening, RepairBlog } from '../../../src/component/posts/js-core/Likes'
+import { CodeMap } from '../../../src/component/posts/js-core/Overview'
+import { Quantity, CopyArticle, Predict } from '../../../src/component/posts/js-core/Values'
+import { Lookup, BeforeDeclaration } from '../../../src/component/posts/js-core/Scope'
+import { Counters, LoopButtons, Life } from '../../../src/component/posts/js-core/Closure'
+import { Receiver, Repair } from '../../../src/component/posts/js-core/Receiver'
+import { LookupChain, Comments } from '../../../src/component/posts/js-core/Prototype'
+import { Chain, Timeline } from '../../../src/component/posts/js-core/Promises'
+import EventLoopSequence from '../../../src/component/posts/event-loop/EventLoopSequence'
+import EventLoopPaint from '../../../src/component/posts/event-loop/EventLoopPaint'
+import EventLoopHelp from '../../../src/component/posts/event-loop/EventLoopHelp'
 
-<CategoryPage category="js_core" />
+# JavaScript 的底层逻辑
+
+<Reading>
+
+<Experiment><Opening /></Experiment>
+
+阿橘给博客加了个点赞按钮。你正在读 A，点了一下，接着打开 B。等服务器回复，A 还是 1 个赞，B 却从 8 变成了 9。
+
+服务器收到的明明是 A。猜猜这几行代码里，哪一个名字被读了两次？
+
+<CodeMap>
+
+```js
+let current = articleA
+
+function likeCurrent() {
+  save(current.id).then(() => {
+    current.like()
+  })
+}
+```
+
+</CodeMap>
+
+`current` 表示正在读的文章，`save` 发出请求，`like` 给一篇文章加一赞。为了看清问题，我们先省略把数字写回页面的代码。实验里的请求都在本地模拟。
+
+把这几行拆开，只问四件事。**值是什么？变量从哪来？操作的是谁？何时执行？** 每章可以单独试。最后我们再把它拼起来。
+
+<Heading2 id="heading-1">01　变量里装了什么？</Heading2>
+
+先把服务器放一边。阿橘想用输入框设置初始赞数。填了个 1，加一，竟然变成 11。
+
+<Quantity />
+
+输入框的 `value` 是字符串。`"1" + 1` 把两段文字拼成了 `"11"`。写成 `Number("1") + 1` 才得到数字 2。减号没有拼接文字的用法，所以 `"1" - 1` 会得到 0。空字符串也能转成 0，做表单时还要单独校验。
+
+换成文章对象，问题又不一样了。阿橘给文章做了个备份，想在备份上试一下点赞。原文会变吗？
+
+<CopyArticle />
+
+`backup = post` 复制了引用。两条路通向同一篇文章。只把外层对象展开复制，里面的 `stats` 仍然可以是同一个对象。
+
+**给变量换一个值，和沿着变量找到对象、修改它的属性，是两件事。** 切换文章做的是前一件，点赞做的是后一件。
+
+<details>
+<summary>再看看空数组、真假值和相等比较</summary>
+
+JavaScript 有七种原始类型，分别是 undefined、null、boolean、number、bigint、string 和 symbol。其余是对象，包括数组和函数。`typeof null` 返回 `"object"` 是历史遗留行为。判断数组可以用 `Array.isArray`。
+
+数组在条件判断中为真，空数组也一样。要看有没有文章，检查 `list.length`。`[] == 0` 会经历类型转换，空数组先转成空字符串，随后转成 0。两个独立创建的空数组身份不同，`[] === []` 为假。两个字符串比较大小时按字符顺序比较，所以 `"2" > "10"` 为真。
+
+<Predict />
+
+</details>
+
+<Heading2 id="heading-2">02　同名变量，用哪个？</Heading2>
+
+外层正在读 A，阅读页面里又有一个同名的 `current` 指向 B。现在调用 `getTitle()`，会读到谁？
+
+先只换调用位置，再把函数定义挪到里面。外层和阅读页面各有一层作用域。
+
+<Lookup />
+
+函数在哪里定义，决定了它可以沿哪些外层环境找变量。这叫**词法作用域**。在外层定义的函数，搬到里面调用，依旧读到 A。把定义也移进去，内层的同名变量才会遮住外层的 A。
+
+每次调用函数，都会为这一次执行准备参数和局部变量等信息。可以把它想成一张临时工作单，叫执行上下文。调用另一个函数时，新的工作单压到调用栈顶。执行结束，回到上一层。**调用栈帮你找回去的地方，词法作用域帮你找变量。**
+
+<Heading3 id="heading-17">声明前能读吗？</Heading3>
+
+全店有个九折的 `discount`，会员函数后面又写了一个八折的 `discount`。先读、后声明，会退回去用九折吗？
+
+<BeforeDeclaration />
+
+`let` 和 `const` 在这个块里已经占住了名字，执行到声明之前还不能读。这段范围叫暂时性死区（TDZ），读取会抛出 ReferenceError。`var` 的局部绑定起初是 undefined。只有内层没有声明同名变量时，才继续向外查找。这也解释了常说的变量提升。
+
+<Heading2 id="heading-3">03　闭包能记住什么？</Heading2>
+
+先做个最小的点赞按钮。下面的 `like` 每次被调用，都从 0 开始。连点三次，三次都只会得到 1。
+
+```js
+function like() {
+  let count = 0
+  return ++count
+}
+```
+
+把变量移到函数外，数字终于会累加。可是两个点赞按钮都读写同一个 count，给 A 加赞，B 的数字也会一起变。怎么才能各记各的？
+
+<Heading3 id="heading-9">两篇文章，各自计数</Heading3>
+
+让一个函数专门创建计数器。每次调用都会得到一个新的点赞函数。代码相同，创建的却是两份变量。
+
+```js
+function createLike() {
+  let count = 0
+  return () => ++count
+}
+
+const likeA = createLike()
+const likeB = createLike()
+```
+
+<Counters />
+
+`createLike` 早已返回，调用栈里没有它了。但只要返回的函数还在使用，仍能访问那次创建时的 `count`。函数和它能访问的词法环境一起构成了**闭包**。
+
+回想开头。回调可以访问外面的 `current`。如果它等到稍后才去读，读到的就是稍后那个值。你能拿到同一个变量，不代表它的值一直没变。
+
+<Heading3 id="heading-15">为什么三个按钮都打印 3？</Heading3>
+
+循环中用 var 注册三个按钮，回调共用一个 i。最后一次判断时 i 已经变成 3，循环结束后再点击，读到的全是 3。把 var 换成 let，每轮都有自己的绑定，按钮分别读到 0、1、2。
+
+<LoopButtons />
+
+<Heading3 id="heading-12">关掉文章后，点赞数还在吗？</Heading3>
+
+关掉文章，按钮已经移除，缓存里如果还有人引用点赞函数，它依然能访问 count。等这些引用都不可达，垃圾回收器才有机会释放相关内存。浏览器刷新后要保留点赞，还需要持久化存储。
+
+<Life />
+
+<Heading2 id="heading-4">04　this 指向谁？</Heading2>
+
+试着把 `count++` 改成 `this.count++`。你多写了一个 this，查找方式就变了。前者沿词法作用域找变量，后者要先弄清 this 指向谁，再去那个对象上找属性。
+
+同一个普通函数交给两篇文章，分别试试 `a.like()` 和 `b.like()`。
+
+<Receiver />
+
+`a.like()` 这次调用的接收者是 a。把方法取出来单独执行 `like()`，这里用严格模式，this 是 undefined，访问它的属性就会报错。
+
+`call` 和 `apply` 可以指定这次调用的接收者。`bind(a)` 会返回绑定好的新函数，即使再用 `bound.call(b)` 调用，原函数里的 this 仍然是 a。
+
+<Heading3 id="heading-19">把方法交给按钮</Heading3>
+
+<Repair />
+
+原生事件监听器直接收到普通函数 `a.like` 时，浏览器会以注册监听器的按钮为 this 调用它。写 `a.like()` 则在注册时就执行了。写成 `() => a.like()`，点击时才以 a 为接收者调用方法。
+
+箭头函数没有自己的 this，使用定义时外层的 this。上面能正确点赞，关键在于箭头函数里面明确写了 `a.like()`。把对象方法本身改成箭头函数，可不会自动绑定这篇文章。
+
+<Heading2 id="heading-5">05　去原型上找方法</Heading2>
+
+两篇文章都有自己的赞数，能不能只写一份点赞方法？可以。让它们共用一份 `articleMethods`。
+
+```js
+const articleMethods = {
+  like() { this.count++ }
+}
+const a = Object.create(articleMethods)
+const b = Object.create(articleMethods)
+a.count = b.count = 0
+```
+
+先向上找一层，再执行 `a.like()`。也可以给 a 加一个自己的 like，让它一次加两个赞。
+
+<LookupChain />
+
+一次 `a.like()` 包含两件事。**找属性时，从 a 自己沿原型链往上查。调用时，接收者依旧是 a。** 自己有同名属性时优先使用自己的。一直走到 null 还找不到，普通属性读取就得到 undefined。
+
+<Heading3 id="heading-18">方法可以共用，评论呢？</Heading3>
+
+<Comments />
+
+给 A 的评论数组 push 一条评论，如果数组放在原型上，两篇文章拿到的就是同一个数组。这和第一章里原文与备份共享统计对象是同一个问题。把每篇文章各自的状态放回实例就好了。
+
+<Heading3 id="heading-10">new、class 和 instanceof</Heading3>
+
+通常用 `new Article()` 创建实例时，新对象以 `Article.prototype` 为原型。`class` 里定义的普通实例方法也放在这里。通常的 `a instanceof Article` 会沿 a 的原型链寻找当前的 `Article.prototype`。替换普通构造函数的 prototype 后，以前的实例仍然连着旧原型。
+
+<details>
+<summary>用 class 写一个完整的例子</summary>
+
+```js
+class Article {
+  constructor(id) {
+    this.id = id
+    this.count = 0
+    this.comments = []
+  }
+  like() { this.count++ }
+}
+const a = new Article('A')
+const b = new Article('B')
+a.like()
+console.log(a.count, b.count) // 1 0
+console.log(a.like === b.like) // true
+```
+
+</details>
+
+<Heading2 id="heading-6">06　Promise 在等什么？</Heading2>
+
+现在把网络加回来。打开文章，先请求正文，再根据正文里的作者 ID 查询作者。在等待的时间里，读者可以继续切换文章。
+
+Promise 代表一个将来的结果。开始时是 pending。成功时变成 fulfilled，失败时变成 rejected。一旦成功或失败，就不会再改成另一个结果。
+
+<Heading3 id="heading-16">箭头函数少写一个 return</Heading3>
+
+如果要等作者资料，就把作者请求返回给这条链。试试让文章先成功，再观察「等待作者」和「忘记 return」的区别。
+
+<Chain />
+
+`then` 会返回一个新的 Promise。如果回调返回了作者请求，后面的步骤会跟着等。如果把箭头函数的函数体改成大括号却忘了写 return，这个回调就返回 undefined。作者请求还在跑，下一个 then 已经收到了 undefined。
+
+抛出错误会使下一步拒绝。后面的 `catch` 可以返回一个默认值恢复，也可以继续抛出错误。
+
+<details>
+<summary>把同一个过程写成 async / await</summary>
+
+```js
+function findAuthor() {
+  return loadArticle().then(article => {
+    return loadAuthor(article.authorId)
+  })
+}
+
+async function findAuthorAgain() {
+  const article = await loadArticle()
+  return loadAuthor(article.authorId)
+}
+```
+
+await 暂停当前异步函数后面的部分。调用它的外层代码可以继续运行。
+
+</details>
+
+<Heading3 id="heading-11">三份请求要一起等吗？</Heading3>
+
+如果正文、评论、推荐互不依赖，可以一起发出。Promise.all 在全部成功时按输入顺序给出结果，其中一项拒绝就会拒绝。评论加载失败也想保留正文，可以用 Promise.allSettled。它会等三项全都结束，逐项记录成功值或失败原因。
+
+<Timeline />
+
+<Heading3 id="heading-13">只想拿第一个结果</Heading3>
+
+两个站点都能提供正文。`Promise.race` 采用最先落定的结果，包括失败。`Promise.any` 等第一次成功，两边都失败时才会以 AggregateError 拒绝。竞速结束不会自动取消仍在进行的请求。
+
+<Heading2 id="heading-7">07　事件循环怎么排？</Heading2>
+
+点赞请求什么时候成功，和成功回调什么时候开始运行，还隔着一次排队。先把网络拿掉，用一个已经成功的 Promise 看清这一步。
+
+```js
+console.log('A')
+setTimeout(() => console.log('E'), 0)
+Promise.resolve().then(() => console.log('C'))
+queueMicrotask(() => console.log('D'))
+console.log('B')
+```
+
+<Heading3 id="heading-8">微任务和定时器</Heading3>
+
+先运行当前脚本。已经兑现的 Promise 遇到 then，把成功回调排进微任务队列。queueMicrotask 也往队尾追加回调。零延迟的 setTimeout 登记的是后续任务。试试播放，或把滑块拉回任何一步，再交给浏览器实际运行。
+
+<Experiment><EventLoopSequence /></Experiment>
+
+**A → B → C → D → E**
+
+A 和 B 在同步脚本里打印。当前任务结束后，微任务检查点会处理 C、D，这个例子里最后才执行定时器回调 E。真实网络请求如果还没完成，then 回调就还没入队，定时器完全可能先执行。
+
+<details>
+<summary>如果 C 执行时又添加了一个 F 呢？</summary>
+
+把 C 换成一个先打印 C、再用 queueMicrotask 追加 F 的函数。此时 D 已经在队列中，所以 F 排在 D 后面。
+
+<Experiment><EventLoopSequence nested /></Experiment>
+
+**A → B → C → D → F → E**
+
+</details>
+
+<Heading3 id="heading-14">DOM 改了，屏幕呢？</Heading3>
+
+阿橘又给博客做了个搜索按钮。先把文字改成「搜索中」，随后改成「完成」。为什么有时只能看到完成？
+
+<Experiment>
+  <EventLoopPaint />
+  <EventLoopHelp exercise="paint" />
+</Experiment>
+
+如果在微任务里就改回完成，浏览器可能还没有机会绘制中间画面。`await Promise.resolve()` 后的代码也在微任务里继续。长时间同步计算会占住主线程，拆成多次任务才有机会响应点击和绘制。具体哪一次真的画到屏幕上，由浏览器决定。去购物车[回放消失的「结算中」](/posts/frontend/rendering/#heading-26)，对照 DOM 和顾客看见的画面。
+
+这也解释了 <Link to="/posts/vue/#heading-5">Vue 的 nextTick</Link> 为什么能等到 DOM 更新，却不能保证你已经看到新的画面。
+
+<Heading2 id="heading-20">修好开头那个赞</Heading2>
+
+还记得那两次读取吗？第一次是点击时的 `current.id`，发给服务器的是 A。第二次是回调里的 `current.like()`，你已经切到 B。让时间慢下来，再决定要在哪一刻记住文章。
+
+<Experiment><RepairBlog /></Experiment>
+
+```js
+function likeCurrent() {
+  const target = current
+  save(target.id).then(() => {
+    target.like()
+  })
+}
+```
+
+**在点击时就选好这次请求的目标。** 每点一次，函数都会创建自己的 target。它保留对那篇文章的引用，切换页面只改变 current。两篇文章的回复即使反过来到达，也各自加对了赞。
+
+这里两篇文章的对象一直存在。如果页面在等待时会重建对象，可以保存稳定的文章 ID，回复时按 ID 找到最新的那篇。
+
+<div className="js-summary">
+  <strong>下次读代码，先问四句</strong>
+  <a href="#heading-1">值是什么？<small>类型、引用与共享</small></a>
+  <a href="#heading-2">变量从哪来？<small>作用域与闭包</small></a>
+  <a href="#heading-4">操作的是谁？<small>this 与原型</small></a>
+  <a href="#heading-6">何时执行？<small>Promise 与事件循环</small></a>
+</div>
+
+</Reading>

@@ -1,6 +1,6 @@
 import { test, expect, openExplorer } from './fixtures'
 
-const path = '/posts/js_core/closure/'
+const path = '/posts/js_core/'
 
 test('article compilation matches the static page, keeps reading intact and follows route changes', async ({ page, request }) => {
   const requests: string[] = []
@@ -19,7 +19,7 @@ test('article compilation matches the static page, keeps reading intact and foll
   await expect(flow).toContainText((await code.count()) + ' 个高亮块')
   await expect(flow).toContainText('h1 → #heading-0')
   await flow.getByText('追踪这一行标题').click()
-  await expect(flow.locator('pre').first()).toContainText('# JavaScript 闭包')
+  await expect(flow.locator('pre').first()).toContainText('# JavaScript 的底层逻辑')
   await expect(flow.locator('pre').last()).toContainText('<h1 id="heading-0">')
   await panel.getByRole('button', { name: /对比高亮/ }).click()
   const sample = panel.locator('pre')
@@ -41,18 +41,18 @@ test('article compilation matches the static page, keeps reading intact and foll
   await panel.getByRole('button', { name: '仅二级' }).click()
   await expect(links).toHaveCount(await page.locator('main h2[id]').count())
   await links.nth(1).click()
-  await expect(page).toHaveURL(/#heading-4$/)
+  await expect(page).toHaveURL(/#heading-2$/)
   await expect(links.nth(1)).toHaveAttribute('aria-current', 'location')
   await panel.getByRole('button', { name: '源码' }).click()
   await expect(panel.locator('pre')).toContainText('function rehypeHeadings')
   await panel.getByRole('button', { name: '收起', exact: true }).click()
-  await page.locator('main a[rel="next"]').click()
+  await page.getByRole('link', { name: 'Vue 的 nextTick' }).click()
   await panel.getByRole('button', { name: '继续探索' }).click()
-  await expect(panel.getByRole('heading', { name: 'this', exact: true })).toBeVisible()
+  await expect(panel.getByRole('heading', { name: 'Vue 的底层逻辑', exact: true })).toBeVisible()
   await expect(flow).toContainText('静态 HTML')
   await panel.getByRole('button', { name: '退出探索' }).click()
   await expect(page.getByRole('button', { name: 'AI 导读' })).toBeVisible()
-  expect(requests.filter(url => url.endsWith('article-trace.json'))).toEqual([path + 'article-trace.json', '/posts/js_core/this/article-trace.json'])
+  expect(requests.filter(url => url.endsWith('article-trace.json'))).toEqual([path + 'article-trace.json', '/posts/vue/article-trace.json'])
   expect(requests.some(url => /\/api\/|\/assets\/shiki/.test(url))).toBe(false)
 })
 

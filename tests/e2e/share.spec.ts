@@ -133,7 +133,7 @@ test('stream simulation, retrieval and tool branches reopen without calling the 
 })
 
 test('article sharing reopens the selected subview and leaves ordinary section navigation available', async ({ page }) => {
-  await page.goto('/posts/js_core/closure/')
+  await page.goto('/posts/js_core/')
   await page.getByRole('button', { name: '拆解本文' }).click()
   const panel = panelOf(page)
   await panel.getByRole('button', { name: /对比高亮/ }).click()
@@ -167,7 +167,7 @@ test('a real retrieval shares public scores without the question, answer or a se
   expect(contents).not.toMatch(/privateQuestion|excerpt|messages|toolCallId/)
   await reopen(page, link)
   await expect(panel).toContainText('分享的检索副本')
-  await expect(panel).toContainText('闭包')
+  await expect(panel).toContainText('JavaScript 的底层逻辑')
   await expect(panel).toContainText('试算 1 篇')
   expect(sent).toHaveLength(1)
 })

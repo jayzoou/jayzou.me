@@ -1,3 +1,4 @@
+import { studyKeyFor } from '../../../shared/ai/chapters'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { siteResult } from '../../../shared/ai/siteTool'
 import { Link } from 'react-router-dom'
@@ -41,20 +42,20 @@ const renderers: Record<string, ToolRenderer> = {
     if (!result.data.articles.length) return null
     const [first, ...others] = result.data.articles
     const card = (article: Source) => {
-      if (!publicSource(article, index)) return <p key={article.path} className="chat-muted">{index === undefined ? '正在核对出处…'
+      if (!publicSource(article, index)) return <p key={article.path + article.anchor} className="chat-muted">{index === undefined ? '正在核对出处…'
         : index === null ? '暂时无法核对出处。' : '文章版本已更新，请重新查找。'}</p>
       const activity = activities.find(item => item.path === article.path && article.activity?.id === item.id
         && item.anchor === article.activity.anchor && item.sections.some(key => key === article.anchor)
         && index?.anchors[article.path]?.includes(item.anchor))
-      return <article className="ai-card source-card" key={article.path}>
+      return <article className="ai-card source-card" key={article.path + article.anchor}>
         <Link state={{ fromChat: true }} to={article.path + (article.anchor ? '#' + article.anchor : '')}>{article.title} <span aria-hidden="true">→</span></Link>
         <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
-        {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path}>
+        {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path + article.anchor}>
           <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
         </details>}
         <div className="source-options">
           <button type="button" disabled={pending} onClick={() => onReference(article)}>围绕本节提问</button>
-          <button type="button" disabled={pending} onClick={() => onStudy(article.path)}>查看学习路线</button>
+          <button type="button" disabled={pending} onClick={() => onStudy(studyKeyFor(article.path, article.anchor))}>查看学习路线</button>
         </div>
         {activity && <Link state={{ fromChat: true }} to={activity.path + '#' + activity.anchor}>
           {activity.id === 'likes' ? '查看原文中的点赞示例' : '试试 var 和 let'} →

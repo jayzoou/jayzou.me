@@ -2,210 +2,258 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 test.use({ reducedMotion: 'reduce' })
+const path = '/posts/design_patterns/'
 
-const category = '/posts/design_patterns/'
-type ExpectedRow = readonly [label: string, value: string]
-type Checkpoint = { afterAction: number; before: ExpectedRow; after: ExpectedRow }
-
-const cases: readonly {
-  slug: string
-  label: string
-  first: readonly string[]
-  firstResult: ExpectedRow
-  firstExcludes?: string
-  changed: readonly string[]
-  before: readonly ExpectedRow[]
-  after: readonly ExpectedRow[]
-  checkpoint?: Checkpoint
-  applicationAnchor: number
-  lastAnchor: number
-}[] = [
-  {
-    slug: 'strategy', label: '配送账单',
-    first: ['结算 80 元普通配送', '结算 80 元加急配送'], firstResult: ['应付总额', '92 元'],
-    firstExcludes: '改加急费要动哪里',
-    changed: ['结算 120 元普通配送', '结算 80 元加急配送', '结算 80 元到店自提'],
-    before: [['改加急费要动哪里', '结账函数的加急分支'], ['运费', '0 元'], ['应付总额', '80 元']],
-    after: [['改加急费要动哪里', '加急配送规则'], ['运费', '0 元'], ['应付总额', '80 元']],
-    checkpoint: { afterAction: 2, before: ['应付总额', '96 元'], after: ['应付总额', '96 元'] },
-    applicationAnchor: 6, lastAnchor: 8,
-  },
-  {
-    slug: 'factory', label: '提示预览',
-    first: ['保存文章', '模拟保存失败'], firstResult: ['保存失败', '红色叉号 · 无关闭按钮'],
-    changed: ['保存文章', '模拟保存失败', '模拟修改资料失败', '模拟上传头像失败'],
-    before: [['上传头像失败', '红色叉号 · 无关闭按钮'], ['修改资料失败', '红色叉号 · 无关闭按钮'], ['保存失败', '红色叉号 · 有关闭按钮']],
-    after: [['上传头像失败', '红色叉号 · 有关闭按钮'], ['修改资料失败', '红色叉号 · 有关闭按钮'], ['保存失败', '红色叉号 · 有关闭按钮']],
-    checkpoint: { afterAction: 1, before: ['文章已保存', '绿色对勾 · 3 秒后消失'], after: ['文章已保存', '绿色对勾 · 3 秒后消失'] },
-    applicationAnchor: 4, lastAnchor: 6,
-  },
-  {
-    slug: 'singleton', label: '登录弹窗',
-    first: ['点击登录', '关闭登录框'], firstResult: ['当前可见', '0 个'],
-    changed: ['点击登录', '关闭登录框', '收藏文章', '关闭登录框', '发表评论'],
-    before: [['创建数量', '3 个'], ['历次打开的编号', '1 → 2 → 3'], ['当前可见', '1 个']],
-    after: [['创建数量', '1 个'], ['历次打开的编号', '1 → 1 → 1'], ['当前可见', '1 个']],
-    checkpoint: { afterAction: 4, before: ['当前可见', '0 个'], after: ['当前可见', '0 个'] },
-    applicationAnchor: 4, lastAnchor: 6,
-  },
-  {
-    slug: 'observer', label: '视频通知',
-    first: ['小明关注 Jay', '小红关注 Jay', '发布第一集'], firstResult: ['小明收到', '第一集'],
-    changed: ['小明关注 Jay', '小红关注 Jay', '发布第一集', '小明取消关注', '发布第二集'],
-    before: [['小明收到', '第一集、第二集'], ['小红收到', '第一集、第二集'], ['当前粉丝', '1 人']],
-    after: [['小明收到', '第一集'], ['小红收到', '第一集、第二集'], ['当前粉丝', '1 人']],
-    checkpoint: { afterAction: 3, before: ['当前粉丝', '2 人'], after: ['当前粉丝', '2 人'] },
-    applicationAnchor: 4, lastAnchor: 11,
-  },
-  {
-    slug: 'iterator', label: '订单逐条导出',
-    first: ['导出第一条', '导出第二条', '导出第三条', '再取一条，检查结束'], firstResult: ['已导出', '订单 A → 订单 B → 订单 C'],
-    firstExcludes: '谁负责换页',
-    changed: ['导出第一条', '导出第二条', '导出第三条', '再取一条，检查结束'],
-    before: [['谁负责换页', '导出页记页码和位置'], ['本次读取', '已导出完毕'], ['已读取的批次', '2 批']],
-    after: [['谁负责换页', '迭代器记页码和位置'], ['本次读取', '已导出完毕'], ['已读取的批次', '2 批']],
-    checkpoint: { afterAction: 2, before: ['已读取的批次', '1 批'], after: ['已读取的批次', '1 批'] },
-    applicationAnchor: 4, lastAnchor: 10,
-  },
-  {
-    slug: 'adapter', label: '商品接口',
-    first: ['打开商品页', '打开购物车'], firstResult: ['购物车', '杯子 · 29.9 元'],
-    changed: ['切到新接口', '打开商品页', '打开购物车'],
-    before: [['购物车', '名称和价格缺失'], ['接口字段', 'title、priceInCents'], ['商品页', '杯子 · 29.9 元']],
-    after: [['购物车', '杯子 · 29.9 元'], ['接口字段', 'title、priceInCents'], ['商品页', '杯子 · 29.9 元']],
-    applicationAnchor: 5, lastAnchor: 6,
-  },
-  {
-    slug: 'decorator', label: '奶茶点单',
-    first: ['加珍珠'], firstResult: ['总价', '12 元'],
-    changed: ['加珍珠', '加椰果', '再加一份珍珠'],
-    before: [['总价', '菜单上没有这个组合'], ['点单', '原味奶茶 + 珍珠 + 椰果 + 珍珠']],
-    after: [['总价', '17 元'], ['点单', '原味奶茶 + 珍珠 + 椰果 + 珍珠']],
-    checkpoint: { afterAction: 2, before: ['总价', '15 元'], after: ['总价', '15 元'] },
-    applicationAnchor: 5, lastAnchor: 11,
-  },
-  {
-    slug: 'proxy', label: '商品查询',
-    first: ['在商品页查杯子', '在购物车查杯子'], firstResult: ['累计读库次数', '2 次'],
-    changed: ['在商品页查杯子', '在购物车查杯子', '在商品页查盘子'],
-    before: [['累计读库次数', '3 次'], ['当前商品', '盘子']],
-    after: [['累计读库次数', '2 次'], ['当前商品', '盘子']],
-    checkpoint: { afterAction: 2, before: ['本次来源', '读取商品库'], after: ['本次来源', '复用缓存'] },
-    applicationAnchor: 5, lastAnchor: 12,
-  },
-]
-
-function scene(page: Page, beat: string) {
-  return page.locator(`[data-lesson-beat="${beat}"]`)
-}
-
-async function continueFrom(page: Page, beat: string) {
-  await scene(page, beat).locator('.lesson-choices').getByRole('button').click()
-}
-
-async function run(panel: Locator, actions: readonly string[]) {
-  for (const action of actions) await panel.getByRole('button', { name: action, exact: true }).click()
-}
-
-async function checkRows(panel: Locator, expected: readonly ExpectedRow[]) {
-  for (const [label, value] of expected) {
-    const row = panel.getByText(label, { exact: true }).locator('..')
-    await expect(row.getByRole('definition')).toHaveText(value)
-  }
-}
-
-for (const article of cases) {
-  test(`${article.slug} reproduces the changed requirement and compares the same operations`, async ({ page }) => {
-    await page.goto(`${category}${article.slug}/`)
-    await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-    await expect(scene(page, 'initial')).toBeHidden()
-    await continueFrom(page, 'intro')
-    const highlight = scene(page, 'intro').locator('mark').first()
-    await expect(highlight).toBeVisible()
-    await expect(highlight).toHaveCSS('background-color', 'rgba(255, 191, 112, 0.16)')
-    await expect(highlight).toHaveCSS('color', 'rgb(255, 191, 112)')
-    const initial = scene(page, 'initial').getByRole('region', { name: article.label })
-    await expect(scene(page, 'challenge')).toBeHidden()
-    await expect(scene(page, 'initial').locator('details pre code')).toBeVisible()
-    await run(initial, article.first)
-    await checkRows(initial, [article.firstResult])
-    if (article.firstExcludes) await expect(initial.getByText(article.firstExcludes, { exact: true })).toHaveCount(0)
-
-    await continueFrom(page, 'initial')
-    const challenge = scene(page, 'challenge').getByRole('region', { name: article.label })
-    await expect(scene(page, 'idea')).toBeHidden()
-    await run(challenge, article.changed)
-    await checkRows(challenge, article.before)
-
-    await continueFrom(page, 'challenge')
-    await expect(scene(page, 'idea').locator('pre code').last()).toBeVisible()
-    await continueFrom(page, 'idea')
-    const comparison = scene(page, 'compare').getByRole('region', { name: article.label })
-    const before = comparison.getByRole('group', { name: '改写前' })
-    const after = comparison.getByRole('group', { name: '改写后' })
-    for (const [index, action] of article.changed.entries()) {
-      await run(comparison, [action])
-      if (article.checkpoint?.afterAction === index + 1) {
-        await checkRows(before, [article.checkpoint.before])
-        await checkRows(after, [article.checkpoint.after])
-      }
-    }
-    await checkRows(before, article.before)
-    await checkRows(after, article.after)
-    await expect(before.getByRole('term').first()).toHaveText(article.before[0][0])
-    await expect(after.getByRole('term').first()).toHaveText(article.after[0][0])
-    await continueFrom(page, 'compare')
-    await expect(scene(page, 'practice')).toBeVisible()
-    if (article.slug === 'decorator') {
-      const order = page.getByRole('region', { name: '自己配一杯' })
-      await run(order, ['加布丁（4 元）', '加布丁（4 元）', '加珍珠（2 元）'])
-      await expect(order.getByRole('status')).toHaveText('原味奶茶 + 布丁 + 布丁 + 珍珠，共 20 元，包了 3 层')
-      await run(order, ['重新点单'])
-      await expect(order.getByRole('status')).toHaveText('原味奶茶，共 10 元，包了 0 层')
-    }
-    const answers = scene(page, 'practice').locator('.lesson-choices').getByRole('button')
-    await answers.first().click()
-    await expect(scene(page, 'practice').getByRole('status').filter({ has: page.locator('.bench-feedback') })).not.toBeEmpty()
-    await expect(scene(page, 'complete')).toBeHidden()
-    await answers.last().click()
-    await expect(scene(page, 'scenarios')).toBeFocused()
-    await continueFrom(page, 'scenarios')
-    await expect(scene(page, 'complete')).toBeFocused()
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
-  })
-}
-
-test('switching modes preserves a partial comparison and replays from the same starting data', async ({ page }) => {
-  await page.goto(`${category}proxy/`)
+async function visit(page: Page, suffix = '') {
+  await page.goto(path + suffix)
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  for (const beat of ['intro', 'initial', 'challenge', 'idea']) await continueFrom(page, beat)
-  const comparison = scene(page, 'compare').getByRole('region', { name: '商品查询' })
-  const names = ['在商品页查杯子', '在购物车查杯子', '在商品页查盘子']
-  await run(comparison, names.slice(0, 1))
-  await page.getByRole('button', { name: '直接阅读' }).click()
-  await expect(comparison).toBeHidden()
-  await expect(scene(page, 'compare').getByRole('row', { name: '购物车查杯子 2 1' })).toBeVisible()
-  await page.getByRole('button', { name: '交互阅读' }).click()
-  await run(comparison, names.slice(1))
-  await comparison.getByRole('button', { name: '重跑这组操作' }).click()
-  await expect(comparison.getByText('0 次', { exact: true })).toHaveCount(2)
-  await run(comparison, names.slice(0, 1))
-  await expect(comparison.getByText('1 次', { exact: true })).toHaveCount(2)
-  await page.reload()
-  await expect(scene(page, 'compare')).toBeVisible()
-  await page.getByRole('button', { name: '从头来过' }).click()
-  await expect(scene(page, 'initial')).toBeHidden()
-  await continueFrom(page, 'intro')
-  await expect(scene(page, 'initial').getByRole('button', { name: names[0] })).toBeVisible()
+}
+
+function region(page: Page, name: string) {
+  return page.getByRole('region', { name, exact: true })
+}
+
+async function press(root: Locator | Page, ...names: string[]) {
+  for (const name of names) await root.getByRole('button', { name, exact: true }).click()
+}
+
+function metric(root: Locator, label: string) {
+  return root.getByText(label, { exact: true }).locator('..').getByRole('definition')
+}
+
+test.afterEach(async ({ page }) => {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })
 
-test('the earlier chapter links still open the complete articles', async ({ page }) => {
-  for (const article of cases) {
-    await page.goto(`${category}${article.slug}/#heading-${article.applicationAnchor}`)
-    await expect(page.getByRole('button', { name: '直接阅读' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator(`#heading-${article.applicationAnchor}`)).toBeInViewport()
-    await expect(page.locator(`#heading-${article.lastAnchor}`)).toBeVisible()
-    await expect(scene(page, 'initial').locator('details pre code')).toBeVisible()
-    await expect(scene(page, 'compare').locator('details')).toHaveAttribute('open', '')
+test('one category opens the shop, a partial fix misses the cart and a shared conversion reaches every page', async ({ page }) => {
+  await page.goto('/posts/ai/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: '设计模式', exact: true }).click()
+  await expect(page).toHaveURL(/design_patterns\/?$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('设计模式的底层逻辑')
+  await expect(page.locator('main h2')).toHaveCount(7)
+  await expect(page.locator('main h3')).toHaveCount(8)
+  const shop = region(page, '阿橘的小店')
+  await expect(shop.getByText('¥29.90', { exact: true })).toHaveCount(2)
+  await press(shop, '切换新接口')
+  await expect(shop.getByText('价格缺失')).toHaveCount(2)
+  await press(shop, '先修好商品页')
+  await expect(shop.getByText('购物车', { exact: true }).locator('..')).toContainText('名称缺失')
+  await expect(shop.getByText('商品页', { exact: true }).locator('..')).toContainText('¥29.90')
+  await press(shop, '在入口统一转换', '再换一家供应商')
+  await expect(shop.getByText('¥29.90', { exact: true })).toHaveCount(2)
+  await expect(shop.getByText('修改 1 处')).toBeVisible()
+  await expect(shop.getByText('修改 4 处')).toBeVisible()
+  await press(shop, '重来', '切换新接口', '先修好商品页', '逐页修改')
+  await expect(shop.getByText('¥29.90', { exact: true })).toHaveCount(2)
+})
+
+test('map switches labels, compares a related pattern and navigates by keyboard or touch', async ({ page, isMobile }) => {
+  await visit(page)
+  const open = page.getByRole('button', { name: '查看全景图 ↗', exact: true })
+  await open.click()
+  const map = page.getByRole('dialog', { name: '设计模式全景图' })
+  await press(map, '少查询', '对比装饰器')
+  await expect(map).toContainText('缓存代理能直接返回')
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await page.getByRole('button', { name: isMobile ? '全景图' : /模式全景图/, exact: true }).click()
+  await press(map, '按模式看', '装饰器')
+  await expect(map).toContainText('一层层加')
+  await map.getByRole('link', { name: '动手试试 →' }).click()
+  await expect(page).toHaveURL(/#heading-12$/)
+  await expect(page.locator('#heading-12')).toBeInViewport()
+  await expect(page.locator('#heading-12')).toBeFocused()
+  await page.getByRole('button', { name: isMobile ? '全景图' : /模式全景图/, exact: true }).click()
+  await expect(map).toContainText('装饰器模式')
+})
+
+test('three suppliers expose one format, with or without a cache', async ({ page }) => {
+  await visit(page, 'adapter/')
+  const adapter = region(page, '商品接口转换')
+  await expect(adapter).toContainText('2990')
+  await expect(adapter).toContainText('缺少 name 和 price')
+  await press(adapter, '开启适配器')
+  for (const option of ['新接口', '第三方接口', '旧接口']) {
+    await press(adapter, option)
+    await expect(metric(adapter, '商品页')).toHaveText('¥29.90')
+    await expect(metric(adapter, '购物车')).toHaveText('¥29.90')
   }
+  await press(adapter, '关闭适配器', '第三方接口')
+  await expect(metric(adapter, '购物车')).toHaveText('无法显示')
+  const pair = region(page, '转换与缓存')
+  await expect(pair).toContainText('¥29.90，实际读取 1 次')
+  await press(pair, '缓存代理 开')
+  await expect(pair).toContainText('¥29.90，实际读取 2 次')
+  await press(pair, '适配器 开')
+  await expect(pair).toContainText('两次都缺少价格字段')
+})
+
+test('cache hits preserve old prices until invalidated, switching modes preserves the experiment', async ({ page }) => {
+  await visit(page, 'proxy/')
+  const cache = region(page, '商品查询缓存')
+  await press(cache, '商品页查杯子', '购物车查杯子')
+  await expect(metric(cache, '实际读取')).toHaveText('1')
+  await expect(metric(cache, '缓存命中')).toHaveText('1')
+  await press(page, '直接阅读')
+  await expect(cache).toBeHidden()
+  await expect(page.getByText(/第一次读商品库，第二次命中缓存/)).toBeVisible()
+  await press(page, '交互阅读')
+  await press(cache, '商品改价为 ¥39.90', '收藏夹查杯子')
+  await expect(cache.getByRole('status')).toContainText('¥29.90，结果还停在旧价格')
+  await press(cache, '清空缓存', '商品页查杯子')
+  await expect(cache.getByRole('status')).toContainText('¥39.90，读了商品库')
+  await expect(metric(cache, '实际读取')).toHaveText('2')
+  await press(cache, '关闭缓存', '商品页查杯子', '购物车查杯子')
+  await expect(metric(cache, '实际读取')).toHaveText('2')
+  await expect(metric(cache, '缓存命中')).toHaveText('0')
+})
+
+test('changing one shipping rule recalculates the shared receipt without losing the toppings', async ({ page }) => {
+  await visit(page, 'strategy/')
+  const bill = region(page, '配送账单')
+  await expect(metric(bill, '应付')).toHaveText('¥86')
+  await press(bill, '加急配送')
+  await expect(metric(bill, '应付')).toHaveText('¥96')
+  await bill.getByRole('slider', { name: '配送重量' }).press('ArrowRight')
+  await expect(metric(bill, '运费')).toHaveText('¥20')
+  await press(bill, '＋ 新增同城配送')
+  await expect(metric(bill, '应付')).toHaveText('¥89')
+  await press(bill, '到店自提')
+  await expect(metric(bill, '运费')).toHaveText('¥0')
+  await press(bill, '普通配送')
+  await bill.getByRole('slider', { name: '商品小计' }).press('End')
+  await expect(metric(bill, '运费')).toHaveText('¥0')
+  await press(bill, '重置订单')
+  const tea = region(page, '自己配一杯')
+  await press(tea, '＋珍珠 2 元', '＋椰果 3 元', '＋珍珠 2 元')
+  await expect(tea).toContainText('原味奶茶 + 珍珠 + 椰果 + 珍珠，共 17 元')
+  await expect(metric(bill, '应付')).toHaveText('¥93')
+  await tea.getByRole('slider').press('End')
+  await expect(tea).toContainText('当前 17 元')
+  await tea.getByText('把奶茶放回同一笔订单').click()
+  await press(tea, '到店自提')
+  await expect(metric(tea, '应付')).toHaveText('¥87')
+  await press(tea, '撤销一份')
+  await expect(metric(bill, '应付')).toHaveText('¥85')
+  await press(tea, '重新点单', '＋布丁 4 元', '＋布丁 4 元', '＋珍珠 2 元')
+  await expect(tea).toContainText('共 20 元')
+})
+
+test('factory settings reach all error messages, instance identity depends on lifetime', async ({ page }) => {
+  await visit(page, 'factory/')
+  const toast = region(page, '提示对象工厂')
+  const close = toast.getByRole('button', { name: /^关闭.*提示$/ })
+  await expect(close).toHaveCount(1)
+  await press(toast, '统一创建', '换颜色', '换图标')
+  await expect(close).toHaveCount(3)
+  await press(toast, '关闭付款提示')
+  await expect(close).toHaveCount(2)
+  await press(toast, '模拟成功')
+  await expect(toast).toContainText('付款成功')
+  await expect(close).toHaveCount(0)
+  await press(toast, '模拟失败', '带关闭按钮')
+  await expect(close).toHaveCount(0)
+  const dialog = region(page, '登录框实例')
+  await press(dialog, '登录', '关闭登录框', '提交订单')
+  await expect(dialog).toContainText('#1 → #2')
+  await press(dialog, '共用登录框', '登录', '关闭登录框', '收藏商品', '提交订单')
+  await expect(dialog).toContainText('#1 → #1 → #1')
+  await expect(metric(dialog, '累计创建')).toHaveText('1 个')
+  await press(dialog, '关闭时销毁', '登录', '关闭登录框')
+  await expect(metric(dialog, '当前可见')).toHaveText('0 个')
+  await press(dialog, '提交订单')
+  await expect(dialog).toContainText('#1 → #2')
+})
+
+test('unsubscribing affects only future orders, iteration reads pages on demand', async ({ page }) => {
+  await visit(page, 'observer/')
+  const orders = region(page, '订单通知')
+  await press(orders, '提交订单 #1')
+  await orders.getByRole('button', { name: /销售统计/ }).click()
+  await press(orders, '＋ 增加打印小票', '提交订单 #2')
+  await expect(orders.getByText(/^#1 →/)).toContainText('销售统计')
+  await expect(orders.getByText(/^#2 →/)).not.toContainText('销售统计')
+  await expect(orders.getByText(/^#2 →/)).toContainText('打印小票')
+  await press(orders, '观察者', '提交订单 #3')
+  await expect(orders).toContainText('直接保存接收方')
+  await expect(orders.getByText(/^#3 →/)).toContainText('后厨')
+  const it = region(page, '逐条导出订单')
+  await press(it, '取下一条 →', '取下一条 →')
+  await expect(metric(it, '已读取页数')).toHaveText('1')
+  await press(it, '取下一条 →')
+  await expect(metric(it, '已读取页数')).toHaveText('2')
+  await press(it, '取下一条 →')
+  await expect(metric(it, 'done')).toHaveText('false')
+  await press(it, '取下一条 →')
+  await expect(metric(it, 'done')).toHaveText('true')
+  await expect(it).toContainText('A → B → C → D')
+  await press(it, '1 条')
+  await expect(metric(it, '已读取页数')).toHaveText('4')
+  await press(it, '完整数组')
+  await expect(it).toContainText('A → B → C → D')
+})
+
+test('wrapping order changes logging and the workshop accepts both raw and converted caches', async ({ page }) => {
+  await visit(page, '#heading-5')
+  const compare = region(page, '同一个查询函数')
+  await press(compare, '连续查询两次')
+  await expect(metric(compare, '实际读取')).toHaveText('2 次')
+  await press(compare, '适配器')
+  await expect(compare).toContainText('¥29.90')
+  await press(compare, '代理')
+  await expect(metric(compare, '缓存命中')).toHaveText('1 次')
+  await press(compare, '装饰器')
+  await expect(metric(compare, '日志')).toHaveText('2 条')
+  await press(compare, '把三层组合起来', '交换日志和缓存')
+  await expect(metric(compare, '日志')).toHaveText('1 条')
+  const bench = region(page, '组装查询流程')
+  await press(bench, '＋转换数据', '＋缓存结果', '＋记录日志')
+  await expect(bench).toContainText('日志只记了一次')
+  await press(bench, '上移记录日志')
+  await expect(bench).toContainText('全部需求已满足')
+  await press(bench, '上移记录日志', '上移缓存结果')
+  await expect(bench).toContainText('全部需求已满足')
+  await expect(metric(bench, '实际读取')).toHaveText('1 次')
+  await expect(metric(bench, '日志')).toHaveText('2 条')
+  await press(bench, '回放查询', '暂停', '下一步')
+  await expect(bench).toContainText('记录一条查询日志')
+  await bench.getByRole('slider').press('End')
+  await expect(bench).toContainText('第 2 次 · 页面显示 ¥29.90')
+  await press(bench, '移除转换数据')
+  await expect(bench).not.toContainText('全部需求已满足')
+  await press(bench, '从头开始')
+  await expect(metric(bench, '日志')).toHaveText('0 条')
+})
+
+test('all former URLs keep the intended chapter and direct reading mode', async ({ page, request }) => {
+  const chapters = [['adapter', 8], ['proxy', 9], ['strategy', 10], ['decorator', 12], ['factory', 13], ['singleton', 14], ['observer', 11], ['iterator', 15]] as const
+  for (const [slug, anchor] of chapters) {
+    const old = await request.get(path + slug + '/')
+    expect(await old.text()).toContain('content="noindex"')
+    await visit(page, slug + '/?mode=read#heading-2')
+    await expect(page).toHaveURL(path + '?mode=read#heading-' + anchor)
+    await expect(page.locator('#heading-' + anchor)).toBeInViewport()
+    await expect(page.getByRole('button', { name: '直接阅读' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(region(page, '阿橘的小店')).toBeHidden()
+  }
+  await visit(page, 'proxy/#heading-12')
+  await expect(page).toHaveURL(path + '#heading-5')
+  await expect(page.locator('#heading-5')).toBeInViewport()
+  await page.getByRole('link', { name: /逐个获取/ }).click()
+  await expect(page).toHaveURL(path + '#heading-15')
+})
+
+test('narrow screen fits the map and the full query replay', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 660 })
+  await visit(page)
+  await press(page, '查看全景图 ↗')
+  const map = page.getByRole('dialog', { name: '设计模式全景图' })
+  await press(map, '按模式看', '发布订阅')
+  await expect.poll(() => map.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  await map.getByRole('link', { name: '动手试试 →' }).click()
+  const bench = region(page, '组装查询流程')
+  await press(bench, '＋记录日志', '＋缓存结果', '＋转换数据')
+  await expect(bench).toContainText('全部需求已满足')
+  await expect.poll(() => bench.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
 })

@@ -1,12 +1,19 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
+import { lessonMode } from '../event-loop/lessonMode'
 import styles from './Reading.module.css'
-
-const Interactive = createContext(true)
 
 export function Reading({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(true)
   useLayoutEffect(() => {
-    setEnabled(new URLSearchParams(window.location.search).get('mode') !== 'read')
+    if (new URLSearchParams(window.location.search).get('mode') !== 'read') return
+    setEnabled(false)
+    // A deep link may have scrolled the full static page before the labs collapse.
+    const hash = window.location.hash
+    if (!hash) return
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+    })
+    return () => cancelAnimationFrame(frame)
   }, [])
   function switchMode(value: boolean) {
     const url = new URL(window.location.href)
@@ -15,17 +22,21 @@ export function Reading({ children }: { children: ReactNode }) {
     window.history.replaceState(window.history.state, '', url)
     setEnabled(value)
   }
-  return <Interactive.Provider value={enabled}>
+  return <lessonMode.Provider value={enabled ? 'interactive' : 'read'}>
     <div className="lesson-controls" role="group" aria-label="阅读模式" data-knowledge-exclude>
       <button type="button" aria-pressed={enabled} onClick={() => switchMode(true)}>交互阅读</button>
       <button type="button" aria-pressed={!enabled} onClick={() => switchMode(false)}>直接阅读</button>
     </div>
     {children}
-  </Interactive.Provider>
+  </lessonMode.Provider>
+}
+
+export function Experiment({ children }: { children: ReactNode }) {
+  return <div className="js-experiment" data-knowledge-exclude="" hidden={useContext(lessonMode) === 'read'}>{children}</div>
 }
 
 export function Lab({ title, children, activity }: { title: string; children: ReactNode; activity?: 'likes' | 'loop' }) {
-  return <section data-reading-activity={activity} className={'lesson-panel ' + styles.lab} aria-label={title} hidden={!useContext(Interactive)} data-knowledge-exclude>
+  return <section data-reading-activity={activity} className={'lesson-panel ' + styles.lab} aria-label={title} hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude>
     <strong>{title}</strong>
     {children}
   </section>

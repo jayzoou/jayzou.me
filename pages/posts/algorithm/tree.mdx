@@ -1,81 +1,15 @@
-import { Theater, Scene, Interaction, Continue, Answer, SceneQuestion } from '../../../src/component/posts/theater/Theater'
-import { treeWalk } from '../../../src/component/posts/algorithm/episodes'
-import TreeWalk from '../../../src/component/posts/algorithm/TreeWalk'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import TreeWalk, { WalkCompare, Nearest, ReadDiagram } from '../../../src/component/posts/algorithm/TreeWalk'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 一棵树，应该从哪里开始遍历？
+# 树遍历
 
-打开浏览器的 Elements 面板，展开一层，再展开一层。一个元素里面有几个子元素，每个子元素又可以有自己的子元素。像不像[上一回统计人数的公司](/posts/algorithm/recursion/)？
+<LabPage>
 
-我们把这个页面简写成六个名字。
+<Heading2 id="heading-1" className="al-first">第三个，读谁？</Heading2>
 
-```text
-page
-├─ header
-│  ├─ logo
-│  └─ nav
-└─ main
-   └─ article
-```
-
-最上面的 page 叫根，下面的 header 和 main 是它的孩子。没有孩子的 logo、nav 和 article 叫叶子。挨个访问这些节点，就叫遍历。
-
-<Theater episode={treeWalk}>
-
-<Scene beat="initial" label="一条路走到底：深度优先">
-
-<h2 id="heading-1">一条路走到底：深度优先</h2>
-
-读完 page 和 header，接下来你想看什么？如果像读目录一样，先把 header 展开读完，就会先读 logo。main 虽然早就看到了，还得等一会儿。
-
-<Interaction>
-  <TreeWalk stage="initial" />
-</Interaction>
-
-<Answer summary="查看第一版的写法和结果">
-
-依次读到 page → header → logo → nav → main → article。进了 header，就先读完它下面的所有内容，再回来读 main。这叫**深度优先遍历**，简称 DFS。把上一回“统计人数”换成“访问节点”，递归的写法几乎没变。
-
-```js
-function walk(node, visit) {
-  visit(node)
-  for (const child of node.children ?? []) walk(child, visit)
-}
-```
-
-调用 `walk(header, visit)` 时，page 的循环停在那里，等 header 返回才会接着处理 main。这里一进门就访问当前节点，叫先序遍历。要是想先算好每个子目录的大小，再算整个文件夹，把 `visit(node)` 挪到循环后面，就成了后序遍历。
-
-</Answer>
-
-<Continue beat="initial">换成按层处理</Continue>
-
-</Scene>
-
-<Scene beat="challenge" label="按层渲染时，深度优先的顺序不对">
-
-<h2 id="challenge-tree">按层渲染时，深度优先的顺序不对</h2>
-
-假如我们在做一个大纲，先列出顶层的 header 和 main，再列它们下面的内容。刚才第三个读的是 logo，这次应该轮到谁？
-
-<Interaction>
-  <TreeWalk stage="challenge" />
-</Interaction>
-
-<Answer summary="核对新需求下的结果">
-
-第三个是 main。整个顺序是 page → header → main → logo → nav → article。每层全看完再去下一层，这叫**广度优先遍历**，简称 BFS。
-
-</Answer>
-
-<Continue beat="challenge">两种走法，两种结构</Continue>
-
-</Scene>
-
-<Scene beat="idea" label="DFS 用栈，BFS 用队列">
-
-<h2 id="heading-2">DFS 用栈，BFS 用队列</h2>
-
-读完 header，手边有早就等着的 main，又多了 logo 和 nav。让新来的排在 main 后面，取队首就会先读 main。要先读 logo 呢？把 nav 和 logo 依次压在 main 上面，再从栈顶取。
+<ReadDiagram>
 
 <ArticleDiagram label="组件树与两种遍历顺序" style={{maxWidth: '30rem', margin: '1.5rem auto', minBlockSize: '14rem'}}>{`flowchart TD
     P["page（第 1 层）"] --> H["header（第 2 层）"]
@@ -84,6 +18,10 @@ function walk(node, visit) {
     H --> N["nav（第 3 层）"]
     M --> A["article（第 3 层）"]
 `}</ArticleDiagram>
+
+</ReadDiagram>
+
+<TreeWalk intro="把网页简化成六个元素。page 下面是 header 和 main，header 里面有 logo 和 nav，main 里面有 article。读完 page 和 header，应该接着读 logo，还是回头读 main？">
 
 ```js
 function dfs(root, visit) {
@@ -106,66 +44,54 @@ function bfs(root, visit) {
 }
 ```
 
-如果把 logo 先压栈，nav 就压在它上面了，弹出来的顺序正好反过来。所以 DFS 倒着放孩子。BFS 按顺序排队，`head` 往后挪一格就能取下一位。
+</TreeWalk>
 
-<Continue beat="idea">同一棵树，两种顺序</Continue>
+要先读完页头，就选 **logo**。从 header 进去，把 logo、nav 都读完，再回到 page 读 main。这种顺着一条路走到底、走完再回来的办法叫**深度优先遍历**，也叫 DFS。
 
-</Scene>
+像[统计部门人数](/posts/algorithm/recursion/)一样，每个节点都能把同一件事交给孩子。page 是根，logo、nav、article 这些没有孩子的节点叫叶子。把每个节点都访问一遍，就是遍历。
 
-<Scene beat="compare" label="同一棵树，走两遍">
+```js
+function walk(node, visit) {
+  visit(node)
+  for (const child of node.children ?? []) walk(child, visit)
+}
+```
 
-<h2 id="comparison-tree">同一棵树，走两遍</h2>
+这里先访问自己，再处理孩子，叫先序遍历。要计算整个文件夹的大小，就得先知道子目录有多大。把 `visit(node)` 挪到循环后面，等孩子都处理完再访问自己，就成了后序遍历。
 
-两栏各走六步。看访问顺序，也看辅助结构里剩什么——栈和队列的内容不一样。
+<Heading2 id="challenge-tree">如果先列出网页大纲呢？</Heading2>
 
-<Interaction>
-  <TreeWalk stage="compare" />
-</Interaction>
+要把页面的顶层结构先列出来，读过 header，接下来就得读 **main**。等这两个都列完，才轮到里面的内容。这样一层走完再走下一层，叫**广度优先遍历**，也叫 BFS。
 
-<Answer summary="查看完整对比">
+<Heading2 id="heading-2">为什么一个用栈，一个用队列？</Heading2>
 
-| 同一棵树 | 深度优先（栈） | 广度优先（队列） |
+读完 header，早先记下的 main 还在等，新来的 logo 和 nav 该排在哪儿？
+
+- **深度优先**用栈。把 nav、logo 依次压到 main 上面，最后放的 logo 先出来。孩子倒着放，读出来刚好从左到右。
+- **广度优先**用队列。把 logo、nav 依次加到 main 后面。先来的 main 先出来。
+
+<Heading2 id="comparison-tree">同一棵树，走到同一步</Heading2>
+
+<WalkCompare />
+
+| 第几步 | 深度优先 | 广度优先 |
 | --- | --- | --- |
-| 访问顺序 | page header logo nav main article | page header main logo nav article |
-| 形状 | 一条路走到底 | 一层走完再下一层 |
-| 适合 | 全量收集、深度统计、路径 | 按层处理、最近节点 |
+| 1、2 | page → header | page → header |
+| 3、4 | logo → nav | main → logo |
+| 5、6 | main → article | nav → article |
 
-如果每次访问只做固定的事，两种写法走完 $n$ 个节点都要 $O(n)$ 时间。上面的队列保留了访问过的位置，最多占 $O(n)$ 空间。
+如果访问每个节点只做固定的事，两种走法看完 $n$ 个节点都要 $O(n)$ 时间。递归深度优先的栈空间取决于树高。上面的显式栈最坏会存 $O(n)$ 个待访问节点，队列用 `head` 往后走，保留了用过的位置，最多也占 $O(n)$ 空间。
 
-</Answer>
+<Heading2 id="heading-3">找最近的错误，用哪种？</Heading2>
 
-<Continue beat="compare">找离根最近的节点</Continue>
+<Nearest />
 
-</Scene>
+假如 main 和 logo 都报了错。深度优先第三步就能发现 logo，可它在第三层。广度优先第三步发现 main，离根只有一条边。
 
-<Scene beat="practice" label="找最近的，用哪种">
+<Heading2 id="heading-4">为什么能一找到就停？</Heading2>
 
-<h2 id="heading-3">找最近的，用哪种</h2>
+按层走时，第三层的任何节点都排在第二层的所有节点后面。如果距离按经过的边数算，广度优先遇到的第一个错误一定在最近的一层。
 
-假如 logo 和 main 都有错误标记，想先找到离根最近的一个，看到第一个错误就停。用哪种走法能保证先看到 main？
+<Takeaway answers={['决定先处理一个分支，还是先处理同一层','孩子的次序明确，找最近时按经过的边数算距离','按层找最近的错误，命中后可以提前停下','用栈记住未走完的分支，或用队列保存接下来要走的节点']} next="tree_binary" question="如果只想找 7，能不能跳过整片分支？" />
 
-<SceneQuestion beat="practice" options={[
-  {
-    "value": "retry",
-    "label": "深度优先，扎到底再说",
-    "hint": "深度优先可能先走到第 5 层的一个节点，而第 2 层就有答案。谁保证先碰到最近的？"
-  },
-  {
-    "value": "apply",
-    "label": "广度优先，按层找"
-  }
-]} />
-
-</Scene>
-
-<Scene beat="complete" label="为什么可以一找到就停？">
-
-<h2 id="heading-4">为什么可以一找到就停？</h2>
-
-main 在第二层，logo 在第三层。按层找的时候，第三层的任何一个节点都得排在第二层所有节点后面。即使有好几个错误，最先碰到的那个也一定在最近的一层。
-
-不过，要是想找一个具体的数字，有没有办法只走一条路，其他分支连看都不用看？[把二分查找画成一棵树试试](/posts/algorithm/tree_binary/)。
-
-</Scene>
-
-</Theater>
+</LabPage>

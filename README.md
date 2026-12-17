@@ -2,6 +2,50 @@
 
 个人网站 [jayzou.me](https://jayzou.me)，用于发布前端、算法、英语等学习笔记和交互演示。文章使用 MDX，通过 React 与 `vite-react-static` 生成静态 HTML。
 
+## 算法的底层逻辑
+
+[算法实验室](/posts/algorithm/)按五类问题展示 13 个实验。可以搜「订单」「双指针」「最高」或直接展开分支。首页会在网址中保留关键词和分支。
+
+- [Map 与 Set](/posts/algorithm/hash/) 合并订单，让旧请求晚到，再比较版本。
+- [双指针](/posts/algorithm/array/) 亲手决定写入还是跳过，打乱数组验证前提。
+- [滑动窗口](/posts/algorithm/sliding_window/) 拖动蓝框，把三天改成五天，比较加减次数。
+- [二分查找](/posts/algorithm/binary_search/) 先找一件 200 元的商品，再找全所有同价商品。
+- [栈与队列](/posts/algorithm/stack_base/) 连撤两笔再重做，在打印队列试试先到和后到的区别。
+- [并发队列](/posts/algorithm/stack_practice/) 在第 2 秒切换两种安排，再让 B 失败，核对结果写入的位置。
+- [链表与 LRU](/posts/algorithm/chain/) 读 A、存 D，再读 A。观察两种缓存分别淘汰了谁。
+- [单调栈](/posts/algorithm/stack_advanced/) 连续两次结束栈顶等待，再把最后一天调凉，看看还剩谁。
+- [单调队列](/posts/algorithm/monotonic_queue/) 从第三天拖到第七天，试试从哪一头移除 8。
+- [堆与 Top K](/posts/algorithm/heap/) 把 K 从 3 调到 4，决定是否留下 70 分，再亲手交换父子节点。
+- [递归](/posts/algorithm/recursion/) 点部门名字，把前端组人数逐层报回公司，再改一次人数。
+- [树遍历](/posts/algorithm/tree/) 读完 page 和 header，切换深度优先和广度优先，决定接着读谁。
+- [二叉搜索树](/posts/algorithm/tree_binary/) 换三种插入顺序找 7，再自己搭树，按大小读出数字。
+
+13 个实验都能从全景图直接换题，打开「看代码」查看对应步骤。选「直接阅读」可略过操作，保留推导和代码。
+
+从[算法实验室](/posts/algorithm/)打开[四条订单](/posts/algorithm/algorithm_analysis/)。试试「苹果畅销」，把苹果移到第一位，再[放大到一万条](/posts/algorithm/algorithm_analysis/#heading-6)。在[索引实验](/posts/algorithm/algorithm_analysis/#heading-18)里查十批订单，看看商品改名会多出哪些工作。
+
+可以[直接阅读](/posts/algorithm/algorithm_analysis/?mode=read)，也可以从[算法全景图](/posts/algorithm/algorithm_analysis/#heading-26)按问题进入 13 个独立实验。计数方式和旧链接兼容见[教程说明](./docs/architecture.md#算法的底层逻辑)。
+
+## 浏览器的底层逻辑
+
+从「文章 → 前端开发」打开[阿橘的购物车](/posts/frontend/rendering/)。加到第三罐，试试「让按钮留在原地」。点「透视购物车」查看 DOM、样式、布局和绘制，或打开全景图，跟着一帧画面找到每个实验。还可以[调整脚本加载顺序](/posts/frontend/rendering/#heading-11)、[修好小店](/posts/frontend/rendering/#heading-15)，或[直接阅读](/posts/frontend/rendering/?mode=read)。
+
+几何位置和读写耗时在本机测量。解析、图层、加载顺序和屏幕回放使用教学示例。详见[浏览器教程说明](./docs/architecture.md#浏览器的底层逻辑)。
+
+## 设计模式的底层逻辑
+
+从「文章 → 设计模式」进入[阿橘的小店](/posts/design_patterns/)。换一家供货商，再试试改运费、加小料和订阅订单。[交换缓存与日志的位置](/posts/design_patterns/#heading-5)，然后在[综合实验](/posts/design_patterns/#heading-6)里自己组合查询流程。所有订单和查询都在本地模拟。也可以切换到[直接阅读](/posts/design_patterns/?mode=read)。
+
+## JavaScript 的底层逻辑
+
+从「文章 → JS 核心」打开[单页教程](/posts/js_core/)。给 A 点赞，切到 B，再让服务器回复。点全景图里的代码，沿着四个问题找到七章实验。到[最后一节](/posts/js_core/#heading-20)改成「点击点赞时」，让 B 的回复抢先到达，看看两个赞各加给了谁。
+
+实验在本地运行。也可以切到[直接阅读](/posts/js_core/?mode=read)。七篇旧文的链接会跳转到对应章节，详见[架构说明](./docs/architecture.md#javascript-的底层逻辑)。
+
+## Vue 的底层逻辑
+
+从「文章 → Vue」进入[阿橘的小店](/posts/vue/)。点加号跟着小计读全景图，试试[把拿铁移到最前](/posts/vue/#heading-4)和[同步连加三次](/posts/vue/#heading-5)。七章实验和结尾回放都在本页完成，旧链接会打开对应章节。
+
 ## 英语语法的底层逻辑
 
 从「文章 → 英语学习」直接打开[单页教程](/posts/english/grammar/)。先把开场长句缩成 I know this. 再换动词、移动 that、还原从句。试试在[时态](/posts/english/grammar/#heading-5)里回看十二点，把[主被动](/posts/english/grammar/#heading-6)切到「从鱼说起」，最后核对一封会议邮件。
@@ -52,7 +96,7 @@
 技能图谱在输入框上方。可以直接提问，也可以用下方快捷入口填入问题。「编辑后重问」同样先填入草稿，已有输入时可以追加、替换或保留原文。点「打开防抖 Demo」可在本地对照当前输入和延迟更新的查询词。手机回车换行，点箭头发送。电脑 Enter 发送，Shift + Enter 换行。
 
 - 发送「有哪些关于闭包的文章？」会通过站内接口检索，首篇显示章节，其余文章按原顺序收起。点击「围绕本节提问」可选定章节，移除引用后下一轮不带入旧问题。点问题旁的铅笔可以修改后重问，保留原答案。
-- 也可以直接描述问题，例如「为什么两个点赞按钮的数字会一起变？」从《闭包》的出处卡进入原文章节，给两篇文章分别点赞。追问「那关掉文章呢？」可定位到同篇讲垃圾回收的段落。点回答里的「【1】」能跳到核对过的原文章节。
+- 也可以直接描述问题，例如「为什么两个点赞按钮的数字会一起变？」从《JavaScript 的底层逻辑》的出处卡进入闭包实验，给两篇文章分别点赞。追问「那关掉文章呢？」可定位到同篇讲垃圾回收的段落。点回答里的「【1】」能跳到核对过的原文章节。
 - 对推荐列表可以问「第二篇讲了什么？」或「前两篇有何不同？」。指代不清时助手会请你选一篇。说「不要卡片」只看文字。点原文章节标题旁的「问阿橘」可带着章节回到输入框，确认发送前不会调用模型。
 - 发送「这个网站是怎么做的？」或「讲讲闭包，推荐相关文章」可观察需要模型讲解的路径。站点探索卡优先展示一个操作，「更多探索」可看其他入口。「拆开看看」里的「AI 助手」会区分站内直达和模型请求。
 
@@ -81,7 +125,7 @@
 
 ### 拆解一篇文章
 
-以[闭包](/posts/js_core/closure/)为例，打开「观察」，展开「追踪这一行标题」，对照 MDX 标题和构建后的 HTML。沿着记录往下看，可以知道 Shiki 处理了多少代码块、插件生成了哪些锚点、React 组件又输出了多少章节。时间线按处理顺序排列，不代表各阶段耗时。
+以[JavaScript 的底层逻辑](/posts/js_core/)为例，打开「观察」，展开「追踪这一行标题」，对照 MDX 标题和构建后的 HTML。沿着记录往下看，可以知道 Shiki 处理了多少代码块、插件生成了哪些锚点、React 组件又输出了多少章节。时间线按处理顺序排列，不代表各阶段耗时。
 
 - 在「实验」里切换纯文本、高亮、HTML，比较同一段代码。预览使用首个高亮块的开头，正文和复制功能保持原样。
 - 在「阅读目录」里切换全部、仅二级和当前分组。滚动正文可以观察当前锚点，点击面板里的链接会跳到相应章节。

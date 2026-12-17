@@ -1,3 +1,4 @@
+import { chapterSets, studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -5,9 +6,9 @@ import styles from './StudyCard.module.css'
 import type { SourceReference } from '../../../shared/ai/contracts'
 import type { Study } from '../../../shared/ai/study'
 import { guidePresets } from '../../../shared/explore/guide'
-import { categories, getArticle } from '../../content/catalog'
+import { categories } from '../../content/catalog'
 import { featuredProjects } from '../../content/projects'
-import { type Step, samePlan, stepsFor } from '../../lib/ai/learning'
+import { type Step, samePlan, stepsFor, published } from '../../lib/ai/learning'
 import { type useReadingIndex } from '../../lib/ai/readingIndex'
 import { nextStep, type StudyState } from '../../lib/ai/useStudy'
 import { ExploreActive, ExploreEntry } from '../../lib/explore/entry'
@@ -20,9 +21,9 @@ type Props = {
 }
 
 function destination(step: Step, index: Index, bookmark?: SourceReference) {
-  const path = step.article.path + '/'
+  const path = studyPath(step.article.path) + '/'
   const anchors = index?.anchors[path]
-  const anchor = bookmark?.path === path && bookmark.version === index?.version && anchors?.includes(bookmark.anchor)
+  const anchor = bookmark && studyKeyFor(bookmark.path, bookmark.anchor) === step.article.path && bookmark.version === index?.version && anchors?.includes(bookmark.anchor)
     ? bookmark.anchor : step.anchor
   return path + (anchor && anchors?.includes(anchor) ? '#' + anchor : '')
 }
@@ -51,7 +52,7 @@ export function StudyCard({ plan, study, index, edit, messageId, disabled, apply
   const bookmark = current ? study.progress?.bookmark : undefined
   const completed = steps.filter(step => study.progress?.done.includes(step.article.path)).length
   const first = next ?? steps[0]
-  const title = shown.target === '/posts/vue/reactive' ? 'Vue 响应式' : getArticle(shown.target)?.title
+  const title = published(shown.target)?.title
   const footer = useRef<HTMLElement>(null)
   const focusTarget = useRef<HTMLButtonElement>(null)
   const wasAdjusting = useRef(false)
@@ -89,7 +90,7 @@ export function StudyCard({ plan, study, index, edit, messageId, disabled, apply
             {step.reason && <p>{step.task}</p>}
             <Link to={target} state={current ? { study: true } : { fromChat: true }}>读原文 <ArrowUpRight size={14} aria-hidden /></Link>
             {anchor && <button type="button" disabled={disabled}
-              onClick={() => onReference({ path: path + '/', anchor, version: index?.version, title })}>围绕本节提问</button>}
+              onClick={() => onReference({ path: studyPath(path) + '/', anchor, version: index?.version, title })}>围绕本节提问</button>}
             {current && <button type="button" onClick={() => study.complete(path)}>{done ? '撤销完成' : '完成本步'}</button>}
           </div>
         </details>
@@ -135,7 +136,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
   const bookmark = active ? progress?.bookmark : undefined
   const next = nextStep(plan, active ? progress : undefined)
   const completed = steps.filter(s => progress?.done.includes(s.article.path)).length
-  const project = plan.target === '/posts/vue/ssr' || plan.target === '/posts/frontend/rendering'
+  const project = plan.target === '/posts/vue' || plan.target === '/posts/frontend/rendering'
     ? featuredProjects.find(p => p.id === 'vite-react-static') : undefined
   const ai = plan.target.startsWith('/posts/ai/')
   useEffect(() => {
@@ -155,8 +156,9 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
     <header><h2>学习路线</h2><button type="button" onClick={close}>关闭</button></header>
     <small>本站文章 · 本地规划，不调用模型</small>
     <label>想学什么
-      <select value={plan.target} onChange={e => adjust({ target: e.target.value, omit: [] })}>
+      <select value={plan.target} onChange={e => adjust({ target: e.target.value, topic: undefined, omit: [] })}>
         {categories.map(group => <optgroup key={group.id} label={group.label}>
+          {chapterSets.find(set => set.path === group.path)?.chapters.map(ch => <option key={ch.slug} value={group.path + '/' + ch.slug}>{ch.title}</option>)}
           {group.articles.filter(a => a.status === 'published').map(a => <option key={a.path} value={a.path}>{a.title}</option>)}
         </optgroup>)}
       </select>

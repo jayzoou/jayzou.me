@@ -1,3 +1,4 @@
+import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, BookOpen, ChevronDown, CodeXml, FileSearch, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
 import { useChat } from '@ai-sdk/react'
@@ -39,7 +40,7 @@ function resizeInput(element: HTMLTextAreaElement | null) {
 }
 
 function studyReferences(plan: Study, version?: string) {
-  return stepsFor(plan).map(({ article, anchor }) => ({ path: article.path + '/', anchor, version }))
+  return stepsFor(plan).map(({ article, anchor }) => ({ path: studyPath(article.path) + '/', anchor, version }))
 }
 
 const ChatWorkspace = () => {
@@ -233,7 +234,8 @@ const ChatWorkspace = () => {
     const question: PortfolioMessage = { id: generateId(), role: 'user', metadata, parts: [{ type: 'text', text: text.trim() }] }
     const previous = !newTopic && lastReply ? lastReply.metadata?.references ?? messageArticles(lastReply) : undefined
     const previousPlan = newTopic || reference ? undefined : lastReply?.metadata?.study
-    const focus = reference?.path ?? previousPlan?.target ?? (previous?.length === 1 ? previous[0].path : undefined)
+    const focus = reference ? studyKeyFor(reference.path, reference.anchor) : previousPlan?.target
+      ?? (previous?.length === 1 ? studyKeyFor(previous[0].path, previous[0].anchor) : undefined)
     const request = studyRequest(text.trim(), focus, currentPlan, previousPlan)
     if (request) {
       const { plan, intent } = request
@@ -242,7 +244,9 @@ const ChatWorkspace = () => {
         : '你想学哪一部分？可以从本站已发布的文章里选一个目标。')
         : intent === 'resume' ? next ? '上次的路线可以从《' + next.article.title + '》继续。' : '这条路线已完成。可以复习，或选择新的目标。'
           : intent === 'related' ? '可以沿着这条线索继续读，留意每一步之间的联系。'
-            : plan.target === '/posts/vue/reactive' ? '学 Vue，可以先弄懂一件事。改了一个值，页面为什么会跟着变？'
+            : plan.topic === 'ssr' ? '看见商品时，为什么还点不了加号？可以在首屏实验里试试。'
+            : plan.topic === 'nextTick' ? '同步连加三次，先猜一下 DOM 会更新几次。'
+            : plan.target === '/posts/vue' ? '学 Vue，可以先弄懂一件事。改了一个值，页面为什么会跟着变？'
               : plan.practice ? '先动手验证，再回看原理。' : plan.level === 'beginner' ? '从基础开始，每一步只读一个重点。' : '从目标章节开始，再看关联应用。'
       const reply: PortfolioMessage = {
         id: generateId(), role: 'assistant', parts: [{ type: 'text', text: answer }],
@@ -402,7 +406,7 @@ const ChatWorkspace = () => {
                     <div><span>{message.metadata.localStudy ? '本地规划 · 未调用模型' : '站内直达 · 未调用模型'}</span>
                       {steps.length > 0 && <p>{steps.map(step => '《' + step.article.title + '》').join('、')}</p>}
                       {sources?.filter(source => publicSource(source, readingIndex)).map(source =>
-                        <p key={source.path}>{source.title}{source.heading && ' · ' + source.heading}</p>)}
+                        <p key={source.path + source.anchor}>{source.title}{source.heading && ' · ' + source.heading}</p>)}
                     </div>
                   </details>}
                   {copy && <CopyReply text={copy} />}
