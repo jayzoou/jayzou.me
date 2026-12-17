@@ -172,7 +172,7 @@ npm run dev
 
 首次运行冒烟需 `npx playwright install chromium`；Linux CI 使用 `npx playwright install --with-deps chromium`。本机已有 Chrome 时可用 `PLAYWRIGHT_CHANNEL=chrome npm run check`，无需另行下载 Chromium。
 
-浏览器测试默认单进程执行，可用 `PLAYWRIGHT_WORKERS=3` 设置并行数。测试自动管理 `127.0.0.1:4173` 的生产预览和 `127.0.0.1:18787` 的测试 API（编译后的应用注入模型替身）。本地浏览器检查使用相对 API 路径，构建时保持 `VITE_API_BASE_URL` 为空。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
+浏览器测试默认单进程执行，可用 `PLAYWRIGHT_WORKERS=3` 设置并行数；CI 使用 2 个并行进程，job 超时为 30 分钟。测试自动管理 `127.0.0.1:4173` 的生产预览和 `127.0.0.1:18787` 的测试 API（编译后的应用注入模型替身）。本地浏览器检查使用相对 API 路径，构建时保持 `VITE_API_BASE_URL` 为空。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
 
 ## 技术栈与目录
 
