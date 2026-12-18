@@ -98,7 +98,7 @@
 
 ## 英语语法的底层逻辑
 
-从「文章 → 英语学习」直接打开[单页教程](/posts/english/grammar/)。先把开场长句缩成 I know this. 再换动词、移动 that、还原从句。试试在[时态](/posts/english/grammar/#heading-5)里回看十二点，把[主被动](/posts/english/grammar/#heading-6)切到「从鱼说起」，最后核对一封会议邮件。
+从「文章 → 英语学习」直接打开[单页教程](/posts/english/grammar/)。先把开场长句缩成 I know this. 再[顺着英语读](/posts/english/grammar/#heading-2)，移动 that。在[从句简化](/posts/english/grammar/#heading-4)里对比只差一个 I 的两句话，看看各能补回什么。把带有 sleep 的五句话换成过去，看哪个词跟着变。再换掉逗号后面的话，猜猜谁洗了碗。在[时态](/posts/english/grammar/#heading-5)里选「吃了多久」，切换「现在看」和「后来回想」。最后[搭回开头的长句](/posts/english/grammar/#heading-7)，通读邮件、找出两层主干，点开 It says this. 里的词，再回原句核对日期。点「换一句，自己试试」独立读一句英文，想想怎么回等车的朋友。
 
 所有例句都能在本地操作。实现和旧链接迁移见[架构说明](./docs/architecture.md#英语语法的底层逻辑)。
 

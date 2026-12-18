@@ -25,6 +25,12 @@
 :global(.prose):has(> .hero) > :global(.article-actions) { justify-content: center; }
 :global(.prose):has(> .hero) :global(.toc-compact) { position: static; }
 :global(.prose):has(> .hero) :global(.toc-panel) { left: 50%; translate: -50% 0; }
+:global(.prose):has(> .hero) summary {
+  color: var(--mint);
+  cursor: pointer;
+  padding-block: .45rem;
+}
+.translation { color: var(--quiet); margin: .35rem auto 0; padding-inline: .8rem; max-width: 30rem; font-size: .92rem; }
 .hero, .replay, .example {
   margin: 1.7rem 0;
   padding: var(--lab-padding);
@@ -64,6 +70,14 @@
 }
 .sentence b, .slots > div:nth-child(2) { color: var(--gold); font-weight: 500; }
 .sentence span { color: var(--mint); }
+.sentence .guess span, .sentence .predicate { color: inherit; }
+.past { margin-top: .35rem; }
+.question { color: var(--ink); margin-bottom: 1rem; }
+.restored > div + div { margin-top: 1rem; }
+.restored .sentence { font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.restored .note { margin-top: .45rem; }
+.restored > div:nth-child(2) { padding-top: 1rem; border-top: 1px solid var(--color-border); }
+.tense { display: block; margin-top: .2rem; color: var(--quiet); font-size: .82rem; }
 .sentence [data-lit="false"] { color: inherit; }
 .sentence [data-lit="true"] { color: var(--gold); border-bottom: 2px solid; }
 .note {
@@ -81,7 +95,7 @@
   align-items: center;
   gap: .5rem;
 }
-.actions, .choices:last-child, .example > button { margin-top: 1.15rem; }
+.actions, .choices:last-child, .example > button, .example > [aria-live] + .choices { margin-top: 1.15rem; }
 .choices:first-child { margin-bottom: 1.35rem; }
 :is(.actions, .example) button {
   border: 1px solid var(--lab-line);
@@ -93,7 +107,7 @@
   min-height: var(--control-height);
   transition: background .16s, color .16s, border-color .16s;
 }
-.example .sentence button {
+:is(.example, .replay) .sentence button {
   font: inherit;
   line-height: 1.1;
   background: transparent;
@@ -110,10 +124,10 @@
 }
 .actions .primary { padding: .65rem 1.55rem; font-weight: 600; }
 .primary span { margin-left: .45rem; }
-.example .sentence button[aria-pressed="true"] { background: #a4eddb20; color: var(--mint); }
+:is(.example, .replay) .sentence button[aria-pressed="true"] { background: #a4eddb20; color: var(--mint); }
 :is(.actions, .example) button:hover { border-color: var(--gold); }
-:is(.actions, .example, .recap) :focus-visible { outline-color: var(--gold); }
-.slots { gap: .8rem 1.4rem; }
+:is(.actions, .example, .replay, .recap) :focus-visible { outline-color: var(--gold); }
+.slots { gap: .8rem 1.4rem; align-items: flex-start; }
 .slots small span + span::before { content: " · "; }
 .slots [lang] { border-bottom: 1px solid currentColor; color: inherit; }
 .slots small, .recap small { display: block; padding-block: .25rem; font-size: .78rem; color: var(--quiet); }
@@ -130,7 +144,9 @@
 .recap a:hover { border-color: var(--gold); }
 .recap small { color: var(--gold); }
 @media (max-width: 600px) {
+  :global(.prose):has(> .hero) :is(th, td) { padding: .42rem .3rem; font-size: clamp(.8rem, 3.8vw, .95rem); text-align: center; }
   .example { padding: 1.2rem .7rem; }
+  .predicate { display: block; }
   .example button { padding-inline: .74rem; min-height: 44px; }
   .hero { margin-top: .75rem; }
   .hero .sentence, .replay .sentence { min-height: 5.52em; }
@@ -149,7 +165,11 @@
   @keyframes appear { from { opacity: .35; transform: translateY(3px); } }
   @keyframes twitch { to { transform: rotate(-5deg); } }
 }
-.example .sentence button[aria-expanded] { color: var(--gold); }
+.perspective { display: grid; gap: .65rem; margin-bottom: 1.35rem; }
+.perspective .choices { margin: 0; }
+:is(.replay, .example) .sentence button { min-height: var(--control-height); cursor: pointer; }
+.replay .note { padding-inline: .75rem; }
+.example .sentence button[aria-expanded] { color: var(--ink); border-color: var(--mint); }
 .parts {
   margin: 1rem auto;
   text-align: left;
