@@ -1,3 +1,4 @@
+import ViewSwitch from './ViewSwitch'
 import { articleFiles } from '../../../shared/explore/site'
 import type { Shared } from '../../lib/explore/share'
 import ArticleJourney from './ArticleJourney'
@@ -214,13 +215,11 @@ function Inspector({ article, seed, folded, onFocus }: FlowProps & { article: Ar
     change(next)
   }
   return <>
-    <div className={styles.tabs} role="group" aria-label="文章拆解视图">
-      {views.map(item => <button type="button" key={item} aria-pressed={view === item} onClick={() => {
-          if (item === '实验' && lab === '代码高亮' && !report?.page?.code.length) change('阅读目录')
-          if (item === '源码') chooseFile(view === '实验' && lab === '接管实验' ? '接管实验' : '标题锚点')
-          select(item)
-        }}>{item}</button>)}
-    </div>
+    <ViewSwitch label="文章拆解视图" options={views} value={view} select={item => {
+      if (item === '实验' && lab === '代码高亮' && !report?.page?.code.length) change('阅读目录')
+      if (item === '源码') chooseFile(view === '实验' && lab === '接管实验' ? '接管实验' : '标题锚点')
+      select(item)
+    }} />
     <div key={view} className={styles.content + ' ' + styles.articleFlow}>
       <h2 className={ui.articleName}>{article.title}</h2>
       {view === '源码' ? <Source initial={file} /> : <>

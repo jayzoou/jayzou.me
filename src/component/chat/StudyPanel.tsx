@@ -1,6 +1,6 @@
 import { chapterSets, studyKeyFor, studyPath } from '../../../shared/ai/chapters'
-import { useContext, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, SlidersHorizontal } from 'lucide-react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, SlidersHorizontal, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import styles from './StudyCard.module.css'
 import type { SourceReference } from '../../../shared/ai/contracts'
@@ -139,7 +139,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
   const project = plan.target === '/posts/vue' || plan.target === '/posts/frontend/rendering'
     ? featuredProjects.find(p => p.id === 'vite-react-static') : undefined
   const ai = plan.target.startsWith('/posts/ai/')
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current
     el?.showModal()
     return () => el?.close()
@@ -152,8 +152,13 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
     if (!startPlan(plan, study)) return
     setNotice('已开始。打开路线中的文章后会记住阅读章节，完成进度由你确认。')
   }
-  return <dialog ref={dialog} className="study-panel" aria-label="学习路线" onCancel={close}>
-    <header><h2>学习路线</h2><button type="button" onClick={close}>关闭</button></header>
+  return <dialog ref={dialog} className="study-panel" aria-label="学习路线" onCancel={close}
+    onClick={event => {
+      if (event.target !== event.currentTarget) return
+      const box = event.currentTarget.getBoundingClientRect()
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close()
+    }}>
+    <header><h2>学习路线</h2><button type="button" onClick={close} aria-label="关闭" title="关闭学习路线"><X size={20} aria-hidden /></button></header>
     <small>本站文章 · 本地规划，不调用模型</small>
     <label>想学什么
       <select value={plan.target} onChange={e => adjust({ target: e.target.value, topic: undefined, omit: [] })}>

@@ -51,19 +51,22 @@ const InteractiveCat = ({ activity, size = 28, className = '' }: InteractiveCatP
       face.current?.setAttribute('transform', `translate(${result.faceShift.x.toFixed(2)} ${result.faceShift.y.toFixed(2)})`)
     }
 
+    let clientX = 0
+    let clientY = 0
     const onMove = (event: MouseEvent) => {
-      if (reducedMotion.matches) return
-      cancelAnimationFrame(raf)
+      clientX = event.clientX
+      clientY = event.clientY
+      if (raf) return
       raf = requestAnimationFrame(() => {
+        raf = 0
         const rect = svg.getBoundingClientRect()
         if (!rect.width) return
 
         const scale = 64 / rect.width
-        const x = (event.clientX - rect.left) * scale
-        const y = (event.clientY - rect.top) * scale
+        const x = (clientX - rect.left) * scale
+        const y = (clientY - rect.top) * scale
         const result = lookAt(x, y)
         pointer.current = result
-        if (activity === 'thinking' || activity === 'replying' || activity === 'complete') return
         draw(result)
         if (active()) publish(() => ({
           '指针 · SVG 坐标': `${Math.round(x)}, ${Math.round(y)}`,
@@ -74,9 +77,23 @@ const InteractiveCat = ({ activity, size = 28, className = '' }: InteractiveCatP
       })
     }
 
-    window.addEventListener('mousemove', onMove)
-    const resetTransform = () => {
+    let visible = true
+    const track = () => {
       cancelAnimationFrame(raf)
+      raf = 0
+      window.removeEventListener('mousemove', onMove)
+      if (visible && !reducedMotion.matches && (activity === 'idle' || activity === 'typing' || activity === 'focused')) {
+        window.addEventListener('mousemove', onMove)
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting === visible) return
+      visible = entry.isIntersecting
+      track()
+    })
+    observer.observe(svg)
+    const resetTransform = () => {
+      track()
       setReduced(reducedMotion.matches)
       if (reducedMotion.matches) {
         pointer.current = null
@@ -92,6 +109,7 @@ const InteractiveCat = ({ activity, size = 28, className = '' }: InteractiveCatP
     reducedMotion.addEventListener('change', resetTransform)
 
     return () => {
+      observer.disconnect()
       window.removeEventListener('mousemove', onMove)
       reducedMotion.removeEventListener('change', resetTransform)
       cancelAnimationFrame(raf)

@@ -6,8 +6,14 @@ export interface Size { width: number; height: number }
 export interface Bounds { left: number; right: number; top: number; bottom: number }
 interface Box extends Point, Size {}
 
-export function getSkillLayout(direction: SkillDirection | undefined, compact: boolean) {
-  const root: Box = { x: 0, y: compact && direction ? -164 : 0, width: 112, height: 62 }
+export function getSkillLayout(direction: SkillDirection | undefined, width: number) {
+  const compact = width < 700
+  // Leave a central gutter on phones and a corridor for the curves on tablets.
+  const available = Math.floor(width / 2) - (compact ? 15 : 212)
+  const topicWidth = Math.max(128, Math.min(152, available))
+  const outerColumn = Math.min(286, (width - topicWidth - 24) / 2)
+  const column = compact ? topicWidth / 2 + 7 : 126
+  const root: Box = { x: 0, y: compact && direction ? -160 : 0, width: 112, height: compact ? 48 : 62 }
   const topicCounts = skillDirections.map(item => skillTopics[item.id].length)
   const topRows = Math.max(1, ...topicCounts.slice(0, 2))
   const bottomRows = Math.max(1, ...topicCounts.slice(2))
@@ -16,7 +22,7 @@ export function getSkillLayout(direction: SkillDirection | undefined, compact: b
   const branches = skillDirections.map((item, index) => {
     const lower = index >= 2
     const side = index % 2 === 0 ? -1 : 1
-    const x = side * (compact ? 66 : 126)
+    const x = side * column
     const y = direction
       ? (compact ? (lower ? -44 : -98) : (lower ? 76 : -76))
       : (compact ? 76 + (lower ? topRows * rowSpacing + branchGap : 0)
@@ -24,10 +30,10 @@ export function getSkillLayout(direction: SkillDirection | undefined, compact: b
     const items = !direction || direction.id === item.id ? skillTopics[item.id] : []
     const topics = items.map((topic, position) => ({
       ...topic,
-      x: compact ? (direction ? (position % 2 === 0 ? -68 : 68) : x) : side * 270,
+      x: compact ? (direction ? (position % 2 === 0 ? -column : column) : x) : side * outerColumn,
       y: compact ? (direction ? 24 + Math.floor(position / 2) * 54 : y + 50 + position * rowSpacing)
         : (direction ? 0 : y) + (position - (items.length - 1) / 2) * (direction ? 54 : rowSpacing),
-      width: compact ? 118 : 130,
+      width: topicWidth,
       height: 44,
     }))
     return { ...item, x, y, width: 102, height: 44, lower, topics }
@@ -40,7 +46,7 @@ export function getSkillLayout(direction: SkillDirection | undefined, compact: b
     top: Math.min(...nodes.map(node => node.y - node.height / 2)),
     bottom: Math.max(...nodes.map(node => node.y + node.height / 2)),
   }
-  return { root, branches, bounds }
+  return { root, branches, bounds, compact }
 }
 
 export function curve(from: Point, to: Point, vertical: boolean) {

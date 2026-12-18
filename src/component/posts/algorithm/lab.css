@@ -4,18 +4,8 @@
   --peach: #ffbb80;
   --muted: #b4bdc5;
   --line: #9dbcdc31;
-  --pad: clamp(12px, 3vw, 24px);
-  container-type: inline-size;
-  margin: 1.1rem 0;
-  padding: var(--pad);
-  background: linear-gradient(140deg, #2b3239, #26292d 65%);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.55;
+  --pad: var(--lab-padding);
   text-align: center;
-  font-size: .94rem;
-  color: #edf3f7;
 }
 .al-intro, .al-caption, .al-actions, .al-pick, .al-ticks, .al-lines { display: flex; align-items: center; gap: 6px; }
 .al-intro, .al-caption { justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
@@ -23,7 +13,7 @@
 .al-intro a, .algo a { color: #a6d8ff; text-underline-offset: 4px; }
 .al-intro a { font-size: .88rem; padding: 6px 0; }
 .al-intro a:hover, .algo a:hover { text-decoration: underline; }
-.prose > h2.al-first { margin-top: .85rem; font-size: 1.28rem; }
+.prose > h2.al-first { margin-top: .85rem; }
 .al-anchor { display: block; scroll-margin-top: var(--article-anchor-offset, 5rem); }
 .al-caption { font-weight: 600; text-align: left; font-size: 1rem; }
 .al-caption :is(span, a), .al-note { font-size: .84rem; color: var(--muted); font-weight: 400; }
@@ -32,19 +22,10 @@
 .al-extra { padding: .65rem 1rem; border-left: 2px solid #84beef; background: #89bbff0a; margin-block: 1rem; }
 .al-extra summary { color: #bcdbff; cursor: pointer; }
 .al-extra > :last-child { margin-bottom: .25rem; }
-.algo button {
-  min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
-  background: #ffffff06; color: inherit; font-size: .9rem; cursor: pointer;
-  transition: background-color .15s, border-color .15s, transform .15s;
-}
-.algo button:disabled { cursor: default; opacity: .55; }
-.algo button:focus-visible, .algo a:focus-visible { outline-color: var(--blue); }
-.algo button:active:not(:disabled) { transform: scale(.97); }
-.algo button[aria-pressed=true] { background: #86c6ff1a; border-color: #88c6fd83; color: var(--blue); }
+.algo button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .al-actions { flex-wrap: wrap; justify-content: center; margin: .85rem auto .3rem; }
 .al-actions:first-child { margin-top: 0; }
-.al-actions .al-primary { background: var(--blue); color: #102839; font-weight: 650; padding-inline: 18px; }
+.al-actions .al-primary { background: var(--color-brand); color: #332313; font-weight: 650; padding-inline: 18px; }
 .al-reading { display: grid; align-content: center; font-size: .9rem; color: #ced5db; margin-top: .8rem; }
 .al-reading strong { color: #f0f6fc; font-size: 1rem; font-weight: 550; }
 .al-reading b { color: var(--blue); font-size: 1.23rem; }
@@ -156,7 +137,7 @@
   .al-intro { font-size: .86rem; }
 }
 @media (hover: hover) {
-  .algo button:not(:disabled):hover { border-color: var(--blue); filter: brightness(1.12); }
+  .algo button:not(:disabled):hover { filter: brightness(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
   .algo *, .al-puzzle g:last-child, .al-index > div:not(:first-child), .algo button { animation: none; transition: none; }
@@ -171,6 +152,4 @@
 .prose:has(.al-intro) .katex { color: #b4d7ff; }
 .al-ticks button { flex: 1 0 auto; white-space: nowrap; }
 @media (max-width: 480px) {
-  .prose:has(.al-intro) > h2 { font-size: 1.2rem; text-wrap: pretty; }
-  .prose:has(.al-intro) > h3 { font-size: 1.05rem; text-wrap: pretty; }
 }

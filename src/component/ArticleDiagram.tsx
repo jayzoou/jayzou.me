@@ -1,3 +1,4 @@
+import Button from './ui/Button'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import MediaPreview from './MediaPreview'
 import { useMermaid } from '../lib/useMermaid'
@@ -32,12 +33,12 @@ export default function ArticleDiagram({ children, label, style }: { children: s
     <div key={`${children}-${renderKey}`} ref={container} className="mermaid" aria-hidden={status !== 'ready' || undefined}>{children}</div>
     {status === 'loading' && <span role="status" className="diagram-status">正在加载流程图…</span>}
     {status === 'failed' && <span role="status" className="diagram-status">流程图暂时无法显示。</span>}
-    {status === 'ready' && <button type="button" className="diagram-zoom" aria-label={`放大：${label}`} onClick={event => {
+    {status === 'ready' && <Button className="diagram-zoom" aria-label={`放大：${label}`} onClick={event => {
       const svg = container.current?.querySelector('svg')
       if (!svg) return
       const source = new XMLSerializer().serializeToString(svg)
       setPreview({ src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`, trigger: event.currentTarget })
-    }}>放大图表</button>}
+    }}>放大图表</Button>}
     {preview && <MediaPreview {...preview} label={label} onClose={() => setPreview(undefined)} />}
   </div>
 }

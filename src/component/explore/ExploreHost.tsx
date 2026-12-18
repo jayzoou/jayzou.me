@@ -1,3 +1,6 @@
+import ViewSwitch from './ViewSwitch'
+import { ArrowLeft, ChevronRight, Compass, Layers, X } from 'lucide-react'
+import { useKeyboardViewport } from '../../lib/useKeyboardViewport'
 import { site } from '../../../shared/explore/site'
 import { readShare, type Shared } from '../../lib/explore/share'
 import { getArticle } from '../../content/catalog'
@@ -9,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { features, type Feature, type FeatureId } from '../../../shared/explore/features'
 import { getSkillDestination, skillTopics } from '../../content/skills'
-import { normalizeRoute, skillsPath } from '../../lib/pageRoutes'
+import { askPath, normalizeRoute, skillsPath } from '../../lib/pageRoutes'
 import { createExperiment } from '../../lib/explore/experiment'
 import { targets, type Target, type Readings } from '../../lib/explore/targets'
 import { adapters } from './ExperimentView'
@@ -78,15 +81,12 @@ function FeaturePanel({ feature, target, folded, mode, setMode, guide, seed }: {
   const [view, setView] = useState<View | null>(null)
   const [spot, setSpot] = useState(seed?.spot ?? { x: 100, y: -38 })
   return <>
-    <div className={styles.tabs} role="group" aria-label="拆解视图">
-      {(['观察', '实验', '源码', '问助手'] as const).map(tab =>
-        <button type="button" key={tab} aria-pressed={mode === tab} onClick={() => {
-          if (tab === '问助手' && mode !== '问助手') setView(mode)
-          setMode(tab)
-        }}>{tab}</button>)}
-    </div>
-    {view && <div className={styles.content} hidden={mode !== '问助手'}>
-      <Suspense fallback={<p role="status">正在连接 Jay 的助手…</p>}>
+    <ViewSwitch label="拆解视图" options={['观察', '实验', '源码', '问助手'] as const} value={mode} select={tab => {
+      if (tab === '问助手' && mode !== '问助手') setView(mode)
+      setMode(tab)
+    }} />
+    {view && <div className={styles.chatPane} hidden={mode !== '问助手'}>
+      <Suspense fallback={<p role="status">正在加载拆解助手…</p>}>
         <ExploreChat key={target?.instance ?? 'standalone'} feature={feature} experiment={experiment} guide={guide}
           target={target?.label ?? '独立实验'} mode={view} openExperiment={() => setMode('实验')} spot={spot} visible={!folded && mode === '问助手'} />
       </Suspense>
@@ -113,6 +113,7 @@ function FeaturePanel({ feature, target, folded, mode, setMode, guide, seed }: {
 
 function FeatureList({ mounted, choose, guide, inspect, article }: { article: () => void; inspect: () => void; guide: () => void; mounted: Target[]; choose: (value: Selection) => void }) {
   const { pathname } = useLocation()
+  const assistant = normalizeRoute(pathname) === normalizeRoute(askPath)
   const post = getArticle(pathname)
   const topic = Object.values(skillTopics).flat().find(t => t.reference && 'article' in t.reference &&
     normalizeRoute(t.reference.article) === normalizeRoute(pathname) && getSkillDestination(t))
@@ -120,21 +121,23 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
   const chatEntry = <button type="button" className={styles.item} onClick={inspect}>
     <span className={styles.index}>03</span>
     <span><strong>{site.stream.title}</strong><small>流式对话</small>
-      <span className={styles.prompt}>拆开阿橘的一次回复，看它怎么查资料、生成和显示</span></span>
-    <span aria-hidden="true">→</span>
+      <span className={styles.prompt}>阿橘如何查资料、写回复？</span></span>
+    <ChevronRight size={17} aria-hidden />
   </button>
   const articleEntry = <button type="button" className={styles.item} onClick={article}>
     <span className={styles.index}>04</span>
     <span><strong>{site.article.title}</strong><small>{here ? '你正在读的这篇' : 'MDX → HTML'}</small>
       <span className={styles.prompt}>{here ? '看看《' + post.title + '》是怎么显示出来的' : site.article.question}</span></span>
-    <span aria-hidden="true">→</span>
+    <ChevronRight size={17} aria-hidden />
   </button>
-  return <div className={styles.content}>
+  return <div className={styles.content + ' ' + styles.directory}>
     <h2>想拆开哪一处？</h2>
-    <p>选择页面上的编号，或从这里开始。实验只改变副本，随时可以恢复。</p>
+    <p>点页面编号或选择下方功能。实验在副本中进行，随时可以恢复。</p>
+    <button type="button" className={styles.guide} onClick={guide}>
+      <Compass size={18} aria-hidden />智能导览 <span>选一条探索路线</span><ChevronRight size={17} aria-hidden />
+    </button>
     {here && articleEntry}
-    {pathname === '/' && chatEntry}
-    <button type="button" className={styles.primary} onClick={guide}>智能导览 <span>选一条探索路线 →</span></button>
+    {assistant && chatEntry}
     {topic && <Link to={skillsPath + '?skill=' + topic.id}>在技能图谱中查看 {topic.label} →</Link>}
     {features.map((feature, index) => {
       const instances = mounted.filter(t => t.feature === feature.id)
@@ -146,11 +149,11 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
             <span><strong>{feature.title}</strong><small>{target?.label ?? '独立实验'}</small>
               <span className={styles.prompt}>{feature.question}</span>
             </span>
-            <span aria-hidden="true">→</span>
+            <ChevronRight size={17} aria-hidden />
           </button>)}
       </div>
     })}
-    {pathname !== '/' && chatEntry}
+    {!assistant && chatEntry}
     {!here && articleEntry}
   </div>
 }
@@ -182,9 +185,12 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   const [mode, setMode] = useState<Mode>(selection && destination?.kind !== 'observe' ? '实验' : '观察')
   const [folded, fold] = useState(false)
   const [expanded, expand] = useState(false)
+  const panel = useRef<HTMLElement>(null)
+  useKeyboardViewport(panel)
   const heading = useRef<HTMLHeadingElement>(null)
   const current = selection && (mounted.find(t => t.instance === selection.instance) ?? mounted.find(t => t.feature === selection.feature.id))
   const selected = selection?.feature
+  const asking = !folded && !touring && !tracing && !!selected && mode === '问助手'
 
   useLayoutEffect(() => {
     if (folded) return
@@ -200,7 +206,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   }, [selection, touring, flow])
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) onClose()
+      if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented && !document.querySelector('dialog[open]')) onClose()
     }
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
@@ -235,16 +241,17 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       return <ExploreOverlay key={target.instance} target={target} number={index + 1}
         select={selected ? undefined : () => select({ feature, instance: target.instance })} />
     })}
-    <aside className={styles.panel} aria-label="拆开看看" data-flow={flow === 'trace'} data-article={flow === 'article'} data-folded={folded} data-expanded={expanded}>
+    <aside ref={panel} className={styles.panel} aria-label="拆开看看" data-asking={asking || undefined}
+      data-flow={flow === 'trace'} data-article={flow === 'article'} data-folded={folded} data-expanded={expanded}>
       <div className={styles.header}>
-        {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={back}>←</button>}
-        <h2 ref={heading} tabIndex={-1}>{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
-        {!folded && <button type="button" className={styles.expand} onClick={() => expand(!expanded)}>{expanded ? '半屏' : '展开'}</button>}
-        <button type="button" onClick={() => fold(!folded)}>{folded ? '继续探索' : '收起'}</button>
-        <button type="button" aria-label="退出探索" onClick={onClose}>×</button>
+        {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={back}><ArrowLeft size={18} aria-hidden /></button>}
+        <h2 ref={heading} tabIndex={-1}>{!folded && !selected && !touring && !tracing && <Layers size={18} aria-hidden />}{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
+        {!folded && <button type="button" className={styles.expand} aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? '半屏' : '展开'}</button>}
+        <button type="button" aria-expanded={!folded} onClick={() => fold(!folded)}>{folded ? '继续探索' : '收起'}</button>
+        <button type="button" aria-label="退出探索" title="退出探索" onClick={onClose}><X size={20} aria-hidden /></button>
       </div>
       {notice && !folded && <div className={styles.shared} role="status">
-        {notice} <button type="button" aria-label="关闭分享提示" onClick={() => setNotice('')}>×</button>
+        {notice} <button type="button" aria-label="关闭分享提示" onClick={() => setNotice('')}><X size={16} aria-hidden /></button>
       </div>}
       {flow === 'article' && <div hidden={folded} className={styles.body}>
         <Suspense fallback={<p role="status">正在打开文章记录…</p>}>

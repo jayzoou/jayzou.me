@@ -1,9 +1,8 @@
 :global(.prose):has(> .hero) {
   --ink: #fff6e6;
-  --gold: #ffc27d;
+  --gold: var(--color-brand);
   --mint: #95daca;
   --quiet: #c3bfb8;
-  max-width: 47rem;
   padding-bottom: 6rem;
   line-height: 1.95;
   color: #dad8d5;
@@ -11,7 +10,6 @@
 :global(.prose):has(> .hero) > h1 {
   margin: 1.25rem 0;
   text-align: center;
-  font-size: clamp(1.7rem, 5.6vw, 2.5rem);
   color: var(--ink);
   letter-spacing: .035em;
 }
@@ -19,7 +17,7 @@
   margin: 4.4rem 0 1.25rem;
   border-top: 1px solid var(--color-border);
   padding-top: 1.65rem;
-  font-size: clamp(1.28rem, 3vw, 1.58rem);
+  font-size: var(--text-section);
   line-height: 1.5;
   color: var(--ink);
 }
@@ -27,14 +25,13 @@
 :global(.prose):has(> .hero) > :global(.article-actions) { justify-content: center; }
 :global(.prose):has(> .hero) :global(.toc-compact) { position: static; }
 :global(.prose):has(> .hero) :global(.toc-panel) { left: 50%; translate: -50% 0; }
-:global(.prose):has(> .hero) :global(.article-action) { color: var(--quiet); border-color: transparent; }
-:global(.prose):has(> .hero) :global(.article-action):is(:hover, [aria-expanded="true"]) { color: var(--gold); }
 .hero, .replay, .example {
   margin: 1.7rem 0;
-  padding: 1.55rem 1.15rem;
+  padding: var(--lab-padding);
   text-align: center;
-  border-radius: 1rem;
-  background: #2d2d2d;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 .hero, .replay {
   padding: 1rem 0 1.5rem;
@@ -87,18 +84,19 @@
 .actions, .choices:last-child, .example > button { margin-top: 1.15rem; }
 .choices:first-child { margin-bottom: 1.35rem; }
 :is(.actions, .example) button {
-  border: 1px solid #ffffff35;
-  background: transparent;
+  border: 1px solid var(--lab-line);
+  background: var(--color-raised);
   color: var(--ink);
   padding: .4rem .95rem;
-  border-radius: 2rem;
-  font: 500 .92rem/1.45 var(--font-body);
-  min-height: 42px;
+  border-radius: var(--radius-control);
+  font: 500 var(--text-control)/1.45 var(--font-body);
+  min-height: var(--control-height);
   transition: background .16s, color .16s, border-color .16s;
 }
 .example .sentence button {
   font: inherit;
   line-height: 1.1;
+  background: transparent;
   border: none;
   border-bottom: 1px dashed;
   border-radius: .2em;

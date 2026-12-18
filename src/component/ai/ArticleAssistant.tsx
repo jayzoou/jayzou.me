@@ -1,3 +1,6 @@
+import { ArrowUpToLine } from 'lucide-react'
+import { articleHeadingsContext } from '../articleHeadingsContext'
+import Button from '../ui/Button'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -5,6 +8,16 @@ import TableOfContents from '../TableOfContents'
 import type { Insight } from '../../../shared/ai/contracts'
 
 const ArticleInsight = lazy(() => import('./ArticleInsight'))
+function BackToTop() {
+  const { showTop } = useContext(articleHeadingsContext)
+  if (!showTop) return null
+  return <button type="button" className="back-to-top" aria-label="返回顶部" title="返回顶部" onClick={() => {
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    const title = document.querySelector<HTMLElement>('main h1')
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
+  }}><ArrowUpToLine size={18} aria-hidden /></button>
+}
+
 const ArticleAssistant = () => {
   const { pathname } = useLocation()
   const inspect = useContext(ExploreEntry)
@@ -37,9 +50,10 @@ const ArticleAssistant = () => {
   return <>
     <div ref={actions} className="article-actions" data-stuck={stuck || undefined}>
       <TableOfContents compact />
-      <button ref={trigger} className="article-action" type="button" aria-expanded={open} aria-controls={panelId}
-        onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</button>
-      <button className="article-action" type="button" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</button>
+      <Button ref={trigger} className="article-action" aria-expanded={open} aria-controls={panelId}
+        onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</Button>
+      <Button className="article-action" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</Button>
+      <BackToTop />
     </div>
     <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open} onKeyDown={event => {
       if (event.key !== 'Escape') return

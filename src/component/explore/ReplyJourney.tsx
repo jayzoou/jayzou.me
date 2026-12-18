@@ -84,7 +84,7 @@ export function ReplyJourney({ trace, text, onReplay, source }: {
   const file = step.id === 'agent' ? direct ? '站内直达' : local ? '站内回退' : calls.size && !evidence ? '工具事件' : '观测字段' : step.file
   return <section className={ui.journey} aria-label="拆开这条回复">
     <div className={ui.rail} role="group" aria-label="回复的四个环节">
-      {steps.map((item, i) => <button key={item.id} type="button" aria-label={item.label} data-seen={seen[i]}
+      {steps.map((item, i) => <button key={item.id} type="button" aria-label={item.label} data-visited={seen[i]}
         aria-current={item === step ? 'step' : undefined} onClick={() => choose(item)}>
         <span><item.icon size={17} aria-hidden/></span>{item.label}<small>{stats[i]}</small>
       </button>)}

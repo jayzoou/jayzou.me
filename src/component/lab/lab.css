@@ -1,0 +1,32 @@
+/* The exercise owns the diagram and its highlighted data. The shell uses the site's reading scale. */
+:where(.js-box, .js-summary, .lesson-panel, .dp-panel, .dp-guide, .vue-lab, .br-lab, .cs-lab, .algo, .rv-lab, .rv-map) {
+  container-type: inline-size;
+  margin-block: var(--space-lg);
+  padding: var(--lab-padding);
+  background: var(--color-surface);
+  color: var(--color-bright);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lab);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+:where(.js-box, .lesson-panel, .dp-panel, .vue-lab, .br-lab, .br-ruler, .cs-lab, .algo) button {
+  min-height: var(--control-height);
+  padding: .375rem var(--space-sm);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-control);
+  background: var(--color-raised);
+  color: inherit;
+  font: 500 var(--text-control)/1.45 var(--font-body);
+  transition: border-color var(--motion-tap), color var(--motion-tap), background-color var(--motion-tap), scale var(--motion-tap);
+}
+:where(.js-box, .lesson-panel, .dp-panel, .vue-lab, .br-lab, .cs-lab, .algo) button:disabled { opacity: .45; cursor: default; }
+:where(.js-box, .lesson-panel, .dp-panel, .vue-lab, .br-lab, .cs-lab, .algo, .rv-lab) button:enabled:active { scale: var(--press-scale); }
+:where(.js-box, .lesson-panel, .dp-panel, .vue-lab, .br-lab, .cs-lab, .algo) button[aria-pressed=true] {
+  color: var(--color-brand); border-color: currentColor; background: var(--color-mark);
+}
+@media (hover: hover) {
+  :where(.js-box, .lesson-panel, .dp-panel, .vue-lab, .br-lab, .cs-lab, .algo) button:enabled:hover { border-color: var(--color-brand); }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { eventLoopExercises } from '../../../../shared/ai/eventLoopLesson'
-import { Playback } from '../js-core/Playback'
+import { Playback } from '../../lab/Playback'
 import EventLoopHelp from './EventLoopHelp'
 import { runSequence, sequenceSteps } from './sequence'
 

@@ -11,7 +11,7 @@ async function ask(page: Page, text: string) {
 test('a learning plan stays local, tracks the chapter and resumes after a reload', async ({ page }, info) => {
   const calls: string[] = []
   page.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })
-  await page.goto('/')
+  await page.goto('/ask/')
   await ask(page, '我刚入门，帮我规划一条 15 分钟的闭包学习路线')
   const card = page.locator('.study-card')
   await expect(card.getByRole('listitem')).toHaveCount(3)
@@ -35,6 +35,9 @@ test('a learning plan stays local, tracks the chapter and resumes after a reload
   await dialog.getByRole('link', { name: /继续学习/ }).click()
   await expect(page).toHaveURL(/js_core\/#heading-2$/)
   const progress = page.getByLabel('学习进度', { exact: true })
+  await expect(progress).toBeVisible()
+  await expect.poll(() => page.locator('#heading-2').evaluate(el =>
+    Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)))).toBeLessThan(2)
   await progress.getByRole('button', { name: '完成本步' }).click()
   await progress.getByRole('link', { name: /下一步 · 闭包/ }).click()
   await expect(page).toHaveURL(/js_core\/#heading-3$/)
@@ -59,7 +62,7 @@ test('a learning plan stays local, tracks the chapter and resumes after a reload
 })
 
 test('route ordinals use displayed chapters without sending local goals or progress', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   await ask(page, '我有基础，想学 Promise，规划 15 分钟学习路线')
   const card = page.locator('.study-card')
   await card.locator('summary').nth(1).click()
@@ -86,7 +89,7 @@ test('route ordinals use displayed chapters without sending local goals or progr
 })
 
 test('private study does not persist, topics use registered activities and projects', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.getByRole('button', { name: '本页保存' }).click()
   await expect(page.getByRole('button', { name: '临时对话', exact: true })).toBeVisible()
   await ask(page, '我只有五分钟，想看你的 AI 工程')
@@ -111,7 +114,7 @@ test('private study does not persist, topics use registered activities and proje
 test('the Vue route previews time changes, persists the selection and starts in one click', async ({ page }, info) => {
   const calls: string[] = []
   page.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {
       writeText: async (text: string) => { document.documentElement.dataset.copied = text },
@@ -149,7 +152,7 @@ test('the Vue route previews time changes, persists the selection and starts in 
 })
 
 test('after adjusting the route a question uses only the visible article references', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   await ask(page, '怎么学习 Vue')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('调整路线').click()
@@ -168,7 +171,7 @@ test('after adjusting the route a question uses only the visible article referen
 })
 
 test('explicit Vue study topics keep their own chapters inside the single lesson', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   for (const [topic, anchor] of [['SSR', '7'], ['Vue nextTick', '5']]) {
     await ask(page, '我有五分钟，想学习 ' + topic)
     const start = page.locator('.study-card').last().getByRole('link', { name: '开始学习' })

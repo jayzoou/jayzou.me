@@ -4,10 +4,33 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { completeArticleReport } from './lib/article-report.mjs'
 import { getArticleEntry, getPageMetadata } from '../src/content/catalog.ts'
+import { normalizeRoute, pagePathToRoute } from '../src/lib/pageRoutes.ts'
 import { enrichHead } from './lib/html.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'))
+const pages = new Map(Object.keys(manifest).filter(key => key.endsWith('.mdx'))
+  .map(key => [normalizeRoute(pagePathToRoute(key)), key]))
+
+// Match Vite's static import order. Leave dynamic tools and other pages unloaded.
+function pageAssets(route, published) {
+  const page = pages.get(normalizeRoute(route))
+  if (!page) throw new Error(`No MDX module for ${route}`)
+  const visited = new Set()
+  const styles = new Set()
+  function collect(key) {
+    if (visited.has(key)) return
+    visited.add(key)
+    const chunk = manifest[key]
+    for (const dependency of chunk.imports ?? []) collect(dependency)
+    for (const css of chunk.css ?? []) styles.add(css)
+  }
+  const modules = [page]
+  if (published) modules.unshift('src/component/ArticleLayout.tsx')
+  for (const key of modules) collect(key)
+  return { styles, modules: modules.map(key => manifest[key].file) }
+}
+
 let count = 0
 function visit(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -18,14 +41,15 @@ function visit(directory) {
       const metadata = getPageMetadata(route)
       const entry = getArticleEntry(route)
       let html = enrichHead(readFileSync(file, 'utf8'), metadata)
-      // Load the lesson's layout before the browser positions a deep link.
-      const standalone = entry && entry.category.path === entry.article.path
-      if (standalone || entry?.article.staticStyles) {
-        const page = manifest[`pages${entry.article.path}${standalone ? '/Index' : ''}.mdx`]
-        for (const css of page.css ?? []) {
-          const link = `<link rel="stylesheet" crossorigin href="/${css}">`
-          if (!html.includes(link)) html = html.replace('</head>', link + '</head>')
-        }
+      const { styles, modules } = pageAssets(route, entry?.article.status === 'published')
+      for (const css of styles) {
+        const link = `<link rel="stylesheet" crossorigin href="/${css}">`
+        if (!html.includes(`href="/${css}"`)) html = html.replace('</head>', link + '</head>')
+      }
+      // Start the requested route alongside the entry without executing it early.
+      for (const file of modules) {
+        const link = `<link rel="modulepreload" crossorigin href="/${file}">`
+        if (!html.includes(`href="/${file}"`)) html = html.replace('</head>', link + '</head>')
       }
       writeFileSync(file, html)
       if (entry?.article.status === 'published') {

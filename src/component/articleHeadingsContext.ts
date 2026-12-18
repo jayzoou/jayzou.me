@@ -7,7 +7,7 @@ export interface Heading {
   level: 2 | 3
 }
 
-export const articleHeadingsContext = createContext<{ headings: Heading[]; activeId: string }>({ headings: [], activeId: '' })
+export const articleHeadingsContext = createContext<{ headings: Heading[]; activeId: string; showTop: boolean }>({ headings: [], activeId: '', showTop: false })
 
 // Only include query parameters explicitly shared by the lesson.
 export const headingLinkSearch = createContext('')

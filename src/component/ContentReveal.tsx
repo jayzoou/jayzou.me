@@ -1,12 +1,11 @@
 import type { ComponentPropsWithoutRef } from 'react'
 
-type ContentRevealProps = ComponentPropsWithoutRef<'section'> & {
-  as?: 'div' | 'section'
-  animation?: 'scene' | 'disclosure' | 'inline'
+type ContentRevealProps = ComponentPropsWithoutRef<'div'> & {
+  animation: 'disclosure' | 'inline'
 }
 
-export default function ContentReveal({ as: Element = 'div', animation, children, ...props }: ContentRevealProps) {
-  return <Element {...props} data-content-reveal={animation}>
+export default function ContentReveal({ animation, children, ...props }: ContentRevealProps) {
+  return <div {...props} data-content-reveal={animation}>
     <div className="content-reveal-body">{children}</div>
-  </Element>
+  </div>
 }

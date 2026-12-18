@@ -1,5 +1,5 @@
 import { getArticleEntry } from '../content/catalog'
-import { normalizeRoute } from './pageRoutes'
+import { articlesPath, normalizeRoute } from './pageRoutes'
 
 export interface ArticleListOrigin {
   path: string
@@ -7,13 +7,15 @@ export interface ArticleListOrigin {
   articlePath: string
 }
 
-export function readArticleListOrigin(state: unknown, categoryPath: string): ArticleListOrigin | undefined {
+export function readArticleListOrigin(state: unknown, categoryPath?: string): ArticleListOrigin | undefined {
   if (!state || typeof state !== 'object' || !('articleList' in state)) return
   const origin = state.articleList
   if (!origin || typeof origin !== 'object' || !('path' in origin) || !('search' in origin) || !('articlePath' in origin)) return
-  if (typeof origin.path !== 'string' || normalizeRoute(origin.path) !== categoryPath ||
+  if (typeof origin.path !== 'string' ||
     typeof origin.search !== 'string' || typeof origin.articlePath !== 'string') return
   const entry = getArticleEntry(origin.articlePath)
-  if (entry?.category.path !== categoryPath || entry.article.status !== 'published') return
-  return { path: categoryPath, search: origin.search, articlePath: entry.article.path }
+  if (entry?.article.status !== 'published' || (categoryPath && entry.category.path !== categoryPath)) return
+  const path = normalizeRoute(origin.path)
+  if (path !== entry.category.path && path !== normalizeRoute(articlesPath) && !(path === '/' && entry.article.featured)) return
+  return { path: path === normalizeRoute(articlesPath) ? articlesPath : path, search: origin.search, articlePath: entry.article.path }
 }

@@ -18,7 +18,7 @@ test('untrusted assistant links, remote images and markup stay inert', async ({ 
     await route.fulfill({ headers: { 'x-vercel-ai-ui-message-stream': 'v1' }, contentType: 'text/event-stream',
       body: events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('') + 'data: [DONE]\n\n' })
   })
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const markdown = page.locator('.chat-markdown')
@@ -70,7 +70,7 @@ test('citations require this reply’s current chapter and supporting text', asy
     await route.fulfill({ headers: { 'x-vercel-ai-ui-message-stream': 'v1' }, contentType: 'text/event-stream',
       body: events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') + 'data: [DONE]\n\n' })
   })
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.locator('#chat-input').fill('关掉文章后呢？')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const markdown = page.locator('.chat-markdown')

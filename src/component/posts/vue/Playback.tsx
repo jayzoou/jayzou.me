@@ -1,7 +1,8 @@
+import { Playback } from '../../lab/Playback'
 import { useContext, useState } from 'react'
 import { ExploreEntry } from '../../../lib/explore/entry'
 import { Can } from './Can'
-import { Choices, Lab, Transport } from './Controls'
+import { Choices, Lab } from './Controls'
 
 export function Delivery() {
   const inspect = useContext(ExploreEntry)
@@ -48,10 +49,10 @@ export function Delivery() {
     <div className="vl-row"><small>模拟时间 · {step * 100} ms</small><button className="vl-link" onClick={() => reload(true)}>重新加载 ↻</button></div>
     <div className="vl-pair">{lane(false)}{lane(true)}</div>
     <div className="vl-legend"><span>HTML</span><span>JavaScript</span><span>渲染或接管</span></div>
-    <Transport step={step} last={end} seek={value => {
+    <Playback step={step} last={end} seek={value => {
       if (value < step) change([1, 1])
       seek(value)
-    }} play={play} playing={playing} label="模拟时间" delay={520} />
+    }} control={{ play, playing }} label="模拟时间" delay={520} />
     <div className="vl-checks">
       <label><input type="checkbox" checked={blocked} onChange={() => { block(!blocked); reload(true) }} />停用脚本</label>
       <label><input type="checkbox" checked={different} onChange={() => { mismatch(!different); reload(true) }} />首屏数量不一致</label>
@@ -95,7 +96,7 @@ export function Replay() {
       <div><small>DOM</small>{step >= 8 ? '¥24' : '¥12'}</div>
     </div>
     <div className="vl-note" aria-live="polite"><b>{step} / 9 {replay[step][0]}</b><br />{replay[step][1]}</div>
-    <Transport step={step} last={9} seek={seek} playing={playing} play={play} label="回放位置" />
+    <Playback step={step} last={9} seek={seek} control={{ play, playing }} label="回放位置" delay={850} />
     <button className="vl-build" aria-expanded={why} onClick={() => explain(!why)}>模板编译为什么没亮？</button>
     {why && <p>打包时已经拿到了渲染函数。回放到第 6 步，直接把这份函数再用一次。</p>}
   </Lab>

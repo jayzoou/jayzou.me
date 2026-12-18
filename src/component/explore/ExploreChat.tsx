@@ -1,3 +1,5 @@
+import { ArrowUp } from 'lucide-react'
+import { useComposer } from '../chat/useComposer'
 import ShareLink from './ShareLink'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useChat } from '@ai-sdk/react'
@@ -32,10 +34,11 @@ export default function ExploreChat({ feature, experiment, target, mode, openExp
     : '控制点 ' + [curveFrame(values).a, curveFrame(values).b].map(p => '(' + Math.round(p.x) + ', ' + Math.round(p.y) + ')').join('、')
   const transport = useMemo(() => createChatTransport<ExploreMessage>(), [])
   const [draft, setDraft] = useState('')
+  const { textarea, onKeyDown } = useComposer(draft)
   const [issue, setIssue] = useState<ChatIssue>()
   const [sent, setSent] = useState<typeof context>()
   const [labels, setLabels] = useState<string[]>([])
-  const log = useRef<HTMLDivElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const { messages, setMessages, sendMessage, regenerate, stop, status } = useChat<ExploreMessage>({
     transport, throttle: 50, messageMetadataSchema: messageSchemas.metadataSchema,
@@ -50,8 +53,10 @@ export default function ExploreChat({ feature, experiment, target, mode, openExp
   const busy = status === 'submitted' || status === 'streaming'
   useEffect(() => () => { void stop() }, [stop])
   useEffect(() => {
-    if (visible && follow.current && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [visible, messages, issue])
+    const el = scroll.current
+    if (!el || !visible || !messages.length || !follow.current) return
+    el.scrollTop = el.scrollHeight
+  }, [visible, messages, issue, busy])
   const outcome = useRef<string | undefined>(undefined)
   function ask(text: string) {
     if (!text.trim() || busy) return
@@ -77,51 +82,64 @@ export default function ExploreChat({ feature, experiment, target, mode, openExp
   const proposal = proposals.length === 1 && !busy && !issue ? proposals[0]?.data : undefined
   let index = 0
   return <section className={styles.assistant} aria-label="Jay 的拆解助手">
-    <div className={styles.row}><strong>Jay 的助手</strong>
-      <small>{target} · {mode}</small></div>
-    <div className={styles.snapshot}>
-      <div>{changes || '原版参数'}</div>
-      <small>{effect}{compare && ' · 对比中'}</small>
-      {last && last !== changes && <div>最近变化 · {last}</div>}
-    </div>
-    {messages.length > 0 ? <div className={styles.log} role="log" ref={log} onScroll={event => {
+    <div className={styles.discussion} ref={scroll} onScroll={event => {
       const el = event.currentTarget
       follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32
     }}>
-      {messages.map(message => {
-        const text = message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('')
-        return message.role === 'user'
-          ? <div className={styles.question} key={message.id}><small>{labels[index++]}</small><div>{text}</div></div>
-          : <div key={message.id}><StreamingMarkdown text={text} /></div>
-      })}
-      {busy && <small role="status">正在回复…</small>}
-    </div> : <small>提问时会发送本次拆解的参数、对比状态和实验输入。这里的追问独立于首页对话。</small>}
-    {proposal && sent && <AgentCard key={latest?.id} proposal={proposal} experiment={experiment}
-      sent={sent} current={context} openExperiment={openExperiment} record={summary => { outcome.current = summary }} />}
-    {stale && !proposal && <small>实验上下文已更新，之前的讲解对应提问时的状态。</small>}
-    {issue && !busy && <ReplyStatus issue={issue} onRetry={() => {
-      setIssue(undefined)
-      follow.current = true
-      void regenerate({ body: { agent: true, explore: sent } })
-    }} />}
-    {!busy && <div className={styles.suggestions}>
-      <button type="button" onClick={() => ask(revision ? '刚才的调整改变了什么？为什么？' : feature.question)}>{revision ? '解释刚才的变化' : '讲讲运行原理'}</button>
-      <button type="button" onClick={() => ask('结合源码解释关键计算，给我一个可验证的小实验。')}>结合源码讲</button>
-      <button type="button" disabled={!!draft} onClick={() => setDraft(feature.id === 'interactive-cat'
-        ? '把转头幅度调到 15°，和原版对比' : '改成横向，起点控制距离调到 75%，和原版对比')}>试试演示</button>
-    </div>}
-    <form onSubmit={event => { event.preventDefault(); if (!busy && draft.trim()) { ask(draft); setDraft('') } }}>
-      <textarea rows={2} value={draft} maxLength={1000} placeholder="问原理，或说「撤销上一步」…" aria-label="询问当前拆解"
-        onChange={event => setDraft(event.target.value)} onKeyDown={event => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            event.currentTarget.form?.requestSubmit()
-          }
-        }} />
-      {busy ? <button key="stop" type="button" onClick={() => void stop()}>停止</button>
-        : <button key="send" type="submit" disabled={!draft.trim()}>发送</button>}
+      <div className={styles.snapshot}>
+        <div className={styles.row}><strong>{target} · {mode}</strong><small>{effect}{compare && ' · 对比中'}</small></div>
+        <div>{changes || '原版参数'}</div>
+        {last && last !== changes && <small>最近变化 · {last}</small>}
+      </div>
+      {!messages.length && <small>提问会附带实验参数、对比状态和实验输入。这里的对话与「问阿橘」相互独立。</small>}
+      {!busy && <div className={styles.suggestions}>
+        <button type="button" onClick={() => ask(revision ? '刚才的调整改变了什么？为什么？' : feature.question)}>{revision ? '解释刚才的变化' : '讲讲运行原理'}</button>
+        <button type="button" onClick={() => ask('结合源码解释关键计算，给我一个可验证的小实验。')}>结合源码讲</button>
+        <button type="button" disabled={!!draft} onClick={() => {
+          textarea.current?.focus()
+          setDraft(feature.id === 'interactive-cat'
+            ? '把转头幅度调到 15°，和原版对比' : '改成横向，起点控制距离调到 75%，和原版对比')
+        }}>试试演示</button>
+      </div>}
+      <ShareLink data={{ kind: 'feature', feature: feature.id, version: feature.version, compare, values,
+        spot: feature.id === 'interactive-cat' ? spot : undefined }} />
+      {messages.length > 0 && <div className={styles.log} role="log" aria-label="拆解对话">
+        {messages.map(message => {
+          const text = message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('')
+          return message.role === 'user'
+            ? <div className={styles.question} key={message.id}><small>{labels[index++]}</small><div>{text}</div></div>
+            : <div key={message.id}><StreamingMarkdown text={text} /></div>
+        })}
+        {busy && <small role="status">正在回复…</small>}
+      </div>}
+      {proposal && sent && <AgentCard key={latest?.id} proposal={proposal} experiment={experiment}
+        sent={sent} current={context} openExperiment={openExperiment} record={summary => { outcome.current = summary }} />}
+      {stale && !proposal && <small>实验上下文已更新，之前的讲解对应提问时的状态。</small>}
+      {issue && !busy && <ReplyStatus issue={issue} onRetry={() => {
+        setIssue(undefined)
+        follow.current = true
+        void regenerate({ body: { agent: true, explore: sent } })
+      }} />}
+    </div>
+    <form className="chat-composer" onSubmit={event => {
+      event.preventDefault()
+      if (busy || !draft.trim()) return
+      ask(draft)
+      setDraft('')
+      if (matchMedia('(pointer: coarse)').matches) textarea.current?.blur()
+      else textarea.current?.focus()
+    }}>
+      <div>
+        <textarea ref={textarea} rows={1} value={draft} maxLength={1000}
+          placeholder="问问当前实验…" aria-label="询问当前拆解" aria-describedby="explore-input-hint"
+          onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} />
+        <span className="sr-only" id="explore-input-hint">电脑按 Enter 发送，Shift + Enter 换行。手机点发送按钮。</span>
+        {draft.length >= 900 && <span className="draft-count">{draft.length}/1000</span>}
+      </div>
+      <button className="chat-send" type={busy ? 'button' : 'submit'} aria-label={busy ? '停止生成' : '发送'}
+        title={busy ? '停止生成' : '发送'} disabled={!busy && !draft.trim()} onClick={() => { if (busy) void stop() }}>
+        {busy ? <span className="chat-stop-icon" aria-hidden /> : <ArrowUp size={22} aria-hidden />}
+      </button>
     </form>
-    <ShareLink data={{ kind: 'feature', feature: feature.id, version: feature.version, compare, values,
-      spot: feature.id === 'interactive-cat' ? spot : undefined }} />
   </section>
 }

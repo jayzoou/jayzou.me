@@ -3,7 +3,7 @@ import { test, expect } from './fixtures'
 test.use({ mockApi: false })
 
 test('compiled API streams the public profile and article sources through preview', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
 
   const response = page.waitForResponse(response => new URL(response.url()).pathname === '/api/chat')
@@ -57,7 +57,7 @@ test('compiled API streams the public profile and article sources through previe
 })
 
 test('the compiled API links public projects and the public contact profile', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.getByLabel('向 Jay 的助手提问')
   await input.fill('你有哪些项目？')
   await page.getByRole('button', { name: '发送', exact: true }).click()

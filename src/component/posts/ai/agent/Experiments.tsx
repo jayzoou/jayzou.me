@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Playback } from '../../../lab/Playback'
+import { ArrowRight } from 'lucide-react'
 import type { LabProps } from '../../../panorama/PanoramaLesson'
 import { DataInspector, ScenarioSwitch, ExecutionTimeline } from '../../../panorama/LabControls'
 import { agentData } from '../../../../../shared/ai/agentData'
@@ -38,13 +39,8 @@ function Trace({e,set,inspect,guard}:{guard:boolean}&Panel) {
         <span><b>{c.label}</b> {c.detail} {c.status&&<code>{c.status}</code>}</span>
         <button className={s.link} onClick={()=>inspect(cursor)}>定位 · {agentNodes.find(n=>n.id===cursor)?.label} <ArrowRight size={14}/></button>
       </div>
-      <div className={s.track}>
-        <button aria-label="上个事件" disabled={!index} onClick={()=>jump(index-1)}><ArrowLeft size={16}/></button>
-        <input aria-label="回放位置" type="range" min="0" max={end} value={index} onChange={event=>jump(Number(event.target.value))}/>
-        <span>{index+1} / {end+1}</span>
-        <button aria-label="下个事件" disabled={index===end} onClick={()=>jump(index+1)}><ArrowRight size={16}/></button>
-      </div>
-      <ExecutionTimeline key={source+id} steps={events.map(m=>m.label)} index={index} change={jump} compact/>
+      <Playback key={source+id} label="回放位置" start="播放流程" previous="上个事件" next="下个事件"
+        step={index} last={end} count={`${index+1} / ${end+1}`} seek={jump} />
     </div>
     <DataInspector items={[[ '模型调用',c.step+' 次'],['工具执行',c.tools+' 次 · '+c.evidence.length+' 份证据'],
       ['累计 token',c.tokens===null?'未知':c.tokens+(c.usage?'  (本轮 +'+c.usage.total+')':'')]]}/>

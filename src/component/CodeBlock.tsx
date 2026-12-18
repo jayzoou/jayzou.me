@@ -1,4 +1,7 @@
-import { Children, isValidElement } from 'react'
+import { codeLabel } from './codeLabel'
+import { Copy } from 'lucide-react'
+import { useScrollEdges } from '../lib/useScrollEdges'
+import { Children, isValidElement, useContext, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useClipboardFeedback } from '../lib/useClipboardFeedback'
 
@@ -10,15 +13,34 @@ function codeText(children: ReactNode): string {
   }).join('')
 }
 
+function languageName(children: ReactNode) {
+  if (!isValidElement<{ className?: string }>(children)) return '代码'
+  const name = children.props.className?.match(/(?:^|\s)language-([\w+#.-]+)/)?.[1]
+  if (!name) return '代码'
+  if (name === 'js' || name === 'javascript') return 'JavaScript'
+  if (name === 'vue') return 'Vue'
+  return name.toUpperCase()
+}
+
 const CodeBlock = ({ children, ...props }: ComponentProps<'pre'>) => {
   const { state, copy } = useClipboardFeedback()
   const label = state === 'failed' ? '复制失败，请选择代码复制' : state === 'copied' ? '✓ 已复制' : '复制代码'
+  const pre = useRef<HTMLPreElement>(null)
+  const { scrollable, moreBefore, moreAfter } = useScrollEdges(pre)
+  const language = useContext(codeLabel) ?? languageName(children)
   return <div className="code-block">
-    <button type="button" className="code-copy" data-copy-state={state}
-      onClick={() => { void copy(codeText(children).replace(/\n$/, '')) }} aria-label={label} title={label}>
-      {state === 'idle' ? '复制' : state === 'copied' ? '✓ 已复制' : '复制失败'}
-    </button>
-    <pre {...props}>{children}</pre>
+    <div className="code-bar" data-knowledge-exclude="">
+      <span>{language}</span>
+      {scrollable && <span className="code-scroll" aria-hidden="true">
+        {moreBefore && '← '}横滑{moreAfter && ' →'}
+      </span>}
+      <button type="button" className="code-copy" data-copy-state={state}
+        onClick={() => { void copy(codeText(children).replace(/\n$/, '')) }} aria-label={label} title={label}>
+        {state === 'idle' ? <><Copy size={14} aria-hidden />复制</> : state === 'copied' ? '✓ 已复制' : '复制失败'}
+      </button>
+    </div>
+    <pre {...props} ref={pre} tabIndex={scrollable ? 0 : undefined}
+      role={scrollable ? 'region' : undefined} aria-label={scrollable ? `可横向滚动的代码 · ${language}` : undefined}>{children}</pre>
     <span className="sr-only" role="status">{state !== 'idle' && label}</span>
   </div>
 }

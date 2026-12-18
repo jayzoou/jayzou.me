@@ -1,0 +1,43 @@
+.rail {
+  --node-size: 34px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block: var(--space-xs);
+}
+.rail button {
+  position: relative;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) 0;
+  font-size: .8125rem;
+}
+.rail span {
+  display: grid; place-items: center;
+  width: var(--node-size); height: var(--node-size);
+  border-radius: 50%; background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  transition: background-color var(--motion-tap), border-color var(--motion-tap);
+}
+.rail button + button::before {
+  position: absolute; content: ''; pointer-events: none;
+  top: calc(var(--node-size) / 2 + var(--space-2xs)); height: 1px;
+  right: calc(50% + var(--node-size) / 2 + var(--space-2xs));
+  width: calc(100% - var(--node-size) - var(--space-xs)); background: var(--color-border);
+}
+.rail button[data-visited=true] { color: var(--color-success); }
+.rail button:is([data-visited=true], [aria-current])::before { background: color-mix(in srgb, var(--color-success) 50%, transparent); }
+.rail button[aria-current] { color: var(--color-brand); }
+.rail button[aria-current] span { background: var(--color-mark); border-color: currentColor; }
+.rail small { font-size: .75rem; line-height: 1.3; }
+.surface {
+  background: radial-gradient(circle, #ffffff0a .85px, transparent 1px) 0 0 / 14px 14px, var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: var(--radius);
+}
+@media (max-width: 1024px) {
+  .rail { --node-size: 30px; margin-block: var(--space-2xs); }
+  .rail button { gap: 2px; }
+}
+@media (max-height: 760px) and (max-width: 1024px) {
+  .rail button span, .rail button + button::before { display: none; }
+  .rail button[aria-current] { background: var(--color-mark); }
+}

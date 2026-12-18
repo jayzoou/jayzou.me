@@ -1,3 +1,4 @@
+import Button from '../ui/Button'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { Link } from 'react-router-dom'
@@ -31,7 +32,7 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
   }, [cachedInsight, onComplete, result, status])
   return <div className="article-insight">
     <p className="chat-muted">根据文章内容整理的阅读导读，请结合原文核对。</p>
-    {busy && <p role="status">正在提取要点与章节结构… <button type="button" onClick={() => { void stop() }}>停止导读</button></p>}
+    {busy && <p role="status">正在提取要点与章节结构… <Button onClick={() => { void stop() }}>停止导读</Button></p>}
     {error && <p role="alert">导读暂时不可用，请确认 API 服务和知识库已准备好。</p>}
     {reading && <>
       <p role="status">AI 暂停生成，先从原文章节开始阅读。</p>
@@ -39,7 +40,7 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
       <ul>{reading.data.map(({ title, heading, anchor }, index) =>
         <li key={index}><Link to={anchor ? '#' + anchor : articlePath}>{headings.find(item => item.id === anchor)?.text || heading || title}</Link></li>)}</ul>
     </>}
-    {!busy && !insight && !reading && <button type="button" onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</button>}
+    {!busy && !insight && !reading && <Button onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</Button>}
     {insight && <>
       <h2>阅读要点</h2>
       <ol className="insight-points">{insight.points.map((point, index) => <li key={index}>{point}</li>)}</ol>

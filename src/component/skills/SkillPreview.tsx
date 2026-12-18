@@ -36,7 +36,7 @@ function branchPaths(origin: DOMRect, cards: DOMRect[], frame: DOMRect) {
 
 export default function SkillPreview() {
   const preview = useRef<HTMLElement>(null)
-  const { publish } = useExploreTarget('skill-connections', '首页技能预览', preview)
+  const { publish } = useExploreTarget('skill-connections', '助手页技能预览', preview)
   const center = useRef<HTMLAnchorElement>(null)
   const connections = useRef<SVGSVGElement>(null)
   const directions = useRef<HTMLUListElement>(null)

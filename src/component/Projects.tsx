@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { ArrowUpRight, FileCode2, Languages } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { earlyProjects, featuredProjects, projectGroups, projectProfiles, type Project } from '../content/projects'
 import webProbeScreenshot from '../../pages/projects/assets/webprobe-release-center.webp'
+import { currentSection, observePagePosition } from '../lib/observePagePosition'
 import MediaPreview from './MediaPreview'
 import styles from './Projects.module.css'
 
@@ -19,14 +21,47 @@ function WebProbeScreenshot() {
   </>
 }
 
-function ProjectLinks({ links, titleId }: { links: Project['links']; titleId: string }) {
+function ProjectLinks({ links, titleId }: { links: Project['links']; titleId?: string }) {
   return <ul className={styles.links}>
     {links.map(link => <li key={link.href}>
       <a href={link.href} target="_blank" rel="noopener noreferrer" aria-describedby={titleId}>
-        {link.label}<span aria-hidden="true">↗</span>
+        {link.label}<ArrowUpRight size={15} aria-hidden />
       </a>
     </li>)}
   </ul>
+}
+
+function ProjectNavigation() {
+  const nav = useRef<HTMLElement>(null)
+  const [active, setActive] = useState<string>()
+
+  useEffect(() => {
+    const bar = nav.current
+    const directory = bar?.parentElement
+    if (!bar || !directory) return
+    const groups = projectGroups.map(group => document.getElementById(group.id)).filter(element => element !== null)
+    let toolbarHeight = 0
+    const stop = observePagePosition(directory, bar, () => {
+      toolbarHeight = bar.offsetHeight
+      directory.style.setProperty('--category-height', toolbarHeight + 'px')
+    }, ({ height, atEnd }) => {
+      // Expanding packages can move the end of the document without moving its last heading.
+      const line = Math.max(toolbarHeight + 32, height / 2)
+      setActive(currentSection(groups, line, atEnd)?.id)
+    })
+    return () => {
+      stop()
+      directory.style.removeProperty('--category-height')
+    }
+  }, [])
+
+  return <nav ref={nav} aria-label="项目分类" className={styles.categoryNav}>
+    <ul>
+      {projectGroups.map(group => <li key={group.id}>
+        <a href={`#${group.id}`} aria-current={active === group.id ? 'location' : undefined}>{group.title}</a>
+      </li>)}
+    </ul>
+  </nav>
 }
 
 function ProjectList({ projects }: { projects: readonly Project[] }) {
@@ -66,11 +101,14 @@ export default function Projects() {
         {featuredProjects.map(project => {
           const entryId = `project-${project.id}`
           const titleId = `${entryId}-title`
+          const split = project.description.indexOf('，') + 1
 
           return <li key={project.id}>
             <article id={entryId} aria-labelledby={titleId} className={styles.featureCard}>
+              {project.id === 'sentence-workbench' && <Languages className={styles.symbol} aria-hidden />}
+              {project.id === 'vite-react-static' && <FileCode2 className={styles.symbol} aria-hidden />}
               <h2 id={titleId}>{project.title}</h2>
-              <p>{project.description}</p>
+              <p>{project.description.slice(0, split)}<span>{project.description.slice(split)}</span></p>
               {project.id === 'webprobe' && <WebProbeScreenshot />}
               <ProjectLinks links={project.links} titleId={titleId} />
             </article>
@@ -79,14 +117,10 @@ export default function Projects() {
       </ul>
     </section>
 
-    <nav aria-label="项目分类" className={styles.categoryNav}>
-      <ul>
-        {projectGroups.map(group => <li key={group.id}><a href={`#${group.id}`}>{group.title}</a></li>)}
-      </ul>
-    </nav>
+    <ProjectNavigation />
 
     {projectGroups.map(group => <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} tabIndex={-1} className={styles.group}>
-      <h2 id={`${group.id}-title`} className={styles.sectionTitle}>{group.title}</h2>
+      <h2 id={`${group.id}-title`} className={styles.sectionTitle}>{group.title}<span aria-hidden>{group.projects.length} 项</span></h2>
       <ProjectList projects={group.projects} />
     </section>)}
 
@@ -96,13 +130,7 @@ export default function Projects() {
     </details>
 
     <nav aria-label="开源账号" className={styles.profiles}>
-      <ul className={styles.links}>
-        {projectProfiles.map(profile => <li key={profile.href}>
-          <a href={profile.href} target="_blank" rel="noopener noreferrer">
-            {profile.label}<span aria-hidden="true">↗</span>
-          </a>
-        </li>)}
-      </ul>
+      <ProjectLinks links={projectProfiles} />
     </nav>
   </div>
 }

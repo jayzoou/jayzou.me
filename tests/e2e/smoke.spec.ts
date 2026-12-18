@@ -9,19 +9,23 @@ async function openPage(page: Page, url: string) {
 }
 
 
-test('home shows the assistant without image recognition and primary navigation works', async ({ page }) => {
+test('home leads to the assistant and the complete article index', async ({ page, isMobile }) => {
   await openPage(page, '/')
+  await expect(page.getByRole('heading', { name: '你好，我是 Jay。' })).toBeVisible()
+  await expect(page.locator('#chat-input')).toHaveCount(0)
+  await page.getByRole('link', { name: /问阿橘/ }).click()
+  await expect(page).toHaveURL(/\/ask\/$/)
   await expect(page.getByRole('region', { name: 'Jay 的数字助手' })).toBeVisible()
   expect(await page.evaluate(() => performance.getEntriesByType('resource').some(entry => /imageClassifier|ml5/.test(entry.name)))).toBe(false)
   await expect(page.getByRole('button', { name: '开始识别', exact: true })).toHaveCount(0)
   await expect(page.locator('#chat-input')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Jay Zou', level: 1 })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: '问阿橘', level: 1 })).toBeInViewport()
   await expect(page.getByRole('button', { name: '新对话', exact: true })).toHaveCount(0)
   const assistant = page.getByRole('region', { name: 'Jay 的数字助手' })
   await expect(assistant.getByRole('group', { name: '快捷入口' }).getByRole('button')).toHaveText([
-    /介绍一下 Jay 的技术背景/, /有哪些关于闭包的文章？/, /打开防抖 Demo/, /这个网站是怎么做的？/,
+    /介绍一下 Jay 的技术背景/, /有哪些关于闭包的文章？/, /这个网站是怎么做的？/,
   ])
-  await expect(assistant.getByRole('button')).toHaveCount(6)
+  await expect(assistant.getByRole('button')).toHaveCount(5)
   await expect(assistant.getByRole('button', { name: '本页保存', exact: true })).toBeVisible()
   await expect(assistant.getByRole('button', { name: '发送', exact: true })).toBeVisible()
   const disclosure = assistant.locator('form + .chat-disclaimer')
@@ -30,19 +34,31 @@ test('home shows the assistant without image recognition and primary navigation 
   await expect(disclosure).toHaveCSS('text-align', 'center')
   await expect(assistant.locator('a:not(#home-graph a)')).toHaveCount(0)
   const articles = page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文章', exact: true })
-  await expect(articles).toHaveAttribute('href', '/posts/ai')
+  await expect(articles).toHaveAttribute('href', '/posts/')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
   const more = page.locator('header').getByText('更多', { exact: true })
-  await more.click()
-  await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toBeHidden()
-  await expect(more).toBeFocused()
-  await more.click()
-  await page.getByRole('heading', { name: 'Jay Zou', level: 1 }).click()
-  await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toBeHidden()
+  const github = page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'GitHub', exact: true })
+  if (isMobile) {
+    await expect(github).toBeHidden()
+    await more.click()
+    await expect(page.locator('.site-nav-menu a')).toHaveCount(1)
+  } else {
+    await expect(more).toBeHidden()
+  }
+  await expect(github).toBeVisible()
+  await expect(github).toHaveAttribute('href', 'https://github.com/jayzoou')
+  if (isMobile) {
+    await page.keyboard.press('Escape')
+    await expect(github).toBeHidden()
+    await expect(more).toBeFocused()
+    await more.click()
+    await page.getByRole('heading', { name: '问阿橘', level: 1 }).click()
+    await expect(github).toBeHidden()
+  }
   await articles.click()
-  await expect(page).toHaveURL(/\/posts\/ai\/?$/)
+  await expect(page).toHaveURL(/\/posts\/?$/)
+  await expect(page).toHaveTitle('全部文章 · Jay Zou')
+  await page.getByRole('region', { name: 'AI 应用开发' }).getByRole('link', { name: '进入分类 AI 应用开发', exact: true }).click()
   await expect(page).toHaveTitle('AI 应用开发 · Jay Zou')
   await expect(page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'AI 应用开发', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('list', { name: '已发布文章' }).getByRole('link', { name: /^徒手实现 LLM 流式对话/ })).toBeVisible()
@@ -118,7 +134,7 @@ test('a filtered article keeps its place after waiting for the page to load', as
   await expect(page.getByRole('navigation', { name: '算法全景图' }).getByRole('link')).toHaveCount(2)
 })
 
-test('the selected category is visible and planned topics expand separately', async ({ page }) => {
+test('the selected category is visible and planned topics stay out of the public catalog', async ({ page }) => {
   await openPage(page, '/posts/frontend/')
   const active = page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: '前端开发' })
   await expect(active).toHaveAttribute('aria-current', 'page')
@@ -127,9 +143,8 @@ test('the selected category is visible and planned topics expand separately', as
   await expect(published).toHaveCount(3)
   await expect(published.nth(1)).toContainText('一次点击是怎样变成画面的')
   await expect(published.nth(2)).toContainText('会 Vue，怎么写 React？')
-  await expect(page.getByRole('heading', { name: '缓存', exact: true })).toBeHidden()
-  await page.locator('summary').filter({ hasText: '待发布 5 篇' }).click()
-  await expect(page.getByRole('heading', { name: '缓存', exact: true })).toBeVisible()
+  await expect(page.getByText(/待发布/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '缓存', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /^缓存/ })).toHaveCount(0)
 })
 
@@ -275,8 +290,8 @@ test('unknown routes fall back and article reading tools respond to scroll', asy
   })
   await expect(page.getByRole('heading', { name: '页面不存在', level: 1 })).toBeVisible()
   await page.getByRole('link', { name: '浏览文章' }).click()
-  await expect(page).toHaveURL(/\/posts\/ai\/?$/)
-  await page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'JS 核心', exact: true }).click()
+  await expect(page).toHaveURL(/\/posts\/?$/)
+  await page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')
   const progress = page.locator('.reading-progress')
   await expect(progress).toBeAttached()
@@ -299,7 +314,7 @@ test('the historical blank URL has noindex and stays out of the article list', a
   await expect(page).toHaveTitle('事件循环副本 · Jay Zou')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
   await page.locator('header').getByRole('link', { name: '文章', exact: true }).click()
-  await page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'JS 核心', exact: true }).click()
+  await page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).click()
   await expect(page).toHaveTitle('JavaScript 的底层逻辑 · Jay Zou')
   await expect(page.getByRole('link', { name: /事件循环副本/ })).toHaveCount(0)
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
@@ -329,7 +344,7 @@ test('article ships static highlights and loads only the requested page', async 
 
   const codeCount = await page.locator('main pre').count()
   await expect(page.getByRole('button', { name: '复制代码', exact: true, includeHidden: true })).toHaveCount(codeCount)
-  const jsCore = page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'JS 核心', exact: true })
+  const jsCore = page.getByRole('link', { name: /^JavaScript 的底层逻辑/ })
   await page.locator('header').getByRole('link', { name: '文章', exact: true }).click()
   await jsCore.click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')

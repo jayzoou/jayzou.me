@@ -71,7 +71,7 @@ export default function SiteCard({ result }: { result: SiteResult }) {
       <div className={styles.rows}>
         {!overview && (guide || action === 'related' || (action === 'locate' && observe)) && row(topic, true)}
         {topic === 'input' && <button type="button" onClick={() => document.getElementById('chat-input')?.focus()}>
-          <span aria-hidden="true">◎</span>定位首页输入框<span aria-hidden="true">→</span>
+          <span aria-hidden="true">◎</span>定位提问框<span aria-hidden="true">→</span>
         </button>}
         {action !== 'locate' && observe}
         {!overview && <small>{action === 'related' ? '推荐关联主题' : '接着探索'}</small>}

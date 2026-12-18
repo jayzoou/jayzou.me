@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { BookOpen, Maximize, Minus, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import Button from '../ui/Button'
 import { siteMetadata } from '../../content/catalog'
 import type { SkillDirection } from '../../content/skillDirections'
 import { getSkillDestination, type SkillTopic } from '../../content/skills'
@@ -11,18 +13,18 @@ function boxStyle({ x, y, width, height }: Point & Size): CSSProperties {
   return { left: x, top: y, width, minHeight: height }
 }
 
-function SkillConnections({ layout, size, compact, direction, topic }: {
-  layout: ReturnType<typeof getSkillLayout>; size: Size; compact: boolean; direction?: SkillDirection; topic?: SkillTopic
+function SkillConnections({ layout, size, direction, topic }: {
+  layout: ReturnType<typeof getSkillLayout>; size: Size; direction?: SkillDirection; topic?: SkillTopic
 }) {
-  const { root, branches } = layout
+  const { root, branches, compact } = layout
   const { width, height } = size
   const compactOverview = compact && !direction
   const lowerBranch = branches.find(branch => branch.lower)
   return <svg className={styles.wires} style={{ left: -width / 2, top: -height / 2, width, height }}
     viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`} aria-hidden="true">
-    {compactOverview && lowerBranch && <path d={`M0 ${root.y} V${lowerBranch.y - 18}`} />}
+    {compact && lowerBranch && <path d={`M0 ${root.y} V${lowerBranch.y - 18}`} />}
     {branches.map(branch => {
-      const from = compactOverview && branch.lower ? { x: 0, y: branch.y - 18 } : root
+      const from = compact && branch.lower ? { x: 0, y: branch.y - 18 } : root
       return <path key={branch.id} data-direction={branch.id} data-active={branch.id === direction?.id || undefined}
         d={curve(from, branch, compact)} />
     })}
@@ -45,16 +47,16 @@ function SkillConnections({ layout, size, compact, direction, topic }: {
   </svg>
 }
 
-export default function SkillCanvas({ direction, topic, select }: {
+export default function SkillCanvas({ viewport, direction, topic, select }: {
+  viewport: RefObject<HTMLDivElement | null>
   direction?: SkillDirection; topic?: SkillTopic; select: (id?: string) => void
 }) {
-  const viewport = useRef<HTMLDivElement>(null)
   const { publish } = useExploreTarget('skill-connections', '技能图谱画布', viewport)
   const world = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
   const [touchPan, setTouchPan] = useState(false)
-  const compact = size.width < 700
-  const layout = useMemo(() => getSkillLayout(direction, compact), [direction, compact])
+  const layout = useMemo(() => getSkillLayout(direction, size.width), [direction, size.width])
+  const { compact, bounds } = layout
   const camera = useSkillCamera(viewport, world, size, layout.bounds, compact, touchPan, publish)
 
   useEffect(() => {
@@ -68,22 +70,25 @@ export default function SkillCanvas({ direction, topic, select }: {
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+  }, [viewport])
 
   useEffect(() => {
     const element = viewport.current
     if (compact && direction && element && element.getBoundingClientRect().top < 0) element.scrollIntoView({ block: 'start' })
-  }, [compact, direction])
+  }, [compact, direction, viewport])
 
   return <div className={styles.canvas}>
-    <div className={styles.canvasToolbar} aria-label="画布操作" role="group">
-      <button type="button" aria-label="缩小图谱" disabled={camera.scale <= camera.minScale} onClick={() => camera.zoomBy(.8)}>−</button>
-      <span className={styles.scale} aria-label="缩放比例">{Math.round(camera.scale * 100)}%</span>
-      <button type="button" aria-label="放大图谱" disabled={camera.scale >= camera.maxScale} onClick={() => camera.zoomBy(1.25)}>+</button>
-      <button type="button" onClick={() => camera.fit()}>适应画布</button>
-      <button className={styles.touchControl} type="button" aria-pressed={touchPan} onClick={() => setTouchPan(current => !current)}>触屏手势</button>
+    <div className={styles.canvasToolbar} aria-label="画布操作" role="group" data-panning={touchPan || undefined}>
+      <Button aria-label="缩小图谱" disabled={camera.scale <= camera.minScale} onClick={() => camera.zoomBy(.8)}><Minus size={18} aria-hidden /></Button>
+      <output className={styles.scale} aria-label="缩放比例">{Math.round(camera.scale * 100)}%</output>
+      <Button aria-label="放大图谱" disabled={camera.scale >= camera.maxScale} onClick={() => camera.zoomBy(1.25)}><Plus size={18} aria-hidden /></Button>
+      <Button className={styles.fit} onClick={() => camera.fit()}><Maximize size={16} aria-hidden />适应画布</Button>
+      <Button className={styles.touchControl} aria-pressed={touchPan} onClick={() => setTouchPan(current => !current)}>
+        触屏手势
+      </Button>
     </div>
     <div className={styles.stage} ref={viewport} role="region" aria-label="技能图谱画布" aria-describedby="skill-map-controls"
+      style={compact ? { height: bounds.bottom - bounds.top + 36 } : undefined}
       tabIndex={0} data-touch-pan={touchPan || undefined} data-overview={!direction || undefined}
       onPointerDown={camera.pointerDown} onPointerMove={camera.pointerMove} onPointerUp={camera.pointerEnd}
       onPointerCancel={camera.pointerEnd} onLostPointerCapture={camera.pointerEnd}
@@ -109,7 +114,7 @@ export default function SkillCanvas({ direction, topic, select }: {
         camera.panBy(step)
       }}>
       <div className={styles.world} ref={world} hidden={!size.width}>
-        <SkillConnections layout={layout} size={size} compact={compact} direction={direction} topic={topic} />
+        <SkillConnections layout={layout} size={size} direction={direction} topic={topic} />
         <span className={styles.root} style={boxStyle(layout.root)}>{siteMetadata.name}</span>
         {layout.branches.map(branch => <button type="button" className={styles.branch} key={branch.id}
           style={boxStyle(branch)} data-direction={branch.id} aria-expanded={branch.topics.length > 0}
@@ -128,7 +133,7 @@ export default function SkillCanvas({ direction, topic, select }: {
           return <button type="button" className={styles.topic} key={item.id} data-direction={branch.id}
             style={style}
             aria-pressed={item.id === topic?.id} onClick={() => select(item.id)}>
-            {item.label}{destination && <span className={styles.topicMark} aria-hidden="true">▤</span>}
+            {item.label}{destination && <BookOpen className={styles.topicMark} size={14} aria-hidden />}
           </button>
         }))}
       </div>

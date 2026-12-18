@@ -14,10 +14,10 @@ const ArticlePagination = ({ article, category }: { article: Article; category: 
 
   return <nav className="article-pagination" aria-label="继续阅读">
     {(previous || next) && <div className="article-neighbors">
-      {previous && <Link to={previous.path} state={state} rel="prev">
+      {previous && <Link to={previous.path + '/'} state={state} rel="prev">
         <span>{branch ? '← 同一分支' : '← 上一篇'}</span><strong>{previous.title}</strong>
       </Link>}
-      {next && <Link to={next.path} state={state} rel="next">
+      {next && <Link to={next.path + '/'} state={state} rel="next">
         <span>{branch ? '同一分支 →' : '下一篇 →'}</span><strong>{next.title}</strong>
       </Link>}
     </div>}

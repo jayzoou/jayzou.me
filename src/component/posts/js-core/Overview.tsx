@@ -1,5 +1,5 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useContext, useState, type ReactNode } from 'react'
+import { LessonMap, MapActions, MapChapter } from '../../lab/LessonMap'
 import { chapterAt, jsChapters } from '../../../../shared/ai/chapters'
 import { articleHeadingsContext } from '../../articleHeadingsContext'
 import { lessonMode } from '../event-loop/lessonMode'
@@ -37,7 +37,6 @@ function Source({ id, pick }: { id: number; pick: (id: number) => void }) {
 }
 
 function Atlas({ start, dismiss }: { start: number; dismiss: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [id, select] = useState(start)
   const [open, expand] = useState(start ? groupFor(start) : -1)
   const [connection, connect] = useState(false)
@@ -46,61 +45,35 @@ function Atlas({ start, dismiss }: { start: number; dismiss: () => void }) {
     expand(groupFor(n))
     connect(false)
   }
-  function close() {
-    ref.current?.close()
-    dismiss()
-  }
-  useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
   const group = groups[open]
-  return <dialog className="js-box js-atlas" ref={ref} aria-label="JavaScript 全景图"
-    onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
-    <div className="js-sheet">
-      <div className="js-between"><strong>一段代码，四个问题</strong><button aria-label="关闭全景图" onClick={close}>×</button></div>
-      <Source id={id} pick={pick} />
-      <div className="js-questions">
-        {groups.map(({ label, nodes }, i) => <button key={label} data-tint={i} aria-pressed={open === i} onClick={() => pick(nodes[0])}>{label}？</button>)}
-      </div>
-      {group ? <>
-        <div className="js-buttons" data-tint={open}>
-          {group.nodes.map(n => <button key={n} aria-pressed={id === n && !connection} onClick={() => pick(n)}>{jsChapters[n - 1].title}</button>)}
-          <button aria-pressed={connection} onClick={() => connect(!connection)}>{group.nodes.length > 1 ? '看联系' : '看引用'}</button>
-        </div>
-        <div className="js-reason" role="status">{connection ? group.link : reasons[id - 1]}</div>
-        <a href={'#heading-' + id} onClick={() => {
-          close()
-          const target = document.getElementById('heading-' + id)
-          if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
-        }}>到第 {id} 章动手试试 →</a>
-      </> : <div className="js-reason">点一个问题，或者直接点上面带颜色的代码。</div>}
+  return <LessonMap title="JavaScript 全景图" dismiss={dismiss} className="js-box js-sheet">
+    <Source id={id} pick={pick} />
+    <div className="js-questions">
+      {groups.map(({ label, nodes }, i) => <button key={label} data-tint={i} aria-pressed={open === i} onClick={() => pick(nodes[0])}>{label}？</button>)}
     </div>
-  </dialog>
+    {group ? <>
+      <div className="js-buttons" data-tint={open}>
+        {group.nodes.map(n => <button key={n} aria-pressed={id === n && !connection} onClick={() => pick(n)}>{jsChapters[n - 1].title}</button>)}
+        <button aria-pressed={connection} onClick={() => connect(!connection)}>{group.nodes.length > 1 ? '看联系' : '看引用'}</button>
+      </div>
+      <div className="js-reason" role="status">{connection ? group.link : reasons[id - 1]}</div>
+      <MapChapter chapter={id}>到第 {id} 章动手试试 →</MapChapter>
+    </> : <div className="js-reason">点一个问题，或者直接点上面带颜色的代码。</div>}
+  </LessonMap>
 }
 
 export function MapLink() {
-  const { activeId, headings } = useContext(articleHeadingsContext)
-  const [menus, setMenus] = useState<{ side: Element; top: Element }>()
-  const [origin, show] = useState<HTMLElement>()
+  const { activeId } = useContext(articleHeadingsContext)
+  const [visible, show] = useState(false)
   const mode = useContext(lessonMode)
   const id = chapterAt(activeId)?.id ?? 0
-  useEffect(() => {
-    if (!headings.length) return
-    const side = document.querySelector('.content-with-toc > .toc')
-    const top = document.querySelector('main .article-actions')
-    if (side && top) setMenus({ side, top })
-  }, [headings])
   if (mode === 'read') return null
   return <>
-    <button className="js-link" onClick={e => show(e.currentTarget)}>查看全景图 ↗</button>
-    {menus && createPortal(<button className="js-rail" onClick={e => show(e.currentTarget)}>
-      <b>JS 全景图 ↗</b>
+    <button className="js-link" aria-haspopup="dialog" onClick={() => show(true)}>查看全景图 ↗</button>
+    <MapActions title="JS 全景图 ↗" open={() => show(true)}>
       {groups.map((g, i) => <span key={i} data-tint={i} data-active={g.nodes.includes(id)}>{g.label}</span>)}
-    </button>, menus.side)}
-    {menus && createPortal(<button className="article-action js-mobile" onClick={e => show(e.currentTarget)}>全景图</button>, menus.top)}
-    {origin && <Atlas start={id} dismiss={() => { show(undefined); origin.focus({ preventScroll: true }) }} />}
+    </MapActions>
+    {visible && <Atlas start={id} dismiss={() => show(false)} />}
   </>
 }
 

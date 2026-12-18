@@ -1,3 +1,5 @@
+import ViewSwitch from './ViewSwitch'
+import { askPath } from '../../lib/pageRoutes'
 import { ArrowUpRight } from 'lucide-react'
 import { ReplyJourney, ReplyLessons, TextRace, type ReplySource } from './ReplyJourney'
 import ui from './ReplyJourney.module.css'
@@ -224,7 +226,7 @@ function Simulator({ seed }: { seed?: Shared<'stream'> }) {
     : done && ending === '正常完成' ? text : ''
   return <>
     <h2>收到就显示，还是攒完再显示？</h2>
-    <p>本地模拟 · 使用固定示例，不改变首页对话或发送请求。</p>
+    <p>本地模拟 · 使用固定示例，不改变助手对话或发送请求。</p>
     <div className={styles.suggestions}>{(['正常完成', '主动停止', '意外断流'] as const).map(label =>
       <button type="button" key={label} aria-pressed={ending === label} onClick={() => {
         play(false); setCount(0); setEnding(label)
@@ -295,7 +297,7 @@ function Current({ home, onFocus, ...observe }: Observe & { onFocus: () => void;
   }
   if (!trace) return <section className={ui.start}>
     <h2>从一句提问开始</h2>
-    <p>选一句填入首页，点发送。看看阿橘查了什么，文字又是怎样出现在气泡里的。</p>
+    <p>选一句填入提问框，点发送。看看阿橘查了什么，文字又是怎样出现在气泡里的。</p>
     {[
       ['站内直达 · 无需模型', '有哪些关于闭包的文章？'],
       ['模型讲解 · 可能消耗额度', '讲讲闭包，推荐相关文章'],
@@ -303,10 +305,10 @@ function Current({ home, onFocus, ...observe }: Observe & { onFocus: () => void;
       <span><small>{hint}</small>{question}</span><ArrowUpRight size={17} aria-hidden/>
     </button>)}
     <button className={styles.primary} type="button" onClick={() => record(true)}>先看一次站内实录 <span>无需发送 →</span></button>
-    <button type="button" onClick={() => focus()}>去首页输入框 →</button>
-    <p>只观察本页最近一次请求。回放临时读取当前回复，刷新或离开首页即清空观测记录。</p>
+    <button type="button" onClick={() => focus()}>去提问框 →</button>
+    <p>只观察本页最近一次请求。回放临时读取当前回复，刷新或离开助手页即清空观测记录。</p>
   </section>
-  if (observe.replay && !trace.outcome) return <p>本轮仍在进行中，结束后可回放。首页可随时停止回复。</p>
+  if (observe.replay && !trace.outcome) return <p>本轮仍在进行中，结束后可回放。助手页可随时停止回复。</p>
   return <Timeline key={current ? trace.turn : 'record'} trace={trace} text={current ? home.readReply() : publicText} {...observe} recorded={!current}/>
 }
 
@@ -335,12 +337,11 @@ export default function ChatFlow({ home, onFocus, seed, lab, folded }: {
     return home.trace.subscribe(follow)
   }, [home, view])
   return <>
-    <div className={styles.tabs} role="group" aria-label="对话拆解视图">
-      {(['观察', '回放', '实验', '源码'] as const).map(tab =>
-        <button type="button" key={tab} aria-pressed={tab === view} onClick={() => {
-          setAutoplay(false); setFile(undefined); select(tab)
-        }}>{tab}</button>)}
-    </div>
+    <ViewSwitch label="对话拆解视图" options={['观察', '回放', '实验', '源码'] as const} value={view} select={tab => {
+      setAutoplay(false)
+      setFile(undefined)
+      select(tab)
+    }} />
     <div ref={content} className={styles.content} key={view}>
       {view === '实验' ? <Labs seed={seed} initial={lab} /> : view === '源码' ? <Source file={file}/> : home
         ? <Current onFocus={onFocus} home={home} recorded={recorded} record={show => {
@@ -349,8 +350,8 @@ export default function ChatFlow({ home, onFocus, seed, lab, folded }: {
           if (content.current) content.current.scrollTop = 0
         }} folded={folded} replay={view === '回放'} autoplay={autoplay}
           onReplay={() => { setAutoplay(true); select('回放') }} source={key => { setFile(key); select('源码') }}/>
-        : <><h2>观察一次首页对话</h2><p>打开首页发送消息，或切换到「实验」在本地模拟流式回复。</p>
-          <Link to="/#explore=reply">前往首页 →</Link></>}
+        : <><h2>观察一次助手对话</h2><p>打开「问阿橘」发送消息，或切换到「实验」在本地模拟流式回复。</p>
+          <Link to={askPath + '#explore=reply'}>问阿橘 →</Link></>}
       <ReplyLessons/>
     </div>
   </>

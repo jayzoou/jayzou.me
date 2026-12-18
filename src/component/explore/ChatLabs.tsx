@@ -24,7 +24,7 @@ export function RankingLab({ search, seed }: { search?: Search; seed?: Shared<'r
     <strong>{seed?.ranking ? '分享的检索副本 · 本地试算' : search ? '本次检索 · 本地试算' : '本地样本 · 关键词检索'}</strong>
     {ranking.algorithm === 'bm25' ? <p>章节 BM25 · {groups} 个检索词，至少命中 {required} 个。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>
       : <p>{groups} 组关键词中有 {required} 组必须命中，同义词任一匹配即可。扫描 {scanned} 篇，得到 {matched} 篇候选。</p>}
-    {!matched ? <p>{ranking.algorithm ? '没有足够的章节证据。' : required ? '没有文章满足全部必选组。可以在首页减少限定词后重试。' : '没有可检索的关键词，试试「闭包」。'}</p> : <>
+    {!matched ? <p>{ranking.algorithm ? '没有足够的章节证据。' : required ? '没有文章满足全部必选组。可以在「问阿橘」减少限定词后重试。' : '没有可检索的关键词，试试「闭包」。'}</p> : <>
       {ranking.algorithm === 'bm25' ? <>
         <small>正文按词频、稀有度和片段长度计分，标题、摘要、节标题和已登记的实验词加权。再按词覆盖率和段落类型调整，取每篇最高分片段。显示的各项已缩放取整。</small>
         <p>通过初筛后，保留最高分的 52% 及以上，本次为 {cutoff} 分。</p>
@@ -76,7 +76,7 @@ export function AgentLab({ call, seed }: { call?: ToolEvent; seed?: Shared<'agen
   return <section className={styles.lab} aria-label="Agent 工具实验">
     <strong>本地模拟 · {label}</strong>
     <p>{name} · {field}</p>
-    <small>首页实时模型最多 {chatStepLimit} 步，工具串行执行。这里仅推演分支，不执行工具或发送请求。</small>
+    <small>助手实时模型最多 {chatStepLimit} 步，工具串行执行。这里仅推演分支，不执行工具或发送请求。</small>
     <label className={styles.range}>起始步骤<input type="range" min="1" max={chatStepLimit} value={step}
       onChange={e => { setStep(e.target.valueAsNumber); setCursor(0) }} /><span>{step} / {chatStepLimit}</span></label>
     <div className={styles.suggestions}>{(['成功', '参数错误', '执行失败'] as const).map(value =>

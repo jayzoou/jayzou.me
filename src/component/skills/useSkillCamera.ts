@@ -55,7 +55,7 @@ export function useSkillCamera(
     if (!size.width || !size.height) return
     const extentX = Math.max(Math.abs(bounds.left), Math.abs(bounds.right)) * 2
     const extentY = compact ? bounds.bottom - bounds.top : Math.max(Math.abs(bounds.top), Math.abs(bounds.bottom)) * 2
-    const zoom = clamp(Math.min((size.width - 24) / extentX, (size.height - 32) / extentY), minScale, 1)
+    const zoom = clamp(Math.min((size.width - (compact ? 16 : 24)) / extentX, (size.height - 32) / extentY), minScale, 1)
     const y = compact ? -(bounds.top + bounds.bottom) / 2 * zoom : 0
     move({ x: 0, y, scale: zoom }, animate)
   }, [bounds, compact, move, size])

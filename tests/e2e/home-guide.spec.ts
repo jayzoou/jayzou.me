@@ -6,7 +6,7 @@ test('short phone keeps the composer in view and the skills preview preserves th
   await page.setViewportSize({ width: 320, height: 568 })
   const calls: string[] = []
   page.on('request', req => { if (req.url().includes('/api/')) calls.push(req.url()) })
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.locator('#chat-input')
   await expect(input).toBeEnabled()
   const send = page.getByRole('button', { name: '发送', exact: true })
@@ -28,10 +28,10 @@ test('short phone keeps the composer in view and the skills preview preserves th
   expect(calls).toEqual([])
 })
 
-test('home shortcuts preserve a draft and open a local debounce demo', async ({ page }) => {
+test('assistant shortcuts preserve a draft without sending a question', async ({ page }) => {
   const calls: string[] = []
   page.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })
-  await page.goto('/')
+  await page.goto('/ask/')
   const shortcuts = page.getByRole('group', { name: '快捷入口' })
   const composer = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await shortcuts.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
@@ -39,26 +39,13 @@ test('home shortcuts preserve a draft and open a local debounce demo', async ({ 
   await shortcuts.getByRole('button', { name: '这个网站是怎么做的？' }).click()
   await page.getByRole('button', { name: '保留原文' }).click()
   await expect(composer).toHaveValue('介绍一下 Jay 的技术背景')
-
-  const trigger = shortcuts.getByRole('button', { name: '打开防抖 Demo' })
-  await trigger.click()
-  const demo = page.getByRole('dialog', { name: '防抖搜索 Demo' })
-  const keyword = demo.getByRole('searchbox', { name: '输入关键词' })
-  await keyword.fill('Vue')
-  await expect(demo.getByRole('status')).toHaveText('Vue')
-  await keyword.fill('React')
-  await keyword.fill('React 状态')
-  await expect(demo.getByRole('status')).toHaveText('React 状态')
-  await page.keyboard.press('Escape')
-  await expect(demo).toHaveCount(0)
-  await expect(trigger).toBeFocused()
-  await expect(composer).toHaveValue('介绍一下 Jay 的技术背景')
+  await expect(shortcuts.getByRole('button')).toHaveCount(3)
   expect(calls).toEqual([])
 })
 
 test('first question, first line and one recommendation stay together on a phone', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/ask/')
   const requests: string[] = []
   page.on('request', req => { if (req.url().endsWith('/api/chat')) requests.push(req.postData() ?? '') })
   const input = page.locator('#chat-input')
@@ -106,7 +93,7 @@ test('first question, first line and one recommendation stay together on a phone
 })
 
 test('expanded sources return without a replay, editing a reply never overwrites an unfinished question', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   let sent = 0
   page.on('request', req => { if (req.url().endsWith('/api/chat')) sent++ })
   const input = page.locator('#chat-input')
@@ -132,14 +119,14 @@ test('expanded sources return without a replay, editing a reply never overwrites
 
 test('the header is the only cat and reacts to the question and the live reply', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date(2026, 6, 1, 9))
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.locator('#chat-input')
   const cat = page.locator('.site-brand-cat')
   const pupil = cat.locator('circle').first()
   await expect(input).toHaveAttribute('placeholder', /早上好.*阿橘/)
   await expect(page.locator('svg[viewBox="0 0 64 64"]')).toHaveCount(1)
   await expect(cat).toBeVisible()
-  await expect(page.locator('.chat-welcome')).not.toContainText('阿橘')
+  await expect(page.locator('.chat-welcome h1')).toHaveText('问阿橘')
   await page.screenshot({ animations: 'disabled', scale: 'css', path: info.outputPath('welcome.png') })
   await input.focus()
   await expect(cat).toHaveAttribute('data-activity', 'focused')
@@ -186,7 +173,7 @@ test('the header is the only cat and reacts to the question and the live reply',
 test('reduced motion keeps the cat still and a new conversation picks up the local time', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.clock.setFixedTime(new Date(2026, 6, 1, 15))
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.locator('#chat-input')
   const cat = page.locator('.site-brand-cat')
   await expect(input).toHaveAttribute('placeholder', /下午好/)
@@ -203,7 +190,7 @@ test('reduced motion keeps the cat still and a new conversation picks up the loc
 })
 
 test('a reader follows the counters link to the article, returns and changes chapters and topics', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.locator('#chat-input')
   const requests: string[] = []
   page.on('request', r => { if (r.url().endsWith('/api/chat')) requests.push(r.postData() ?? '') })

@@ -1,0 +1,36 @@
+.lab-playback {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs);
+  container-type: inline-size;
+  width: 100%; margin-block: var(--space-sm) var(--space-xs);
+  font-variant-numeric: tabular-nums;
+}
+.prose .lab-playback button[type=button] {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2xs);
+  flex: none; min-width: var(--control-height); min-height: var(--control-height);
+  padding: 0; border: 0; border-radius: var(--radius-control);
+  font: 550 var(--text-control)/1.4 var(--font-body);
+  color: var(--color-text); background: transparent;
+  transition: background-color var(--motion-tap), scale var(--motion-tap);
+}
+.prose .lab-playback button[type=button]:enabled:hover { background: var(--color-hover); }
+.prose .lab-playback button[type=button].play-toggle { padding-inline: var(--space-sm); background: var(--color-brand); color: #332313; }
+.prose .lab-playback button.play-toggle:enabled:hover { background: color-mix(in srgb, var(--color-brand), white 17%); }
+.prose .lab-playback button[type=button]:active:enabled { scale: var(--press-scale); }
+.prose .lab-playback button[type=button]:disabled { opacity: .38; cursor: default; }
+.prose .lab-playback input[type=range] {
+  display: block; flex: 1; width: 0; min-width: 0; height: var(--control-height);
+  margin: 0; padding: 0; accent-color: var(--color-brand); cursor: pointer;
+}
+.prose .lab-playback small { margin: 0; color: var(--color-muted); font-size: var(--text-caption); white-space: nowrap; }
+@container (width < 23rem) {
+  .prose .lab-playback small { display: none; }
+  .prose .lab-playback .play-toggle svg { display: none; }
+  .prose .lab-playback button[type=button].play-toggle { padding-inline: var(--space-xs); }
+}
+/* With a fourth action, give scrubbing its own row on small phones. */
+@container (width < 19rem) {
+  .prose .lab-playback:has(button:nth-of-type(4)) input[type=range] {
+    order: 1; flex-basis: calc(100% - 5rem);
+  }
+  .prose .lab-playback:has(button:nth-of-type(4)) small { order: 2; display: block; }
+}

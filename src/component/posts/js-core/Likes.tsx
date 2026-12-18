@@ -4,7 +4,7 @@ import { jsChapters } from '../../../../shared/ai/chapters'
 import { Can } from '../vue/Can'
 import { lessonMode } from '../event-loop/lessonMode'
 import { Lab, Choices } from './Reading'
-import { Playback } from './Playback'
+import { Playback } from '../../lab/Playback'
 import { MapLink } from './Overview'
 import './lesson.css'
 

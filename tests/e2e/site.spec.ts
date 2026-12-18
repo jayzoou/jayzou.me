@@ -5,7 +5,7 @@ test.use({ mockApi: false })
 test('site question opens a reusable card and isolated experiments', async ({ page }, info) => {
   let sends = 0
   page.on('request', request => { if (request.url().endsWith('/api/chat')) sends++ })
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.locator('#chat-input').fill('这个网站是怎么做的？')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const card = page.getByRole('region', { name: '站点探索' })
@@ -50,7 +50,7 @@ test('site question opens a reusable card and isolated experiments', async ({ pa
 })
 
 test('site requests resolve a specific lab, contextual recommendations and a tour', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   const cards = page.getByRole('region', { name: '站点探索' })
   const panel = page.getByRole('complementary', { name: '拆开看看' })
@@ -76,7 +76,7 @@ test('site requests resolve a specific lab, contextual recommendations and a tou
 })
 
 test('locating an original is separate from opening its sandbox and switching requires confirmation', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('帮我定位页头小猫')
   await page.getByRole('button', { name: '发送', exact: true }).click()

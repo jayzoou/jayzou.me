@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 
 test.use({ mockApi: false })
 async function home(page: Page) {
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.locator('#chat-input')).toBeEnabled()
   return page.getByRole('complementary', { name: '拆开看看' })
 }
@@ -76,7 +76,7 @@ test('closing observation leaves the request active, stop and retry are distinct
 test('an observer opened before submission leaves the real composer accessible and distinguishes a broken stream', async ({ page }) => {
   const panel = await home(page)
   await inspectChat(page)
-  await panel.getByRole('button', { name: /去首页输入框/ }).click()
+  await panel.getByRole('button', { name: /去提问框/ }).click()
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await expect(input).toBeFocused()
   await input.click({ timeout: 4000 })
@@ -170,7 +170,7 @@ test('parallel tool IDs are paired on failure without displaying raw input or er
   await expect(list).not.toContainText('private-')
 })
 
-test('a real homepage reply opens its own trace, reads the wire size and rewinds without another request', async ({ page }) => {
+test('a real assistant reply opens its own trace, reads the wire size and rewinds without another request', async ({ page }) => {
   const panel = await home(page)
   const input = page.locator('#chat-input')
   const button = (name: string) => panel.getByRole('button', { name, exact: true })

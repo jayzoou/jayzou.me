@@ -1,29 +1,17 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
-import { MDXProvider } from '@mdx-js/react'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
 import { sharePrefix, ExploreActive, ExploreEntry, type Destination, type ExploreRequest } from '../lib/explore/entry'
 import ExploreBoundary from './explore/ExploreBoundary'
 import NavBar from './NavBar'
-import TableOfContents from './TableOfContents'
-import ArticleHeadings from './ArticleHeadings'
-import ArticlePagination from './ArticlePagination'
-import ArticleTable from './ArticleTable'
-import CodeBlock from './CodeBlock'
-import { Heading2, Heading3 } from './HeadingAnchor'
-import ArticleAssistant from './ai/ArticleAssistant'
-import ArticleReturnLink from './ArticleReturnLink'
-import { normalizeRoute } from '../lib/pageRoutes'
-import { useStudyEntry } from '../lib/ai/studyEntry'
+import { askPath, normalizeRoute } from '../lib/pageRoutes'
 import { ReadingIndex, useReadingIndex } from '../lib/ai/readingIndex'
 import { SetGuideActivity, type GuideActivity } from '../lib/ai/guideActivity'
-
-const StudyProgress = lazy(() => import('./ai/StudyProgress'))
-const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
 const Layout = () => {
   const { pathname, hash, key, search, state } = useLocation()
   const navigate = useNavigate()
+  const assistant = normalizeRoute(pathname) === normalizeRoute(askPath)
   const [request, setRequest] = useState<ExploreRequest>()
   const [activity, setActivity] = useState<GuideActivity>('idle')
   const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => {
@@ -32,13 +20,17 @@ const Layout = () => {
       : { trigger, intent, link: previous?.link, sequence: previous?.sequence })
   }, [])
   useEffect(() => {
-    if (pathname === '/' && (hash === sharePrefix + 'reply' || hash === sharePrefix + 'reply-demo')) {
+    const reply = hash === sharePrefix + 'reply' || hash === sharePrefix + 'reply-demo'
+    if (pathname === '/' && reply) {
+      // Preserve existing links to the reply inspector after moving the composer.
+      void navigate({ pathname: askPath, hash, search }, { replace: true, state })
+    } else if (assistant && reply) {
       setRequest({ intent: 'trace', sequence: 0 })
     } else if (hash === sharePrefix + 'article' && getArticleEntry(pathname)?.article.status === 'published') {
       setRequest({ intent: 'article', sequence: 0 })
     } else if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
-    else if (pathname !== '/') setRequest(previous => previous?.intent === 'trace' && !previous.trigger ? undefined : previous)
-  }, [hash, pathname, key])
+    else if (!assistant) setRequest(previous => previous?.intent === 'trace' && !previous.trigger ? undefined : previous)
+  }, [hash, pathname, key, assistant, navigate, search, state])
   const exit = useCallback(() => {
     const trigger = request?.trigger
     setRequest(undefined)
@@ -52,9 +44,6 @@ const Layout = () => {
   const entry = getArticleEntry(pathname)
   const published = entry?.article.status === 'published' ? entry : undefined
   const readingIndex = useReadingIndex(!!published)
-  const showStudy = useStudyEntry(published?.article.path, state)
-  const category = published?.category
-  const standalone = published && category?.path === published.article.path
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
   const [transition, setTransition] = useState({ path: pathname, key: 0 })
@@ -81,26 +70,22 @@ const Layout = () => {
     } else robots?.remove()
   }, [pathname])
 
-  const content = <div className={category ? 'content-with-toc' : 'content-container'}>
-    {category && <TableOfContents />}
-    <main key={transition.key} className={`page-content ${pageClass}`} data-entering={transition.key > 0 || undefined}>
-      {category && <div className="article-category"><ArticleReturnLink categoryPath={category.path}>← {category.label}</ArticleReturnLink></div>}
-      {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} /></Suspense>}
-      <MDXProvider components={mdxComponents}><Outlet /></MDXProvider>
-      {published && showStudy && <Suspense fallback={null}><StudyProgress path={published.article.path} footer /></Suspense>}
-      {published && !standalone && <ArticlePagination {...published} />}
-    </main>
-  </div>
+  const entering = transition.key > 0
+  const content = published
+    ? <ReadingIndex.Provider value={readingIndex}><Outlet key={published.article.path} context={entering} /></ReadingIndex.Provider>
+    : <div className="content-container">
+        <main key={transition.key} id="page-content" tabIndex={-1} className={`page-content ${pageClass}`} data-entering={entering || undefined}>
+          <Outlet />
+        </main>
+      </div>
 
   return <ExploreEntry.Provider value={open}>
     <ExploreActive.Provider value={!!request}>
-      <div className={`site-layout${pathname === '/' ? ' site-layout-home' : ''}`}>
-        <NavBar activity={pathname === '/' && !request ? activity : 'idle'} />
+      <div className={`site-layout${assistant ? ' site-layout-ask' : ''}`}>
+        <NavBar activity={assistant && !request ? activity : 'idle'} />
         <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
         <SetGuideActivity.Provider value={setActivity}>
-          {published ? <ArticleHeadings key={published.article.path} path={published.article.path}>
-            <ReadingIndex.Provider value={readingIndex}>{content}</ReadingIndex.Provider>
-          </ArticleHeadings> : content}
+          {content}
         </SetGuideActivity.Provider>
         <ScrollRestoration storageKey="jay-scroll-positions" />
       </div>

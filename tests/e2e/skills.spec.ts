@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures'
 
-test('homepage skill lights follow the themed curves, pause between laps, and respect reduced motion', async ({ page, isMobile }) => {
+test('assistant skill lights follow the themed curves, pause between laps, and respect reduced motion', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('/')
+  await page.goto('/ask/')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
   if (isMobile) {
     await expect(preview).toBeHidden()
@@ -111,12 +111,12 @@ test('homepage skill lights follow the themed curves, pause between laps, and re
   await expect(preview.locator('svg path:not([data-direction])')).toHaveCount(4)
 })
 
-test('the homepage opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
+test('the assistant opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
   const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
   const graphChunk = `/${manifest['pages/skills/Index.mdx'].file}`
   const requests: string[] = []
   page.on('request', request => requests.push(new URL(request.url()).pathname))
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
   await expect(preview).toBeInViewport()
@@ -150,6 +150,7 @@ test('the homepage opens the selected skill direction and the series link return
   await expect(series).toBeVisible()
 
   await page.getByRole('link', { name: 'Jay Zou 首页' }).click()
+  await page.getByRole('link', { name: /问阿橘/ }).click()
   await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await expect(preview).toHaveCount(0)
@@ -227,4 +228,52 @@ test('the complete graph supports moving, zooming, and a readable list', async (
   await expect(stage).toHaveCount(0)
   await expect(page.getByRole('link', { name: '查看系列 · 算法' })).toHaveAttribute('href', '/posts/algorithm')
   await expect(page.getByRole('link', { name: '阅读文章 · 二分查找' })).toHaveAttribute('href', '/posts/algorithm/binary_search')
+})
+
+test('switching views keeps the chosen skill and its reading link within reach', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/skills/')
+  const stage = page.getByRole('region', { name: '技能图谱画布' })
+  const topic = stage.getByRole('button', { name: '二分查找', exact: true })
+  if (isMobile) await topic.tap()
+  else await topic.click()
+  const detail = page.getByRole('complementary', { name: '技能详情' })
+  await expect(detail.getByRole('link', { name: '阅读文章 · 二分查找' })).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/\?skill=binary-search$/)
+  const views = page.getByRole('group', { name: '浏览方式' })
+  await views.getByRole('button', { name: '列表' }).click()
+  const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '二分查找' }) })
+  await expect(item).toBeFocused()
+  await expect(item).toHaveAttribute('aria-current', 'true')
+  await expect(item.getByRole('link')).toBeInViewport({ ratio: 1 })
+  await expect(views).toBeInViewport({ ratio: 1 })
+  await views.getByRole('button', { name: '图谱' }).click()
+  await expect(topic).toHaveAttribute('aria-pressed', 'true')
+  await expect(topic).toBeInViewport({ ratio: 1 })
+  await detail.getByRole('button', { name: '返回总览' }).click()
+  await expect(page).toHaveURL(/\/skills\/$/)
+  await expect(stage).toBeFocused()
+  await expect(stage.getByRole('button', { name: 'Vue' })).toBeVisible()
+})
+
+test('the overview leaves controls accessible when exploring a branch or panning on touch', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/skills/')
+  const stage = page.getByRole('region', { name: '技能图谱画布' })
+  if (isMobile) {
+    const gestures = page.getByRole('button', { name: '触屏手势' })
+    await gestures.tap()
+    await expect(stage).toHaveCSS('touch-action', 'none')
+    await stage.getByRole('button', { name: 'Map 与 Set' }).evaluate(element => element.scrollIntoView({ block: 'end' }))
+    await expect(gestures).toBeInViewport({ ratio: 1 })
+    await gestures.tap()
+    await expect(stage).toHaveCSS('touch-action', 'pan-y pinch-zoom')
+  } else {
+    const shortcuts = page.getByRole('group', { name: '切换方向' })
+    await shortcuts.getByRole('button', { name: /后端/ }).click()
+    await expect(stage.getByRole('button', { name: '后端' })).toHaveAttribute('aria-pressed', 'true')
+    await shortcuts.getByRole('button', { name: /算法/ }).click()
+    await expect(stage.getByRole('button', { name: '算法与数据结构' })).toBeInViewport({ ratio: 1 })
+    await expect(stage.getByRole('button', { name: 'SSE' })).toHaveCount(0)
+  }
 })

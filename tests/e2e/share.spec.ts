@@ -5,7 +5,7 @@ test.use({ mockApi: false })
 
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
 async function start(page: Page, name: RegExp) {
-  await page.goto('/?draft=private')
+  await page.goto('/ask/?draft=private')
   await openExplorer(page)
   const panel = panelOf(page)
   await panel.getByRole('button', { name }).click()
@@ -56,7 +56,7 @@ test('sharing restores cat geometry, comparison and a clean local undo history',
 })
 
 test('copy denial offers a manual link and a different hash replaces the graph safely', async ({ page }) => {
-  const panel = await start(page, /技能图谱.*首页技能预览/)
+  const panel = await start(page, /技能图谱.*助手页技能预览/)
   await panel.getByRole('button', { name: '实验', exact: true }).click()
   await panel.getByRole('button', { name: '横向' }).click()
   const slider = panel.getByRole('slider', { name: '终点控制距离' })
@@ -152,7 +152,7 @@ test('article sharing reopens the selected subview and leaves ordinary section n
 })
 
 test('a real retrieval shares public scores without the question, answer or a second API request', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/ask/')
   const sent: string[] = []
   page.on('request', req => { if (req.url().endsWith('/api/chat')) sent.push(req.url()) })
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })

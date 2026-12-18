@@ -1,6 +1,6 @@
 .preview {
   --flow-duration: 6.7s;
-  width: min(100%, 42rem);
+  width: min(100%, 47.5rem);
   margin: .6rem auto 0;
   container-type: inline-size;
   position: relative;
@@ -53,13 +53,13 @@
 .center, .direction, .topic { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
 .center {
   position: relative;
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 0 .65rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-chat-composer);
   color: var(--color-bright);
-  font-size: .83rem;
+  font-size: var(--text-caption);
 }
 .launchLine {
   position: absolute;
@@ -70,23 +70,26 @@
   pointer-events: none;
   opacity: 0;
 }
-.direction { min-height: 28px; padding-inline: .45rem; font-size: .83rem; color: var(--color-bright); }
+.direction { min-height: 36px; padding-inline: .45rem; font-size: var(--text-caption); color: var(--color-bright); }
 .direction span { color: var(--color-muted); font-size: .75em; }
-.topics { display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem .25rem; margin: .12rem 0 0; }
+.topics { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); margin: .12rem 0 0; }
 .topic {
-  min-height: 24px;
-  min-width: 24px;
-  padding: .12rem .33rem;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-chat-composer);
+  min-height: 30px;
+  min-width: 30px;
+  padding: .125rem .375rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
   color: var(--color-muted);
-  font-size: .72rem;
+  font-size: .8125rem;
   line-height: 1.2;
 }
 .center:is(:hover, :focus-visible) .centerArrow,
 .direction:is(:hover, :focus-visible), .topic:is(:hover, :focus-visible) { color: var(--color-brand); }
-.topic:is(:hover, :focus-visible) { border-color: var(--color-brand); }
+.topic:is(:hover, :focus-visible) { background: var(--color-mark); }
+@media (pointer: coarse) {
+  .direction { min-height: var(--control-height); }
+  .topic { min-height: 36px; min-width: 36px; }
+}
 @container (min-width: 33rem) {
   .directions { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 1.55rem; }
 }

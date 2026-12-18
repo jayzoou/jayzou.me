@@ -2,6 +2,17 @@ import { test, expect, openExplorer } from './fixtures'
 import type { Page } from '@playwright/test'
 
 const panelOf = (page: Page) => page.getByRole('complementary', { name: '拆开看看' })
+async function sendQuestion(page: Page, isMobile: boolean) {
+  const panel = panelOf(page)
+  const input = panel.getByRole('textbox', { name: '询问当前拆解' })
+  const draft = await input.inputValue()
+  await input.press('Enter')
+  if (isMobile) {
+    await expect(input).toHaveValue(draft + '\n')
+    await panel.getByRole('button', { name: '发送', exact: true }).click()
+  }
+}
+
 async function open(page: Page, url = '/') {
   await page.goto(url)
   await openExplorer(page)
@@ -13,7 +24,7 @@ async function open(page: Page, url = '/') {
 test('explore loads on demand, observes the header and isolates cat changes from the page', async ({ page, isMobile }) => {
   const resources: string[] = []
   page.on('request', r => resources.push(new URL(r.url()).pathname))
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const input = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
   await input.fill('留下草稿')
@@ -57,8 +68,8 @@ test('explore loads on demand, observes the header and isolates cat changes from
 })
 
 test('the preview and the skills canvas share a curve experiment and switch live sources', async ({ page }) => {
-  const panel = await open(page)
-  await panel.getByRole('button', { name: /技能图谱.*首页技能预览/ }).click()
+  const panel = await open(page, '/ask/')
+  await panel.getByRole('button', { name: /技能图谱.*助手页技能预览/ }).click()
   await expect(panel.getByText('预览宽度')).toBeVisible()
   await panel.getByRole('link', { name: '打开完整技能图谱' }).click()
   await expect(panel.getByText('画布宽度')).toBeVisible()
@@ -117,7 +128,7 @@ test('opening the inspector during a reply keeps the real stop button accessible
     await gate
     await route.abort().catch(() => {})
   })
-  await page.goto('/')
+  await page.goto('/ask/')
   await page.locator('#chat-input').fill('介绍一下 Jay 的技术背景')
   await page.getByRole('button', { name: '发送', exact: true }).click()
   const stop = page.getByRole('button', { name: '停止生成' })
@@ -134,12 +145,12 @@ test('opening the inspector during a reply keeps the real stop button accessible
 
 test.describe('explore with compiled assistant API', () => {
   test.use({ mockApi: false })
-  test('answers follow current parameters and stay separate from the home draft and other experiments', async ({ page }) => {
+  test('answers follow current parameters and stay separate from the home draft and other experiments', async ({ page, isMobile }) => {
     const requests: string[] = []
     page.on('request', request => {
       if (request.url().endsWith('/api/chat')) requests.push(request.postData() ?? '')
     })
-    const panel = await open(page)
+    const panel = await open(page, '/ask/')
     const draft = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
     await draft.fill('首页私有草稿')
     await panel.getByRole('button', { name: /交互小猫/ }).click()
@@ -159,12 +170,12 @@ test.describe('explore with compiled assistant API', () => {
     await assistant.click()
     await expect(panel.getByText(/实验上下文已更新/)).toBeVisible()
     await panel.getByRole('textbox').fill('撤销后呢')
-    await panel.getByRole('textbox').press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(log).toContainText('最近一次撤销为转头幅度 0° → 8°')
     await expect(panel.getByRole('button', { name: '解释刚才的变化' })).toBeVisible()
     expect(requests[1]).toContain('刚才的调整')
     await panel.getByRole('button', { name: '返回功能列表' }).click()
-    await panel.getByRole('button', { name: /技能图谱.*首页技能预览/ }).click()
+    await panel.getByRole('button', { name: /技能图谱.*助手页技能预览/ }).click()
     await experiment.click()
     await panel.getByRole('button', { name: '横向' }).click()
     await assistant.click()
@@ -202,7 +213,7 @@ test.describe('exploration retry', () => {
 
 test.describe('controlled demonstrations', () => {
   test.use({ mockApi: false })
-  test('cat proposals require confirmation, apply atomically and support natural language undo', async ({ page }) => {
+  test('cat proposals require confirmation, apply atomically and support natural language undo', async ({ page, isMobile }) => {
     const panel = await open(page)
     await panel.getByRole('button', { name: /交互小猫/ }).click()
     const tab = panel.getByRole('button', { name: '问助手' })
@@ -211,7 +222,7 @@ test.describe('controlled demonstrations', () => {
     await tab.click()
     const input = panel.getByRole('textbox')
     await input.fill('把转头幅度调到15度，和原版对比')
-    await input.press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(confirm).toBeVisible()
     await expect(panel.getByText('原版参数', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: '取消', exact: true }).click()
@@ -230,7 +241,7 @@ test.describe('controlled demonstrations', () => {
     await tab.click()
     await input.fill('撤销上一步')
     const undo = page.waitForRequest(req => req.url().endsWith('/api/chat'))
-    await input.press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(panel.getByRole('log')).toContainText('已应用 · 转头幅度 8° → 15°')
     const request = (await undo).postDataJSON()
     expect(request.explore).toMatchObject({
@@ -247,15 +258,15 @@ test.describe('controlled demonstrations', () => {
     await expect(panel.getByRole('button', { name: '对比原版' })).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('a graph edit expires an old proposal, and invalid requests leave the experiment intact', async ({ page }) => {
-    const panel = await open(page)
-    await panel.getByRole('button', { name: /技能图谱.*首页技能预览/ }).click()
+  test('a graph edit expires an old proposal, and invalid requests leave the experiment intact', async ({ page, isMobile }) => {
+    const panel = await open(page, '/ask/')
+    await panel.getByRole('button', { name: /技能图谱.*助手页技能预览/ }).click()
     const tab = panel.getByRole('button', { name: '问助手' })
     await tab.click()
     const input = panel.getByRole('textbox')
     const confirm = panel.getByRole('button', { name: '确认演示' })
     await input.fill('改成横向，起点控制距离调到75%，和原版对比')
-    await input.press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(confirm).toBeVisible()
     await panel.getByRole('button', { name: '实验', exact: true }).click()
     await panel.getByRole('slider', { name: '起点控制距离' }).press('Home')
@@ -263,7 +274,7 @@ test.describe('controlled demonstrations', () => {
     await expect(panel.getByText(/方案已过期/)).toBeVisible()
     await expect(confirm).toHaveCount(0)
     await input.fill('起点调到200%，并对比原版')
-    await input.press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(panel.getByRole('log')).toContainText('未修改实验')
     await expect(confirm).toHaveCount(0)
     await panel.getByRole('button', { name: '试试演示' }).click()
@@ -322,14 +333,14 @@ test.describe('guided tours', () => {
     await expect(panel.getByText(/本机探索历史/)).toHaveCount(0)
   })
 
-  test('assistant routes to AI engineering, supports custom order and pauses on detours', async ({ page }) => {
+  test('assistant routes to AI engineering, supports custom order and pauses on detours', async ({ page, isMobile }) => {
     const panel = await open(page)
     const click = async (name: string | RegExp) => panel.getByRole('button', { name }).click()
     await click(/交互小猫/)
     await click('问助手')
     const goal = '我比较熟悉前端，想重点看看你的 AI 工程实现'
     await panel.getByRole('textbox').fill(goal)
-    await panel.getByRole('textbox').press('Enter')
+    await sendQuestion(page, isMobile)
     await expect(panel.getByRole('textbox', { name: '导览目标' })).toHaveValue(goal)
     await click(/让助手规划/)
     await expect(panel.getByRole('status').filter({ hasText: '助手规划 · 请确认路线' })).toBeVisible()

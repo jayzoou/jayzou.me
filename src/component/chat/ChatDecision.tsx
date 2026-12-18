@@ -41,7 +41,7 @@ export default function ChatDecision({ decision, close }: { decision: Decision; 
     <div className="chat-decision-copy" id="chat-decision-copy">
       {decision.kind === 'privacy' ? <>
         {decision.hasContent && (decision.enable
-          ? <p>将清除这个标签页已保存的对话和草稿。仍可继续聊天，刷新或离开首页后内容消失。</p>
+          ? <p>将清除这个标签页已保存的对话和草稿。仍可继续聊天，刷新或离开助手页后内容消失。</p>
           : <p>当前对话和草稿将保存在这个标签页，刷新后可继续。</p>)}
         {decision.hasUndo && <p>切换后将无法撤销刚才的新对话。</p>}
       </> : <>

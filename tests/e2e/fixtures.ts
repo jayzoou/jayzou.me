@@ -48,15 +48,6 @@ async function fixtureResponse(pathname: string, body: unknown) {
   return { status: 200, headers, body: await response.text() }
 }
 
-// Keep model downloads and inference outside smoke tests; the UI still loads,
-// awaits ready, classifies the default image, and accepts uploaded files.
-const modelModule = `export async function createImageClassifier() {
-  await new Promise(resolve => setTimeout(resolve, 30))
-  return {
-    async classify() { return [{label: 'Smoke test cat', confidence: 0.99}] }
-  }
-}`
-
 export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; expectedChatStatus: number | undefined }>({
   mockApi: [process.env.E2E_REAL_API !== '1', { option: true }],
   expectedChatStatus: [undefined, { option: true }],
@@ -75,7 +66,6 @@ export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; ex
         errors.push(`HTTP ${response.status()}: ${response.url()}`)
       }
     })
-    await page.route(/\/assets\/imageClassifier-[\w-]+\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: modelModule }))
     await page.route('**/api/**', async route => {
       const api = new URL(route.request().url())
       if (mockApi) return route.fulfill(await fixtureResponse(api.pathname, route.request().postDataJSON()))

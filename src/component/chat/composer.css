@@ -1,0 +1,60 @@
+/* Shared by the assistant page and the independently loaded inspector. */
+.chat-composer {
+  background: var(--color-chat-composer);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-sm);
+  box-shadow: 0 4px 15px #0002;
+  transition: border-color var(--motion-panel), box-shadow var(--motion-panel);
+}
+.chat-composer:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px var(--color-mark);
+}
+.chat-composer textarea {
+  display: block;
+  resize: none;
+  min-width: 0;
+  width: 100%;
+  min-height: 30px;
+  max-height: min(10rem, 24dvh);
+  padding: 1px var(--space-2xs) 3px;
+  background: transparent;
+  color: var(--color-bright);
+  border: 0;
+  font: 400 var(--text-body)/26px var(--font-body);
+  outline: none;
+  caret-color: var(--color-brand);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.chat-composer textarea::placeholder { color: var(--color-muted); }
+.chat-composer button.chat-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: var(--color-bg);
+}
+.chat-composer button.chat-send:disabled { background: var(--color-hover); color: var(--color-muted); opacity: 1; }
+.chat-composer button.chat-send:enabled:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--color-brand), white 18%);
+  color: var(--color-bg);
+}
+.chat-composer button.chat-send:focus-visible { outline-color: var(--color-bg); outline-offset: -4px; }
+.chat-composer button.chat-send:enabled:active { background: var(--color-brand); scale: var(--press-scale); }
+.chat-send > * { animation: fade-in var(--motion-tap) ease-out both; }
+.chat-stop-icon { width: 13px; height: 13px; background: currentColor; border-radius: 3px; }
+.draft-count { display: block; text-align: right; font-size: .75rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.chat-reply-status {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs);
+  margin-block: var(--space-xs); padding: var(--space-xs) var(--space-sm);
+  color: var(--color-muted); background: var(--color-hover); border-radius: var(--radius-control); font-size: var(--text-control);
+}
+.chat-reply-status [role=alert] { color: var(--color-bright); }
+.chat-reply-status button[type=button] { margin-left: auto; min-height: var(--control-height); color: var(--color-brand); border: 1px solid var(--lab-line); }

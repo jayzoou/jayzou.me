@@ -1,5 +1,7 @@
-import { ArrowRight, Search } from 'lucide-react'
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { ArrowRight } from 'lucide-react'
+import SearchField from '../../ui/SearchField'
+import { useLayoutEffect, useRef } from 'react'
+import { useHydrated } from '../../../lib/useHydrated'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { getCategory, type Article } from '../../../content/catalog'
 import { readArticleListOrigin } from '../../../lib/articleNavigation'
@@ -7,7 +9,6 @@ import { Panorama } from './Panorama'
 
 const category = getCategory('algorithm')
 const intro = category.articles[0]
-const subscribe = () => () => {}
 const clean = (text: string) => text.toLowerCase().replace(/\s+/g, '')
 
 export function Directory() {
@@ -16,7 +17,7 @@ export function Directory() {
   const navigation = useNavigationType()
   const start = useRef<HTMLAnchorElement>(null)
   // Initial hydration matches the query-free static page. Back restores the full list before scroll restoration.
-  const ready = useSyncExternalStore(subscribe, () => true, () => false)
+  const ready = useHydrated()
   const query = ready ? params.get('q') || '' : ''
   const branch = ready ? params.get('branch') || 'find' : 'find'
   const target = readArticleListOrigin(location.state, category.path)?.articlePath
@@ -37,7 +38,7 @@ export function Directory() {
   return <div className="am-directory">
     <div className="am-head">
       <h1>{category.page?.title ?? category.label}</h1>
-      <label><Search size={16} aria-hidden/><input type="search" value={query} aria-label="筛选算法文章" placeholder="搜算法或问题" onChange={e => update('q', e.target.value)} /></label>
+      <SearchField label="筛选算法文章" value={query} placeholder="搜算法或问题" onChange={value => update('q', value)} />
     </div>
     {matches(intro) && <Link to={intro.path + '/'} className="am-start" ref={start}
       state={{ articleList: { path: category.path, search: location.search, articlePath: intro.path } }}>

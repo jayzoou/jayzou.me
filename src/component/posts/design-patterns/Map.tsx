@@ -1,6 +1,6 @@
-import { useContext, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Boxes, Bell, Calculator, Map as MapIcon, PackageOpen, Store, X } from 'lucide-react'
+import { useContext, useState } from 'react'
+import { LessonMap, MapActions, MapChapter } from '../../lab/LessonMap'
+import { Boxes, Bell, Calculator, Map as MapIcon, PackageOpen } from 'lucide-react'
 import { chapterAt, designChapters } from '../../../../shared/ai/chapters'
 import { articleHeadingsContext } from '../../articleHeadingsContext'
 import { lessonMode } from '../event-loop/lessonMode'
@@ -24,73 +24,48 @@ const notes = [
 ] as const
 
 function Atlas({ initial, dismiss }: { initial: number; dismiss: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [index, select] = useState(initial)
   const [mode, by] = useState('按需求看')
   const [comparing, compare] = useState(false)
   const [short, english, question, path, change, fixed, other] = notes[index]
   const chapter = designChapters[index]
   const group = Math.floor(index / 2)
-  useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
-  function close() { ref.current?.close(); dismiss() }
-  return <dialog className="dp-panel dp-atlas" data-area={group} ref={ref} aria-label="设计模式全景图"
-    onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.currentTarget === event.target) close() }}>
-    <div className="dp-sheet">
-      <div className="dp-between"><strong><Store size={19} /> 阿橘的小店</strong>
-        <button aria-label="关闭全景图" onClick={close}><X size={17} /></button></div>
-      <div className="dp-row">{['按需求看', '按模式看'].map(label =>
-        <button key={label} aria-pressed={mode === label} onClick={() => by(label)}>{label}</button>)}</div>
-      <div className="dp-quadrants">
-        {areas.map(({ title, icon: Icon }, area) => <div key={title} data-area={area} data-selected={area === group}>
-          <strong><Icon size={16} />{title}</strong>
-          <div>{[2 * area, 2 * area + 1].map(i => <button key={i} aria-pressed={index === i}
-            onClick={() => { select(i); compare(false) }}>{mode === '按需求看' ? notes[i][0] : designChapters[i].title.replace('模式', '')}</button>)}</div>
-        </div>)}
-      </div>
-      <div className="dp-focus" aria-live="polite">
-        <div className="dp-between"><strong>{chapter.title} · {english}</strong><small>{short}</small></div>
-        <p>{question}</p>
-        <Flow nodes={path.split(' → ')} active={1} />
-        {comparing ? <p>{index === 1 || index === 3 ? '装饰器给调用加日志，缓存代理能直接返回旧结果。把两者换个顺序，日志条数也会变。' : areas[group].relation}</p> :
-          <p>会变的是{change}，{fixed}保持不变。</p>}
-      </div>
-      <div className="dp-between">
-        <button aria-pressed={comparing} onClick={() => compare(!comparing)}>{comparing ? '看职责' : '对比' + designChapters[other].title.replace('模式', '')}</button>
-        <a href={'#heading-' + chapter.id} onClick={() => {
-          close()
-          const target = document.getElementById('heading-' + chapter.id)
-          if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
-        }}>动手试试 →</a>
-      </div>
+  return <LessonMap title="设计模式全景图" dismiss={dismiss} className="dp-panel dp-sheet" area={group}>
+    <div className="dp-row">{['按需求看', '按模式看'].map(label =>
+      <button key={label} aria-pressed={mode === label} onClick={() => by(label)}>{label}</button>)}</div>
+    <div className="dp-quadrants">
+      {areas.map(({ title, icon: Icon }, area) => <div key={title} data-area={area} data-selected={area === group}>
+        <strong><Icon size={16} />{title}</strong>
+        <div>{[2 * area, 2 * area + 1].map(i => <button key={i} aria-pressed={index === i}
+          onClick={() => { select(i); compare(false) }}>{mode === '按需求看' ? notes[i][0] : designChapters[i].title.replace('模式', '')}</button>)}</div>
+      </div>)}
     </div>
-  </dialog>
+    <div className="dp-focus" aria-live="polite">
+      <div className="dp-between"><strong>{chapter.title} · {english}</strong><small>{short}</small></div>
+      <p>{question}</p>
+      <Flow nodes={path.split(' → ')} active={1} />
+      {comparing ? <p>{index === 1 || index === 3 ? '装饰器给调用加日志，缓存代理能直接返回旧结果。把两者换个顺序，日志条数也会变。' : areas[group].relation}</p> :
+        <p>会变的是{change}，{fixed}保持不变。</p>}
+    </div>
+    <div className="dp-between">
+      <button aria-pressed={comparing} onClick={() => compare(!comparing)}>{comparing ? '看职责' : '对比' + designChapters[other].title.replace('模式', '')}</button>
+      <MapChapter chapter={chapter.id}>动手试试 →</MapChapter>
+    </div>
+  </LessonMap>
 }
 
 export function MapLink() {
-  const { activeId, headings } = useContext(articleHeadingsContext)
-  const [menus, setMenus] = useState<{ side: Element; top: Element }>()
-  const [origin, show] = useState<HTMLElement>()
+  const { activeId } = useContext(articleHeadingsContext)
+  const [visible, show] = useState(false)
   const mode = useContext(lessonMode)
   const active = chapterAt(activeId, designChapters)
   const index = active ? designChapters.indexOf(active) : ['heading-5', 'heading-6'].includes(activeId) ? 1 : 0
-  useEffect(() => {
-    if (!headings.length) return
-    const side = document.querySelector('.content-with-toc > .toc')
-    const top = document.querySelector('main .article-actions')
-    if (side && top) setMenus({ side, top })
-  }, [headings])
   if (mode === 'read') return null
   return <>
-    <button className="dp-link" onClick={e => show(e.currentTarget)}><MapIcon size={16} />查看全景图 ↗</button>
-    {menus && createPortal(<button className="dp-rail" onClick={e => show(e.currentTarget)}>
-      <b>模式全景图 ↗</b>
+    <button className="dp-link" aria-haspopup="dialog" onClick={() => show(true)}><MapIcon size={16} />查看全景图 ↗</button>
+    <MapActions title="模式全景图 ↗" open={() => show(true)}>
       {areas.map(({ title, icon: Icon }, i) => <span key={title} data-area={i} data-selected={!!active && i === Math.floor(index / 2)}><Icon size={14} />{title}</span>)}
-    </button>, menus.side)}
-    {menus && createPortal(<button className="article-action dp-mobile" onClick={e => show(e.currentTarget)}>全景图</button>, menus.top)}
-    {origin && <Atlas initial={index} dismiss={() => { show(undefined); origin.focus({ preventScroll: true }) }} />}
+    </MapActions>
+    {visible && <Atlas initial={index} dismiss={() => show(false)} />}
   </>
 }

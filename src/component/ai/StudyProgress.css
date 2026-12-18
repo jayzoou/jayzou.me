@@ -1,0 +1,12 @@
+.study-progress {
+  margin-block: var(--space-sm);
+  padding: var(--space-sm);
+  border-left: 2px solid var(--color-brand);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+.study-progress div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.study-progress a, .study-progress button { color: var(--color-brand); min-height: var(--control-height); display: inline-flex; align-items: center; }
+.study-progress button { background: none; border: 0; padding: 0; }

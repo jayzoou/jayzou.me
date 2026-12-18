@@ -1,6 +1,7 @@
+import { PlaybackBar } from '../../lab/Playback'
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Link2, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Check, Link2 } from 'lucide-react'
 import { useClipboardFeedback } from '../../../lib/useClipboardFeedback'
 import { lessonMode } from '../event-loop/lessonMode'
 import type { usePlayer } from '../algorithm/usePlayer'
@@ -55,17 +56,8 @@ export function Header({ label, replay }: { label: string; replay: Replay }) {
 }
 
 export function Player({ player, label, moment }: { player: ReturnType<typeof usePlayer>; label: string; moment: string }) {
-  const { playing, index, last, done, go, toggle } = player
-  return <div className="cs-player">
-    <button aria-label={playing ? '暂停' : done ? '重播' : '播放'} onClick={toggle}>
-      {playing ? <Pause size={17}/> : <Play size={17}/>}
-    </button>
-    <button disabled={!index} aria-label="上一步" onClick={() => go(index - 1)}><ChevronLeft size={20}/></button>
-    <input type="range" aria-label={label} min={0} max={last} value={index} aria-valuetext={moment}
-      onChange={e => go(e.currentTarget.valueAsNumber)} />
-    <button disabled={done} aria-label="下一步" onClick={() => go(index + 1)}><ChevronRight size={20}/></button>
-    <button aria-label="重置" onClick={() => go(0)}><RotateCcw size={16}/></button>
-  </div>
+  return <PlaybackBar step={player.index} last={player.last} seek={player.go} toggle={player.toggle}
+    playing={player.playing} label={label} valueText={moment} reset="重置" />
 }
 
 export function Choices<T extends string>({ label, values, current, select }: {

@@ -7,8 +7,7 @@ export interface Article {
   status: 'published' | 'planned' | 'reserved'
   reason?: string
   headingOffset?: number
-  staticStyles?: boolean
-  partTitle?: string
+  featured?: { order: number; summary: string }
   experiment?: {
     branch: 'find' | 'reuse' | 'order' | 'keep' | 'split'
     method: string
@@ -50,6 +49,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/rag-knowledge-base",
         "title": "RAG · 检索增强生成",
+        "featured": { "order": 2, "summary": "看模型如何检索文档、找到证据。" },
         "description": "跟着全景流程图，看文档如何入库、模型如何检索资料并生成答案，再动手验证引用。技术版可逐行阅读 kb-qa 源码，随时向阿橘提问。",
         "status": "published"
       },
@@ -123,6 +123,7 @@ export const categories: readonly Category[] = [
         "path": "/posts/algorithm/hash",
         "experiment": { "branch": "find", "method": "Map 与 Set", "condition": "订单号重复了，保留哪条发货状态？" },
         "title": "Map 与 Set 为什么这么好用？",
+        "featured": { "order": 3, "summary": "两页都有订单 A02，该留哪条？" },
         "description": "两页订单都有 A02。怎样只留一行，又能看到刚更新的发货状态？",
         "status": "published"
       },
@@ -249,7 +250,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/frontend/react-for-vue",
         "title": "会 Vue，怎么写 React？",
-        "staticStyles": true,
+        "featured": { "order": 1, "summary": "从购物车到流式对话，动手改六段代码。" },
         "description": "从阿橘的购物车到 AI Agent 对话框。对照 Vue 和 React，动手修好丢字的回复，按 Vue 关键词速查写法和 React 生态。",
         "status": "published"
       },
@@ -330,8 +331,9 @@ export const reservedPages = Object.fromEntries(articles
 
 export const siteMetadata = { name: 'Jay Zou', url: 'https://jayzou.me', description: '个人学习笔记与交互演示' }
 const standalonePages: Record<string, { title: string; description: string }> = {
-  '/': { title: 'Jay Zou', description: 'Jay Zou 的前端、算法与英语学习笔记。和 AI 向导阿橘一起找文章、试交互实验、探索网站实现。' },
-  '/posts': { title: '文章', description: '前端、算法与计算机基础学习笔记' },
+  '/': { title: 'Jay Zou', description: 'Jay Zou 的前端、算法和 AI 学习笔记。读精选文章，动手做实验，或问阿橘。' },
+  '/posts': { title: '全部文章 · Jay Zou', description: '浏览 Jay Zou 的前端开发、AI 应用、算法和英语学习笔记，按分类或关键词查找文章与交互实验。' },
+  '/ask': { title: '问阿橘 · Jay Zou', description: '向 Jay 的数字助手阿橘提问，找文章、规划学习路线，或了解这个网站的实现。' },
   '/projects': { title: '项目 · Jay Zou', description: 'Jay Zou 的 AI 应用、开发工具和前端开源库，附在线体验、GitHub 源码与 npm 发布入口。' },
   '/skills': { title: '技能图谱 · Jay Zou', description: '探索 Jay Zou 的前端、后端、AI 与算法实践，沿图谱打开对应的博客专题。' },
 }

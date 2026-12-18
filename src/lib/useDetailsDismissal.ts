@@ -1,19 +1,35 @@
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type SyntheticEvent } from 'react'
 
-export function useDetailsDismissal() {
+export function useDetailsDismissal(onOpen?: (details: HTMLDetailsElement) => void) {
   const ref = useRef<HTMLDetailsElement>(null)
+  const [opened, setOpened] = useState<HTMLDetailsElement | null>(null)
 
   useEffect(() => {
+    if (!opened) return
     const dismiss = (event: PointerEvent) => {
-      const details = ref.current
-      if (details?.open && event.target instanceof Node && !details.contains(event.target)) details.open = false
+      if (event.target instanceof Node && !opened.contains(event.target)) opened.open = false
     }
+    // Close the mobile disclosure when rotation switches to desktop navigation.
+    const observer = new ResizeObserver(() => {
+      if (opened.getClientRects().length) return
+      opened.open = false
+      setOpened(null)
+    })
+    observer.observe(opened)
     document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
-  }, [])
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('pointerdown', dismiss)
+    }
+  }, [opened])
 
   return {
     ref,
+    onToggle(event: SyntheticEvent<HTMLDetailsElement>) {
+      const details = event.currentTarget
+      setOpened(details.open ? details : null)
+      if (details.open) onOpen?.(details)
+    },
     onKeyDown(event: KeyboardEvent<HTMLDetailsElement>) {
       if (event.key !== 'Escape' || !event.currentTarget.open) return
       event.preventDefault()

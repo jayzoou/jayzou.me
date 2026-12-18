@@ -23,7 +23,7 @@ test.afterEach(async ({ page }) => {
 
 test('the category opens the cart, hiding a row moves checkout inside a stationary viewport', async ({ page }) => {
   await page.goto('/posts/')
-  await page.getByRole('link', { name: '前端开发', exact: true }).click()
+  await page.getByRole('link', { name: '进入分类 前端开发', exact: true }).click()
   await expect(page).toHaveURL(/frontend\/?$/)
   await page.getByRole('link', { name: /^浏览器的底层逻辑/ }).click()
   await expect(page).toHaveURL(/frontend\/rendering\/?$/)

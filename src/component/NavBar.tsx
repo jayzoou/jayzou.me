@@ -1,19 +1,24 @@
+import { ArrowUpRight, Layers } from 'lucide-react'
 import { useContext, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigation } from 'react-router-dom'
 
-import { getCategory } from '../content/catalog'
 import { ExploreEntry } from '../lib/explore/entry'
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
-import { normalizeRoute, skillsPath } from '../lib/pageRoutes'
+import { articlesPath, normalizeRoute, skillsPath } from '../lib/pageRoutes'
 import type { GuideActivity } from '../lib/ai/guideActivity'
 
-const articlesPath = getCategory('ai').path
+const github = <a className="site-github" href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">
+  GitHub <ArrowUpRight size={15} aria-hidden />
+</a>
+
+const inspect = <><Layers size={16} aria-hidden />拆开看看</>
 
 const NavBar = ({ activity }: { activity: GuideActivity }) => {
   const { pathname } = useLocation()
-  const pending = useNavigation().location?.pathname
+  const destination = useNavigation().location?.pathname
+  const pending = destination && normalizeRoute(destination)
   const explore = useContext(ExploreEntry)
   const more = useDetailsDismissal()
   const [animateSignature, setAnimateSignature] = useState(false)
@@ -34,21 +39,27 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
 
   return (
     <header className="site-header">
+      <a className="skip-link" href="#page-content" onClick={event => {
+        const content = document.getElementById('page-content')
+        if (!content || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        content.focus({ preventScroll: true })
+        content.scrollIntoView({ block: 'start' })
+      }}>跳到正文</a>
       <Link to="/" aria-label="Jay Zou 首页" className="site-brand">
         <InteractiveCat size={30} className="site-brand-cat" activity={activity} />
         <HandwrittenName animateUnderline={pathname === '/' && animateSignature} />
       </Link>
       <nav className="site-nav" aria-label="主导航">
         <div className="site-nav-links">
-          <Link to={articlesPath} data-pending={pending && normalizeRoute(pending) === articlesPath || undefined}
+          <Link to={articlesPath} data-pending={pending === normalizeRoute(articlesPath) || undefined}
             aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
-          <NavLink to={skillsPath} data-pending={pending && normalizeRoute(pending) === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
-          <NavLink to="/projects" data-pending={pending && normalizeRoute(pending) === '/projects' || undefined}>项目</NavLink>
+          <NavLink to={skillsPath} data-pending={pending === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
+          <NavLink to="/projects" data-pending={pending === '/projects' || undefined}>项目</NavLink>
           <button type="button" className="site-explore" onClick={event => explore(event.currentTarget)}>
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="m2 6 8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4" strokeLinejoin="round" strokeLinecap="round" />
-            </svg>拆开看看
+            {inspect}
           </button>
+          {github}
           <details key={pathname} className="site-nav-more" {...more}>
             <summary>更多</summary>
             <div className="site-nav-menu">
@@ -56,10 +67,8 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
                 const menu = more.ref.current
                 const summary = menu?.querySelector('summary')
                 if (menu && summary) { menu.open = false; explore(summary) }
-              }}>拆开看看</button>
-              <a href="https://asklol.com/" target="_blank" rel="noopener noreferrer">英雄联盟问答 <span aria-hidden="true">↗</span></a>
-              <a href="https://pageignore.github.io/letjs/" target="_blank" rel="noopener noreferrer">letjs <span aria-hidden="true">↗</span></a>
-              <a href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+              }}>{inspect}</button>
+              {github}
             </div>
           </details>
         </div>

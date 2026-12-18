@@ -1,44 +1,27 @@
-.ax-open { margin-left: auto; gap: 5px; color: #acd7ff; }
-.toc > .ax-open { margin: 1rem .5rem; }
-.prose:has(.ax-dialog) > .article-actions { margin-bottom: 0; gap: 4px; }
-.prose:has(.ax-dialog) > .lesson-controls { justify-content: end; min-height: 44px; }
-.prose:has(.ax-dialog) > .lesson-controls button { background: none; border: none; color: #acb6c0; border-radius: 0; padding: 0 3px; }
-.prose:has(.ax-dialog) > .lesson-controls button[aria-pressed=true] { color: #a6d8ff; box-shadow: inset 0 -2px #98cfff; }
-.prose:has(.ax-dialog) > h1 { margin-bottom: .3rem; }
+.prose:has(> .ax-recap) > .article-actions { margin-bottom: 0; gap: 4px; }
+.prose:has(> .ax-recap) > h1 { margin-bottom: .3rem; }
 @media (min-width: 1025px) {
-  .prose:has(.ax-dialog) > .article-actions { float: left; }
-  .article-actions .ax-open { display: none; }
-  .prose:has(.ax-dialog) > .article-assistant { clear: both; }
+  .prose:has(> .ax-recap) > .article-actions { float: left; }
+  .prose:has(> .ax-recap) > .article-assistant { clear: both; }
 }
 @media (max-width: 1024px) {
-  .prose:has(.ax-dialog) > h1 { font-size: clamp(1.42rem,6vw,1.8rem); }
-  .prose:has(.ax-dialog) > .article-actions .article-action { padding-inline: clamp(5px,2vw,11px); font-size: clamp(.79rem,3.45vw,.88rem); }
-  .prose:has(.ax-dialog) > .lesson-controls { justify-content: start; }
-  .prose:has(.ax-dialog) > h2.al-first { margin-top: .55rem; }
+  .prose:has(> .ax-recap) > h2.al-first { margin-top: .55rem; }
+}
+/* Short screens need room for the first decision and the playback controls. */
+@media (max-width: 640px) and (max-height: 740px) {
+  .prose:has(> .ax-recap) { padding-top: var(--space-2xs); }
+  .prose:has(> .ax-recap) > .article-category:has(+ h1) { float: left; margin: 0 var(--space-sm) 0 0; }
+  .prose:has(> .ax-recap) > h1 { display: flex; align-items: center; min-height: var(--control-height); }
 }
 @media (max-width: 360px) {
-  .prose:has(.ax-dialog) .ax-open svg { display: none; }
-  .prose:has(.ax-dialog) > .article-actions { flex-wrap: wrap; }
-  .prose:has(.ax-dialog) > h2.al-first { font-size: 1rem; }
-  .prose:has(.ax-dialog) .ax-sales { height: 132px; }
-  .prose:has(.ax-dialog) .ax-status { min-height: 3.6em; }
-  .prose:has(.ax-dialog) .ax-goal { margin: 0; }
-  .prose:has(.ax-dialog) .ax-price { margin-bottom: 1.45rem; }
-  .prose:has(.ax-dialog) .ax-decide { margin-top: .3rem; }
-  .prose:has(.ax-dialog) .ax-decide button { padding-inline: 3px; }
-  .prose:has(.ax-dialog) > .algo { margin-top: .4rem; }
+  .prose:has(> .ax-recap) .ax-sales { height: 132px; }
+  .prose:has(> .ax-recap) .ax-status { min-height: 3.6em; }
+  .prose:has(> .ax-recap) .ax-goal { margin: 0; }
+  .prose:has(> .ax-recap) .ax-price { margin-bottom: 1.45rem; }
+  .prose:has(> .ax-recap) .ax-decide { margin-top: .3rem; }
+  .prose:has(> .ax-recap) .ax-decide button { padding-inline: 3px; }
 }
-.ax-dialog { width: min(610px, 96vw); padding: 0; color: #ecf0f4; background: #262a2e; border-radius: 18px; border: 1px solid #ffffff30; max-height: 86dvh; overscroll-behavior: contain; margin: auto; }
-.ax-dialog::backdrop { background-color: #07090bbd; }
-body:has(.ax-dialog[open]) { overflow: hidden; }
-.ax-dialog > div { padding: 0 clamp(13px, 3vw, 24px) 1rem; }
-.ax-dialog header { display: flex; align-items: center; gap: 1rem; padding-block: 8px; position: sticky; top: 0; background: #262a2e; z-index: 1; border-bottom: 1px solid #ffffff21; }
-.ax-dialog header a:first-child { color: white; font-weight: 600; margin-right: auto; }
-.ax-dialog header a + a { font-size: .88rem; color: #add9ff; }
-.ax-dialog header button { width: 42px; height: 42px; border: none; border-radius: 50%; color: #c1cedb; display: grid; place-items: center; background: #ffffff08; }
-.prose:has(.ax-dialog) > h2 { font-size: clamp(1.13rem,4.3vw,1.38rem); text-wrap: pretty; }
-.prose:has(.ax-dialog) > h3 { font-size: 1.08rem; }
-.prose:has(.ax-dialog) > .algo { margin-block: .75rem; }
+.prose:has(> .ax-recap) > .algo { margin-block: .75rem; }
 .ax-code { color: #b3dcff; }
 .ax-code summary { cursor: pointer; padding: 7px 0; font-size: .93rem; }
 .ax-code .code-block { margin-block: .35rem; }
@@ -73,10 +56,10 @@ body:has(.ax-dialog[open]) { overflow: hidden; }
 .ax-status { display: grid; align-content: center; min-height: 3.5em; color: #c6d1da; font-size: .92rem; text-wrap: pretty; }
 .ax-status strong { color: #f3f8fe; font-size: 1.04rem; font-weight: 550; }
 .ax-player .al-actions { margin: .7rem 0; }
-.ax-player button { min-width: 41px; }
+.ax-player button { min-width: var(--control-height); }
 .ax-player button:last-child { padding-inline: 7px; }
 .ax-track { height: 3px; background: #ffffff14; border-radius: 4px; overflow: hidden; margin-bottom: .75rem; }
-.ax-track div { height: 100%; background: var(--blue); transition: width .26s ease-out; }
+.ax-track div { height: 100%; background: var(--color-brand); transition: width .26s ease-out; }
 .algo .ax-swap { color: var(--blue); background: none; border: none; padding-inline: 4px; font-size: .84rem; font-weight: 400; }
 .ax-goal { margin-top: .5rem; }
 .ax-decide button { flex: 1; max-width: 190px; }
@@ -127,7 +110,6 @@ body:has(.ax-dialog[open]) { overflow: hidden; }
   .ax-status strong { font-size: .95rem; }
   .ax-player button, .ax-decide button, .algo .al-pick button { padding-inline: 5px; font-size: clamp(.75rem,4.3cqw,.86rem); }
   .ax-player .al-actions { gap: 4px; }
-  .ax-player button:last-child { min-width: 36px; }
   .algo .al-versus { font-size: .81rem; }
   .algo .al-versus b { font-size: .9rem; }
   .ax-feed b { font-size: .8rem; }

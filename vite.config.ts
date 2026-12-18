@@ -13,6 +13,7 @@ import rehypeKatex from 'rehype-katex'
 import rehypeShiki from '@shikijs/rehype'
 import rehypeHeadings from './scripts/rehype-headings.ts'
 import rehypeArticleTables from './scripts/rehype-article-tables.ts'
+import rehypeMathStyles from './scripts/rehype-math-styles.ts'
 import rehypeImages from './scripts/rehype-images.ts'
 import UnoCSS from "unocss/vite";
 
@@ -52,8 +53,8 @@ const config: StaticSiteConfig = {
       load(id, options) {
         if (id !== '\0virtual:pages') return
         return options?.ssr
-          ? "export const eagerPages = import.meta.glob('/pages/**/*.mdx', { eager: true }); export const lazyPages = {}"
-          : "export const eagerPages = {}; export const lazyPages = import.meta.glob('/pages/**/*.mdx')"
+          ? "export { default as staticArticleLayout } from '/src/component/ArticleLayout'; export const eagerPages = import.meta.glob('/pages/**/*.mdx', { eager: true }); export const lazyPages = {}"
+          : "export const staticArticleLayout = undefined; export const eagerPages = {}; export const lazyPages = import.meta.glob('/pages/**/*.mdx')"
       },
     },
     {
@@ -104,8 +105,10 @@ const config: StaticSiteConfig = {
       rehypePlugins: [
         trace.before,
         rehypeKatex,
+        rehypeMathStyles,
         [rehypeShiki, {
           theme: 'vesper',
+          addLanguageClass: true,
           fallbackLanguage: 'text',
           colorReplacements: {
             '#101010': 'var(--color-code-bg)',

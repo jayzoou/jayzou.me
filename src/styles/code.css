@@ -1,4 +1,3 @@
-.code-block { position: relative; margin-block: var(--space-lg); min-width: 0; }
 pre {
   margin: 0;
   padding: var(--space-md) var(--space-lg);
@@ -6,42 +5,62 @@ pre {
   background: var(--color-surface);
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: #464646 transparent;
-}
-pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; line-height: 1.5; tab-size: 2; }
-:where(.page-content.prose) .code-block > pre {
-  padding-block: var(--space-sm);
-  padding-inline: clamp(var(--space-sm), 2vw, var(--space-md));
-  border: 1px solid var(--color-border);
-  background: var(--color-code-bg);
   scrollbar-color: #504d47 transparent;
 }
-:where(.page-content.prose) .code-block > pre code {
-  font-size: 0.8125rem;
-  line-height: 1.55;
-}
-.code-copy {
-  position: absolute;
-  top: var(--space-xs);
-  right: var(--space-xs);
-  z-index: 1;
-  width: 5.25rem;
-  min-height: 2rem;
+pre code { display: block; font-family: var(--font-code); font-size: .95rem; line-height: 1.5; tab-size: 2; }
+.code-block {
+  margin-block: var(--space-lg);
+  min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: #343434;
-  color: var(--color-bright);
-  font-size: 0.75rem;
-  opacity: 0;
-  transition: opacity var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out, scale var(--motion-release) var(--ease-spring);
+  border-radius: var(--radius);
+  background: var(--color-code-bg);
+  text-align: left;
+  container-type: inline-size;
 }
-:where(.page-content.prose) .code-copy { background: var(--color-bg); }
-:where(.page-content.prose) .code-copy:is(:hover, :focus-visible) { border-color: var(--color-brand); }
-.code-block:hover .code-copy, .code-copy:focus-visible, .code-copy:not([data-copy-state="idle"]) { opacity: 1; }
-.code-copy:active { background: var(--color-chat-composer); scale: var(--press-scale); transition-duration: var(--motion-press); }
-.code-copy[data-copy-state="copied"] { color: var(--color-brand); }
+.code-block > pre {
+  padding: var(--space-sm) clamp(var(--space-sm), 2vw, var(--space-md));
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: transparent;
+  overscroll-behavior-x: contain;
+}
+.code-block > pre:focus-visible { outline-offset: -2px; }
+.code-block > pre code { font-size: var(--text-code); line-height: 1.65; }
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-2xs) 0 clamp(var(--space-sm), 2vw, var(--space-md));
+  font: 500 var(--text-caption)/1.4 var(--font-body);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 1px solid var(--color-border);
+  user-select: none;
+}
+.code-bar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-scroll { white-space: nowrap; font-weight: 400; }
+.code-copy {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: var(--space-2xs);
+  min-height: 36px;
+  padding-inline: var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  transition: color var(--motion-tap), background-color var(--motion-tap);
+}
+.code-copy:is(:hover, :focus-visible) { background: var(--color-raised); color: var(--color-bright); outline-offset: -2px; }
+.code-copy:active { background: var(--color-press); }
+.code-copy[data-copy-state="copied"] { color: var(--color-success); }
 .code-copy[data-copy-state="failed"] { color: var(--color-danger); }
 @media (hover: none), (pointer: coarse) {
-  .code-copy { opacity: 1; min-height: 44px; }
-  .code-block > pre { padding-block-start: 3.5rem; }
+  .code-copy { min-height: var(--control-height); }
+}
+@container (width < 15rem) {
+  .code-scroll { display: none; }
 }

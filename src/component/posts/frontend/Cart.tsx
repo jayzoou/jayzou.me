@@ -20,7 +20,7 @@ export function Opening() {
   const [receipt, pay] = useState(false)
   const [lift, measure] = useState(0)
   const [box, describe] = useState('')
-  const [target, open] = useState<{ button: HTMLElement; stage?: string }>()
+  const [target, open] = useState<{ stage?: string }>()
   const cart = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -102,7 +102,7 @@ export function Opening() {
             <>提示连位置一起收起，按钮上移了 <b>{lift}px</b>。</> : '提示看不见了，位置还在。按钮回到了原处。'}</div>
         {free && <div className="br-toggle"><button className="br-action" onClick={() => { keep(!reserve); pay(false) }}>
           {reserve ? '连位置一起收起' : '让按钮留在原地'}</button><small>当前 · {reserve ? 'visibility: hidden' : 'display: none'}</small></div>}
-        {!inspect && <Stages skip={reserve && free && amount === 3 ? 1 : 0} select={(stage, button) => open({ stage, button })} />}
+        {!inspect && <Stages skip={reserve && free && amount === 3 ? 1 : 0} select={stage => open({ stage })} />}
       </>}
       {(tree || layout) && <>
         <div className="br-tree"><small>section · 购物车</small>
@@ -118,7 +118,7 @@ export function Opening() {
       </>}
       <div className="br-links">
         <button onClick={() => look(!inspect)} aria-expanded={inspect}><Eye size={16} />{inspect ? '返回购物车' : '透视购物车'}</button>
-        <button onClick={e => open({ button: e.currentTarget })}><MapIcon size={16}/>查看全景图 ↗</button>
+        <button aria-haspopup="dialog" onClick={() => open({})}><MapIcon size={16}/>查看全景图 ↗</button>
       </div>
     </div>
     <AtlasEntry amount={amount} reserve={reserve} target={target} open={open} />

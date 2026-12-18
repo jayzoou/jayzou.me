@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
 
 async function home(page: import('@playwright/test').Page) {
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   await expect(page.locator('#chat-input')).toBeEnabled()
 }
@@ -74,7 +74,7 @@ test('privacy switches directly when empty and confirms in the composer before s
   const storage = () => page.evaluate(() => sessionStorage.getItem('jay-ai-chat-v1'))
   await button('本页保存').click()
   await expect(group).toHaveCount(0)
-  await expect(page.getByText(/刷新或离开首页后对话将消失/)).toBeVisible()
+  await expect(page.getByText(/刷新或离开助手页后对话将消失/)).toBeVisible()
   await expect(button('临时对话')).toBeVisible()
   await expect(input).not.toBeFocused()
   await input.fill('怎么学习 Vue')
@@ -184,7 +184,7 @@ test('a long legacy conversation keeps its most recent complete turns after refr
     ]).flat()
     sessionStorage.setItem(key, JSON.stringify({ version: 1, messages }))
   }, storedKey)
-  await page.goto('/')
+  await page.goto('/ask/')
   await expect(page.getByRole('article', { name: '你的消息' }).last()).toContainText('旧对话问题 18')
   await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key)?.length ?? 0, storedKey)).toBeLessThanOrEqual(200_000)
   await page.reload()
@@ -304,7 +304,7 @@ test('composer grows for multiline input, sends with Enter and resets focus', as
   await input.fill('介绍一下 Jay 的技术背景')
   for (let line = 0; line < 8; line++) await input.press('Shift+Enter')
   await expect.poll(() => input.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight)
-  const welcome = await page.getByRole('heading', { name: 'Jay Zou', level: 1 }).boundingBox()
+  const welcome = await page.getByRole('heading', { name: '问阿橘', level: 1 }).boundingBox()
   const composer = await input.boundingBox()
   expect(welcome).not.toBeNull()
   expect(composer).not.toBeNull()

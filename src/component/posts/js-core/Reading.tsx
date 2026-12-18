@@ -1,5 +1,7 @@
+import '../../lab/lab.css'
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { lessonMode } from '../event-loop/lessonMode'
+import Button from '../../ui/Button'
 import styles from './Reading.module.css'
 
 export function Reading({ children }: { children: ReactNode }) {
@@ -23,9 +25,9 @@ export function Reading({ children }: { children: ReactNode }) {
     setEnabled(value)
   }
   return <lessonMode.Provider value={enabled ? 'interactive' : 'read'}>
-    <div className="lesson-controls" role="group" aria-label="阅读模式" data-knowledge-exclude>
-      <button type="button" aria-pressed={enabled} onClick={() => switchMode(true)}>交互阅读</button>
-      <button type="button" aria-pressed={!enabled} onClick={() => switchMode(false)}>直接阅读</button>
+    <div className={styles.mode} role="group" aria-label="阅读模式" data-knowledge-exclude>
+      <Button aria-pressed={enabled} onClick={() => switchMode(true)}>交互阅读</Button>
+      <Button aria-pressed={!enabled} onClick={() => switchMode(false)}>直接阅读</Button>
     </div>
     {children}
   </lessonMode.Provider>

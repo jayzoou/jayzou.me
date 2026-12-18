@@ -1,16 +1,13 @@
 .lab {
-  --mint: #87e2c2;
-  background: #212326; padding: .9rem 1.3rem; border-bottom: 1px solid #ffffff12;
-  display: grid; gap: .85rem; min-width: 0; font-size: .86rem;
+  composes: workbench from '../../../panorama/LabControls.module.css';
+  --mint: #87e2c2; min-width: 0;
 }
 .lab > *, .scene > *, .evidence > *, .controls > * { min-width: 0; }
 .lab button, .sample button {
-  padding: .35rem .65rem; background: #ffffff05; border: 1px solid #ffffff24; min-height: 34px;
+  padding: .35rem .65rem; background: #ffffff05; border: 1px solid var(--lab-line); min-height: 34px;
   border-radius: 8px; font-size: .8rem; color: #dde0e3;
 }
-.lab button:is(:hover,[aria-pressed=true]),.sample button:hover { border-color: #ffbf7070; color: var(--warm); background: #ffbf700c; }
-.lab button[data-play] { background: var(--warm); color: #2b2116; font-weight: 580; }
-.lab button[data-play]:hover { color: #2b2116; background: #ffcf97; }
+.lab button:is(:hover,[aria-pressed=true]),.sample button:hover { border-color: #ffbf7070; color: var(--warm); background: var(--color-mark); }
 .lab button:disabled { opacity: .45; cursor: default; }
 .controls, .branch { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .controls label { display: inline-flex; align-items: center; gap: .55rem; color: #d7dadd; font-size: .82rem; }
@@ -54,7 +51,7 @@
 .sample { display:grid; gap:.4rem; background:#202226; padding:.65rem .8rem; margin-block:.65rem; font-size:.82rem; border-radius:.65rem; }
 .sample > button { justify-self:start; }
 @container (max-width: 690px) {
-  .lab { padding:.7rem; gap:.65rem; }
+
   .scene,.evidence { grid-template-columns:1fr; }
   .scene > div, .evidence > div { padding:.65rem .8rem; }
   .controls { gap:.35rem; }

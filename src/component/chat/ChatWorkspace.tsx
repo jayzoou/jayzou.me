@@ -1,13 +1,17 @@
+import { askPath } from '../../lib/pageRoutes'
+import { useComposer } from './useComposer'
+import { useKeyboardViewport } from '../../lib/useKeyboardViewport'
+import './chat.css'
 import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, CodeXml, FileSearch, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, FileSearch, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { siteQuestion } from '../../../shared/ai/siteTool'
 import { publicSource, useReadingIndex } from '../../lib/ai/readingIndex'
-import { getArticle, siteMetadata } from '../../content/catalog'
+import { getArticle } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageArticles, messageSchemas } from '../../lib/ai/client'
 import { chatTurns, emptyChatSession, isPrivateChat, setPrivateChat, saveChatSession, type ChatIssue, type ChatSession } from '../../lib/ai/chatSession'
 import { useChatSession } from '../../lib/ai/useChatSession'
@@ -25,7 +29,6 @@ import ReplyProgress from './ReplyProgress'
 import ToolCard from './ToolCard'
 import ChatDecision from './ChatDecision'
 import CopyReply from './CopyReply'
-import DebounceDemo from './DebounceDemo'
 import ReplyStatus from './ReplyStatus'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
@@ -43,12 +46,6 @@ const prompts = [
   { text: '介绍一下 Jay 的技术背景', icon: UserRound },
   { text: '有哪些关于闭包的文章？', icon: FileSearch },
 ]
-
-function resizeInput(element: HTMLTextAreaElement | null) {
-  if (!element) return
-  element.style.height = 'auto'
-  element.style.height = `${element.scrollHeight}px`
-}
 
 function studyReferences(plan: Study, version?: string) {
   return stepsFor(plan).map(({ article, anchor }) => ({ path: studyPath(article.path) + '/', anchor, version }))
@@ -80,7 +77,6 @@ const ChatWorkspace = () => {
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
   const attempt = useRef<{ id: string; previous?: PortfolioMessage[]; issue?: ChatIssue; stopped?: boolean } | undefined>(undefined)
   const [suggestion, setSuggestion] = useState('')
-  const [demoTrigger, setDemoTrigger] = useState<HTMLButtonElement>()
   const updateSession = useCallback((next: ChatSession, snapshot?: PortfolioMessage[]) => {
     saved.current = next
     setSession(next)
@@ -113,7 +109,6 @@ const ChatWorkspace = () => {
   const [resetting, setResetting] = useState(false)
   const mounted = useRef(true)
   const log = useRef<HTMLDivElement>(null)
-  const textarea = useRef<HTMLTextAreaElement>(null)
   const focusAfterReset = useRef(false)
   const busy = !!session.pending || status === 'submitted' || status === 'streaming'
   const displayed = retrySnapshot ?? messages
@@ -129,6 +124,8 @@ const ChatWorkspace = () => {
       lastReply.parts.some(part => part.type.startsWith('tool-'))) trace.committed(latest.question.id, true)
   }, [busy, lastReply, turns, trace])
   const input = session.draft
+  const { textarea, onKeyDown } = useComposer(input)
+  useKeyboardViewport(form, '.site-layout-ask')
   const [focused, setFocused] = useState(false)
   useGuideActivity(trace, focused, !!input)
   const [welcome, setWelcome] = useState('想了解什么？问问阿橘…')
@@ -165,43 +162,12 @@ const ChatWorkspace = () => {
     return () => { mounted.current = false; attempt.current = undefined }
   }, [])
 
-  useEffect(() => resizeInput(textarea.current), [input])
-  useEffect(() => {
-    const onResize = () => resizeInput(textarea.current)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
   useEffect(() => {
     if (!resetting && focusAfterReset.current) {
       focusAfterReset.current = false
       textarea.current?.focus()
     }
-  }, [resetting, messages])
-
-  // Some mobile browsers resize only the visual viewport when the keyboard opens.
-  useEffect(() => {
-    const viewport = window.visualViewport
-    const layout = form.current?.closest<HTMLElement>('.site-layout-home')
-    if (!viewport || !layout) return
-    const sync = () => {
-      if (viewport.scale === 1 && viewport.height < window.innerHeight - 100) {
-        layout.style.setProperty('--keyboard-height', viewport.height + 'px')
-        layout.dataset.keyboard = 'open'
-        if (document.activeElement === textarea.current) form.current?.scrollIntoView({ block: 'nearest' })
-      } else {
-        delete layout.dataset.keyboard
-        layout.style.removeProperty('--keyboard-height')
-      }
-    }
-    sync()
-    viewport.addEventListener('resize', sync)
-    return () => {
-      viewport.removeEventListener('resize', sync)
-      delete layout.dataset.keyboard
-      layout.style.removeProperty('--keyboard-height')
-    }
-  }, [])
+  }, [resetting, messages, textarea])
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -210,7 +176,7 @@ const ChatWorkspace = () => {
     if (!ready || !state || typeof state !== 'object') return
     if ('showStudy' in state && state.showStudy === true) {
       setPreview(currentPlan ?? preference('/posts/js_core/closure'))
-      void navigate('/', { replace: true, state: null, preventScrollReset: true })
+      void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
       return
     }
     if (!('askSection' in state)) return
@@ -222,8 +188,8 @@ const ChatWorkspace = () => {
       updateSession({ ...saved.current, reference: { ...ref, title: article.title, heading } })
       textarea.current?.focus()
     }
-    void navigate('/', { replace: true, state: null, preventScrollReset: true })
-  }, [location.state, navigate, ready, updateSession, currentPlan])
+    void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
+  }, [location.state, navigate, ready, updateSession, currentPlan, textarea])
 
   const fillDraft = (text: string) => {
     setSuggestion('')
@@ -399,8 +365,8 @@ const ChatWorkspace = () => {
   return <section id="explore=reply" className={`chat-workspace${conversation ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
-        <h1>{siteMetadata.name}</h1>
-        <p>前端、算法和英语笔记，还有一些动手实验。</p>
+        <h1>问阿橘</h1>
+        <p>找一篇文章，或告诉我你想学什么。</p>
         <HomeSkills />
       </div>}
       <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
@@ -430,7 +396,7 @@ const ChatWorkspace = () => {
               const steps = plan ? stepsFor(plan) : []
               const copy = [text, ...steps.map(({ article, reason, task }, i) => (i + 1) + '. ' + article.title + ' · ' + (reason || task))].join('\n')
               return <article key={message.id} className="chat-message chat-message-assistant" aria-label="助手回复">
-                {message === firstReply && <div className="reply-byline">阿橘</div>}
+                {message === firstReply && <div className="reply-byline"><span aria-hidden="true" />阿橘</div>}
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
                   ? <Suspense key={index} fallback={<PlainReply trace={observer} id={question.id} part={index} text={part.text}/>}>
@@ -465,7 +431,10 @@ const ChatWorkspace = () => {
     </div>
     <div className="chat-input-area">
       {session.reference && <div className="draft-context">
-        <span>围绕《{session.reference.title}》{session.reference.heading}</span>
+        <BookOpen size={16} aria-hidden />
+        <span title={session.reference.title + (session.reference.heading ? ' · ' + session.reference.heading : '')}>
+          围绕《{session.reference.title}》{session.reference.heading}
+        </span>
         <button type="button" aria-label="移除引用" onClick={() => {
           updateSession({ ...saved.current, reference: undefined, newTopic: true }, displayed)
           textarea.current?.focus()
@@ -482,9 +451,7 @@ const ChatWorkspace = () => {
         <textarea ref={textarea} id="chat-input" value={input} placeholder={placeholder}
           onFocus={() => { setFocused(true); setDecision(undefined) }} onBlur={() => setFocused(false)}
           onChange={event => updateSession({ ...saved.current, draft: event.target.value }, displayed)}
-          rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint chat-disclosure" onKeyDown={event => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229 && !matchMedia('(pointer: coarse)').matches) { event.preventDefault(); submit(input) }
-        }} />
+          rows={1} maxLength={2000} disabled={!ready || resetting} aria-describedby="chat-input-hint chat-disclosure" onKeyDown={onKeyDown} />
         <span className="sr-only" id="chat-input-hint">电脑按 Enter 发送，Shift + Enter 换行。手机点发送按钮。</span>
         {input.length >= 1800 && <span className="draft-count">{input.length}/2000</span>}
         <div className="chat-composer-footer">
@@ -522,23 +489,19 @@ const ChatWorkspace = () => {
       </form>
       <p id="chat-disclosure" className="chat-disclaimer">
         {storageError && <span role="alert">{storageError}</span>}
-        {privateChat && '刷新或离开首页后对话将消失。'}提问和上下文可能发给 AI，请勿填写隐私信息。
+        {privateChat && '刷新或离开助手页后对话将消失。'}提问和上下文可能发给 AI，请勿填写隐私信息。
       </p>
       {!conversation && <div className="chat-prompts" role="group" aria-label="快捷入口">
         {prompts.map(({ text, icon: Icon }) => <button type="button" key={text} disabled={!ready || resetting}
           onClick={() => suggest(text)}>
           <Icon size={16} aria-hidden />{text}
         </button>)}
-        <button type="button" onClick={event => setDemoTrigger(event.currentTarget)}>
-          <CodeXml size={16} aria-hidden />打开防抖 Demo
-        </button>
         <button type="button" disabled={!ready || resetting} onClick={() => suggest(siteQuestion)}>
           <BookOpen size={16} aria-hidden />{siteQuestion}
         </button>
       </div>}
     </div>
     <span className="sr-only" role="status">{notice}</span>
-    {demoTrigger && <DebounceDemo trigger={demoTrigger} close={() => setDemoTrigger(undefined)} />}
     {preview && <StudyPanel plan={preview} study={study} index={readingIndex} close={() => setPreview(undefined)} />}
   </section>
 }

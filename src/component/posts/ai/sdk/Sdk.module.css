@@ -1,8 +1,10 @@
-.lab { display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem; padding:1rem 1.3rem .85rem; border-bottom:1px solid #ffffff15; background:linear-gradient(120deg,#292b30,#202226); }
+.lab {
+  composes: workbench from '../../../panorama/LabControls.module.css';
+}
 .row,.fields,.question { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem 1rem; }
 .row { justify-content:space-between; font-size:.83rem; }
 .fields label,.row label { display:flex; align-items:center; gap:.5rem; color:#c1c5cc; font-size:.82rem; }
-.lab select,.fields button,.action { font:inherit; border-radius:7px; border:1px solid #ffffff24; background:#303238; color:#f1f3f6; padding:.36rem .68rem; min-height:34px; }
+.lab select,.fields button,.action { font:inherit; border-radius:7px; border:1px solid var(--lab-line); background:var(--color-raised); color:#f1f3f6; padding:.36rem .68rem; min-height:36px; }
 .lab input { accent-color:var(--warm); }
 .lab button,.lab select,.lab summary { cursor:pointer; }
 .lab button:disabled { cursor:not-allowed; }
@@ -19,5 +21,5 @@
 .bar span:nth-child(2) { background:#c3a8ff; }
 .bar span:nth-child(3) { background:#88dbba; }
 .bar i { position:absolute; height:17px; width:2px; top:-4px; background:var(--warm); }
-@container (max-width:660px) { .lab { padding:.75rem; } .fields { gap:.55rem; } }
+@container (max-width:660px) { .fields { gap:.55rem; } }
 @media(pointer:coarse){ .lab select,.lab summary,.fields button,.action { min-height:44px; } }

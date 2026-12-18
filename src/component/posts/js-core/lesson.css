@@ -1,35 +1,48 @@
+.lesson-controls button[aria-disabled="true"] { opacity: .6; cursor: default; }
+.lesson-panel p { margin-block: .65rem; }
+.lesson-panel p:first-child { margin-top: 0; }
+.lesson-trace, .lesson-observation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .45rem .75rem;
+  margin-block: .75rem;
+}
+.lesson-trace > div, .lesson-observation > div { padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: 6px; }
+.lesson-trace dt, .lesson-observation { color: var(--color-muted); font-size: .85rem; }
+.lesson-trace dd { margin-inline-start: 0; overflow-wrap: anywhere; }
+.lesson-observation :is(output, strong) { display: block; color: var(--color-bright); }
+.lesson-help { margin-block: .75rem; }
+.lesson-help summary { min-height: 44px; padding-block: .45rem; color: var(--color-brand); cursor: pointer; }
+.lesson-help-form textarea {
+  display: block;
+  width: 100%;
+  margin-block: .35rem;
+  padding: .5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: inherit;
+  font: inherit;
+}
+
 .prose:has(.js-start) {
-  --gold: #ffdb79; --soft: #c4c3bb; --surface: #2a2a28; --rule: #4a4a44;
-  --tint: var(--gold); max-width: 47rem; font-variant-numeric: tabular-nums;
+  --gold: var(--color-brand); --soft: var(--color-muted); --surface: var(--color-surface); --rule: var(--lab-line);
+  --tint: var(--gold); font-variant-numeric: tabular-nums;
 }
 [data-tint="0"] { --tint: #99cefa; }
 [data-tint="1"] { --tint: #90dfbd; }
 [data-tint="2"] { --tint: #d0b5ff; }
 [data-tint="3"] { --tint: #ffc084; }
-.prose:has(.js-start) > h2 { margin-top: 3rem; font-size: clamp(1.24rem, 4vw, 1.55rem); }
-.prose:has(.js-start) > h3 { margin-top: 2rem; font-size: 1.12rem; }
 .prose:has(.js-start) > details { border-block: 1px solid var(--color-border); padding-block: .4rem; }
 .prose:has(.js-start) summary:not(.article-action) { padding: 10px 0; color: var(--gold); cursor: pointer; }
-.prose:has(.js-start) > .lesson-controls { margin: 0 0 1rem; gap: 4px; }
-.prose:has(.js-start) > .lesson-controls button { font-size: .84rem; padding: .35rem .7rem; border-radius: 8px; }
-.prose:has(.js-start) :is(.lesson-panel, .js-box), .js-summary {
-  border-radius: 18px; border: 1px solid var(--rule); background: var(--surface); padding: clamp(14px, 3.5vw, 24px);
-  margin: 1.4rem 0; color: #f2efe6; line-height: 1.68; font-size: .93rem; overflow-wrap: anywhere;
-}
 .js-experiment:has(.js-start) .js-start { margin-top: 0; padding-bottom: 10px; }
-.js-box { text-align: center; container-type: inline-size; }
+.js-box { text-align: center; }
 .js-question { font-size: clamp(16px, 4.7cqw, 22px); margin: 0 0 16px; font-weight: 600; text-wrap: balance; }
 .js-box small, .js-path small, .js-summary small { font-size: .81rem; color: var(--soft); }
-.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button {
-  color: inherit; background: #ffffff08; border: 1px solid var(--rule); padding: 6px 13px; min-height: 44px; border-radius: 10px;
-  transition: color .15s, background .15s, border-color .15s; font-size: .9rem;
-}
-.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button[aria-pressed=true],
-.prose:has(.js-start) :is(.js-box, .lesson-panel, .lesson-controls) button:hover:not(:disabled,[aria-disabled=true]) {
+.js-box [data-tint] button[aria-pressed=true] {
   color: var(--tint); background: color-mix(in srgb, var(--tint) 8%, var(--surface)); border-color: var(--tint);
 }
-.prose:has(.js-start) button:disabled { cursor: default; opacity: .43; }
-.js-between, .js-buttons, .js-card-head, .js-player, .js-route, .js-chips { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; }
+.js-between, .js-buttons, .js-card-head, .js-route, .js-chips { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; }
 .js-between, .js-card-head { justify-content: space-between; }
 .js-buttons { margin: 12px auto 4px; }
 .js-cards, .js-questions, .js-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -58,15 +71,8 @@
   border-bottom: 1px dashed currentColor; border-radius: 4px; color: var(--tint); background: transparent;
 }
 .prose:has(.js-start) .js-box .js-source button:is(:hover,[aria-pressed=true]) { background: color-mix(in srgb,var(--tint) 20%,transparent); }
-.js-rail { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 12px 6px; gap: 6px; margin-top: 16px; background: #ffffff06; border: 1px solid var(--color-border); border-radius: 10px; font-size: .79rem; color: var(--color-muted); }
-.js-rail b { grid-column: 1 / -1; color: #ffdb79; }
-.js-rail [data-active=true], .js-rail:hover span { color: var(--tint); }
-.js-mobile.article-action { display: none; }
-body:has(.js-atlas[open]) { overflow: hidden; }
-.prose:has(.js-start) .js-atlas { padding: 0; margin: auto; width: min(34rem,96vw); max-width: 96vw; max-height: 94dvh; overscroll-behavior: contain; }
-.js-atlas::backdrop { background: #101010bc; }
-.js-sheet { padding: 14px clamp(12px, 4cqw, 24px); }
-.js-sheet .js-between { font-size: 1.05rem; }
+.map-shortcut [data-active=true] { color: var(--tint); }
+.js-sheet .js-source { margin-top: 0; }
 .js-sheet .js-questions button { color: var(--tint); }
 .js-reason { background: #ffffff08; border-radius: 10px; text-align: left; padding: 10px 14px; }
 .js-path, .js-formula { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0; text-align: center; }
@@ -76,17 +82,10 @@ body:has(.js-atlas[open]) { overflow: hidden; }
 .js-path button { margin-top: 10px; }
 .js-scope { border: 1px dashed #8ddabe88; padding: 12px; border-radius: 10px; margin-top: 8px; }
 .js-scope samp, .js-program samp { display: block; color: #97dcbc; font: .87rem/1.9 var(--font-code); }
-.prose:has(.js-start) .lesson-panel input[type=range] { width: 0; flex: 1; height: 44px; padding: 0; accent-color: var(--gold); }
 .prose:has(.js-start) .lesson-panel input:not([type=range]) { max-width: 100%; }
-.js-player button { min-width: 44px; }
 .js-summary strong { grid-column: 1/-1; }
 .js-summary a { padding: 12px; color: var(--gold); border-radius: 10px; background: #ffffff08; }
 .js-summary small { display: block; }
-@media (max-width: 1024px) {
-  .js-mobile.article-action { display: inline-flex; color: var(--gold); }
-  .prose:has(.js-start) .article-actions { gap: 4px; flex-wrap: wrap; }
-  .prose:has(.js-start) .article-action { padding-inline: clamp(4px, 2vw, 12px); }
-}
 @media (max-width: 540px) {
   .prose:has(.js-start) .js-cards .js-card { font-size: .77rem; padding: 9px 4px; }
   .js-card > svg { height: 69px; }

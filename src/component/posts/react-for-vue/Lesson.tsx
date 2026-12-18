@@ -1,5 +1,7 @@
+import '../../lab/lab.css'
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Link2, Search, X } from 'lucide-react'
+import { codeLabel } from '../../codeLabel'
 import { articleHeadingsContext, headingLinkSearch } from '../../articleHeadingsContext'
 import { useClipboardFeedback } from '../../../lib/useClipboardFeedback'
 import { Lookup } from './Lookup'
@@ -144,14 +146,13 @@ export function Compare({ children }: { children: ReactNode }) {
 export function Vue({ children }: { children: ReactNode }) {
   const [shown, show] = useState(false)
   return <div className="rv-vue" data-shown={shown}>
-    <b>Vue</b>
     <button className="rv-toggle" aria-expanded={shown} onClick={() => show(!shown)}>{shown ? '收起' : '对照'} Vue 写法</button>
-    <div>{children}</div>
+    <div><codeLabel.Provider value="Vue">{children}</codeLabel.Provider></div>
   </div>
 }
 
 export function ReactCode({ children }: { children: ReactNode }) {
-  return <div className="rv-react"><b>React</b>{children}</div>
+  return <div className="rv-react"><codeLabel.Provider value="React">{children}</codeLabel.Provider></div>
 }
 
 export function Lab({ title, children }: { title: string; children: ReactNode }) {

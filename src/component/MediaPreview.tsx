@@ -1,3 +1,4 @@
+import Button from './ui/Button'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useModalDialog } from '../lib/useModalDialog'
@@ -107,8 +108,8 @@ export default function MediaPreview({ src, label, onClose, trigger, fitToScreen
     <div className="media-preview-body">
       <div className="media-preview-heading">
         <strong>{label}</strong>
-        <button type="button" onClick={() => setZoom(zoomed ? 1 : buttonScale)}>{zoomed ? fitLabel : '放大'}</button>
-        <button type="button" autoFocus onClick={onClose}>关闭</button>
+        <Button onClick={() => setZoom(zoomed ? 1 : buttonScale)}>{zoomed ? fitLabel : '放大'}</Button>
+        <Button autoFocus onClick={onClose}>关闭</Button>
       </div>
       <div ref={canvas} className="media-preview-scroll" data-zoomed={zoomed || undefined} data-fit-screen={fitToScreen && !zoomed || undefined}
         data-touch-zoom={fitToScreen || undefined}

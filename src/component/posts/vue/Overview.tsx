@@ -1,5 +1,5 @@
-import { Fragment, useContext, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Fragment, useContext, useState } from 'react'
+import { LessonMap, MapActions, MapChapter } from '../../lab/LessonMap'
 import { articleHeadingsContext } from '../../articleHeadingsContext'
 import { Lab, Quantity } from './Controls'
 import { Can } from './Can'
@@ -44,20 +44,10 @@ const transfers: Partial<Record<Point, string>> = {
 const start: Point[] = ['state', 'state', 'track', 'template', 'vnode', 'queue', 'child', 'hydrate', 'event']
 
 function Atlas({ initial, count, dismiss }: { initial: Point; count: number; dismiss: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [{ point, from }, select] = useState<Selection>({ point: initial })
-  useEffect(() => {
-    const element = dialog.current!
-    element.showModal()
-    return () => element.close()
-  }, [])
   const [name, chapter, detail] = points[point]
   const order: Partial<Record<Point, string>> = {
     state: count + ' 罐', render: '12 × ' + count, dom: '¥' + 12 * count,
-  }
-  function close() {
-    dialog.current?.close()
-    dismiss()
   }
 
   function lane(ids: Point[]) {
@@ -72,60 +62,42 @@ function Atlas({ initial, count, dismiss }: { initial: Point; count: number; dis
       </Fragment>
     })}</div>
   }
-  return <dialog className="vue-lab vl-atlas" aria-label="Vue 全景图" ref={dialog} onCancel={e => { e.preventDefault(); close() }}
-    onClick={e => { if (e.target === e.currentTarget) close() }}>
-    <div className="vl-inner">
-      <div className="vl-row"><b>Vue 的底层逻辑</b><button aria-label="关闭全景图" onClick={close}>×</button></div>
-      <div className="vl-compile"><small>构建时 · 提前准备好一份函数</small>
-        {lane(['template', 'ast', 'transform', 'code'])}
-      </div>
-      <small>运行时 · 开场这笔订单</small>
-      {lane(['event', 'state', 'track', 'queue'])}
-      <button className="vl-connect" aria-pressed={from === 'queue'} onClick={() => select({ from: 'queue', point: 'render' })}>
-        ↓ 轮到组件更新，调用 render
-      </button>
-      {lane(['render', 'vnode', 'patch', 'dom'])}
-      <small>拆成组件 · props 传值，emit 报告操作</small>
-      {lane(['parent', 'child'])}
-      <small>首次打开 · 如果服务端先生成页面</small>
-      {lane(['server', 'html', 'hydrate'])}
-      <div className="vl-note" aria-live="polite">
-        <b>{from ? points[from][0] + ' → ' : ''}{name}</b> {from ? transfers[point] : detail}
-        <a href={'#heading-' + chapter} onClick={() => {
-          close()
-          const target = document.getElementById('heading-' + chapter)
-          if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }) }
-        }}>去第 {chapter} 章试试 →</a>
-      </div>
+  return <LessonMap title="Vue 全景图" dismiss={dismiss} className="vue-lab vl-atlas vl-inner">
+    <div className="vl-compile"><small>构建时 · 提前准备好一份函数</small>
+      {lane(['template', 'ast', 'transform', 'code'])}
     </div>
-  </dialog>
+    <small>运行时 · 开场这笔订单</small>
+    {lane(['event', 'state', 'track', 'queue'])}
+    <button className="vl-connect" aria-pressed={from === 'queue'} onClick={() => select({ from: 'queue', point: 'render' })}>
+      ↓ 轮到组件更新，调用 render
+    </button>
+    {lane(['render', 'vnode', 'patch', 'dom'])}
+    <small>拆成组件 · props 传值，emit 报告操作</small>
+    {lane(['parent', 'child'])}
+    <small>首次打开 · 如果服务端先生成页面</small>
+    {lane(['server', 'html', 'hydrate'])}
+    <div className="vl-note" aria-live="polite">
+      <b>{from ? points[from][0] + ' → ' : ''}{name}</b> {from ? transfers[point] : detail}
+      <MapChapter chapter={chapter}>去第 {chapter} 章试试 →</MapChapter>
+    </div>
+  </LessonMap>
 }
 
-function MapEntry({ open }: { open: (button: HTMLButtonElement) => void }) {
-  const { headings, activeId } = useContext(articleHeadingsContext)
-  const [menus, setMenus] = useState<{ side: Element; top: Element }>()
-  useEffect(() => {
-    if (!headings.length) return
-    const side = document.querySelector('.content-with-toc > .toc')
-    const top = document.querySelector('main .article-actions')
-    if (side && top) setMenus({ side, top })
-  }, [headings])
-  if (!menus) return null
+function MapEntry({ open }: { open: () => void }) {
+  const { activeId } = useContext(articleHeadingsContext)
   const chapter = Number(activeId.slice(8)) || 1
   return <>
-    {createPortal(<button className="vl-rail" onClick={e => open(e.currentTarget)}>
-      <span>Vue 全景图 ↗</span>
+    <MapActions title="Vue 全景图 ↗" open={open}>
       <span className="vl-trail">{['数据', '渲染', '页面'].map((label, i) =>
         <Fragment key={label}>{i > 0 && ' → '}<b data-on={[[1, 2, 6], [3, 5], [4, 7]][i].includes(chapter) || chapter === 8}>{label}</b></Fragment>)}</span>
       {chapter > 1 && <span>当前 · {points[start[chapter]][0]}</span>}
-    </button>, menus.side)}
-    {createPortal(<button className="article-action vl-mobile" onClick={e => open(e.currentTarget)}>全景图</button>, menus.top)}
+    </MapActions>
   </>
 }
 
 export function Overview() {
   const { activeId } = useContext(articleHeadingsContext)
-  const [origin, open] = useState<HTMLButtonElement | null>(null)
+  const [visible, show] = useState(false)
   const [selection, select] = useState(0)
   const [{ count, prior }, update] = useState({ count: 1, prior: 1 })
   function change(n: number) {
@@ -145,11 +117,8 @@ export function Overview() {
   const names = ['数量', '渲染函数', '页面']
   const values = [String(count), '12 × ' + count, '¥' + count * 12]
   return <Lab title="阿橘的小店" className="vl-hero">
-    <MapEntry open={open} />
-    {origin && <Atlas count={count} initial={start[Number(activeId.slice(8)) || 0]} dismiss={() => {
-      open(null)
-      origin.focus({ preventScroll: true })
-    }} />}
+    <MapEntry open={() => show(true)} />
+    {visible && <Atlas count={count} initial={start[Number(activeId.slice(8)) || 0]} dismiss={() => show(false)} />}
     <div className="vl-question">你只改了数量，谁帮你改了小计？</div>
     <div className="vl-order">
       <div className="vl-drink"><Can /><div><b>阿橘汽水</b><small>¥12 / 罐</small></div></div>
@@ -171,7 +140,7 @@ export function Overview() {
     <div className="vl-explain" aria-live="polite">{explanations[selection]}</div>
     <div className="vl-row">
       <button className="vl-link" disabled={count > 96} onClick={() => change(count + 3)}>一次连加 3 罐</button>
-      <button className="vl-link" onClick={e => open(e.currentTarget)}>查看全景图 ↗</button>
+      <button className="vl-link" aria-haspopup="dialog" onClick={() => show(true)}>查看全景图 ↗</button>
     </div>
   </Lab>
 }

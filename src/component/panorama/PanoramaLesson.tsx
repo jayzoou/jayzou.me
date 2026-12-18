@@ -1,3 +1,4 @@
+import { askPath } from '../../lib/pageRoutes'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -213,11 +214,14 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   }, [shell])
   useEffect(() => {
     setInvalid(location.hash.startsWith('#' + course.id + '=') && !decodeView(location.hash))
-    if (!supplementAnchor || location.hash !== '#' + supplementAnchor) return
-    setRecord(true)
-    const frame = requestAnimationFrame(() => document.getElementById(supplementAnchor)?.scrollIntoView())
-    return () => cancelAnimationFrame(frame)
+    if (supplementAnchor && location.hash === '#' + supplementAnchor) setRecord(true)
   }, [location.hash, course.id, decodeView, supplementAnchor])
+  // The heading is already in the DOM while its experiment is hidden. Wait for
+  // React to commit the expanded section before computing the scroll position.
+  useLayoutEffect(() => {
+    if (!record || !supplementAnchor || location.hash !== '#' + supplementAnchor) return
+    document.getElementById(supplementAnchor)?.scrollIntoView()
+  }, [record, location.hash, supplementAnchor])
   const chooseMode = (value: boolean) => {
     try { localStorage.setItem(shell, value ? 'code' : 'plain') } catch { /* storage is optional */ }
     setPreferCode(value)
@@ -258,7 +262,7 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   }))
   return <section ref={root} className={styles.course} data-course="" aria-label={course.title}>
     <div className={styles.intro}>
-      <p>{course.intro} <Link className={styles.observe} data-knowledge-exclude="" to="/#explore=reply" state={{ replyCourse: course.id }}>
+      <p>{course.intro} <Link className={styles.observe} data-knowledge-exclude="" to={askPath + '#explore=reply'} state={{ replyCourse: course.id }}>
         观察阿橘的真实回复 <ArrowRight size={14} aria-hidden/>
       </Link></p>
       <div className={styles.switch} aria-label="阅读版本">

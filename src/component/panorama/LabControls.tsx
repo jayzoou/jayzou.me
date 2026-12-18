@@ -10,8 +10,8 @@ export function ScenarioSwitch<T extends string>({ label, choices, value, onChan
   </div>
 }
 
-export function ExecutionTimeline({ steps, index, change, paused, compact, limit = steps.length - 1 }: {
-  steps: string[]; index: number; change: (step: number) => void; paused?: boolean; compact?: boolean; limit?: number
+export function ExecutionTimeline({ steps, index, change, paused, limit = steps.length - 1 }: {
+  steps: string[]; index: number; change: (step: number) => void; paused?: boolean; limit?: number
 }) {
   const [playing, play] = useState(false)
   useEffect(() => {
@@ -21,12 +21,11 @@ export function ExecutionTimeline({ steps, index, change, paused, compact, limit
     return () => clearTimeout(timer)
   }, [playing, paused, change, index, limit])
   return <div className={styles.timeline} role="group" aria-label="执行时间线">
-    <button aria-label={playing ? '暂停回放' : '播放流程'} onClick={() => {
+    <button disabled={!limit} title={playing ? '暂停回放' : index >= limit ? '重播' : '播放流程'} aria-label={playing ? '暂停回放' : '播放流程'} onClick={() => {
       if (index >= limit) change(0)
       play(!playing)
     }}>{playing ? <Pause size={15}/> : index >= limit ? <RotateCcw size={15}/> : <Play size={15}/>}</button>
-    {compact && <small>自动回放</small>}
-    {!compact && steps.map((label,i) => <button key={label} disabled={i>limit} aria-current={index === i ? 'step' : undefined}
+    {steps.map((label,i) => <button key={label} disabled={i>limit} aria-current={index === i ? 'step' : undefined}
       onClick={() => { play(false); change(i) }}><span>{i+1}</span>{label}</button>)}
   </div>
 }

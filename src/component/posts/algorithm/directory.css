@@ -1,14 +1,12 @@
 .am-directory, .am-map { font-size: .94rem; line-height: 1.55; color: #e7edf1; container-type: inline-size; }
 .am-directory { margin: 1.1rem auto 4rem; }
 .am-directory :is(h1, p) { margin: 0; }
-.am-head, .am-head label, .am-top, .am-start, .am-map button, .am-leaves a {
+.am-head, .am-top, .am-start, .am-map button, .am-leaves a {
   display: flex; gap: 10px; align-items: center;
 }
 .am-head { justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.2rem; }
-.am-head h1 { font-size: clamp(1.4rem,5.4cqw,1.8rem); color: #fff; letter-spacing: .04em; }
-.am-head label { background: #ffffff05; color: #adc3d1; border: 1px solid #ffffff23; padding-inline: 12px; border-radius: 24px; }
-.am-head input { width: clamp(7.5rem,31cqw,13rem); padding: 8px 0; background: none; color: inherit; border: 0; font: inherit; }
-.am-head input::placeholder { color: #a8b1b9; }
+.am-head h1 { font-size: var(--text-title); line-height: 1.25; color: var(--color-bright); }
+.am-head .search-field { width: min(100%, 15rem); }
 .am-start, .am-leaves a { color: #c6cfd6; text-decoration: none; }
 .am-start {
   padding: clamp(16px,4cqw,30px); border-radius: 18px; margin-bottom: 1.2rem;
@@ -53,6 +51,7 @@
 .am-leaves a strong { color: #edf3f7; display: block; font-size: .98rem; font-weight: 550; margin-bottom: 3px; }
 .am-sketch { width: clamp(44px,10cqw,62px); }
 @container (max-width: 470px) {
+  .am-head .search-field { width: 100%; }
   .am-tree { padding-left: 1.1rem; }
   .am-branch::before, .am-branch:not(:last-child)::after { left: -14px; width: 12px; }
   .am-branch button { padding: 4px; }
@@ -66,6 +65,4 @@
 }
 @container (max-width: 315px) {
   .am-sketch, .am-top small { display: none; }
-  .am-head label { width: 100%; }
-  .am-head input { flex: 1; }
 }

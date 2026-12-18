@@ -5,7 +5,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--text-body);
   line-height: 1.5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,34 +13,56 @@ body {
 }
 a { color: var(--color-muted); font-weight: 500; text-decoration: none; }
 a:hover { color: var(--color-bright); }
-a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
-button, input { font: inherit; }
+button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: wait; opacity: 0.6; }
+button:disabled { cursor: default; opacity: .55; }
+::selection { background: #ffbf7040; color: var(--color-bright); }
+:where(button, summary, a) { -webkit-tap-highlight-color: var(--color-press); }
+.ui-button, .article-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  padding: .375rem var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-bright);
+  font-size: var(--text-control);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color var(--motion-tap), background-color var(--motion-tap),
+    border-color var(--motion-tap), scale var(--motion-release) var(--ease-spring);
+}
+@media (hover: hover) {
+  :where(.ui-button, .article-action):enabled:hover, summary.article-action:hover {
+    background: var(--color-raised);
+    border-color: var(--color-brand);
+  }
+}
+:where(.ui-button, .article-action):is([aria-expanded="true"], [aria-pressed="true"]),
+details[open] > .article-action {
+  color: var(--color-brand);
+  background: var(--color-mark);
+  border-color: var(--color-brand);
+}
+:where(.ui-button, .article-action):not(:disabled):active {
+  background: var(--color-press);
+  scale: var(--press-scale);
+  transition-duration: var(--motion-press);
+}
 img, svg { max-width: 100%; }
 html[data-short-anchor-scroll] { scroll-behavior: smooth; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  [data-content-reveal="scene"] { position: relative; }
-  [data-content-reveal="scene"]::before {
-    content: '';
-    position: absolute;
-    inset-block-start: -.35rem;
-    inset-inline-start: 0;
-    width: min(10rem, 70%);
-    height: 1px;
-    pointer-events: none;
-    background: linear-gradient(90deg, var(--color-brand), transparent);
-    transform-origin: left center;
-    animation: reveal-cue var(--motion-reveal) var(--ease-reveal) both;
-  }
-  [data-content-reveal="scene"] > .content-reveal-body {
-    animation: reveal-content var(--motion-reveal) var(--ease-reveal) backwards;
-  }
   :is([data-content-reveal="inline"], details[open] > [data-content-reveal="disclosure"]) > .content-reveal-body {
     animation: reveal-content var(--motion-reveal-disclosure) var(--ease-reveal) backwards;
   }
@@ -48,11 +70,6 @@ html[data-short-anchor-scroll] { scroll-behavior: smooth; }
 @keyframes reveal-content {
   from { opacity: .18; transform: translateY(.55rem); }
   to { opacity: 1; transform: none; }
-}
-@keyframes reveal-cue {
-  0% { opacity: 0; transform: scaleX(.25); }
-  35% { opacity: .8; }
-  100% { opacity: 0; transform: scaleX(1); }
 }
 .sr-only {
   position: absolute;
@@ -64,8 +81,7 @@ html[data-short-anchor-scroll] { scroll-behavior: smooth; }
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  /* The exploration panel measures the reading position as body padding changes. */
-  body { transition-property: none; }
+  /* A nonzero duration would transition even unstyled elements on the first frame. */
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition: none !important; }
   :root { --press-scale: 1; --press-scale-card: 1; --press-scale-link: 1; }
 }

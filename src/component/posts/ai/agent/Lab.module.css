@@ -1,22 +1,23 @@
-.lab { display:grid; grid-template-columns:minmax(0,1fr); gap:.7rem; padding:1rem 1.2rem; background:linear-gradient(110deg,#2b2e34,#222428); border-bottom:1px solid #ffffff17; font-size:.86rem; container-type:inline-size; overflow-wrap:anywhere; }
+.lab {
+  composes: workbench from '../../../panorama/LabControls.module.css';
+  container-type: inline-size;
+}
 .lab small { color:#b6bec9; font-size:.79rem; }
 .lab b,.lab summary,.lab .link { color:var(--warm); }
 .lab .link { font-size:.83rem; justify-self:start; }
 .row,.controls,.lab label,.files { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
 .row { justify-content:space-between; gap:.5rem 1rem; }
-.lab select,.controls button,.track button { background:#30333a; border:1px solid #ffffff25; color:#e1e3ea; padding:.35rem .65rem; border-radius:8px; font:inherit; min-height:34px; max-width:100%; }
+.lab select,.controls button { background:var(--color-raised); border:1px solid var(--lab-line); color:#e1e3ea; padding:.35rem .65rem; border-radius:8px; font:inherit; min-height:36px; max-width:100%; }
 .lab button,.lab summary,.lab select,.lab input { cursor:pointer; }
 .lab button:disabled { opacity:.4; cursor:default; }
 .lab input { accent-color:var(--warm); min-width:0; }
 .lab summary { padding-block:.3rem; }
 .lab details[open] > *+* { margin-top:.65rem; }
-.controls button[aria-pressed=true],.lab button:hover:not(:disabled) { background:#ffbf7010; color:var(--warm); border-color:#ffbf7066; }
+.controls button[aria-pressed=true],.lab button:hover:not(:disabled) { background:var(--color-mark); color:var(--warm); border-color:#ffbf7066; }
 .lab code,.lab .json { color:#abe0ff; font:.78rem/1.55 var(--font-code); white-space:pre-wrap; overflow-wrap:anywhere; }
 .lab .json { margin:0; background:#191c21; padding:.7rem 1rem; border-radius:8px; max-height:10rem; overflow:auto; }
 .trace { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:.55rem 1rem; align-items:center; }
 .trace .row { grid-column:1/-1; }
-.track { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:.6rem; font: .8rem var(--font-code); }
-.track button { width:34px; padding:0; }
 .list { display:grid; max-height:13rem; overflow:auto; }
 .list button { padding:.4rem; justify-content:flex-start; text-align:left; }
 .list button[aria-pressed=true] { color:var(--warm); }
@@ -26,5 +27,5 @@
 .evidence > [data-lit=true] { border-color:#87dbb8; }
 .evidence b { color:#87dbb8; }
 .evidence .json { max-height:6.8rem; }
-@container (max-width:660px) { .lab { padding:.72rem; } .trace { gap:.6rem; } .trace small { display:none; } .controls { gap:.3rem; } .track { gap:.35rem; } }
+@container (max-width:660px) { .trace { gap:.6rem; } .controls { gap:.3rem; } }
 @media(pointer:coarse){.lab button,.lab summary,.lab select { min-height:44px; }}
