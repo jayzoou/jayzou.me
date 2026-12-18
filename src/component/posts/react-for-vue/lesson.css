@@ -82,14 +82,14 @@
 .rv-deep-title span { flex: none; font-size: .82rem; color: var(--sub); }
 .rv-deep > p { margin-block: .85rem; }
 .rv-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 1.25rem 0; }
-.rv-compare > div { overflow: hidden; border-radius: 12px; background: #24292e; border: 1px solid var(--color-border); }
+.rv-compare > div { overflow: hidden; border-radius: 12px; background: var(--color-code-bg); border: 1px solid var(--color-border); }
 .rv-compare > div > b { display: block; padding: .55rem .85rem; color: var(--leaf); background: #90dec00b; font-size: .86rem; }
 .rv-compare .rv-react > b { color: var(--sky); background: #91d3ff0d; }
 .rv-compare .code-block { margin: 0; }
 .rv-page .code-block { isolation: isolate; }
 .rv-page pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .rv-compare > div:hover .code-copy { opacity: 1; }
-.rv-compare .code-block pre { padding: .8rem; border-radius: 0; }
+.rv-compare .code-block pre { padding: .8rem; border: 0; border-radius: 0; }
 .rv-compare .code-block pre code { font-size: .82rem; line-height: 1.7; }
 .rv-compare .code-copy { top: -2.28rem; right: 5px; }
 .rv-page .rv-vue button.rv-toggle { display: none; }

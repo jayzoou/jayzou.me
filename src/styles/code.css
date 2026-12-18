@@ -9,6 +9,17 @@ pre {
   scrollbar-color: #464646 transparent;
 }
 pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; line-height: 1.5; tab-size: 2; }
+:where(.page-content.prose) .code-block > pre {
+  padding-block: var(--space-sm);
+  padding-inline: clamp(var(--space-sm), 2vw, var(--space-md));
+  border: 1px solid var(--color-border);
+  background: var(--color-code-bg);
+  scrollbar-color: #504d47 transparent;
+}
+:where(.page-content.prose) .code-block > pre code {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
 .code-copy {
   position: absolute;
   top: var(--space-xs);
@@ -24,11 +35,13 @@ pre code { display: block; font-family: var(--font-code); font-size: 0.95rem; li
   opacity: 0;
   transition: opacity var(--motion-tap) ease-out, background-color var(--motion-tap) ease-out, scale var(--motion-release) var(--ease-spring);
 }
+:where(.page-content.prose) .code-copy { background: var(--color-bg); }
+:where(.page-content.prose) .code-copy:is(:hover, :focus-visible) { border-color: var(--color-brand); }
 .code-block:hover .code-copy, .code-copy:focus-visible, .code-copy:not([data-copy-state="idle"]) { opacity: 1; }
 .code-copy:active { background: var(--color-chat-composer); scale: var(--press-scale); transition-duration: var(--motion-press); }
 .code-copy[data-copy-state="copied"] { color: var(--color-brand); }
 .code-copy[data-copy-state="failed"] { color: var(--color-danger); }
 @media (hover: none), (pointer: coarse) {
   .code-copy { opacity: 1; min-height: 44px; }
-  .code-block > pre { padding-top: 3.5rem; }
+  .code-block > pre { padding-block-start: 3.5rem; }
 }

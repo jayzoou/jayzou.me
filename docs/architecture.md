@@ -277,7 +277,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 ## 代码块只有一条渲染路径
 
-MDX 在构建/开发编译时运行 `@shikijs/rehype`，输出带 token 颜色的 HTML/React 节点。未知语言回退纯文本，未标语言的代码块和行内代码保持原样。Shiki 与插件精确使用 3.21.0，均为开发依赖；浏览器不加载高亮器、语言包、主题包或高亮 WASM。
+MDX 在构建/开发编译时运行 `@shikijs/rehype`，用 Vesper 主题输出带 token 颜色的 HTML/React 节点。高亮块与未标语言的正文代码块共用 `--color-code-bg` 底色，由 `code.css` 设置字号与间距。未知语言回退纯文本，行内代码保持原样。Shiki 与插件精确使用 3.21.0，均为开发依赖；浏览器不加载高亮器、语言包、主题包或高亮 WASM。
 
 MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射是 `CodeBlock`，仅渲染高亮节点和复制按钮。复制保留代码缩进，仅去掉 fenced code 自带的最后一个换行。Markdown 表格和正文显式写出的 JSX 表格共用 `ArticleTable`，宽表可键盘横向滚动，边缘提示跟随实际位置。
 
@@ -293,7 +293,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 | `base.css` | 基础元素、焦点、无障碍辅助类、减少动画偏好 |
 | `layout.css` | 页头、分类导航、内容容器、目录、列表和图片演示 |
 | `prose.css` | 正文、表格、公式和内容组件 |
-| `code.css` | 代码块滚动、复制按钮及触屏状态 |
+| `code.css` | 代码块排版、滚动、复制按钮及触屏状态 |
 
 技能预览、完整图谱与首页学习路线卡片使用各自的 CSS Module 并复用站点 tokens，样式随所属页面加载。路线卡片的山景插图只随首页模块加载。
 

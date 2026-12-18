@@ -86,7 +86,7 @@ function BuildRecord({ report }: { report: ArticleReport }) {
         <small>{report.file} · {report.lines} 行 · {size(report.bytes)}，识别出 {report.paragraphs} 个段落和 {report.blocks} 个代码块。</small>
       </li>
       <li><strong>Shiki 代码高亮</strong>
-        <small>{report.highlighted ? '用 github-dark 主题为 ' + report.highlighted + ' 块代码生成了 ' + report.spans + ' 个带样式的 span。' : '本文没有交给 Shiki 处理的代码块。'}</small>
+        <small>{report.highlighted ? `为 ${report.highlighted} 块代码生成了 ${report.spans} 个带样式的 span。` : '本文没有交给 Shiki 处理的代码块。'}</small>
       </li>
       <li><strong>生成标题锚点</strong>
         <small>插件处理了 {report.headings} 个带 ID 的标题，新分配了 {report.generated} 个 ID。组件中的标题在渲染时才会展开。</small>
