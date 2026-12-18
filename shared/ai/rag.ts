@@ -173,7 +173,7 @@ const answer: RagNode[] = [
     ],
   },
   {
-    id: 'retrieve', lane: 'vector', column: 2, label: '查找片段', name: '向量检索', payload: 'hit',
+    id: 'retrieve', anchor: 'rag-retrieve', lane: 'vector', column: 2, label: '查找片段', name: '向量检索', payload: 'hit',
     tip: { question: '排在第一的片段，一定能回答问题吗？', step: 1,
       answer: '这条查询按距离排序，没设最低相似度。试着移除周日资料，周六就能排第一，可它仍然回答不了周日几点闭馆。' },
     plain: '数据库把意思最接近问题的片段排在前面。你可以决定保留前几条。', technical: '按余弦距离升序排列。第四个绑定参数 k 控制最多取回多少行。用已排好的样本试算。',

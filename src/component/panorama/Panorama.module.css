@@ -36,6 +36,7 @@
 .intro { margin: .45rem 0 1.1rem; }
 .intro p { color: #c6c9cb; font-size: 1rem; }
 .intro strong { color: #eceef1; font-weight: 500; }
+.intro .observe { display: inline-flex; align-items: center; gap: .25rem; font-size: .85rem; color: var(--warm); white-space: nowrap; }
 .switch { display: flex; border-radius: 11px; padding: 4px; gap: 2px; background: #18191b; box-shadow: inset 0 0 0 1px #ffffff18; }
 .switch button { min-height: 36px; border-radius: 8px; padding: 0 1.05rem; color: var(--quiet); font-weight: 550; }
 .switch button[aria-pressed=true], .course .primary { background: var(--warm); color: #302219; }

@@ -15,12 +15,14 @@ export type Ranking = z.infer<typeof ranking>
 
 export const traceSchema = z.discriminatedUnion('stage', [
   z.strictObject({ stage: z.literal('route'), mode: z.enum(['live', 'direct']) }),
+  z.strictObject({ stage: z.literal('fallback'), reason: z.enum(['offline', 'quota', 'timeout', 'provider']) }),
+  z.strictObject({ stage: z.literal('evidence'), count }),
   z.strictObject({
     stage: z.literal('search'), method: z.enum(['search', 'reference', 'list', 'tool']),
     paths: z.array(path).max(5), ranking: ranking.optional(), viaTool: z.literal(true).optional(),
     duration: z.int().nonnegative(),
   }),
-  z.strictObject({ stage: z.literal('model') }),
+  z.strictObject({ stage: z.literal('model'), questions: count.optional(), sources: count.optional() }),
 ])
 export type TraceEvent = z.infer<typeof traceSchema>
 export type ReportTrace = (event: TraceEvent) => void

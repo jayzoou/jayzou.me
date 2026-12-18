@@ -18,9 +18,10 @@ function visit(directory) {
       const metadata = getPageMetadata(route)
       const entry = getArticleEntry(route)
       let html = enrichHead(readFileSync(file, 'utf8'), metadata)
-      // Load the standalone lesson's layout before the browser positions a deep link.
-      if (entry && entry.category.path === entry.article.path) {
-        const page = manifest[`pages${entry.article.path}/Index.mdx`]
+      // Load the lesson's layout before the browser positions a deep link.
+      const standalone = entry && entry.category.path === entry.article.path
+      if (standalone || entry?.article.staticStyles) {
+        const page = manifest[`pages${entry.article.path}${standalone ? '/Index' : ''}.mdx`]
         for (const css of page.css ?? []) {
           const link = `<link rel="stylesheet" crossorigin href="/${css}">`
           if (!html.includes(link)) html = html.replace('</head>', link + '</head>')

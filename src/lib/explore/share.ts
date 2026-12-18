@@ -73,9 +73,13 @@ const agent = z.strictObject({
 
 const article = z.strictObject({
   kind: z.literal('article'), path: z.string().refine(published),
-  view: z.enum(['观察', '实验']), lab: z.enum(['代码高亮', '阅读目录', '静态页面']),
+  view: z.enum(['观察', '实验']), lab: z.enum(['代码高亮', '阅读目录', '静态页面', '接管实验']),
   highlight: z.enum(['高亮', '纯文本', 'HTML']), outline: z.enum(['全部', '仅二级', '当前分组']),
   live: z.boolean(), anchor: z.string().regex(/^[\w-]{1,100}$/).optional(),
+  stage: z.enum(['source', 'build', 'html', 'live']).optional(),
+  focus: z.string().regex(/^[\w-]{1,100}$/).optional(),
+  connected: z.boolean().optional(),
+  lit: z.boolean().optional(),
 })
 const snapshot = z.discriminatedUnion('kind', [feature, route, stream, rag, agent, article])
 export type Snapshot = z.infer<typeof snapshot>

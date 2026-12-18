@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ClickEntry } from '../../../src/component/posts/click/Entry'
 import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
 import { Reading, Experiment } from '../../../src/component/posts/js-core/Reading'
 import { Opening, RepairBlog } from '../../../src/component/posts/js-core/Likes'
@@ -294,6 +295,8 @@ A 和 B 在同步脚本里打印。当前任务结束后，微任务检查点会
 如果在微任务里就改回完成，浏览器可能还没有机会绘制中间画面。`await Promise.resolve()` 后的代码也在微任务里继续。长时间同步计算会占住主线程，拆成多次任务才有机会响应点击和绘制。具体哪一次真的画到屏幕上，由浏览器决定。去购物车[回放消失的「结算中」](/posts/frontend/rendering/#heading-26)，对照 DOM 和顾客看见的画面。
 
 这也解释了 <Link to="/posts/vue/#heading-5">Vue 的 nextTick</Link> 为什么能等到 DOM 更新，却不能保证你已经看到新的画面。
+
+<ClickEntry from="js" />
 
 <Heading2 id="heading-20">修好开头那个赞</Heading2>
 

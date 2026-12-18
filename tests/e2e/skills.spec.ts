@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './fixtures'
 
-test('homepage skill lights follow the themed curves, pause between laps, and respect reduced motion', async ({ page }) => {
+test('homepage skill lights follow the themed curves, pause between laps, and respect reduced motion', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
-  const lights = preview.locator('span[data-direction]')
+  if (isMobile) {
+    await expect(preview).toBeHidden()
+    await page.getByRole('button', { name: '展开技能图谱' }).click()
+  }
+  const lights = preview.locator('svg path[data-direction]')
   await expect(lights).toHaveCount(4)
 
   const phases = await preview.evaluate(async element => {
@@ -15,7 +20,7 @@ test('homepage skill lights follow the themed curves, pause between laps, and re
     const starts = [...new Set(cycle.map(animation => animation.startTime))]
     const line = element.querySelector(':scope > a > span:last-child')
     const launch = line?.getAnimations()[0]
-    const dot = element.querySelector('span[data-direction]')
+    const dot = element.querySelector('svg path[data-direction]')
     const travel = dot?.getAnimations()[0]
     const timing = launch?.effect?.getTiming()
     if (!line || !launch || !dot || !travel || typeof timing?.duration !== 'number') throw new Error('Missing skill launch animation')
@@ -39,46 +44,47 @@ test('homepage skill lights follow the themed curves, pause between laps, and re
   expect(departure.line).toBe(0)
   expect(departure.dot).toBeGreaterThan(0)
 
-  const traversals = await lights.evaluateAll(dots => dots.map((dot, index) => {
+  const traversals = await lights.evaluateAll((dots: SVGPathElement[]) => dots.map((dot, index) => {
     const preview = dot.closest('nav')
-    const path = preview?.querySelectorAll<SVGPathElement>('svg path')[index]
+    const path = preview?.querySelectorAll<SVGPathElement>('svg path:not([data-direction])')[index]
     const border = preview?.querySelectorAll('li[data-direction] > span[aria-hidden="true"]')[index]
-    const matrix = path?.getScreenCTM()
     const [animation] = dot.getAnimations()
     const borderAnimation = border?.getAnimations()[0]
     const timing = animation?.effect?.getTiming()
-    if (!path || !matrix || !border || !borderAnimation || !timing || typeof timing.duration !== 'number') throw new Error('Missing skill flow animation')
+    if (!path || !border || !borderAnimation || !timing || typeof timing.duration !== 'number') throw new Error('Missing skill flow animation')
 
     animation.pause()
     borderAnimation.pause()
     const { duration, delay = 0 } = timing
-    const steps = [0, .22, .373, .41, .55, .7, .9, .98, 1.01, 1.22, 1.55].map(progress => {
+    const length = path.getTotalLength()
+    const samples = Array.from({ length: 201 }, (_, index) => path.getPointAtLength(length * index / 200))
+    const steps = [0, .14, .22, .373, .41, .55, .7, .9, .98, 1.01, 1.22, 1.55].map(progress => {
       borderAnimation.currentTime = animation.currentTime = delay + duration * progress
-      const style = getComputedStyle(dot)
-      const distance = Number.parseFloat(style.offsetDistance) / 100
-      const expected = path.getPointAtLength(path.getTotalLength() * distance).matrixTransform(matrix)
-      const rect = dot.getBoundingClientRect()
+      const opacity = Number(getComputedStyle(dot).opacity)
+      const painted = opacity > .1 ? samples.flatMap((point, index) => dot.isPointInStroke(point) ? [index / 200] : []) : []
       return {
-        distance,
-        opacity: Number(style.opacity),
+        painted,
+        opacity,
         borderOpacity: Number(getComputedStyle(border).opacity),
-        error: Math.hypot(expected.x - rect.x - rect.width / 2, expected.y - rect.y - rect.height / 2),
       }
     })
-    return { color: getComputedStyle(dot).backgroundColor, borderColor: getComputedStyle(border).backgroundImage, steps }
+    return { color: getComputedStyle(dot).stroke, borderColor: getComputedStyle(border).backgroundImage, steps }
   }))
 
   expect(traversals.map(traversal => traversal.color)).toEqual([
     'rgb(255, 191, 112)', 'rgb(143, 218, 176)', 'rgb(194, 172, 255)', 'rgb(145, 205, 251)',
   ])
-  for (const { color, borderColor, steps: [start, middle, arrival, breath, peak, fade, pauseStart, pauseEnd, restart, secondLap, secondPeak] } of traversals) {
+  for (const { color, borderColor, steps: [start, early, middle, arrival, breath, peak, fade, pauseStart, pauseEnd, restart, secondLap, secondPeak] } of traversals) {
     expect(borderColor).toContain(color)
-    expect(start.distance).toBe(0)
-    expect(middle.distance).toBeGreaterThan(.2)
-    expect(middle.distance).toBeLessThan(.8)
+    expect(start.opacity).toBe(0)
+    expect(early.painted.length).toBeGreaterThan(0)
+    expect(middle.painted.length).toBeGreaterThan(0)
+    expect(early.painted.at(-1)).toBeLessThan(.3)
+    expect(middle.painted[0]).toBeGreaterThan(.4)
+    expect(middle.painted.at(-1)).toBeLessThan(.8)
     expect(middle.opacity).toBe(1)
     expect(middle.borderOpacity).toBe(0)
-    expect(arrival.distance).toBe(1)
+    expect(arrival.painted[0]).toBeGreaterThan(.95)
     expect(arrival.opacity).toBeGreaterThan(0)
     expect(arrival.opacity).toBeLessThan(middle.opacity)
     expect(arrival.borderOpacity).toBeGreaterThan(0)
@@ -89,14 +95,12 @@ test('homepage skill lights follow the themed curves, pause between laps, and re
     expect(fade.opacity).toBe(0)
     expect(fade.borderOpacity).toBeGreaterThan(0)
     expect(fade.borderOpacity).toBeLessThan(peak.borderOpacity)
-    expect(pauseStart).toMatchObject({ distance: 1, opacity: 0, borderOpacity: 0 })
-    expect(pauseEnd).toMatchObject({ distance: 1, opacity: 0, borderOpacity: 0 })
-    expect(restart.distance).toBeLessThan(.01)
+    expect(pauseStart).toMatchObject({ opacity: 0, borderOpacity: 0 })
+    expect(pauseEnd).toMatchObject({ opacity: 0, borderOpacity: 0 })
     expect(restart.opacity).toBeLessThan(.05)
-    expect(secondLap.distance).toBeCloseTo(middle.distance, 4)
+    expect(secondLap.painted).toEqual(middle.painted)
     expect(secondLap.opacity).toBe(1)
     expect(secondPeak.borderOpacity).toBeCloseTo(peak.borderOpacity, 4)
-    expect(Math.max(start.error, middle.error, arrival.error, pauseStart.error, pauseEnd.error, restart.error, secondLap.error)).toBeLessThan(2)
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -104,7 +108,7 @@ test('homepage skill lights follow the themed curves, pause between laps, and re
   await expect(lights.first()).toHaveCSS('opacity', '0')
   await expect(preview.locator(':scope > a > span:last-child')).toHaveCSS('opacity', '0')
   await expect(preview.locator('li[data-direction] > span[aria-hidden="true"]').first()).toHaveCSS('opacity', '0')
-  await expect(preview.locator('svg path')).toHaveCount(4)
+  await expect(preview.locator('svg path:not([data-direction])')).toHaveCount(4)
 })
 
 test('the homepage opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
@@ -116,7 +120,7 @@ test('the homepage opens the selected skill direction and the series link return
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
   await expect(preview).toBeInViewport()
-  await expect(preview.locator('svg[aria-hidden="true"] path')).toHaveCount(4)
+  await expect(preview.locator('svg[aria-hidden="true"] path:not([data-direction])')).toHaveCount(4)
   await expect(page.getByRole('textbox', { name: '向 Jay 的助手提问' })).toBeInViewport()
   expect(requests).not.toContain(graphChunk)
 

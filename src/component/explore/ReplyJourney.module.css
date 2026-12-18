@@ -1,0 +1,84 @@
+.journey, .player, .start { --mint: #99e0c1; overflow-wrap: anywhere; }
+.record > div { display: flex; align-items: center; justify-content: space-between; }
+.record small, .record button { color: var(--color-brand); }
+.record strong { display: block; margin-bottom: .5rem; font-size: .98rem; }
+.rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: .2rem .55rem; }
+.rail button { position: relative; flex-direction: column; gap: .1rem; padding: .2rem; font-size: .8rem; }
+.rail span {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  color: inherit; background: var(--color-bg); border: 1px solid var(--color-border); margin-bottom: .2rem;
+}
+.rail button[data-seen=true] { color: var(--mint); }
+.rail button[aria-current] { color: var(--color-brand); }
+.rail button[aria-current] span { border-color: currentColor; background: var(--color-mark); box-shadow: 0 0 0 3px #ffbf7010; }
+.rail button + button::before {
+  content: ''; position: absolute; right: calc(50% + 22px); top: 20px; height: 1px;
+  width: calc(100% - 44px); background: var(--color-border); pointer-events: none;
+}
+.rail button[data-seen=true]::before { background: #99e0c166; }
+.rail small { font-size: .7rem; line-height: 1.3; }
+.card, .player {
+  padding: .82rem .86rem .34rem; background: radial-gradient(circle, #ffffff09 .8px, transparent 1px) 0 0 / 14px 14px, #1e201f;
+  border: 1px solid #ffffff1a; border-radius: 14px;
+}
+.card strong, .player strong { color: var(--color-bright); font-size: .98rem; font-weight: 550; }
+.card p, .start p { margin: .42rem 0 .6rem; font-size: .84rem; color: #c0c4c2; }
+.tag { display: flex; align-items: center; gap: .38rem; font-size: .8rem; color: var(--mint); margin: .28rem 0; }
+.tag svg { flex-shrink: 0; }
+.pipe, .actions, .foot, .play, .caption, .start .pick, .lessons a {
+  display: flex; gap: .4rem; align-items: center; justify-content: space-between;
+}
+.pipe { text-align: center; margin-block: .7rem; color: var(--mint); font-size: .95rem; }
+.pipe span { flex: auto; }
+.pipe small { display: block; font: .73rem/1.7 var(--font-code); }
+.race { font-size: .8rem; margin-block: .54rem; }
+.race > div {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .65rem;
+  color: var(--mint); line-height: 1.9;
+}
+.race > div + div { color: var(--color-brand); }
+.race i { width: 100%; background: #ffffff10; border-radius: 5px; }
+.race b { display: block; height: 5px; border-radius: 5px; background: currentColor; }
+.race span { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.race blockquote {
+  margin: .54rem 0 0; padding: .55rem .7rem; color: var(--color-bright); font-size: .85rem;
+  background: #343735; border-radius: 3px 11px 11px; white-space: pre-wrap; overflow-wrap: anywhere;
+  line-height: 1.55; max-height: 6.5em; overflow: auto;
+}
+.foot { flex-wrap: wrap; border-top: 1px solid var(--color-border); gap: 0; }
+.foot a, .foot button, .actions button { display: inline-flex; align-items: center; gap: .26rem; font-size: .79rem; padding-inline: 0; }
+.foot a { min-height: 38px; }
+.actions { margin: .55rem 0 .95rem; }
+.actions button { font-size: .84rem; padding: .55rem .76rem; min-height: 40px; border: 1px solid var(--color-border); }
+.actions button:last-child, .play button:first-child, .actions button:last-child:enabled:hover, .play button:first-child:enabled:hover {
+  background: var(--color-brand); color: #321f0d; font-weight: 600;
+}
+.actions button:last-child:enabled:hover, .play button:first-child:enabled:hover { background: #ffd39f; }
+.player { margin-bottom: .72rem; }
+.player input[type=range] { width: 100%; height: 32px; display: block; }
+.player blockquote { height: 5.8em; }
+.player .pending {
+  color: var(--mint); font-size: .78rem; margin: .5rem 0 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+}
+.player .caption strong { font-size: .9rem; }
+.caption small { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.play { margin: .26rem 0 .6rem; }
+.play button { font-size: .8rem; flex: 1; padding-inline: .2rem; border-color: var(--color-border); }
+.start .pick { text-align: left; border-color: var(--color-border); width: 100%; padding: .7rem; margin-block: .5rem; color: var(--color-text); }
+.pick small { color: var(--mint); display: block; }
+.pick svg { flex-shrink: 0; color: var(--color-brand); }
+.lessons a { font-size: .85rem; min-height: 44px; border-bottom: 1px solid var(--color-border); }
+@media (max-width: 1024px) {
+  .journey { display: flex; flex-direction: column; }
+  .rail { margin: 0 0 .18rem; }
+  .rail span { width: 29px; height: 29px; margin: 0; }
+  .rail button + button::before { top: 17px; }
+  .card, .player { padding: .6rem .72rem .24rem; }
+  .actions { order: -1; margin-block: .1rem .42rem; }
+  .actions button { min-height: 38px; padding-block: .25rem; }
+  .race { margin: .25rem 0; }
+  .race blockquote { margin-top: .35rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race b { transition: width 130ms ease-out; }
+}

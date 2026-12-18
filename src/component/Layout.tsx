@@ -32,7 +32,12 @@ const Layout = () => {
       : { trigger, intent, link: previous?.link, sequence: previous?.sequence })
   }, [])
   useEffect(() => {
-    if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
+    if (pathname === '/' && (hash === sharePrefix + 'reply' || hash === sharePrefix + 'reply-demo')) {
+      setRequest({ intent: 'trace', sequence: 0 })
+    } else if (hash === sharePrefix + 'article' && getArticleEntry(pathname)?.article.status === 'published') {
+      setRequest({ intent: 'article', sequence: 0 })
+    } else if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
+    else if (pathname !== '/') setRequest(previous => previous?.intent === 'trace' && !previous.trigger ? undefined : previous)
   }, [hash, pathname, key])
   const exit = useCallback(() => {
     const trigger = request?.trigger

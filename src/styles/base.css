@@ -65,5 +65,7 @@ html[data-short-anchor-scroll] { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* The exploration panel measures the reading position as body padding changes. */
+  body { transition-property: none; }
   :root { --press-scale: 1; --press-scale-card: 1; --press-scale-link: 1; }
 }

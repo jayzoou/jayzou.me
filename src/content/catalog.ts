@@ -7,6 +7,7 @@ export interface Article {
   status: 'published' | 'planned' | 'reserved'
   reason?: string
   headingOffset?: number
+  staticStyles?: boolean
   partTitle?: string
   experiment?: {
     branch: 'find' | 'reuse' | 'order' | 'keep' | 'split'
@@ -237,6 +238,19 @@ export const categories: readonly Category[] = [
         "path": "/posts/frontend/rendering",
         "title": "浏览器的底层逻辑",
         "description": "加了一罐汽水，结算按钮怎么跑了？透视购物车，沿全景图看懂从 DOM 到屏幕的渲染流程，再动手修好小店。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/click-to-screen",
+        "title": "一次点击是怎样变成画面的",
+        "description": "把加一罐汽水的动作放慢，跟着 JavaScript、Vue 和浏览器，看清数据、DOM 与画面变化的三个时刻。",
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/react-for-vue",
+        "title": "会 Vue，怎么写 React？",
+        "staticStyles": true,
+        "description": "从阿橘的购物车到 AI Agent 对话框。对照 Vue 和 React，动手修好丢字的回复，按 Vue 关键词速查写法和 React 生态。",
         "status": "published"
       },
       {

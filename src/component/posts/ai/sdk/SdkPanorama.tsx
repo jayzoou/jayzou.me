@@ -1,4 +1,5 @@
 import { Braces, Database, Layers3, Monitor, Server, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { sdkHelpPath, sdkPaths, sdkNodes, sdkRevision } from '../../../../../shared/ai/sdkLesson'
 import { gradeRun, protocolRun, runLab, sessionRun, toolRun } from '../../../../../shared/ai/sdkLab'
 import type { SdkExperiment } from '../../../../../shared/ai/sdkState'
@@ -73,6 +74,7 @@ const course: PanoramaCourse<SdkExperiment> = {
     const next = path && sdkPaths[sdkPaths.indexOf(path)+1]
     return <>
       {!view.expanded && <small>{node.example}</small>}
+      {node.id === 'finish' && <Link to="/posts/frontend/react-for-vue/#heading-6">第一次读 React？试试阿橘的对话框 →</Link>}
       {view.expanded && <Experiments {...props}/>}
       {path?.nodes.at(-1) === node && next && <div><LabLink inspect={inspect} id={next.nodes[0].id} title={next.title}/></div>}
     </>

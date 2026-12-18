@@ -1,6 +1,7 @@
 import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, CodeXml, FileSearch, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, CodeXml, FileSearch, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
+import { ExploreEntry } from '../../lib/explore/entry'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -13,7 +14,7 @@ import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
 import { contractVersion, sourceReferenceSchema, type PortfolioMessage, type SourceReference } from '../../../shared/ai/contracts'
-import { createChatTrace, homeChat } from '../../lib/ai/chatTrace'
+import { createChatTrace, homeChat, type ChatTrace } from '../../lib/ai/chatTrace'
 import { useGuideActivity } from '../../lib/ai/guideActivity'
 import HomeSkills from '../skills/HomeSkills'
 import type { Study } from '../../../shared/ai/study'
@@ -28,6 +29,16 @@ import DebounceDemo from './DebounceDemo'
 import ReplyStatus from './ReplyStatus'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
+
+// Plain text may appear before the Markdown chunk loads on the first request.
+// Its length is counted once, even when Markdown subsequently takes its place.
+function PlainReply({ trace, id, part, text }: { trace?: ChatTrace; id: string; part: number; text: string }) {
+  useEffect(() => {
+    if (text) trace?.committed(id, false, part, text.length)
+  }, [trace, id, part, text])
+  return <p>{text}</p>
+}
+
 const prompts = [
   { text: '介绍一下 Jay 的技术背景', icon: UserRound },
   { text: '有哪些关于闭包的文章？', icon: FileSearch },
@@ -45,6 +56,8 @@ function studyReferences(plan: Study, version?: string) {
 
 const ChatWorkspace = () => {
   const [trace] = useState(createChatTrace)
+  const inspect = useContext(ExploreEntry)
+  const activeId = useSyncExternalStore(trace.subscribe, trace.activeId, trace.activeId)
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => trace.clear, [trace])
   const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
@@ -105,9 +118,6 @@ const ChatWorkspace = () => {
   const busy = !!session.pending || status === 'submitted' || status === 'streaming'
   const displayed = retrySnapshot ?? messages
   const conversation = displayed.length > 0
-  useEffect(() => {
-    if (form.current) return homeChat.mount({ trace, form: form.current, conversation })
-  }, [trace, conversation])
   const turns = chatTurns(displayed)
   const readingIndex = useReadingIndex(!!preview || displayed.some(m => !!m.metadata?.study || m.parts.some(p => p.type === 'tool-recommendArticles')))
   const lastQuestionId = turns[turns.length - 1]?.question.id
@@ -177,13 +187,18 @@ const ChatWorkspace = () => {
     const sync = () => {
       if (viewport.scale === 1 && viewport.height < window.innerHeight - 100) {
         layout.style.setProperty('--keyboard-height', viewport.height + 'px')
+        layout.dataset.keyboard = 'open'
         if (document.activeElement === textarea.current) form.current?.scrollIntoView({ block: 'nearest' })
-      } else layout.style.removeProperty('--keyboard-height')
+      } else {
+        delete layout.dataset.keyboard
+        layout.style.removeProperty('--keyboard-height')
+      }
     }
     sync()
     viewport.addEventListener('resize', sync)
     return () => {
       viewport.removeEventListener('resize', sync)
+      delete layout.dataset.keyboard
       layout.style.removeProperty('--keyboard-height')
     }
   }, [])
@@ -221,6 +236,25 @@ const ChatWorkspace = () => {
       textarea.current?.focus()
     } else fillDraft(text)
   }
+  // Borrow the existing bubble only while it belongs to the observed attempt.
+  // A failed retry can put a different answer back under the same question.
+  const actions = useRef<{ suggest: typeof suggest; readReply: () => string | undefined }>(null)
+  const restored = !!retrySnapshot || !!(activeId && session.issues[activeId] && trace.snapshot()?.retry)
+  useLayoutEffect(() => {
+    actions.current = {
+      suggest,
+      readReply() {
+        if (restored || !activeId || trace.activeId() !== activeId || lastQuestionId !== activeId) return
+        const parts = turns.at(-1)?.replies.flatMap(reply => reply.parts.filter(part => part.type === 'text'))
+        // Parallel text parts need not be in arrival order.
+        return parts?.length === 1 ? parts[0].text : undefined
+      },
+    }
+  })
+  useEffect(() => {
+    if (form.current) return homeChat.mount({ trace, form: form.current, conversation,
+      suggest: text => actions.current?.suggest(text), readReply: () => actions.current?.readReply() })
+  }, [trace, conversation])
   const selectSource = ({ path, anchor, title, heading, version }: SourceReference & { title: string; heading?: string }) => {
     updateSession({ ...saved.current, reference: { path, anchor, title, heading, version } }, displayed)
     textarea.current?.focus()
@@ -358,7 +392,11 @@ const ChatWorkspace = () => {
 
   const PrivacyIcon = storageError ? ShieldAlert : privateChat ? ShieldOff : ShieldCheck
   const firstReply = displayed.find(message => message.role === 'assistant')
-  return <section className={`chat-workspace${conversation ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
+  const observe = <button type="button" className="inspect-reply" onClick={event =>
+    inspect(event.currentTarget, undefined, { kind: 'observe', target: { kind: 'trace', view: 'stream' } })}>
+    <Layers size={15} aria-hidden />{busy ? '观察这次回复' : '拆开这条回复'}
+  </button>
+  return <section id="explore=reply" className={`chat-workspace${conversation ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
         <h1>{siteMetadata.name}</h1>
@@ -380,6 +418,7 @@ const ChatWorkspace = () => {
               </article>
             </div>
             {replies.map(message => {
+              const observer = !restored && activeId === question.id ? trace : undefined
               const text = message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')
               const sources = messageArticles(message)
               const evidence = message.metadata?.references?.map((ref, i) => {
@@ -394,7 +433,9 @@ const ChatWorkspace = () => {
                 {message === firstReply && <div className="reply-byline">阿橘</div>}
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
-                  ? <Suspense key={index} fallback={<p>{part.text}</p>}><StreamingMarkdown evidence={evidence} text={part.text} trace={retrySnapshot ? undefined : trace} questionId={question.id} final={!streaming} /></Suspense>
+                  ? <Suspense key={index} fallback={<PlainReply trace={observer} id={question.id} part={index} text={part.text}/>}>
+                    <StreamingMarkdown evidence={evidence} text={part.text} part={index} trace={observer} questionId={question.id} final={!streaming} />
+                  </Suspense>
                   : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onReference={selectSource} />)}
                 {message.metadata?.localStudy && (plan && steps.length
                   ? <StudyCard plan={plan} study={study} index={readingIndex} onReference={selectSource} edit={setPreview} messageId={message.id}
@@ -410,10 +451,12 @@ const ChatWorkspace = () => {
                     </div>
                   </details>}
                   {copy && <CopyReply text={copy} />}
+                  {activeId === question.id && message === lastReply && !busy && !issue && observe}
                 </div>}
               </article>
             })}
             {issue && <ReplyStatus issue={issue} onRetry={!busy && lastQuestionId === question.id ? () => retry(question.id) : undefined} />}
+            {activeId === question.id && (busy || issue) && observe}
           </div>
         })}
         {busy && <ReplyProgress trace={trace} />}

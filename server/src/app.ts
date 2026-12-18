@@ -22,6 +22,7 @@ import type { ReportTrace } from '../../shared/ai/trace.js'
 import { Budget, openLedger, Throttled, type Endpoint, type Turn } from './budget.js'
 import { InsightCache } from './insightCache.js'
 import { directAnswer } from './direct.js'
+import { fixedSources, lookup } from './chatTrace.js'
 import { siteIntent } from './siteContext.js'
 import { localChat, localReading, localHint, type FallbackReason } from './fallback.js'
 import { Hono, type Context } from 'hono'
@@ -59,16 +60,17 @@ async function jsonBody(request: Request): Promise<unknown> {
 type Env = { Variables: { requestId: string; identity?: ReturnType<Budget['identify']> } }
 type Events = AsyncGenerator<UIMessageChunk>
 
-type LocalResponse = (reason: FallbackReason) => Events
+type LocalResponse = (reason: FallbackReason, report?: ReportTrace) => Events
 
 // These cards come from the same snapshot as the prompt, never from a model-supplied URL.
-async function* withEvidence(events: Events, reading: Reading | undefined, plain: boolean): Events {
+async function* withEvidence(events: Events, reading: Reading | undefined, plain: boolean, report?: ReportTrace): Events {
   if (!reading) return yield* events
   const references = reading.sources.map(({ path, anchor, version }) => ({ path, anchor, version }))
   for await (const part of events) {
     if (part.type !== 'start') { yield part; continue }
     yield { ...part, messageMetadata: { contractVersion, references, continued: reading.continued } }
     if (!plain) {
+      report?.({ stage: 'evidence', count: reading.sources.length })
       const toolCallId = randomUUID()
       yield { type: 'tool-input-available', toolCallId, toolName: 'recommendArticles', input: { query: '' } }
       yield { type: 'tool-output-available', toolCallId, output: { articles: reading.sources } }
@@ -142,14 +144,22 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   }
   function liveResponse(c: Context<Env>, endpoint: Endpoint,
     run: (live: AIService, signal: AbortSignal, report: ReportTrace) => Events, fallback: LocalResponse,
-    reading?: Reading, plain = false) {
+    reading?: Reading, plain = false, trace = false) {
     const job = acquire(c, endpoint)
     return eventResponse((signal, report) => {
+      // Wait for the first pull so the stream controller exists even without a live job.
+      async function* local(reason: FallbackReason) {
+        if (trace) {
+          report({ stage: 'fallback', reason })
+          if (!job && reading) report(reading.event ?? { stage: 'search', method: 'reference', duration: 0, paths: reading.sources.map(s => s.path) })
+        }
+        yield* fallback(reason, trace ? report : undefined)
+      }
       const events = job
-        ? guardedStream(job.turn, run(job.live, signal, report), fallback)
-        : fallback(config.AI_ENABLED && c.get('identity') ? 'quota' : 'offline')
+        ? guardedStream(job.turn, run(job.live, signal, report), local)
+        : local(config.AI_ENABLED && c.get('identity') ? 'quota' : 'offline')
       // Send verified sources immediately. They survive a timeout without suppressing the fallback text.
-      return withEvidence(events, reading, plain)
+      return withEvidence(events, reading, plain, trace ? report : undefined)
     }, c.req.raw.signal, () => job?.turn.release())
   }
   const app = new Hono<Env>()
@@ -242,13 +252,13 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     const plain = textOnly(query)
     return liveResponse(c, 'chat', (live, signal, report) => live.chat(history, signal, {
       focus, reading, previousTopic: request.previousTopic, report: request.trace ? report : undefined,
-    }), reason => {
+    }), (reason, report) => {
       if (reading) return localChat(reason, [], plain ? reading.sources.map(s => s.excerpt).join('\n\n')
         : '可以展开摘录或打开对应的原文章节。')
-      const articles = site ? [] : focus ? [focus] : (enhanced ? retrieve : searchArticles)(snapshot, query)
+      const articles = site ? [] : focus ? fixedSources(report, focus) : lookup(snapshot, query, report, false, enhanced)
       return plain ? localChat(reason, [], articles.map(s => s.excerpt).join('\n\n'))
         : localChat(reason, articles, undefined, site)
-    }, reading, plain)
+    }, reading, plain, request.trace)
   })
   app.post('/api/articles/insights', async c => {
     const { articlePath } = insightRequest.parse(await jsonBody(c.req.raw))

@@ -1,7 +1,8 @@
 import { site } from '../../../shared/explore/site'
 import { readShare, type Shared } from '../../lib/explore/share'
 import { getArticle } from '../../content/catalog'
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { articleReading } from '../../lib/explore/articleReading'
 import { homeChat } from '../../lib/ai/chatTrace'
 import type { ExploreRequest } from '../../lib/explore/entry'
 import { createPortal } from 'react-dom'
@@ -25,6 +26,19 @@ type View = '观察' | '实验' | '源码'
 type Mode = View | '问助手'
 type Selection = { feature: Subject; instance?: string; seed?: Shared<'feature'> }
 type Tour = string | Shared<'guide'>
+
+// On desktop, making room for the panel rewraps everything above the reader.
+// Keep the current heading at the same viewport offset in both directions.
+function dockPanel(open: boolean) {
+  const id = articleReading.snapshot()?.activeId
+  const heading = id ? document.getElementById(id) : null
+  const before = heading?.getBoundingClientRect().top
+  document.body.classList.toggle(styles.docked, open)
+  if (heading && before !== undefined) {
+    const shift = heading.getBoundingClientRect().top - before
+    if (shift) window.scrollBy({ top: shift, behavior: 'instant' })
+  }
+}
 
 function Readout({ target }: { target: Target }) {
   const [values, setValues] = useState<Readings>({})
@@ -102,9 +116,24 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
   const post = getArticle(pathname)
   const topic = Object.values(skillTopics).flat().find(t => t.reference && 'article' in t.reference &&
     normalizeRoute(t.reference.article) === normalizeRoute(pathname) && getSkillDestination(t))
+  const here = post?.status === 'published'
+  const chatEntry = <button type="button" className={styles.item} onClick={inspect}>
+    <span className={styles.index}>03</span>
+    <span><strong>{site.stream.title}</strong><small>流式对话</small>
+      <span className={styles.prompt}>拆开阿橘的一次回复，看它怎么查资料、生成和显示</span></span>
+    <span aria-hidden="true">→</span>
+  </button>
+  const articleEntry = <button type="button" className={styles.item} onClick={article}>
+    <span className={styles.index}>04</span>
+    <span><strong>{site.article.title}</strong><small>{here ? '你正在读的这篇' : 'MDX → HTML'}</small>
+      <span className={styles.prompt}>{here ? '看看《' + post.title + '》是怎么显示出来的' : site.article.question}</span></span>
+    <span aria-hidden="true">→</span>
+  </button>
   return <div className={styles.content}>
     <h2>想拆开哪一处？</h2>
     <p>选择页面上的编号，或从这里开始。实验只改变副本，随时可以恢复。</p>
+    {here && articleEntry}
+    {pathname === '/' && chatEntry}
     <button type="button" className={styles.primary} onClick={guide}>智能导览 <span>选一条探索路线 →</span></button>
     {topic && <Link to={skillsPath + '?skill=' + topic.id}>在技能图谱中查看 {topic.label} →</Link>}
     {features.map((feature, index) => {
@@ -121,18 +150,8 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
           </button>)}
       </div>
     })}
-    <button type="button" className={styles.item} onClick={inspect}>
-      <span className={styles.index}>03</span>
-      <span><strong>{site.stream.title}</strong><small>流式对话</small>
-        <span className={styles.prompt}>从 RAG 检索、工具调用到逐段显示</span></span>
-      <span aria-hidden="true">→</span>
-    </button>
-    <button type="button" className={styles.item} onClick={article}>
-      <span className={styles.index}>04</span>
-      <span><strong>{site.article.title}</strong><small>MDX · Shiki · 目录</small>
-        <span className={styles.prompt}>{post?.status === 'published' ? '拆解《' + post.title + '》' : site.article.question}</span></span>
-      <span aria-hidden="true">→</span>
-    </button>
+    {pathname !== '/' && chatEntry}
+    {!here && articleEntry}
   </div>
 }
 
@@ -166,6 +185,12 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   const heading = useRef<HTMLHeadingElement>(null)
   const current = selection && (mounted.find(t => t.instance === selection.instance) ?? mounted.find(t => t.feature === selection.feature.id))
   const selected = selection?.feature
+
+  useLayoutEffect(() => {
+    if (folded) return
+    dockPanel(true)
+    return () => dockPanel(false)
+  }, [folded])
 
   useEffect(() => {
     if (request.intent) { setLab(undefined); inspect(request.intent); fold(false) }
@@ -210,7 +235,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       return <ExploreOverlay key={target.instance} target={target} number={index + 1}
         select={selected ? undefined : () => select({ feature, instance: target.instance })} />
     })}
-    <aside className={styles.panel} aria-label="拆开看看" data-flow={flow === 'trace'} data-folded={folded} data-expanded={expanded}>
+    <aside className={styles.panel} aria-label="拆开看看" data-flow={flow === 'trace'} data-article={flow === 'article'} data-folded={folded} data-expanded={expanded}>
       <div className={styles.header}>
         {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={back}>←</button>}
         <h2 ref={heading} tabIndex={-1}>{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
@@ -222,10 +247,12 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
         {notice} <button type="button" aria-label="关闭分享提示" onClick={() => setNotice('')}>×</button>
       </div>}
       {flow === 'article' && <div hidden={folded} className={styles.body}>
-        <Suspense fallback={<p role="status">正在打开文章记录…</p>}><ArticleFlow seed={seed?.kind === 'article' ? seed : undefined} /></Suspense>
+        <Suspense fallback={<p role="status">正在打开文章记录…</p>}>
+          <ArticleFlow folded={folded} onFocus={() => expand(false)} seed={seed?.kind === 'article' ? seed : undefined} />
+        </Suspense>
       </div>}
       {flow === 'trace' && <div hidden={folded} className={styles.body}>
-        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow key={lab} lab={lab} seed={chat} onFocus={() => expand(false)} home={home} /></Suspense>
+        <Suspense fallback={<p role="status">正在打开对话记录…</p>}><ChatFlow key={lab} folded={folded} lab={lab} seed={chat} onFocus={() => expand(false)} home={home} /></Suspense>
       </div>}
       {touring && <div hidden={folded || tracing} className={styles.body}>
         <Suspense fallback={<p role="status">正在准备导览…</p>}>

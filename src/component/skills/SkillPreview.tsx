@@ -50,8 +50,10 @@ export default function SkillPreview() {
 
     const cards = Array.from(list.children)
     const observer = new ResizeObserver(() => {
-      const boxes = cards.map(card => card.getBoundingClientRect())
       const area = frame.getBoundingClientRect()
+      if (!area.width || !area.height) return
+
+      const boxes = cards.map(card => card.getBoundingClientRect())
       const next = branchPaths(origin.getBoundingClientRect(), boxes, area)
       publish(() => ({
         '预览宽度': `${Math.round(area.width)} px`, '每行方向': String(boxes.filter(b => b.top === boxes[0].top).length),
@@ -67,13 +69,10 @@ export default function SkillPreview() {
 
   return <nav ref={preview} className={styles.preview} aria-label="技能图谱预览" data-skill-palette data-connected={paths.length > 0 || undefined}>
     <svg className={styles.connections} ref={connections} aria-hidden="true" focusable="false">
-      {paths.map((path, index) => <path key={skillDirections[index].id} d={path} pathLength={1} />)}
+      {paths.map((path, index) => <path key={skillDirections[index].id} className={styles.track} d={path} pathLength={1} />)}
+      {paths.map((path, index) => <path key={`light-${skillDirections[index].id}`}
+        className={styles.dot} data-direction={skillDirections[index].id} d={path} pathLength={1} />)}
     </svg>
-    <div className={styles.flow} aria-hidden="true">
-      {paths.map((path, index) => <span key={skillDirections[index].id}
-        className={styles.dot} data-direction={skillDirections[index].id}
-        style={{ offsetPath: `path("${path}")` }} />)}
-    </div>
     <Link className={styles.center} ref={center} to={skillsPath} aria-label="查看完整技能图谱">
       <span>技能图谱</span><span aria-hidden="true" className={styles.centerArrow}>→</span>
       {paths.length > 0 && <span aria-hidden="true" className={styles.launchLine} />}

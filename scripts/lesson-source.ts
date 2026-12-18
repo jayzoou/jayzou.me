@@ -1,13 +1,19 @@
 import { readFile } from 'node:fs/promises'
 import { codeToTokens } from 'shiki'
 import type { Plugin } from 'vite'
+import { buildGuide } from './agent-source.ts'
 
-// Only ?lesson imports request tokenization. The text remains an inert build input.
+// Source excerpts are inert build inputs. No highlighter is shipped to the reader.
 export function lessonSource(): Plugin {
   return {
     name: 'lesson-source',
     enforce: 'pre',
+    resolveId(id) { if (id === 'virtual:agent-source') return '\0virtual:agent-source' },
     async load(id) {
+      if (id === '\0virtual:agent-source') {
+        const guide = await buildGuide(file => this.addWatchFile(file))
+        return 'export default ' + JSON.stringify(guide)
+      }
       if (!id.endsWith('.txt?lesson')) return
       const file = id.slice(0, -'?lesson'.length)
       this.addWatchFile(file)

@@ -201,7 +201,7 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-markdown pre { white-space: pre; }
 .reply-byline { margin-bottom: .25rem; font-size: .8125rem; font-weight: 500; color: var(--color-muted); }
 .chat-workspace :is(button, summary, a):focus-visible { outline-color: var(--color-brand); outline-offset: -2px; }
-.chat-workspace :is(.edit-question, .copy-reply, .chat-new, .chat-undo-button, .chat-privacy, .source-options button),
+.chat-workspace :is(.edit-question, .copy-reply, .inspect-reply, .chat-new, .chat-undo-button, .chat-privacy, .source-options button),
 .reply-source summary {
   display: inline-flex; align-items: center; justify-content: center; gap: .35rem; font-size: .8rem;
   min-height: 36px; padding: .35rem .5rem; color: var(--color-muted); background: transparent; border: 0;
@@ -210,7 +210,8 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 .chat-workspace .copy-reply { white-space: normal; text-align: left; }
 .chat-workspace :is(.copy-reply[data-copy-state="copied"], .chat-undo-button, .chat-privacy[data-private="true"]) { color: var(--color-brand); }
 .chat-workspace .copy-reply[data-copy-state="failed"] { color: var(--color-danger); }
-.reply-actions { display: flex; align-items: flex-start; gap: .3rem; margin: .35rem 0 .25rem; }
+.reply-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .3rem; margin: .35rem 0 .25rem; }
+.chat-workspace .inspect-reply:is(:hover, :focus-visible) { color: var(--color-brand); }
 .reply-actions:empty { display: none; }
 .reply-source { min-width: 0; }
 .reply-source summary { cursor: pointer; list-style: none; border-radius: 8px; padding-inline: .15rem; }

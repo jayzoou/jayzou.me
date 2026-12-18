@@ -1,0 +1,8 @@
+.prose .click-entry {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  color: var(--color-bright); font-weight: 550; line-height: 1.6;
+  margin: 1.4rem 0; border-block: 1px solid var(--color-border); padding: .85rem .25rem;
+}
+.click-entry small { display: block; color: var(--color-muted); font-size: .81rem; font-weight: 450; }
+.prose .click-entry:hover, .click-entry > span:last-child { color: var(--color-brand); }
+.click-entry > span:last-child { font-size: 1.3rem; }

@@ -118,7 +118,7 @@ function liveService(context: AIContext, config: Config, turn: Turn, fetch?: typ
           inputSchema: planSchema,
         }),
       } : makeTools(focus, report, requested)
-      turn.onModelCall = () => report?.({ stage: 'model' })
+      turn.onModelCall = () => report?.({ stage: 'model', questions: history.length, sources: sources.length })
       const prompt = reading?.lesson
         ? JSON.stringify({ learningSummary: lessonSummary?.length ? lessonSummary : undefined,
           previousTurns: lessonHistory ?? [], currentPosition: reading.lesson.position,

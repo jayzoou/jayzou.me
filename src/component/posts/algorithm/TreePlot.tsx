@@ -8,6 +8,7 @@ export type Point<T extends string | number> = {
   state?: 'active' | 'waiting' | 'visited' | 'excluded' | 'error'
   badge?: number
   label?: string
+  caption?: string
 }
 
 type PlotProps<T extends string | number> = {
@@ -36,7 +37,7 @@ export default function TreePlot<T extends string | number>({ label, points, cho
       {points.map(p => {
         const style = { left: p.x+'%', top: 100*p.depth/depth+'%' }
         const left = p.parent !== undefined && p.x < (nodes.get(p.parent)?.x ?? p.x)
-        const content = <>{p.id}{p.badge !== undefined && <b data-left={left} aria-hidden="true">{p.badge}</b>}</>
+        const content = <>{p.caption ?? p.id}{p.badge !== undefined && <b data-left={left} aria-hidden="true">{p.badge}</b>}</>
         return choose
           ? <button key={p.id} style={style} data-state={p.state} aria-label={p.label}
               aria-current={p.state === 'active' ? 'step' : undefined} onClick={() => choose(p.id)}>{content}</button>

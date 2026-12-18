@@ -52,7 +52,13 @@ class PortfolioChatTransport<T extends PortfolioMessage | ExploreMessage> extend
   protected override processResponseStream(stream: ReadableStream<Uint8Array>): ReadableStream<UIMessageChunk> {
     const observer = this.observers.get(stream)
     let finished = false
-    return super.processResponseStream(stream).pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
+    const body = observer ? stream.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(bytes, controller) {
+        observer.read(bytes.byteLength)
+        controller.enqueue(bytes)
+      },
+    })) : stream
+    return super.processResponseStream(body).pipeThrough(new TransformStream<UIMessageChunk, UIMessageChunk>({
       transform(chunk, controller) {
         observer?.chunk(chunk)
         if (chunk.type === 'data-chatTrace') return
@@ -101,7 +107,7 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
       const observer = trace?.receiver()
       const response = await chatFetch(input, init)
       if (observer && response.body) {
-        observer.headers()
+        observer.headers(response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() === 'text/event-stream')
         transport.observers.set(response.body, observer)
       }
       return response

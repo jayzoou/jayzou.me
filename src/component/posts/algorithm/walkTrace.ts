@@ -7,15 +7,16 @@ const dom = [
   { id: 'article', parent: 'main', x: 81 },
 ]
 
-const children = new Map<string,string[]>()
-for (const {id,parent} of dom) {
-  if (parent) children.set(parent, [...(children.get(parent) ?? []), id])
-}
-
-function walk(breadth: boolean) {
-  const pending = ['page']
+// Both the six-node example and an inspected subtree arrive in sibling order.
+export function traceTree<T extends { id: string; parent?: string }>(nodes: readonly T[], breadth: boolean) {
+  const children = new Map<string, string[]>()
+  for (const { id, parent } of nodes) {
+    if (parent) children.set(parent, [...(children.get(parent) ?? []), id])
+  }
+  const root = nodes[0].id
+  const pending = [root]
   const order: string[] = []
-  const depths = new Map([['page', 0]])
+  const depths = new Map([[root, 0]])
   const frames = [[...pending]]
   let head = 0
   while (head < pending.length) {
@@ -27,8 +28,8 @@ function walk(breadth: boolean) {
     pending.push(...(breadth ? kids : [...kids].reverse()))
     frames.push(pending.slice(head))
   }
-  return { order, frames, nodes: dom.map(node => ({ ...node, depth: depths.get(node.id) ?? 0 })) }
+  return { order, frames, nodes: nodes.map(node => ({ ...node, depth: depths.get(node.id) ?? 0 })) }
 }
 
-export const walks = { '深度优先': walk(false), '广度优先': walk(true) }
+export const walks = { '深度优先': traceTree(dom, false), '广度优先': traceTree(dom, true) }
 export type Method = keyof typeof walks

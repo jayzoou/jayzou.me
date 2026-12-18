@@ -33,11 +33,13 @@ function experiment(id: FeatureId, terms: string[], steps: LessonId[], related: 
 
 export const articleFiles = {
   标题锚点: 'scripts/rehype-headings.ts',
+  章节标题: 'src/component/HeadingAnchor.tsx',
   编译记录: 'scripts/article-trace.ts',
   代码复制: 'src/component/CodeBlock.tsx',
   目录生成: 'src/component/ArticleHeadings.tsx',
   静态渲染: 'src/main.tsx',
   页面信息: 'scripts/enrich-html.mjs',
+  接管实验: 'src/component/explore/ArticleHandoff.tsx',
 } as const
 
 export const site: Record<SiteId, SiteEntry> = {
@@ -60,8 +62,8 @@ export const site: Record<SiteId, SiteEntry> = {
   stream: {
     title: 'AI 助手', question: 'AI 的回答为什么会逐字出现？', terms: ['逐字', '流式', 'sse', '打字机', 'ai 助手'],
     explanation: 'Hono 将 AI SDK 消息事件通过 SSE 发给浏览器。文本增量逐段追加，网络分块与字符、模型 token 并非一一对应。',
-    tryIt: '发送问题后从「拆开看看」进入「AI 助手」，比较首段文本与渲染时间。',
-    files: ['server/src/stream.ts', 'src/lib/ai/client.ts', 'src/component/explore/ChatFlow.tsx'],
+    tryIt: '在首页最新回复旁点「拆开这条回复」，再放慢回看。比较收到的文字片段和正文更新次数。',
+    files: ['server/src/stream.ts', 'src/lib/ai/client.ts', 'src/component/explore/ReplyJourney.tsx'],
     target: { kind: 'trace', view: 'stream' }, related: ['rag', 'agent'], lessons: ['stream'],
   },
   rag: {
@@ -81,7 +83,7 @@ export const site: Record<SiteId, SiteEntry> = {
   article: {
     title: '文章生成', question: '一篇文章如何变成静态页面？', terms: ['mdx', 'shiki', '代码高亮', '目录生成', '文章生成', '静态页面'],
     explanation: '构建时编译 MDX、生成标题锚点并用 Shiki 高亮代码。静态渲染生成 HTML，浏览器接管交互，目录读取文章标题。',
-    tryIt: '在文章页打开「文章生成」，对照编译记录和浏览器现场。',
+    tryIt: '点「拆解本文」，跟着一个标题从原稿走到浏览器，再亲手给标题副本接上 React。',
     files: Object.values(articleFiles), target: { kind: 'article' }, related: ['navigation', 'rag'], lessons: [],
   },
   navigation: {

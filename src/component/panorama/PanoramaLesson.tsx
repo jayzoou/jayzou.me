@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, Code2,
   FlaskConical, Layers3, Lightbulb, Link2, Maximize2, MessageCircle, X,
@@ -258,7 +258,9 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   }))
   return <section ref={root} className={styles.course} data-course="" aria-label={course.title}>
     <div className={styles.intro}>
-      <p>{course.intro}</p>
+      <p>{course.intro} <Link className={styles.observe} data-knowledge-exclude="" to="/#explore=reply" state={{ replyCourse: course.id }}>
+        观察阿橘的真实回复 <ArrowRight size={14} aria-hidden/>
+      </Link></p>
       <div className={styles.switch} aria-label="阅读版本">
         <button aria-pressed={!technical} onClick={() => chooseMode(false)}><BookOpen size={16}/>通俗版</button>
         <button aria-pressed={technical} onClick={() => chooseMode(true)}><Code2 size={16}/>技术版</button>

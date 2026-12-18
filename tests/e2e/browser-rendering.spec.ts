@@ -24,6 +24,8 @@ test.afterEach(async ({ page }) => {
 test('the category opens the cart, hiding a row moves checkout inside a stationary viewport', async ({ page }) => {
   await page.goto('/posts/')
   await page.getByRole('link', { name: '前端开发', exact: true }).click()
+  await expect(page).toHaveURL(/frontend\/?$/)
+  await page.getByRole('link', { name: /^浏览器的底层逻辑/ }).click()
   await expect(page).toHaveURL(/frontend\/rendering\/?$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('浏览器的底层逻辑')
   const shop = lab(page, '阿橘的购物车')

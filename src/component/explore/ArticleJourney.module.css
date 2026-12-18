@@ -1,0 +1,120 @@
+/* Scope measurements to the article, away from the portal and its samples. */
+.tracking :is(h1, h2[id], h3[id]) { cursor: pointer; }
+.tracking :is(h1,h2,h3).marked, :global(main) pre.marked {
+  outline: 2px solid var(--color-brand); outline-offset: 4px; border-radius: 5px;
+  background: #ffbf7010;
+}
+h2.articleName { margin-bottom: .32rem; font-size: 1.05rem; }
+.journey { list-style: none; margin: 0; padding: 0; --mint: #96e5c5; }
+.controls, .foot, .actions, .switches, .experiments {
+  display: flex; align-items: center; justify-content: space-between; gap: .45rem;
+}
+.controls select {
+  max-width: 100%; min-width: 0; flex: 1; padding: 5px 7px;
+  background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px;
+  color: var(--color-text); text-overflow: ellipsis; font: inherit; font-size: .84rem; min-height: 39px;
+}
+.controls select:focus-visible { outline: 2px solid var(--color-brand); }
+.journey button { gap: .35rem; }
+.controls button, .foot button { padding-inline: .24rem; font-size: .8rem; color: var(--color-brand); }
+.rail {
+  margin: .7rem 0 .55rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rail button {
+  position: relative; display: flex; flex-direction: column; gap: 4px;
+  color: var(--color-muted); font-size: .8rem; padding: 4px 0;
+}
+.rail span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-bg); border: 1px solid var(--color-border); }
+.rail button + button::before {
+  position: absolute; content: ''; top: 21px; height: 1px; width: calc(100% - 43px); right: calc(50% + 22px);
+  background: var(--color-border); pointer-events: none;
+}
+.rail button[data-visited=true] { color: var(--mint); }
+.rail button[data-visited=true]::before, .rail button[aria-current]::before { background: #96e5c57a; }
+.rail button[aria-current] { color: var(--color-brand); }
+.rail button[aria-current] span { background: var(--color-mark); border-color: var(--color-brand); box-shadow: 0 0 0 3px #ffbf7012; }
+.card, .sample {
+  padding: .87rem; background: radial-gradient(circle, #ffffff0a .86px, transparent 1px) 0 0 / 14px 14px, #1e201f;
+  border: 1px solid var(--color-border); border-radius: 14px;
+}
+.frame { min-height: 134px; display: grid; align-content: start; gap: .55rem; }
+.frame small, .frame span { color: #bdd3c9; font-size: .78rem; }
+.frame small:first-child:last-of-type { color: var(--mint); }
+.frame code { color: var(--color-brand); font: 500 .96rem/1.5 var(--font-code); white-space: pre-wrap; }
+.frame strong { color: var(--color-bright); font-size: 1.09rem; }
+.frame p, .handoff p { margin: 0; font-size: .86rem; color: #c3c8c6; line-height: 1.65; text-wrap: pretty; }
+.actions { margin-top: .4rem; }
+.actions button { min-height: 40px; }
+.actions button:last-child, .actions button:last-child:enabled:hover {
+  background: var(--color-brand); color: #31210e; font-weight: 600; padding-inline: 1rem;
+}
+.actions button:last-child:enabled:hover { background: #ffd49e; }
+.foot { margin: .25rem 0 .5rem; }
+.foot button { font-size: .79rem; }
+.questions button {
+  color: #e7e6df; width: 100%; min-height: 45px; border-radius: 0; padding: .55rem 0;
+  border-top: 1px solid var(--color-border); justify-content: space-between; text-align: left;
+}
+.questions small, .questions svg { color: var(--mint); }
+.record { border-top: 1px solid var(--color-border); }
+.record summary { color: var(--color-brand); cursor: pointer; font-size: .83rem; padding-block: .72rem; }
+.record pre { white-space: pre-wrap; }
+.experiments { margin: .7rem 0; gap: .18rem; }
+.experiments button { font-size: .8rem; padding: 5px 2px; flex: 1; border-color: var(--color-border); }
+.handoff { display: grid; gap: .72rem; }
+.handoff h3 { margin: .4rem 0 0; font-size: 1.04rem; }
+.switches { background: var(--color-bg); border-radius: 10px; padding: 4px; }
+.switches button { flex: 1; }
+.sample > div { display: grid; justify-items: center; gap: 1rem; padding: .78rem 0; }
+.sample strong { text-align: center; padding: 4px 9px; font-size: 1.1rem; border-radius: 6px; }
+.sample button { border-color: var(--color-border); min-height: 42px; color: var(--color-brand); padding-inline: 1rem; }
+.sample strong[data-lit=true] { color: #331e05; background: var(--color-brand); }
+.response { color: #96e5c5; }
+.codeJump { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.codeJump button { color: var(--color-brand); padding-inline: 0; }
+.codeJump small { flex: 1; }
+@media (hover: hover) {
+  .tracking :is(h1,h2[id],h3[id]):not(.marked):hover { background: #ffbf7010; border-radius: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame { animation: panel-in .16s ease-out; }
+  .rail span, .sample strong { transition: background .18s, color .18s; }
+}
+@media (max-width: 1024px) {
+  h2.articleName { font-size: .91rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .controls select { min-height: 42px; }
+  .rail { margin: .27rem 0 .35rem; }
+  .rail button { padding-block: 1px; gap: 2px; }
+  .rail span { height: 31px; width: 31px; }
+  .rail button + button::before { top: 16px; }
+  .card { padding: .67rem; }
+  .frame { min-height: 108px; gap: .34rem; }
+  .frame p { font-size: .82rem; }
+  .frame code { font-size: .88rem; }
+  .actions { margin-top: .25rem; }
+  .handoff { gap: .5rem; }
+  .handoff p { font-size: .81rem; }
+  .handoff h3 { margin: 0; }
+  .sample { padding: .75rem; }
+  .sample > div { display: flex; justify-content: space-between; align-items: center; padding: 0; gap: .45rem; }
+  .sample button { white-space: nowrap; padding-inline: .6rem; }
+  .sample strong { font-size: .95rem; }
+  .response { font-size: .83rem; }
+}
+@media (max-height: 760px) and (max-width: 1024px) {
+  .rail button span, .rail button + button::before { display: none; }
+  .rail button[aria-current] { background: var(--color-mark); }
+  .rail { margin: .2rem 0; }
+  .frame { min-height: 93px; gap: .2rem; }
+  .frame strong { font-size: .9rem; }
+  .frame p { font-size: .8rem; line-height: 1.5; }
+  .card, .sample { padding: .5rem; }
+  .handoff h3 { display: none; }
+  .handoff { gap: .3rem; }
+  .experiments { margin-block: .32rem; }
+  .switches { padding: 2px; }
+  .sample strong { padding-inline: 2px; font-size: .85rem; }
+}
+@media (max-width: 360px) {
+  .experiments button { font-size: .75rem; }
+}

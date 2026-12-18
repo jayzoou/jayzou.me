@@ -53,6 +53,11 @@ export const bridges: readonly Edge[] = [
   ['design_patterns/observer', 'design_patterns/iterator', '对比收到通知与主动读取下一条订单。'],
   ['vue', 'js_core/event_loop', '把 Vue 的批量更新放进微任务里，区分 DOM 更新和浏览器绘制。'],
   ['frontend/rendering', 'vue', '对比浏览器构建页面和服务端先送来 HTML 的首屏过程。'],
+  ['frontend/click-to-screen', 'js_core/event_loop', '回到点击处理函数，找出 Vue 更新所在的微任务。'],
+  ['frontend/click-to-screen', 'vue', '对照三次写入和一次组件更新，看看 Vue 合并了哪些工作。'],
+  ['frontend/click-to-screen', 'frontend/rendering', '从更新后的 DOM 继续追踪浏览器怎样画出新数字。'],
+  ['vue', 'frontend/react-for-vue', '给同一罐汽水连加三次，对照 Vue 的 ref 和 React 的状态快照。'],
+  ['frontend/react-for-vue', 'ai/llm-sse-to-ai-sdk', '从聊天按钮和消息气泡，追到 useChat 接收的事件。'],
 ]
 
 // Audited section anchors and a concrete self-check for each featured topic.
@@ -94,6 +99,8 @@ export const tasks: Record<string, Lesson> = {
   'algorithm/stack_practice': [1, 3, '让第二个上传先完成，检查结果放在哪一格。'],
   'english/grammar': [1, 6, '把阿橘吃鱼改成被动语态，看看时态有没有变。'],
   'frontend/rendering': [1, 8, '找出改动元素尺寸后需要重做的步骤。'],
+  'frontend/click-to-screen': [1, 4, '让顾客看见「结算中」，比较数据、DOM 和画面。'],
+  'frontend/react-for-vue': [1, 6, '修好流式回复丢字的问题，再试试等待和生成时的停止按钮。'],
   'vue': [2, 4, '读写同一属性，追踪依赖收集与通知。'],
 }
 
@@ -112,6 +119,7 @@ export function lessonFor(slug: string, topic?: Study['topic']): Lesson | undefi
 }
 
 export const terms: [RegExp, string][] = [
+  [/(?<![\w-])react\b|\b(?:jsx|tsx|useState|useEffect|useRef|useMemo)\b/i, 'frontend/react-for-vue'],
   [/rag|检索|知识库/i, 'ai/rag-knowledge-base'], [/agent|智能体|mcp/i, 'ai/agent-loop-guardrails-mcp'],
   [/ai\s*sdk/i, 'ai/llm-sse-to-ai-sdk'], [/sse|流式|ai\s*工程|大模型|ai\s*应用/i, 'ai/llm-sse-streaming-chat'],
   [/适配器|adapter/i, 'design_patterns/adapter'], [/代理模式|缓存代理/, 'design_patterns/proxy'],
@@ -126,6 +134,7 @@ export const terms: [RegExp, string][] = [
   [/堆排序|小顶堆|大顶堆|Top\s*K/i, 'algorithm/heap'],
   [/栈与队列|撤销和重做|先进先出|后进先出/, 'algorithm/stack_base'],
   [/并发队列|并发上传|上传队列/, 'algorithm/stack_practice'], [/链表|LRU/i, 'algorithm/chain'],
+  [/一次点击.*画面|点击.*变成画面|结算中.*去哪/, 'frontend/click-to-screen'],
   [/promise|异步/i, 'js_core/promise'], [/二分|有序查找/, 'algorithm/binary_search'],
   [/静态页|vite-react-static|服务端渲染|ssr|hydration|vue|响应式|nexttick/i, 'vue'],
   [/Map\s*与\s*Set|哈希表/i, 'algorithm/hash'], [/递归/, 'algorithm/recursion'], [/双指针/, 'algorithm/array'], [/滑动窗口/, 'algorithm/sliding_window'],

@@ -21,7 +21,13 @@ import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 </ReadDiagram>
 
-<TreeWalk intro="把网页简化成六个元素。page 下面是 header 和 main，header 里面有 logo 和 nav，main 里面有 article。读完 page 和 header，应该接着读 logo，还是回头读 main？">
+<TreeWalk
+  intro="示例网页只保留六个元素。page 下面是 header 和 main，header 里面有 logo 和 nav，main 里面有 article。也可以换成这篇文章，跟着高亮读开头两段。"
+  passage={<>
+    <p>从 page 出发，先读到 <strong>header</strong>。</p>
+    <p>下一步，读里面的 <code>logo</code> 还是 main？</p>
+  </>}
+>
 
 ```js
 function dfs(root, visit) {
@@ -45,6 +51,8 @@ function bfs(root, visit) {
 ```
 
 </TreeWalk>
+
+在真实 DOM 里，`children` 只列出子元素。这里把文字放在所属元素里看，文字本身不另算一步。选「这篇文章」时，两段正文分别标作 p₁ 和 p₂。第 3 步，深度优先先读第一段里的 strong，广度优先先读第二段 p₂。
 
 要先读完页头，就选 **logo**。从 header 进去，把 logo、nav 都读完，再回到 page 读 main。这种顺着一条路走到底、走完再回来的办法叫**深度优先遍历**，也叫 DFS。
 

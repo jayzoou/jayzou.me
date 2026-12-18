@@ -18,6 +18,8 @@ export function encodeView(view: View) {
 }
 
 export function decodeView(hash: string): View | undefined {
+  const target = ragNodes.find(n => n.anchor && hash === '#' + n.anchor)
+  if (target) return selectNode(initialView, target.id)
   const match = /^#rag=(ingest|answer|verify)\.([a-z]+|-)\.([0-9])\.([1-5])\.([01]{9})$/.exec(hash)
   if (!match) return
   const [, path, id, index, k, flags] = match

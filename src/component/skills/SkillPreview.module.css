@@ -7,7 +7,7 @@
   isolation: isolate;
   background: var(--color-bg);
 }
-.connections, .flow {
+.connections {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -17,20 +17,17 @@
 }
 .connections path {
   fill: none;
+  stroke-linecap: round;
+}
+.track {
   stroke: var(--color-muted);
   stroke-width: 1;
-  stroke-linecap: round;
   stroke-opacity: .58;
 }
 .dot {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: .34rem;
-  height: .34rem;
-  border-radius: 50%;
-  background: var(--skill-color);
-  offset-rotate: 0deg;
+  stroke: var(--skill-color);
+  /* WebKit skips zero-length dashes even with round caps. */
+  stroke-dasharray: .003 2;
   opacity: 0;
 }
 .directions, .topics { padding: 0; list-style: none; }
@@ -96,14 +93,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .centerArrow { transition: translate var(--motion-panel) ease-out; }
   .center:is(:hover, :focus-visible) .centerArrow { translate: 2px 0; }
-  .connections path { stroke-dasharray: 1; animation: draw var(--motion-reveal) var(--ease-reveal) both; }
+  .track { stroke-dasharray: 1; animation: draw var(--motion-reveal) var(--ease-reveal) both; }
   .preview[data-connected] :is(.direction, .topics) { animation: reveal var(--motion-reveal-disclosure) var(--ease-reveal) both; }
-  @supports (offset-path: path('M0 0 L1 1')) {
-    .launchLine { animation: launch var(--flow-duration) ease-in-out infinite both; }
-    .dot { animation: travel var(--flow-duration) ease-in-out infinite both; }
-    @supports (mask-composite: exclude) {
-      .arrivalBorder { animation: breathe var(--flow-duration) ease-in-out infinite both; }
-    }
+  .launchLine { animation: launch var(--flow-duration) ease-in-out infinite both; }
+  .dot { animation: travel var(--flow-duration) ease-in-out infinite both; }
+  @supports (mask-composite: exclude) {
+    .arrivalBorder { animation: breathe var(--flow-duration) ease-in-out infinite both; }
   }
 }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -115,10 +110,11 @@
   13%, 100% { scale: 1; opacity: 0; }
 }
 @keyframes travel {
-  0%, 4% { offset-distance: 0%; opacity: 0; clip-path: circle(25%); }
-  11%, 34% { opacity: 1; clip-path: circle(50%); }
-  37.3% { offset-distance: 100%; }
-  40%, 100% { offset-distance: 100%; opacity: 0; clip-path: circle(12.5%); }
+  0%, 4% { stroke-dashoffset: 0; opacity: 0; stroke-width: .17rem; }
+  11%, 34% { opacity: 1; stroke-width: .34rem; }
+  /* Keep the dash just inside the endpoint as it fades. */
+  37.3% { stroke-dashoffset: -.99; }
+  40%, 100% { stroke-dashoffset: -.99; opacity: 0; stroke-width: .085rem; }
 }
 @keyframes breathe {
   0% { opacity: 0; }

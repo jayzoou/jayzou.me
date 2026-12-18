@@ -1,12 +1,14 @@
-import { readingTopics, site } from '../../../shared/explore/site'
+import { ArrowUpRight } from 'lucide-react'
+import { ReplyJourney, ReplyLessons, TextRace, type ReplySource } from './ReplyJourney'
+import ui from './ReplyJourney.module.css'
 import { streamLimit, streamParts as sample, type SharedChat, type Shared } from '../../lib/explore/share'
 import ShareLink from './ShareLink'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { publicQuestion, publicReply, publicText } from '../../lib/ai/publicReply'
 import { getArticle } from '../../content/catalog'
-import { getSkillDestination, getSkillSelection } from '../../content/skills'
 import type { homeChat, TurnTrace } from '../../lib/ai/chatTrace'
-import { tools, phases } from './toolLabels'
+import { tools, phases, reasons } from './toolLabels'
 import { AgentLab, RankingLab, type Search } from './ChatLabs'
 import type { ToolEvent } from '../../lib/ai/toolTrace'
 import styles from './Explore.module.css'
@@ -28,16 +30,25 @@ function events(trace: TurnTrace) {
   }
   add(0, trace.retry ? '重试提问' : '提交问题', trace.input + ' 个文本单位 · 仅记录长度')
   add(trace.sent, '组装请求', trace.history + ' 条消息（含本轮） · POST /api/chat')
-  add(trace.headers, '收到响应头', '浏览器开始读取 SSE 事件流')
+  add(trace.headers, '收到响应头', trace.sse ? '浏览器开始读取 SSE 事件流' : '未声明 SSE 响应格式')
   let calls = 0
   let route = ''
   let results = 0
+  let evidence = false
   const seen = new Set<number>()
   for (const { event, at } of trace.events) {
     if (event.stage === 'route') {
       route = event.mode
       if (route === 'direct') add(at, '站内直达', '读取公开资料，未调用模型')
       else add(at, '实时模型', '进入模型回答流程')
+    }
+    if (event.stage === 'fallback') {
+      route = 'fallback'
+      add(at, '切换到站内资料', reasons[event.reason])
+    }
+    if (event.stage === 'evidence') {
+      evidence = true
+      add(at, '附上文章出处', '站点直接提供 ' + event.count + ' 条来源')
     }
     if (event.stage === 'search') {
       const purpose = event.viaTool || event.method === 'tool' ? '工具取数' : route === 'live' ? '模型上下文' : '本站回答'
@@ -52,11 +63,11 @@ function events(trace: TurnTrace) {
       const [label, field, card] = tools[event.name]
       const first = !seen.has(event.number)
       seen.add(event.number)
-      const origin = route === 'direct' ? '站内直达' : route ? '模型调用' : '工具事件'
+      const origin = evidence ? '站点附带出处' : route === 'direct' ? '站内直达' : route === 'fallback' ? '站内回退' : route ? '模型调用' : '工具事件'
       const detail = event.phase === 'result'
         ? '站内数据 · ' + card + (event.articles === undefined ? '' : ' ' + event.articles + ' 篇')
         : event.name + ' · ' + field
-      if (event.phase === 'result') results++
+      if (event.phase === 'result' && !evidence) results++
       add(at, '工具 #' + event.number + ' · ' + label + ' · ' + phases[event.phase],
         origin + (event.step ? ' · 第 ' + event.step + ' 步' : '') + ' · ' + detail, first ? { call: event } : undefined)
     }
@@ -71,20 +82,37 @@ function events(trace: TurnTrace) {
   return list.sort((a, b) => a.at - b.at)
 }
 
-function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
+type Observe = {
+  recorded: boolean
+  record: (show: boolean) => void
+  replay: boolean
+  folded: boolean
+  autoplay: boolean
+  onReplay: () => void
+  source: (file: ReplySource) => void
+}
+function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, recorded, record }: Observe & { trace: TurnTrace; text?: string }) {
   const list = useRef<HTMLOListElement>(null)
   const rows = events(trace)
+  // Use the very same observations for scrubbing, playback and the event list.
+  const frames = [...new Set([...rows.map(r => r.at), ...trace.samples.map(s => s.at)])].sort((a, b) => a - b)
   const [cursor, setCursor] = useState(1)
-  const [playing, play] = useState(false)
-  const visible = replay ? rows.slice(0, cursor) : rows
-  const next = rows[cursor]
-  const prior = rows[cursor - 1]
+  const [playing, play] = useState(autoplay)
+  const next = frames[cursor]
+  const at = frames[cursor - 1]
+  const visible = replay ? rows.filter(row => row.at <= at) : rows
+  const samples = trace.samples.filter(s => s.at <= at)
+  const sample = samples.at(-1)
+  const prev = samples.at(-2)
+  const arrival = sample && sample.chunks !== prev?.chunks
+  const caption = rows.find(row => row.at === at)?.title ?? (arrival ? '收到第 ' + sample?.chunks + ' 段' : '正文第 ' + sample?.updates + ' 次更新')
   useEffect(() => {
-    if (!playing || !next || !prior) return
-    const timer = setTimeout(() => setCursor(n => n + 1), Math.min(1200, Math.max(350, next.at - prior.at)))
+    if (!playing || !next || folded) return
+    const timer = setTimeout(() => setCursor(n => n + 1), Math.min(1050, Math.max(frames.length > 36 ? 170 : 530, next - at)))
     return () => clearTimeout(timer)
-  }, [playing, next, prior])
+  }, [playing, next, at, folded, frames.length])
   const route = trace.events.find(row => row.event.stage === 'route')?.event
+  const local = trace.events.some(row => row.event.stage === 'fallback')
   const jumps: [string, string[], string][] = [
     ['输入', ['提交问题', '重试提问'], String(trace.history) + ' 条'],
     ['检索', Object.values(methods), String(trace.events.filter(s => s.event.stage === 'search').length) + ' 次'],
@@ -93,33 +121,45 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
     ['传输', ['首个文本片段', '收到结束事件'], trace.chunks + ' 段'],
     ['渲染', ['最终渲染', '首次提交到页面'], trace.finalRender !== undefined ? '完成' : '首次'],
   ]
-  const delta = trace.ticks
+  const delta = trace.samples.filter((s, i) => s.chunks !== trace.samples[i - 1]?.chunks).map(s => s.at)
   const span = Math.max(1, delta[delta.length - 1] - delta[0])
   return <>
-    <div className={styles.row}>
+    {recorded ? <div className={ui.record}>
+      <div><small>公开实录 · 站内直达</small><button type="button" onClick={() => record(false)}>换我来问 →</button></div>
+      <strong>{publicQuestion}</strong>
+    </div> : <div className={styles.row}>
       <strong>{replay ? '本轮回放' : '本页第 ' + trace.turn + ' 次请求'}</strong>
-      <small>{route?.stage === 'route' && (route.mode === 'direct' ? '站内直达 · ' : '实时模型 · ')}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
-    </div>
+      <small>{local ? '站内回退 · ' : route?.stage === 'route' && (route.mode === 'direct' ? '站内直达 · ' : '模型流程 · ')}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
+    </div>}
     {replay ? <>
-      <p>逐步回看实测事件，间隔已压缩。不会重新发送问题。</p>
-      <div className={styles.row}>
-        <button type="button" onClick={() => {
-          if (!next) { setCursor(1); play(true) } else play(!playing)
-        }}>{!next ? '重新播放' : playing ? '暂停回放' : '播放记录'}</button>
-        <input type="range" aria-label="回放进度" min={1} max={rows.length} value={cursor}
+      <section className={ui.player} aria-label="回复慢放">
+        <div className={ui.caption}><strong>{caption}</strong><small>+{time(at)}</small></div>
+        <TextRace sample={sample} text={text} total={trace.chars} waiting={visible.at(-1)?.detail}/>
+        <input type="range" aria-label="回放进度" min={1} max={frames.length} value={cursor}
+          aria-valuetext={cursor + ' / ' + frames.length + ' · ' + caption}
           onChange={e => { play(false); setCursor(e.target.valueAsNumber) }} />
-        <small>{cursor} / {rows.length}</small>
-      </div>
-      <div className={styles.snapshot}>{prior?.title} · {time(prior?.at)}</div>
-    </> : <section className={styles.metrics} aria-label="流式统计">
-      <div><small>首段等待</small><strong>{time(trace.first)}</strong></div>
-      <div><small>文本片段</small><strong>{trace.chunks} 段</strong></div>
-      <div><small>最终提交</small><strong>{time(trace.finalRender)}</strong></div>
-      {!!delta.length && <div className={styles.pulses} aria-hidden="true">
-        {delta.map((tick, index) => <i key={index} style={{ left: (tick - delta[0]) / span * 99 + '%' }} />)}
-      </div>}
-      <small>{trace.chars} 个文本单位 · 最近 {delta.length} 段到达节奏</small>
-    </section>}
+        <div className={ui.play}>
+          <button type="button" onClick={() => {
+            if (!next) { setCursor(1); play(true) } else play(!playing)
+          }}>{!next ? '重新播放' : playing ? '暂停回放' : '播放记录'}</button>
+          <button type="button" disabled={cursor === 1} onClick={() => { play(false); setCursor(cursor - 1) }}>上一步</button>
+          <button type="button" disabled={!next} onClick={() => { play(false); setCursor(cursor + 1) }}>下一步</button>
+        </div>
+      </section>
+      <small>第 {cursor} / {frames.length} 步 · 已调整间隔{trace.samples.length < trace.chunks + trace.updates && ' · 长回复选取部分时刻'}。只在本机回看，不会重发问题。</small>
+    </> : <>
+      <ReplyJourney trace={trace} text={text} source={source} onReplay={onReplay}/>
+      <h3>{recorded ? '录制时的读数' : '本轮实测'}</h3>
+      <section className={styles.metrics} aria-label="流式统计">
+        <div><small>首段等待</small><strong>{time(trace.first)}</strong></div>
+        <div><small>文本片段</small><strong>{trace.chunks} 段</strong></div>
+        <div><small>最终提交</small><strong>{time(trace.finalRender)}</strong></div>
+        {!!delta.length && <div className={styles.pulses} aria-hidden="true">
+          {delta.map(tick => <i key={tick} style={{ left: (tick - delta[0]) / span * 99 + '%' }} />)}
+        </div>}
+        <small>{trace.chars} 个文本单位 · {delta.length} 个采样时刻</small>
+      </section>
+    </>}
     {!replay && <div role="group" className={styles.jumps} aria-label="跳到处理阶段">
       {jumps.map(([name, titles, metric]) => {
         const index = titles.map(title => rows.findIndex(row => row.title.startsWith(title))).find(i => i >= 0) ?? -1
@@ -148,10 +188,10 @@ function Timeline({ trace, replay }: { trace: TurnTrace; replay: boolean }) {
         </details>}
       </li>)}
     </ol>
-    {trace.outcome && !route && <p>这次响应没有服务端观测事件，无法判断检索与模型调用。</p>}
+    {trace.outcome && !route && !local && <p>这次响应没有服务端观测事件，无法判断检索与模型调用。</p>}
     {trace.outcome && route && !trace.events.some(row => row.event.stage === 'search') &&
       <p>本轮没有收到文章检索记录。</p>}
-    <small>时间从提交问题算起，服务端事件以浏览器收到的时刻为准。文本按 UTF-16 长度统计，片段数不能换算为 token。渲染记录来自 React 提交。</small>
+    <small>{recorded && '2026 年 12 月 18 日在本机 Chrome 录制，未调用模型。'}时间从提交问题算起，服务端事件以浏览器收到的时刻为准。文本按 UTF-16 长度统计，片段数不能换算为 token。进度条按文字长度绘制。正文更新计入 React 提交的新文字，不代表屏幕绘制次数。</small>
   </>
 }
 
@@ -210,13 +250,19 @@ function Simulator({ seed }: { seed?: Shared<'stream'> }) {
 }
 
 const files = {
+  '接收事件': { file: 'src/lib/ai/client.ts', load: () => import('../../lib/ai/client.ts?raw') },
+  '发送事件': { file: 'server/src/stream.ts', load: () => import('../../../server/src/stream.ts?raw') },
+  '站内直达': { file: 'server/src/direct.ts', load: () => import('../../../server/src/direct.ts?raw') },
+  '站内回退': { file: 'server/src/fallback.ts', load: () => import('../../../server/src/fallback.ts?raw') },
+  '观测字段': { file: 'shared/ai/trace.ts', load: () => import('../../../shared/ai/trace.ts?raw') },
+  '显示正文': { file: 'src/component/chat/StreamingMarkdown.tsx', load: () => import('../chat/StreamingMarkdown.tsx?raw') },
   '对话记录': { file: 'src/lib/ai/chatTrace.ts', load: () => import('../../lib/ai/chatTrace.ts?raw') },
   '章节检索': { file: 'server/src/retrieval.ts', load: () => import('../../../server/src/retrieval.ts?raw') },
   '检索规则': { file: 'shared/ai/ranking.ts', load: () => import('../../../shared/ai/ranking.ts?raw') },
   '工具事件': { file: 'src/lib/ai/toolTrace.ts', load: () => import('../../lib/ai/toolTrace.ts?raw') },
 }
-function Source() {
-  const [current, select] = useState(files['对话记录'])
+function Source({ file }: { file?: ReplySource }) {
+  const [current, select] = useState(files[file ?? '对话记录'])
   return <>
     <div className={styles.suggestions}>{Object.entries(files).map(([label, item]) =>
       <button type="button" key={label} aria-pressed={item === current} onClick={() => select(item)}>{label}</button>)}</div>
@@ -236,47 +282,76 @@ function Snippet({ current }: { current: typeof files[keyof typeof files] }) {
   return <><small>{current.file}</small><pre tabIndex={0}><code>{source}</code></pre></>
 }
 
-function Reading() {
-  return <>
-    <h3>继续拆解</h3>
-    {readingTopics(['stream', ...site.stream.related]).map(id => {
-      const topic = getSkillSelection(id).topic
-      const article = topic && getSkillDestination(topic)
-      return article && <Link className={styles.article} key={id} to={article.path}>{article.label} →</Link>
-    })}
-  </>
-}
-
-function Current({ home, replay, onFocus }: { onFocus: () => void; home: NonNullable<Home>; replay: boolean }) {
-  const trace = useSyncExternalStore(home.trace.subscribe, home.trace.snapshot)
-  if (!trace) return <>
+function Current({ home, onFocus, ...observe }: Observe & { onFocus: () => void; home: NonNullable<Home> }) {
+  const current = useSyncExternalStore(home.trace.subscribe, home.trace.snapshot)
+  const { recorded, record } = observe
+  const trace = current ?? (recorded ? publicReply : undefined)
+  function focus(prompt?: string) {
+    onFocus()
+    if (prompt) home.suggest(prompt)
+    const input = home.form.querySelector('textarea')
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({ block: 'center' })
+  }
+  if (!trace) return <section className={ui.start}>
     <h2>从一句提问开始</h2>
-    <p>试试「有哪些关于闭包的文章？」观察站内直达。改问「讲讲闭包，推荐相关文章」可以观察模型讲解，可能消耗生成额度。</p>
-    <button className={styles.primary} type="button" onClick={() => {
-      onFocus()
-      const input = home.form.querySelector('textarea')
-      input?.scrollIntoView({ block: 'center' })
-      input?.focus({ preventScroll: true })
-    }}>去首页输入框 →</button>
-    <p>仅保留当前页面最近一轮的统计，不保存问答正文。刷新或离开首页后清空。</p>
-  </>
-  if (replay && !trace.outcome) return <p>本轮仍在进行中，结束后可回放。首页可随时停止回复。</p>
-  return <Timeline key={trace.turn} trace={trace} replay={replay} />
+    <p>选一句填入首页，点发送。看看阿橘查了什么，文字又是怎样出现在气泡里的。</p>
+    {[
+      ['站内直达 · 无需模型', '有哪些关于闭包的文章？'],
+      ['模型讲解 · 可能消耗额度', '讲讲闭包，推荐相关文章'],
+    ].map(([hint, question]) => <button key={question} className={ui.pick} type="button" onClick={() => focus(question)}>
+      <span><small>{hint}</small>{question}</span><ArrowUpRight size={17} aria-hidden/>
+    </button>)}
+    <button className={styles.primary} type="button" onClick={() => record(true)}>先看一次站内实录 <span>无需发送 →</span></button>
+    <button type="button" onClick={() => focus()}>去首页输入框 →</button>
+    <p>只观察本页最近一次请求。回放临时读取当前回复，刷新或离开首页即清空观测记录。</p>
+  </section>
+  if (observe.replay && !trace.outcome) return <p>本轮仍在进行中，结束后可回放。首页可随时停止回复。</p>
+  return <Timeline key={current ? trace.turn : 'record'} trace={trace} text={current ? home.readReply() : publicText} {...observe} recorded={!current}/>
 }
 
-export default function ChatFlow({ home, onFocus, seed, lab }: { lab?: InitialLab; seed?: SharedChat; home: Home; onFocus: () => void }) {
+export default function ChatFlow({ home, onFocus, seed, lab, folded }: {
+  lab?: InitialLab; seed?: SharedChat; home: Home; onFocus: () => void; folded: boolean
+}) {
   const [view, select] = useState<View>(seed || lab ? '实验' : '观察')
+  const { hash } = useLocation()
+  const [recorded, record] = useState(hash === '#explore=reply-demo')
+  const [file, setFile] = useState<ReplySource>()
+  const [autoplay, setAutoplay] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
+  const turn = useRef(home?.trace.snapshot()?.turn)
+  useEffect(() => {
+    if (!home) return
+    function follow() {
+      const next = home?.trace.snapshot()?.turn
+      if (next === turn.current) return
+      turn.current = next
+      record(false)
+      setAutoplay(false)
+      if (view === '回放') select('观察')
+      if (view === '观察' && content.current) content.current.scrollTop = 0
+    }
+    follow()
+    return home.trace.subscribe(follow)
+  }, [home, view])
   return <>
     <div className={styles.tabs} role="group" aria-label="对话拆解视图">
       {(['观察', '回放', '实验', '源码'] as const).map(tab =>
-        <button type="button" key={tab} aria-pressed={tab === view} onClick={() => select(tab)}>{tab}</button>)}
+        <button type="button" key={tab} aria-pressed={tab === view} onClick={() => {
+          setAutoplay(false); setFile(undefined); select(tab)
+        }}>{tab}</button>)}
     </div>
-    <div className={styles.content} key={view}>
-      {view === '实验' ? <Labs seed={seed} initial={lab} /> : view === '源码' ? <Source /> : home
-        ? <Current onFocus={onFocus} home={home} replay={view === '回放'} />
+    <div ref={content} className={styles.content} key={view}>
+      {view === '实验' ? <Labs seed={seed} initial={lab} /> : view === '源码' ? <Source file={file}/> : home
+        ? <Current onFocus={onFocus} home={home} recorded={recorded} record={show => {
+          record(show)
+          select('观察')
+          if (content.current) content.current.scrollTop = 0
+        }} folded={folded} replay={view === '回放'} autoplay={autoplay}
+          onReplay={() => { setAutoplay(true); select('回放') }} source={key => { setFile(key); select('源码') }}/>
         : <><h2>观察一次首页对话</h2><p>打开首页发送消息，或切换到「实验」在本地模拟流式回复。</p>
-          <Link to="/">前往首页 →</Link></>}
-      <Reading />
+          <Link to="/#explore=reply">前往首页 →</Link></>}
+      <ReplyLessons/>
     </div>
   </>
 }

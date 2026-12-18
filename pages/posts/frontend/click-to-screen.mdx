@@ -1,0 +1,108 @@
+import { Link } from 'react-router-dom'
+import { Heading2 } from '../../../src/component/HeadingAnchor'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { Story } from '../../../src/component/posts/click/Controls'
+import { Click } from '../../../src/component/posts/click/Click'
+import { Batch, Order, Finale } from '../../../src/component/posts/click/Experiments'
+
+# 一次点击是怎样变成画面的
+
+<Reading>
+<Story>
+
+<Heading2 id="heading-1">01　点一下加号</Heading2>
+
+一罐汽水 12 元。你按下加号，看见小计从 12 元变成 24 元。这一瞬间，谁先知道你买了两罐？
+
+<Click>
+
+```js
+async function change(delta) {
+  quantity.value += delta
+  console.log(countElement.textContent)
+  await nextTick()
+  console.log(countElement.textContent)
+}
+```
+
+</Click>
+
+从 1 罐加到 2 罐，传给函数的 `delta` 是 1。函数刚改完数量，数据已经是 2，第一次读到的文字还是 1。
+
+Vue 记得商品行用到了数量。它把更新安排进队列，等同步代码执行完，在微任务里重新计算小计、对比新旧描述，把变化的文字写进 DOM。`await nextTick()` 之后，第二次读到的就是 2。
+
+浏览器有了渲染机会，才会按需计算样式和布局，绘制、合成新的画面。回放里的数据和 DOM 文字来自独立运行的 Vue 计数器，画面只演示一种可能的呈现顺序。
+
+**数据变了，DOM 变了，你看见了。这是三个不同的时刻。**
+
+<Heading2 id="heading-3">03　一次加三罐，更新几次？</Heading2>
+
+把数量放回 1。这次只点一下，在同一个函数里连加三次。留意每次写完数据，组件更新了几次。
+
+<Batch>
+
+```js
+async function together() {
+  quantity.value++
+  quantity.value++
+  quantity.value++
+  await nextTick()
+}
+async function separately() {
+  quantity.value++
+  await nextTick()
+  quantity.value++
+  await nextTick()
+  quantity.value++
+  await nextTick()
+}
+```
+
+</Batch>
+
+**同步加三次**，数据依次变为 2、3、4。同一个组件的更新任务还在排队，Vue 可以合并它们。等到组件更新时，直接读到 4，DOM 从 1 变成 4。
+
+**每次都等更新**，Vue 把 2、3、4 依次写进 DOM，组件更新三次。可这三次更新仍可能都发生在浏览器呈现下一帧之前。怎么才能看出差别？
+
+<Heading2 id="heading-4">04　「结算中」去哪了？</Heading2>
+
+四罐汽水，48 元。你提交了订单，按钮直接变成「完成」。阿橘明明写了「结算中」，这三个字到底在哪一步消失了？
+
+<Order>
+
+```js
+// 立即完成
+status.value = '结算中'
+status.value = '完成'
+
+// 等 Vue 更新
+status.value = '结算中'
+await nextTick()
+status.value = '完成'
+
+// 等订单返回
+status.value = '结算中'
+await submitOrder()
+status.value = '完成'
+```
+
+</Order>
+
+立即写成「完成」，Vue 可能把中间状态一起合并掉。等过 `nextTick`，DOM 里确实出现过「结算中」，但后续代码仍在微任务里执行，下一帧到来前可能又改回去了。
+
+如果订单要等一会儿，主线程空闲下来，浏览器就有机会先呈现「结算中」。即使换成另一个任务，也不能保证中间一定画过一帧。**需要读取更新后的元素，等 Vue。需要让人看到反馈，给浏览器留出时间。**
+
+<Heading2 id="heading-5">05　拆开眼前这个元素</Heading2>
+
+下次遇到「明明改了，怎么还没变」，先问三件事。函数里的值对吗？元素里的文字更新了吗？顾客有机会看到它吗？
+
+现在，拆开这行商品里的数量。再加一罐，看看变的是数字，还是包着它的元素。
+
+<Finale />
+
+商品行是一个 `div`，里面的 `span` 包着数量 `b`，旁边是加一罐的 `button`。试着在第 3 步换一种走法。先走进商品名，就读到数字。先读同一层，就遇到按钮。这正是<Link to="/posts/algorithm/tree/">树遍历</Link>里两种走法的区别。
+
+想接着看，可以回到 <Link to="/posts/js_core/#heading-14">JavaScript 的事件循环</Link>、<Link to="/posts/vue/#heading-5">Vue 的批量更新</Link>，或者跟着<Link to="/posts/frontend/rendering/#heading-26">浏览器画出下一帧</Link>。
+
+</Story>
+</Reading>

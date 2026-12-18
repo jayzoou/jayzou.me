@@ -1,0 +1,668 @@
+import { Lesson, Compare, Vue, ReactCode, Deep } from '../../../src/component/posts/react-for-vue/Lesson'
+import { Batch, Chunks, Messages, SendButton } from '../../../src/component/posts/react-for-vue/Experiments'
+import { Composer, Drafts, Decide, Connections, CheckButton } from '../../../src/component/posts/react-for-vue/Practice'
+import { Chat } from '../../../src/component/posts/react-for-vue/Chat'
+import { Write } from '../../../src/component/posts/react-for-vue/play/Workshop'
+
+# 会 Vue，怎么写 React？
+
+<Lesson>
+
+你会写 Vue 的购物车。现在给阿橘的小店接个 AI 客服，从一个加号学到流式回复。每章点「动手写」，就能直接改 React 代码，看它跑起来。
+
+## 01　连加三次，会有几罐？
+
+Vue 用 `ref(1)` 记数量。React 在组件函数里写 `const [n, setN] = useState(1)`。方括号是数组解构，取出**这次的数量** `n` 和**请求更新的函数** `setN`。两边都从 1 开始，点一次，执行三行。
+
+<Batch>
+<Compare>
+<Vue>
+
+```js
+n.value++
+n.value++
+n.value++
+```
+
+</Vue>
+<ReactCode>
+<div className="rv-before">
+
+```jsx
+setN(n + 1)
+setN(n + 1)
+setN(n + 1)
+```
+
+</div>
+<div className="rv-after">
+
+```jsx
+setN(x => x + 1)
+setN(x => x + 1)
+setN(x => x + 1)
+```
+
+</div>
+</ReactCode>
+</Compare>
+</Batch>
+
+Vue 的 [ref 连加三次](/posts/vue/#heading-5)，值依次变成 2、3、4。React 用一个函数描述组件。**渲染**就是 React 调用这个函数，计算这一次界面应该是什么样子。函数这次拿到的 `n` 是一张**快照**，一直是 1。三次 `setN(n + 1)`，等于三次说「请设成 2」。
+
+**再执行一次组件函数，为什么没有回到 1？** React 替这个组件保存了状态（state）。`useState(1)` 的 1 只用于初始化。下次渲染取到的是更新后的 2，React 再把有变化的地方写到页面上。
+
+换成 `setN(x => x + 1)`，React 会把排在前面的更新结果交给 `x`。三次分别拿到 1、2、3，最后得到 4。只需固定加三时，直接写 `setN(n + 3)` 也可以。
+
+<Write topic="count" />
+
+<details>
+<summary>第一次写 React？把加号放回完整的 App.tsx</summary>
+
+在 Vite 的 React + TypeScript 空项目中，把下面整段放进 `src/App.tsx`。它相当于你熟悉的 `App.vue`。入口 `main.tsx` 会把 `<App />` 挂到页面上。这一段可以单独运行，后面省略了组件外壳的例子只展示关键几行。
+
+```tsx
+import { useState } from 'react'
+
+export default function App() {
+  const [n, setN] = useState(1)
+
+  function add() {
+    setN(n + 1)
+  }
+
+  return (
+    <button onClick={add}>
+      已选 {n} 罐，再加一罐
+    </button>
+  )
+}
+```
+
+先读 `return`，它返回写在 JavaScript 里的标签（JSX）。`{n}` 把数量放进标签，`onClick={add}` 把函数交给按钮。连续点三次会到 4。再把函数里的那一行复制成三行，从 1 开始只点一次，和上方实验对照。
+
+</details>
+
+像 `useState` 这样让函数组件使用 React 能力的函数叫 **Hook**。这里先记住一条规则，`useState` 和后面会用的 `useEffect` 都放在组件或自定义 Hook 的顶层，在提前返回之前调用。点击函数里只调用已经拿到的 `setN`。
+
+<Deep title="三次调用都去哪了？">
+
+把这次渲染想成函数的一次调用。它创建了一个点击函数，函数通过[闭包](/posts/js_core/#heading-3)记住这次调用中的 `n`。重复读它，读到的都是同一个数字。
+
+React 会处理排队的更新。传值表示替换，传函数则把队列算到这里的结果交给它。猜猜下面这笔订单最后是几罐。
+
+```jsx
+function add() {
+  setN(n + 1)
+  setN(x => x + 1)
+  setN(n + 1)
+}
+```
+
+<details>
+<summary>核对三步</summary>
+
+从 1 开始，先设成 2，再算成 3，最后又设成 2。第三行读的是本次渲染的 `n`。更新函数要保持纯粹，发送订单这类操作放在事件里。
+
+</details>
+
+在上面揭晓答案后，拖动滑块看每一步的 Vue 数据和 DOM。React 一侧给出队列推演，最终数量来自实际的 state。再点三次独立的加号，每次点击都能用上新渲染的处理函数。两种写法都能批量更新，差别在于交给队列的是一个算好的数，还是一个待执行的函数。想继续追踪画面可看[一次加三罐](/posts/frontend/click-to-screen/#heading-3)。
+
+</Deep>
+
+**换个场景试一次。** 阿橘回复「还有货」。初始 `text` 为空，假设同一次回调拿到了「还」「有」「货」三段，你会怎么追加？
+
+<Chunks />
+
+<details>
+<summary>对照 Vue 写法，看看完整循环</summary>
+
+<Compare>
+<Vue>
+
+```js
+const text = ref('')
+function receive(parts) {
+  for (const part of parts) {
+    text.value += part
+  }
+}
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+const [text, setText] = useState('')
+function receive(parts) {
+  for (const part of parts) {
+    setText(t => t + part)
+  }
+}
+```
+
+</ReactCode>
+</Compare>
+
+`setText(text + part)` 每次都从空串算起，最后只剩「货」。更新函数可以接住前一段。网络乱序、迟到的旧请求和用户取消，还得另做处理。
+
+</details>
+
+## 02　我的模板去哪了？
+
+小店有了两条回复。阿橘想在自己的气泡旁放一个重试按钮，顾客的话旁边不放。假设 `rows` 是消息列表，`m.mine` 是布尔值，表示这条消息是否由顾客自己发出。
+
+把 Vue 模板里的 `v-for` 换成数组的 `map`，每条消息返回一个标签。`v-if` 换成 `条件 && 标签`，条件为真才显示。先在下面的 React 组件片段里找出这两处。
+
+<Compare>
+<Vue>
+
+```vue
+<template>
+  <div v-for="m in rows" :key="m.id">
+    {{ m.text }}
+    <button v-if="m.mine === false"
+      @click="retry(m.id)">
+      重试
+    </button>
+  </div>
+</template>
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+return rows.map(m => (
+  <div key={m.id}>
+    {m.text}
+    {!m.mine && (
+      <button
+        onClick={() => retry(m.id)}
+      >
+        重试
+      </button>
+    )}
+  </div>
+))
+```
+
+</ReactCode>
+</Compare>
+
+JSX 用一层花括号写表达式。Vue 的 `:title="m.text"` 对应 `title={m.text}`，固定字符串仍写 `title="重试"`。样式类名写 `className`。在 TypeScript 文件里写 JSX，就用 `.tsx` 后缀。
+
+**为什么多了一个箭头？** Vue 的 `@click="retry(m.id)"` 由模板编译器包成事件处理函数。JSX 里的表达式会在渲染时求值，所以写 `onClick={() => retry(m.id)}`，点击时才调用。已经有一个不需要传参的函数时，直接写 `onClick={add}`。
+
+拆成子组件以后，父组件把只读的参数（props）传给子组件，其中也可以有函数。以前子组件用 `emit('retry', id)` 报告操作，现在可以直接调用父组件传来的 `onRetry(id)`。点一下按钮，看看哪条消息的 ID 回到了父组件。
+
+<Messages />
+
+<Compare>
+<Vue>
+
+```vue
+<script setup>
+defineProps(['id', 'canRetry'])
+const emit = defineEmits(['retry'])
+</script>
+
+<template>
+  <slot />
+  <button v-if="canRetry"
+    @click="emit('retry', id)">
+    重试
+  </button>
+</template>
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+function Bubble(props) {
+  const { id, onRetry, children } = props
+  return (
+    <div>
+      {children}
+      {onRetry && (
+        <button
+          onClick={() => onRetry(id)}
+        >
+          重试
+        </button>
+      )}
+    </div>
+  )
+}
+```
+
+</ReactCode>
+</Compare>
+
+父组件写 `<Bubble id={m.id} onRetry={retry}>{m.text}</Bubble>`。React 把中间的文字放进 `props.children`，很像默认插槽。组件名大写，浏览器原生标签小写。
+
+Vue 示例用 `canRetry` 决定是否显示按钮。React 示例直接判断有没有传回调。取消勾选时父组件省略 `onRetry`，子组件就不再显示按钮。
+
+<Write topic="bubble" />
+
+<Deep title="setup 里的代码，能整个搬进函数吗？">
+
+Vue 的 `<script setup>` 在组件实例建立时执行。React 可能多次调用组件函数来算出新的界面。普通局部变量每次都会重新声明。React 根据组件身份和 Hook 的调用顺序找到上次的状态。例如先后调用两次 `useState` 保存草稿和选中项，若用条件跳过第一次调用，后面的状态就对不上了。
+
+渲染时只根据输入计算界面。同样的 props 和 state 应该得到同样的结果。把发请求、写存储等操作放进事件或用于同步的 Effect，避免一次重新渲染就重复提交。
+
+在 .tsx 文件里，JSX 还配有 TypeScript 类型。给回调加上类型，就能在漏传消息 ID 时得到提示。把可选回调当作是否显示重试的条件。
+
+```tsx
+import type { ReactNode } from 'react'
+
+type Props = {
+  id: string
+  children: ReactNode
+  onRetry?: (id: string) => void
+}
+
+function Bubble({ id, children, onRetry }: Props) {
+  return <div>
+    {children}
+    {onRetry && (
+      <button onClick={() => onRetry(id)}>
+        重试
+      </button>
+    )}
+  </div>
+}
+```
+
+想给标题和操作区各留一个位置，可以传入 `title` 和 `actions` 两个属性。如果父组件要根据子组件内部的状态来定制内容，可以传入一个函数，例如 `renderActions({ busy })`。这和作用域插槽解决了相近的需求。
+
+</Deep>
+
+## 03　草稿和发送按钮谁管？
+
+现在给阿橘装一个输入框。Vue 的 `v-model` 帮你把值和输入事件写在一起。React 的受控输入把这两件事摊开，`value` 决定显示什么，`onChange` 把新文字写回去。
+
+<Compare>
+<Vue>
+
+```vue
+<script setup>
+import { ref, computed } from 'vue'
+const draft = ref('')
+const empty = computed(
+  () => !draft.value.trim()
+)
+</script>
+
+<template>
+  <input v-model="draft" />
+  <button :disabled="empty">发送</button>
+</template>
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+import { useState } from 'react'
+
+function Composer() {
+  const [draft, setDraft] = useState('')
+  const empty = !draft.trim()
+  return <>
+    <input
+      value={draft}
+      onChange={e =>
+        setDraft(e.target.value)}
+    />
+    <button disabled={empty}>发送</button>
+  </>
+}
+```
+
+</ReactCode>
+</Compare>
+
+这里的 `<>…</>` 叫 Fragment，把相邻的输入框和按钮一起返回，页面上不会多一层 div。输入时，`e.target.value` 是输入框里的新文字。写入 state 后，下一次渲染把它作为 `value` 显示出来。
+
+<Composer />
+
+<Write topic="draft" />
+
+注意 `computed` 去哪了。草稿变了，React 再调用一次组件，`empty` 就跟着重新算出来。**能从现有数据算出来的值，通常无需再存一份。** 这能完成这里的派生计算，但没有 Vue `computed` 的依赖追踪和缓存。
+
+**Vue 的 ref 对应哪个 Hook？** 草稿决定画面，用 `useState`。想像模板引用那样拿到输入框，调用它的 `focus()`，用 `useRef`。修改 `ref.current` 不会触发渲染，把草稿只存在这里，发送按钮就不会跟着更新。
+
+再看博客首页的两个判断。聊天工具包 AI SDK 用 `status` 描述请求阶段。本站另用 `session.pending` 记录待处理的问题 ID，`!!` 把它转为布尔值。只要有一项表示忙碌，按钮就能用来停止。
+
+```tsx
+const busy = !!session.pending
+  || status === 'submitted'
+  || status === 'streaming'
+const sendLabel = busy
+  ? '停止生成' : '发送'
+```
+
+<SendButton />
+
+<details>
+<summary>自己改一处需求，等待时显示「取消等待」</summary>
+
+先判断是否已经开始流式输出。这样即使本地还有待处理的问题，正在输出时也能显示「停止生成」。
+
+```tsx
+const sendLabel = status === 'streaming'
+  ? '停止生成'
+  : busy ? '取消等待' : '发送'
+```
+
+按钮的行为仍然由 `busy` 决定。生成中即使输入框为空，也要让用户能点停止。到[最后的对话框](#heading-6)试试。
+
+</details>
+
+<Deep title="三个长得很像的值，分别放哪儿？">
+
+首页的 ChatWorkspace.tsx 还要处理会话恢复，所以按钮的名称和是否能点分开判断。上面的实验可以自由组合条件，只推演名称。
+
+- 草稿要显示，改动后必须更新画面。它可以放在 `useState` 中，也可以由上层会话提供。
+- `busy` 和 `sendLabel` 可以当场算。只有计算开销值得优化时才考虑 `useMemo`，它依靠明确列出的依赖复用结果。
+- 输入框节点、计时器编号等信息需要跨渲染保留，修改它们不直接决定画面，用 `useRef`。这更接近 Vue 模板里的元素引用。
+
+```tsx
+const box = useRef<HTMLInputElement>(null)
+function fillDraft(text: string) {
+  setDraft(text)
+  box.current?.focus()
+}
+// 在 JSX 中把 ref={box} 传给已经挂载的 input
+```
+
+这里的 `box.current` 指向已挂载的输入框。`setDraft` 请求更新，紧接着的 `focus()` 可以立刻聚焦已有节点，但此刻 DOM 里的文字可能还没更新。
+
+</Deep>
+
+## 04　切换会话，草稿去哪了？
+
+你在 A 会话里写了「我要两罐」，还没发送就点开 B。两个会话共用屏幕上同一块位置，草稿会不会跟过去？选一种写法，在 A 输入，切去 B，再切回来。
+
+<Drafts />
+
+<Write topic="rooms" />
+
+React 会结合组件在树里的位置、类型和 `key` 判断是否保留状态。只改 `room` 这个 prop，老组件仍在。改变 `key`，React 会卸载老组件，连它的局部 state 一起丢掉。`key` 只在同一组兄弟节点中区分身份，子组件要读 ID 还得单独传一个 prop。
+
+要在切回来时找回旧草稿，可以把它们交给不会被切走的共同父组件，按会话 ID 分开保存。把状态移到多个使用者共同的父组件，叫**状态提升**。
+
+<Compare>
+<Vue>
+
+```vue
+<script setup>
+import { reactive } from 'vue'
+const drafts = reactive({
+  A: '', B: ''
+})
+</script>
+
+<template>
+  <input v-model="drafts[id]" />
+</template>
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+const [drafts, save] = useState({
+  A: '', B: ''
+})
+function edit(e) {
+  const text = e.target.value
+  save(old => ({
+    ...old,
+    [id]: text
+  }))
+}
+return <input value={drafts[id]}
+  onChange={edit} />
+```
+
+</ReactCode>
+</Compare>
+
+这里两边都假定组件已收到当前会话的 `id`。当 `id` 为 B 时，`...old` 先复制原来的字段，`[id]: text` 再覆盖 B。React 的更新函数用返回值替换整个对象，漏掉 `...old` 就会丢失 A。直接修改旧对象再把它原样交回去，React 可能跳过更新。
+
+<details>
+<summary>数组更新也一样吗？试着给消息列表增删一行</summary>
+
+Vue 的响应式数组可以直接调用 `rows.push(message)`。React 的 state 要保留旧快照，用新数组表示下一版列表。
+
+```jsx
+// 新增一条
+setRows(old => [...old, message])
+
+// 删除指定的一条
+setRows(old => old.filter(
+  row => row.id !== id
+))
+```
+
+要修改其中一条，用 `map` 返回新数组，给要改的那一行创建新对象。深度版的下一段会把这个写法用到流式回复里。
+
+</details>
+
+<Deep title="A 的回复比 B 晚到，应该写给谁？">
+
+先区分两个 ID 的用途。列表里的 `key` 帮 React 识别组件，和 [Vue 的拿铁备注实验](/posts/vue/#heading-4)一样，列表重排时用下标容易让备注跟错人。更新数据时，仍要在自己的代码里找到要改的那条消息。
+
+请求发出时就记住会话 ID 和回复 ID。片段回来后，用更新函数拿到最新列表，用 ID 找准位置，再复制要改的那一项。即使读者此刻正在看 B，A 的片段仍然只会写给 A。
+
+```jsx
+function receive(roomId, replyId, part) {
+  setMessages(old => old.map(m =>
+    m.roomId === roomId && m.id === replyId
+      ? { ...m, text: m.text + part }
+      : m
+  ))
+}
+```
+
+`map` 返回新数组，只有命中两个 ID 的那一项才生成新对象。展开运算只复制一层，修改更深的字段时，沿途的对象也要复制。
+
+同一条消息可能重新生成。旧请求被取消后，还要核对本次请求的标识，避免迟到的片段混入新回复。第六章可以重放这个情况。
+
+两个组件都需要当前会话时先提升状态。隔了很多层再用 Context 传下去，这一点和 `provide / inject` 很像。新增、删除、回滚的规则越来越多，可以把更新逻辑集中到 `useReducer`。想知道何时引入独立的 store，去[生态地图](#heading-7)选「管理数据」。
+
+</Deep>
+
+## 05　React 里的 watch 怎么写？
+
+假设你准备写一个 `watch`。先问自己，**这段逻辑究竟为什么要执行？**
+
+- 显示一个由现有数据决定的值，在渲染时计算。
+- 因为用户点了某个按钮才发生的事，交给事件处理函数。
+- 只要页面正在显示某个会话，外部连接就得跟上它。用 `useEffect` 描述如何同步和清理，这段同步逻辑叫 Effect。
+
+<Decide />
+
+假设 `subscribe(id)` 会订阅某个会话，返回一个断开函数。打开 A，切到 B，最后离开页面，理想顺序是「连 A → 断 A → 连 B → 断 B」。
+
+<Compare>
+<Vue>
+
+```js
+watch(roomId, (id, _, onCleanup) => {
+  const disconnect = subscribe(id)
+  onCleanup(disconnect)
+}, { immediate: true })
+```
+
+</Vue>
+<ReactCode>
+
+```jsx
+useEffect(() => {
+  const disconnect = subscribe(roomId)
+  return disconnect
+}, [roomId])
+```
+
+</ReactCode>
+</Compare>
+
+这里 Vue 的 `roomId` 是 ref，React 里是一个 ID 值。React 先把渲染结果应用到页面，这一步叫**提交**。提交后建立连接。`return disconnect` 把清理函数交给 React 保管，写成 `return disconnect()` 就会立刻断开。
+
+<Connections />
+
+<Write topic="effect" />
+
+`[roomId]` 是依赖数组。切换会话时，旧的清理函数还记着 A，先断 A，再连 B。改草稿也会重新渲染，但会话 ID 没变，连接可以沿用。离开时再断 B。
+
+<Deep title="抽一个 Hook，两个窗口会共用一份状态吗？">
+
+像抽 Vue 组合式函数一样，把重复的连接逻辑收进 `useRoom`。下面假设 subscribe 来自模块，第二个参数是接收消息的回调。每次连接都能独立退订。
+
+```jsx
+function useRoom(id) {
+  const [byRoom, save] = useState({})
+  useEffect(() => {
+    const unsubscribe = subscribe(id, message => {
+      save(old => ({ ...old, [id]: message }))
+    })
+    return unsubscribe
+  }, [id])
+  return byRoom[id]
+}
+```
+
+两个窗口分别调用 `useRoom`，内部的 state 各自独立。只想订阅一次，就在共同父组件调用一次，再把结果传下去。`useState`、`useEffect` 这些 Hook 放在组件或自定义 Hook 顶层，别塞进条件和循环。
+
+**依赖数组怎么选？** 先看 Effect 读取了哪些会随渲染变化的值。React 用 `Object.is` 逐项比较，组件内部每次新建的对象即使字段相同，也会被看作变化。
+
+- 写 `[id]`，首次挂载后建立连接，以后 ID 改变时重新同步。这里的 `subscribe` 来自模块，若由父组件传入，也要放进依赖。
+- 写 `[]` 表示没有这样的依赖。上例明明读取了 `id`，漏掉它就可能在切到 B 后仍收到 A 的消息。
+- 省略整个依赖数组，每次提交后都会执行。草稿每变一个字，连接就可能断开重建。
+
+开发环境的 Strict Mode 可能额外执行一次「建立 → 清理 → 建立」，帮助发现忘记断开的连接。不要为了少连一次而删掉真实依赖。
+
+**那 nextTick 呢？** 先确定你要等什么。已有输入框可在事件里直接聚焦。新元素挂载时可以用回调 ref。确实要在绘制前测量布局再调整位置时，才考虑 `useLayoutEffect`。不要把任意一次 Effect 当成「用户已经看见画面」的信号。
+
+</Deep>
+
+## 06　读懂一个 Agent 对话框
+
+发「汽水还有吗？」，等第一段出来就停止。点输入框、消息气泡或停止按钮，看对应的 **React 源码**。先看「本页练习」，再切到「首页源码」对照 AI SDK。点文件名能读前后几行。
+
+<Chat />
+
+**再试两个会话。** 重新生成后切到会话 B 问「三罐多少钱？」。回到 A 看看，两条回复各自留在了哪里。深度版还可以模拟上一轮迟到一段，核对回复有没有被改写。
+
+这里的两个会话各自有一个留在页面上的组件，用 `hidden` 切换可见性。两个组件分别调用同一个自定义 Hook。点击停止取消本轮定时器，切换会话则保留另一边的任务。库存、价格和拿铁超时用三组本地样本演示，其他输入按关键词选用其中一组。
+
+**把关键行连起来。** 在上方选「首页源码」，点收到的段数就能找到 `useChat`。它是 AI SDK 提供的 Hook，很像一个管理对话的 Vue 组合式函数。先分清三件事。
+
+1. React 组件管理未发送的 `draft`，用事件决定何时提交。表单里的 `preventDefault()` 对应 Vue 的 `@submit.prevent`。
+2. `useChat` 提供 `sendMessage` 和 `stop`，并更新 `status` 与消息列表 `messages`。每条消息有身份 `id`、发言者 `role` 和内容部件 `parts`。一条回复可以含有文字和工具结果。
+3. 真实项目里，把模型调用和需要密钥的工具留在服务端。React 把收到的结果画成气泡或工具卡。本页库存查询使用本地样本。下面的阅读示例省略了首页的传输配置、恢复和错误处理。
+
+```tsx
+import { useState } from 'react'
+import { useChat } from '@ai-sdk/react'
+
+function Chat() {
+  const [draft, setDraft] = useState('')
+  const {
+    messages, status, sendMessage, stop
+  } = useChat()
+  const busy = status === 'submitted'
+    || status === 'streaming'
+
+  return <>
+    {messages.map(message => (
+      <div key={message.id}>
+        {message.parts.map((part, i) =>
+          part.type === 'text'
+            ? <span key={i}>{part.text}</span>
+            : null
+        )}
+      </div>
+    ))}
+    <form onSubmit={event => {
+      event.preventDefault()
+      if (busy || !draft.trim()) return
+      void sendMessage({ text: draft.trim() })
+      setDraft('')
+    }}>
+      <input
+        value={draft}
+        onChange={e => setDraft(e.target.value)}
+      />
+      {busy ? (
+        <button type="button" onClick={() => stop()}>
+          停止生成
+        </button>
+      ) : (
+        <button disabled={!draft.trim()}>
+          发送
+        </button>
+      )}
+    </form>
+  </>
+}
+```
+
+这段示例需要配套的 AI SDK 服务端。顺着一次点击读，输入框交给 React，提交事件调用 `sendMessage`，SDK 更新 `messages` 和 `status`，页面再根据消息的 `parts` 渲染内容。停止按钮调用 `stop`。已经由 SDK 维护的回复，不用再手写一份拼接循环。
+
+只显示文字的版本会漏掉什么？试试「查一下拿铁」，看看失败的工具卡和仍然出现的回复。到 [AI SDK 教程的接收回复](/posts/ai/llm-sse-to-ai-sdk/#heading-2)和[渲染消息](/posts/ai/llm-sse-to-ai-sdk/#heading-3)对照实际的消息格式。
+
+<Deep title="按钮停了，模型一定停了吗？">
+
+先取消等待，再在第一段出现后停止。两种情况下都能回到可发送状态，但留下的文字不同。网络中断、用户取消、工具超时，也可能需要完全不同的提示。`ready` 只告诉你 SDK 的当前状态，无法证明上一轮已经保存。
+
+读首页代码时，可以沿着这几个名字往下走。
+
+1. `submit` 收集当前问题，`attempt.current` 记住当前尝试，`session.pending` 帮助页面恢复中断状态。
+2. `messages` 里的每条回复分成多个部件。文字直接显示，工具结果交给 `ToolCard`。工具调用由谁执行，要继续看服务端的流程。
+3. `onFinish` 根据取消、断线和错误信息决定怎样收尾。`useChatSession` 处理本地保存，`useChatFollow` 处理滚动跟随。
+
+想确认停止信号有没有到达上游，去[流式对话的「发现关闭」](/posts/ai/llm-sse-streaming-chat/#heading-5)。如果只有一个工具超时，继续看[Agent 的「限制等待」](/posts/ai/agent-loop-guardrails-mcp/#heading-3)，判断这一轮能不能继续。
+
+</Deep>
+
+**最后一道题。** 把等待和生成拆成两种按钮文案。空闲时不能发空白消息，忙碌时即使输入框已经清空，也必须能停止。
+
+<CheckButton />
+
+<Write topic="agent" />
+
+<details>
+<summary>核对完整的按钮写法</summary>
+
+在上面 `Chat` 的 `busy` 定义之后、`return` 之前加上这段。
+
+```tsx
+const label = status === 'streaming'
+  ? '停止生成'
+  : busy ? '取消等待' : '发送'
+
+const action = (
+  <button
+    type={busy ? 'button' : 'submit'}
+    disabled={!busy && !draft.trim()}
+    onClick={busy ? () => stop() : undefined}
+  >
+    {label}
+  </button>
+)
+```
+
+把表单里原来的 `{busy ? … : …}` 整段换成 `{action}`，保留 `onSubmit`。空闲时用 submit 让表单统一处理点击与回车，忙碌时用普通按钮来停止。需要把本站额外的 `pending` 算进去时，回看[第三章的首页按钮](#heading-3)。
+
+</details>
+
+## 接下来学什么？React 生态地图
+
+准备做什么功能，就从那条路线往下读。左边是熟悉的需求或工具，右边是可以先了解的 React 方案。各项可以单独选用。
+
+</Lesson>

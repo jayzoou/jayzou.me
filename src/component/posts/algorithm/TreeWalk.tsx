@@ -1,4 +1,6 @@
 import { useContext, useState, type ReactNode } from 'react'
+import { PassageTree, SodaTree } from '../dom/LiveTree'
+import { useDomEntry, type Selection } from '../dom/route'
 import ContentReveal from '../../ContentReveal'
 import { lessonMode } from '../event-loop/lessonMode'
 import { Lab, Pick, Slider } from './Kit'
@@ -8,6 +10,7 @@ import TreePlot, { type Point } from './TreePlot'
 import { walks, type Method } from './walkTrace'
 
 const methods = Object.keys(walks) as Method[]
+const sources = ['示例网页', '这篇文章', '汽水订单'] as const
 
 function Pending({ method, step }: { method: Method; step: number }) {
   const { frames, order } = walks[method]
@@ -19,11 +22,25 @@ function Pending({ method, step }: { method: Method; step: number }) {
   </div>
 }
 
-export default function TreeWalk({ children, intro }: { children: ReactNode; intro: string }) {
+type WalkProps = { children: ReactNode; intro: string; passage: ReactNode }
+
+export default function TreeWalk(props: WalkProps) {
+  const entry = useDomEntry()
+  const key = !entry || entry === 'article' ? entry : [entry.amount, entry.mode, entry.step].join('-')
+  return <WalkLab {...props} entry={entry} key={key}/>
+}
+
+function WalkLab({ children, intro, passage, entry }: WalkProps & { entry?: Selection | 'article' }) {
+  const reading = useContext(lessonMode) === 'read'
+  const [source, show] = useState<typeof sources[number]>(entry === 'article' ? '这篇文章' : entry ? '汽水订单' : '示例网页')
+  const [soda, saveSoda] = useState(entry === 'article' ? undefined : entry)
+  const [article, saveArticle] = useState<Selection>()
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const [method, select] = useState<Method>('深度优先')
   const { order, nodes, frames } = walks[method]
   const player = usePlayer(order.length, 2)
   const { index, go, hint, done } = player
+  const live = source === '汽水订单' ? soda : source === '这篇文章' ? article : undefined
   const breadth = method === '广度优先'
   const visited = order.slice(0,index)
   const current = visited.at(-1)
@@ -41,19 +58,31 @@ export default function TreeWalk({ children, intro }: { children: ReactNode; int
     else go(index, breadth ? '先看同层的节点，从队首取。' : '先走完眼前的分支，从栈顶取。')
   }
 
+  const usingQueue = live ? live.mode === 'bfs' : breadth
+  const started = live?.step ?? index
   return <>
+    <div id="walk-passage" ref={setRoot} hidden={!reading && source !== '这篇文章'}>{passage}</div>
     <Lab title="DOM 遍历">
-      <Pick label="遍历方式" options={methods} value={method} change={value => { select(value); go(index) }}/>
-      <TreePlot label="点下一个元素" points={points} choose={done ? undefined : choose}/>
-      <div className="ax-status at-status" role="status">
-        <strong>{done ? '六个元素都走完了' : !current ? '从根节点开始' : '刚读完 '+current+'，下一站呢？'}</strong>
-        {hint || (done ? '切换走法，看看第 3 个是谁。' : breadth ? '点下一个节点，先走完同一层。' : '点下一个节点，先走完当前分支。')}
-      </div>
-      <Player player={player} next="走一步"/>
-      <Pending method={method} step={index}/>
-      <div className="at-order" aria-label="访问顺序">{visited.join(' → ') || '还没开始'}</div>
+      <Pick label="遍历对象" options={sources} value={source} change={value => {
+        if (source === value) return
+        go(index)
+        show(value)
+      }}/>
+      {source === '这篇文章' && !reading && root && <PassageTree root={root} seed={article} onVisit={saveArticle}/>}
+      {source === '汽水订单' && <SodaTree source="tree" seed={soda} onVisit={saveSoda}/>}
+      {source === '示例网页' && <>
+        <Pick label="遍历方式" options={methods} value={method} change={value => { select(value); go(index) }}/>
+        <TreePlot label="点下一个元素" points={points} choose={done ? undefined : choose}/>
+        <Player player={player} next="走一步"/>
+        <div className="ax-status at-status" role="status">
+          <strong>{done ? '六个元素都走完了' : !current ? '从根节点开始' : '刚读完 '+current+'，下一站呢？'}</strong>
+          {hint || (done ? '切换走法，看看第 3 个是谁。' : breadth ? '点下一个节点，先走完同一层。' : '点下一个节点，先走完当前分支。')}
+        </div>
+        <Pending method={method} step={index}/>
+        <div className="at-order" aria-label="访问顺序">{visited.join(' → ') || '还没开始'}</div>
+      </>}
     </Lab>
-    <Source intro={intro} line={breadth ? (index ? 14 : 12) : (index ? 4 : 2)}>{children}</Source>
+    <Source intro={intro} line={usingQueue ? (started ? 14 : 12) : (started ? 4 : 2)}>{children}</Source>
   </>
 }
 

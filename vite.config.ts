@@ -1,6 +1,7 @@
 import { articleRedirects, migrationScript } from './scripts/article-redirects.ts'
 import { articleTrace } from './scripts/article-trace.ts'
 import { lessonSource } from './scripts/lesson-source.ts'
+import { reactPreview } from './scripts/react-preview.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv, type UserConfig } from "vite";
@@ -29,6 +30,7 @@ const config: StaticSiteConfig = {
   build: { target: 'es2022', manifest: true },
   plugins: [
     lessonSource(),
+    reactPreview(),
     {
       name: 'vue-lesson-examples',
       resolveId(id) { if (id === 'virtual:vue-examples') return '\0virtual:vue-examples' },

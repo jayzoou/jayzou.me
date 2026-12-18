@@ -291,6 +291,7 @@ test('home trace emits only public lookup and provider milestones, in order, bef
   assert.match(events[0] ?? '', /"mode":"live"/)
   assert.match(events[1] ?? '', /"paths":\["\/posts\/js\/closure\/"\]/)
   assert.match(events[2] ?? '', /"stage":"model"/)
+  assert.match(events[2] ?? '', /"questions":1,"sources":1/)
   assert.ok(payload.indexOf('"stage":"model"') < payload.indexOf('"type":"text-delta"'))
   for (const event of events) {
     assert.match(event, /"transient":true/)

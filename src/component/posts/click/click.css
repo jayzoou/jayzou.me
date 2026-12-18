@@ -1,0 +1,171 @@
+.prose:has(.cs-shop) { max-width: 47rem; }
+.prose:has(.cs-shop) > h2 { margin-top: 3rem; font-size: clamp(1.2rem, 4vw, 1.48rem); text-wrap: pretty; }
+.prose:has(.cs-shop) > #heading-1 { margin-top: 1.2rem; }
+.prose:has(.cs-shop) > h2 + p { margin-top: .65rem; }
+.prose:has(.cs-shop) > .lesson-controls { gap: 1.2rem; }
+.prose:has(.cs-shop) > .lesson-controls button {
+  background: none; border: 0; border-radius: 0; padding: .35rem 0; color: var(--color-muted);
+}
+.prose:has(.cs-shop) > .lesson-controls button[aria-pressed=true] { color: var(--color-brand); box-shadow: inset 0 -2px; }
+
+.cs-lab {
+  --page: #fff3da; --cover: #ffb861; --leaf: #8be2bb; --outline: #633617; --juice: #ffd088;
+  --rule: #ffffff1c; --muted: #c1bfb8; --sky: #9cd5ff;
+  container-type: inline-size; padding: 8px clamp(12px, 3vw, 24px) 18px;
+  color: #f6f3eb; font-size: .94rem; font-variant-numeric: tabular-nums; text-align: center;
+  line-height: 1.65; border: 1px solid #4b4c46; border-radius: 20px; background: #2b2c29;
+  margin-block: 1.2rem; overflow-wrap: anywhere;
+}
+.cs-lab[hidden] { display: none; }
+.cs-lab button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; font-size: .9rem; padding: 6px 12px; background: #ffffff06;
+  border-radius: 11px; border: 1px solid var(--rule); color: inherit; line-height: 1.35;
+  transition: background .16s, color .16s, border-color .16s, scale .14s;
+}
+.cs-lab button:disabled { cursor: default; opacity: .35; }
+.cs-lab button:enabled:active { scale: .96; }
+.cs-lab button:focus-visible, .cs-lab input:focus-visible { outline-color: var(--juice); }
+.cs-lab button[aria-pressed=true] { color: var(--leaf); background: #8be2bb10; border-color: #8be2bb88; }
+.cs-lab button.cs-primary, .cs-add button:last-child {
+  color: #36210e; background: var(--juice); border: none; font-weight: 650;
+}
+.cs-lab small, .cs-header button, .cs-foot a { font-size: .8rem; color: var(--muted); }
+.cs-header, .cs-header > span, .cs-foot, .cs-line, .cs-add, .cs-counter, .cs-invite, .cs-choices, .cs-queue {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.cs-header, .cs-foot { justify-content: space-between; flex-wrap: wrap; text-align: left; }
+.cs-header { margin-bottom: 5px; }
+.cs-header button, .cs-player button { background: none; border: none; padding-inline: 0; }
+.cs-header button { min-width: 42px; }
+.cs-copy { display: grid; gap: 4px; padding-block: 5px; }
+.cs-copy input { min-width: 0; font: inherit; padding: 6px; }
+.cs-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.cs-foot a { color: var(--juice); padding-block: 5px; }
+
+/* One product, with the same illustrated can as the Vue and browser shops. */
+.cs-shop {
+  --rule: #37231242;
+  background: radial-gradient(ellipse at 25% 48%, #7553314d, transparent 55%), #302e28;
+  border-color: #655039; padding-bottom: 12px;
+}
+.cs-shop .cs-header { color: var(--juice); margin-bottom: 0; font-size: .86rem; }
+.cs-counter { gap: clamp(14px, 9cqi, 70px); padding: 10px 0 20px; }
+.cs-art {
+  position: relative; display: grid; place-items: center; isolation: isolate;
+  width: min(42%, 204px); aspect-ratio: 1; border: 1px dashed #ffd38961; border-radius: 50%;
+}
+.cs-art::before, .cs-art::after {
+  content: ''; position: absolute; inset: 7%; z-index: -1; border-radius: 50%;
+  background: linear-gradient(150deg, #ffe3a7 0%, #f4a750 80%);
+}
+.cs-art::after { inset: 9%; background: transparent; border: 1px solid #ffe9c085; }
+.cs-art svg { width: 84%; filter: drop-shadow(1px 6px 3px #562d0f2b); }
+.cs-product { display: grid; justify-items: center; }
+.cs-product > strong { font-size: clamp(1.1rem, 4cqi, 1.5rem); letter-spacing: .05em; }
+.cs-product small { font-size: .88rem; }
+.cs-product div:last-child { color: var(--muted); }
+.cs-product div:last-child b { color: var(--juice); font-size: 1.3rem; margin-left: 5px; }
+.cs-add { margin-block: 13px; padding: 4px; border-radius: 15px; background: #1c1b18aa; }
+.cs-add button { width: 46px; padding: 0; background: #ffffff09; }
+.cs-add b { font-size: 1.4rem; min-width: 1.6em; }
+.cs-invite { border-top: 1px solid #ffffff1a; padding-top: 10px; min-height: 56px; }
+.cs-invite b { color: var(--juice); }
+.cs-invite button { padding-inline: 20px; }
+.cs-add b, .cs-columns b { animation: cs-rise .24s var(--ease-reveal); }
+@keyframes cs-rise { from { opacity: .3; transform: translateY(4px); } }
+
+/* The three tracks keep their positions while the active step moves. */
+.cs-stages, .cs-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cs-stages > *, .cs-columns > *, .cs-lanes > * { --tint: var(--juice); }
+.cs-stages > :nth-child(2), .cs-columns > :nth-child(2), .cs-lanes > :nth-child(2) { --tint: var(--leaf); }
+.cs-stages > :nth-child(3), .cs-columns > :nth-child(3), .cs-lanes > :nth-child(3) { --tint: var(--sky); }
+.cs-stages button {
+  color: var(--muted); position: relative; border: 0; border-radius: 0; padding: 4px 0;
+  background: transparent; border-top: 2px solid var(--rule); margin-top: 6px;
+}
+.cs-stages button::before {
+  content: ''; position: absolute; top: -5px; left: calc(50% - 4px);
+  width: 8px; height: 8px; border-radius: 50%; background: #75756c;
+}
+.cs-stages button[aria-pressed=true] { color: var(--tint); border-color: currentColor; background: none; font-weight: 650; }
+.cs-stages button[aria-pressed=true]::before { background: currentColor; box-shadow: 0 0 0 4px #ffffff0b; }
+.cs-columns > div {
+  padding: 14px 0 12px; border: 1px solid var(--rule); background: #22231f;
+  border-radius: 14px; transition: background .24s, border-color .24s;
+}
+.cs-columns span { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--muted); }
+.cs-columns b { display: block; font-size: clamp(2rem, 9cqi, 3.25rem); line-height: 1.5; }
+.cs-columns [data-new=true] {
+  border-color: color-mix(in srgb, var(--tint) 50%, transparent);
+  background: color-mix(in srgb, var(--tint) 6%, #22231f);
+}
+.cs-columns [data-new=true] :is(span, b) { color: var(--tint); }
+.cs-player {
+  display: grid; align-items: center; gap: 4px; margin: 14px auto 10px; max-width: 33rem;
+  grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px;
+}
+.cs-player button:first-child { background: var(--juice); color: #332818; border-radius: 50%; }
+.cs-player input { display: block; width: 100%; height: 44px; min-width: 0; margin: 0; accent-color: var(--juice); cursor: pointer; }
+.cs-note { min-height: 3.3em; text-wrap: pretty; margin-inline: auto; max-width: 34em; }
+.cs-note strong { display: block; color: var(--juice); font-size: 1rem; margin-bottom: 4px; }
+.cs-replay .cs-note { min-height: 5.4em; }
+.cs-detail { color: #dddcd4; margin: 10px auto 4px; font-size: .9rem; }
+.cs-choices { flex-wrap: wrap; margin: 8px auto 10px; }
+.cs-choices button { min-width: 44px; }
+.cs-question { background: none; padding: 8px; border-radius: 12px; border-style: dashed; }
+.cs-question .cs-detail { color: var(--color-bright); }
+.cs-source { margin-block: 1.25rem; border-block: 1px solid var(--color-border); }
+.cs-source summary { padding-block: .65rem; font-size: .91rem; color: var(--color-brand); cursor: pointer; }
+.cs-source .code-block { margin-top: .25rem; }
+.cs-source[data-line="1"] .line:nth-of-type(1), .cs-source[data-line="2"] .line:nth-of-type(2),
+.cs-source[data-line="3"] .line:nth-of-type(3), .cs-source[data-line="4"] .line:nth-of-type(4),
+.cs-source[data-line="5"] .line:nth-of-type(5), .cs-source[data-line="6"] .line:nth-of-type(6),
+.cs-source[data-line="7"] .line:nth-of-type(7), .cs-source[data-line="8"] .line:nth-of-type(8),
+.cs-source[data-line="9"] .line:nth-of-type(9), .cs-source[data-line="10"] .line:nth-of-type(10),
+.cs-source[data-line="11"] .line:nth-of-type(11), .cs-source[data-line="12"] .line:nth-of-type(12),
+.cs-source[data-line="13"] .line:nth-of-type(13) {
+  background: #ffc07721; outline: 2px solid #ffc07721; border-radius: 2px;
+}
+
+.cs-line { flex-wrap: wrap; margin: 14px auto; gap: 12px; }
+.cs-line strong { font-size: 1.02rem; }
+.cs-line > svg { width: 45px; }
+.cs-queue { font-size: .85rem; padding: 8px; min-height: 48px; color: var(--muted); }
+.cs-queue span { border-radius: 6px; background: #ffffff0c; padding: 3px 10px; min-width: 7em; }
+.cs-queue[data-wait=true] span { color: var(--leaf); background: #80ffcc12; animation: cs-rise .25s; }
+.cs-table { margin: 4px auto 8px; font-size: .88rem; max-width: 33rem; }
+.cs-table > div { display: grid; grid-template-columns: 1.15fr .8fr .8fr 1.25fr; padding: 4px 0; border-radius: 7px; }
+.cs-table > :first-child { color: var(--muted); border-bottom: 1px solid var(--rule); border-radius: 0; }
+.cs-table [data-future=true] { color: #a8a89f; }
+.cs-table [aria-current] { background: #8be2bb14; color: var(--leaf); font-weight: 600; }
+.cs-lanes { display: grid; gap: 6px; margin: 20px auto; max-width: 33rem; }
+.cs-lanes > div { display: grid; grid-template-columns: 3.5em repeat(3,minmax(0,1fr)); gap: 6px; align-items: center; }
+.cs-lanes b { color: var(--tint); text-align: left; font-weight: 550; }
+.cs-lanes span { border-radius: 8px; color: #a6a69f; padding: 7px 0; border: 1px dashed var(--rule); }
+.cs-lanes span[data-seen=true] { border-style: solid; color: var(--tint); }
+.cs-lanes span[data-on=true] { background: var(--tint); color: #242424; font-weight: 600; }
+.cs-finale { padding-block: 8px; }
+@media (hover:hover) {
+  .cs-lab button:enabled:hover { border-color: var(--juice); color: var(--juice); background: #ffcf8512; }
+  .cs-player button:first-child:hover, .cs-add button:last-child:hover, .cs-lab button.cs-primary:hover { color: #342818; background: #ffe0a7; }
+  .cs-foot a:hover { text-decoration: underline; }
+}
+@container (max-width: 400px) {
+  .cs-counter { gap: 5cqi; }
+  .cs-choices, .cs-stages, .cs-columns { gap: 5px; }
+  .cs-choices button, .cs-stages button { padding-inline: 7px; font-size: .84rem; }
+  .cs-stages button { padding-inline: 0; gap: 2px; }
+  .cs-line { gap: 7px; }
+  .cs-lanes > div { font-size: .85rem; grid-template-columns: 2.9em repeat(3, minmax(0,1fr)); gap: 4px; }
+  .cs-player { gap: 0; grid-template-columns: 44px 40px minmax(0, 1fr) 40px 40px; }
+}
+@container (max-width: 300px) {
+  .cs-line > svg { width: 32px; }
+  .cs-art { width: 38%; }
+  .cs-add { gap: 2px; }
+  .cs-add button { width: 42px; }
+  .cs-line strong, .cs-lab button, .cs-columns span, .cs-table { font-size: .81rem; }
+  .cs-choices button { padding-inline: 4px; }
+  .cs-stages button svg { display: none; }
+}

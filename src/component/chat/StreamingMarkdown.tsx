@@ -38,13 +38,13 @@ function references(children: ReactNode, sources: (Source | undefined)[]) {
   })
 }
 
-const StreamingMarkdown = ({ text, trace, questionId, final, evidence }: {
+const StreamingMarkdown = ({ text, trace, questionId, part, final, evidence }: {
   evidence?: (Source | undefined)[]
-  text: string; trace?: ChatTrace; questionId?: string; final?: boolean
+  text: string; trace?: ChatTrace; questionId?: string; part?: number; final?: boolean
 }) => {
   useEffect(() => {
-    if (questionId && text) trace?.committed(questionId, !!final)
-  }, [trace, questionId, text, final])
+    if (questionId && text) trace?.committed(questionId, !!final, part, text.length)
+  }, [trace, questionId, text, part, final])
   return <div className="prose chat-markdown">
   <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} skipHtml components={{
     pre: CodeBlock,
