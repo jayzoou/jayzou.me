@@ -2,6 +2,68 @@ import { test, expect } from './fixtures'
 
 const lesson = '/posts/english/grammar/'
 
+test('the details fade in place while ate gains emphasis, and undo interrupts the transition', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const sentence = page.locator('main [lang=en]').first()
+  const start = await sentence.innerText()
+  const collapse = page.getByRole('button', { name: '收起两个细节' })
+  await collapse.click()
+  const frames = await sentence.evaluate(line => {
+    const verb = line.querySelector('b')
+    if (!verb) throw new Error('Missing the emphasized verb')
+    const animations = line.getAnimations({ subtree: true })
+    const sample = (time: number) => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      const details = Array.from(line.querySelectorAll<HTMLElement>('[aria-hidden] [data-text]'))
+      return {
+        color: getComputedStyle(verb).color,
+        left: verb.getBoundingClientRect().left,
+        details: details.map(node => ({ text: node.dataset.text, opacity: Number(getComputedStyle(node).opacity) })),
+      }
+    }
+    return [sample(0), sample(350), sample(800)]
+  })
+  const [first, middle, last] = frames
+  expect(first.details.map(detail => detail.text)).toEqual(['sleeping on the sofa', 'while I was out.'])
+  for (const detail of middle.details) {
+    expect(detail.opacity).toBeGreaterThan(0)
+    expect(detail.opacity).toBeLessThan(1)
+  }
+  expect(new Set(frames.map(frame => frame.color)).size).toBe(3)
+  expect(middle.left).toBeCloseTo(first.left)
+  expect(last.left).not.toBeCloseTo(first.left)
+  expect(last.details.every(detail => detail.opacity === 0)).toBe(true)
+  await page.getByRole('button', { name: '退一步' }).click()
+  await expect(sentence).toHaveText(start)
+  await expect(sentence.locator('[aria-hidden] [data-text]')).toHaveCount(0)
+  const overlap = await sentence.evaluate(line => {
+    const words = Array.from(line.querySelectorAll('span'))
+    const fish = words.find(word => word.textContent === 'my fish')
+    const time = words.find(word => word.textContent === 'while I was out.')
+    if (!fish || !time) throw new Error('Missing the restored phrases')
+    const animations = line.getAnimations({ subtree: true })
+    animations.forEach(animation => animation.pause())
+    for (let ms = 0; ms <= 900; ms += 50) {
+      animations.forEach(animation => { animation.currentTime = ms })
+      if (Number(getComputedStyle(time).opacity) < .2) continue
+      const a = fish.getBoundingClientRect()
+      const b = time.getBoundingClientRect()
+      if (a.right > b.left && a.bottom > b.top && b.bottom > a.top) return ms
+    }
+    return null
+  })
+  expect(overlap, 'the time clause must not cover “my fish” while unfolding').toBeNull()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await collapse.click()
+  await expect(sentence).toHaveText('I know that the cat ate my fish.')
+  expect(await sentence.evaluate(line => line.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
 test('the cat story can be taken apart and rebuilt without advancing through screens', async ({ page }) => {
   await page.goto(lesson)
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')

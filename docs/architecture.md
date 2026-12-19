@@ -170,6 +170,8 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 [交互例句](../src/component/posts/english/Grammar.tsx)只用局部状态，初次渲染与静态输出一致。正文保留检索证据，按钮和操作提示不进入知识库。学习路线的阅读起点和练习分别指向第 1、6 节。原练习接口、模型配额和专用测试命令已移除。
 
+拆句时用 `phrases` 标出会移动的词组，需优先留在同一行的词用 `together` 组合。[Sentence](../src/component/posts/english/Sentence.tsx) 在 React 更新前后测量实际排版，按阅读顺序匹配保留的词组。旧词只在辅助技术忽略的图层里淡出，复制和朗读直接使用新句子。连续操作和离页会取消前一次动画，系统开启减少动态效果时跳过动画。
+
 [旧地址映射](../scripts/grammar-redirects.ts)在开发时由 Vite 转发，静态站点在生成正文后输出带 noindex、canonical 和跳转目标的兼容页。旧地址不在内容目录中。更改章节时一并检查跳转、学习路线、检索证据和页尾回看链接。构建后运行 `npm run test:e2e -- grammar.spec.ts` 检查交互与书签。
 
 ## 拆开看看

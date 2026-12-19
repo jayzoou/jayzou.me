@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
+import ContentReveal from '../../ContentReveal'
+import Sentence from './Sentence'
 import s from './Grammar.module.css'
 
 function Aju() {
@@ -37,9 +39,26 @@ function Example({ label, children }: { label: string; children: ReactNode }) {
   </section>
 }
 
+type Part = string | ReactElement | false
+
+// Keep natural spaces for copying and reading aloud, even across line breaks.
+function spaced(parts: Part[]) {
+  return parts.filter(Boolean).map((part, i) => <Fragment key={i}>
+    {i > 0 && ' '}{typeof part === 'string' ? <span className={s.plain}>{part}</span> : part}
+  </Fragment>)
+}
+
+function together(...parts: Part[]) {
+  return <span className={s.together}>{spaced(parts)}</span>
+}
+
+function phrases(...parts: Part[]) {
+  return <div className={s.phrases}>{spaced(parts)}</div>
+}
+
 function Result({ children, note }: { children: ReactNode; note: string }) {
   return <div aria-live="polite" aria-atomic="true">
-    <div className={s.sentence} lang="en">{children}</div>
+    <Sentence>{children}</Sentence>
     <div className={s.note} key={note}>{note}</div>
   </div>
 }
@@ -52,10 +71,14 @@ function Steps({ steps, primary = false }: {
   const { sentence, note, action } = steps[step]
   return <>
     <Result note={note}>{sentence}</Result>
-    {primary && step === 0 && <details className={s.translation} data-knowledge-exclude="">
-      <summary>看看中文</summary>
-      我知道，现在睡在沙发上的那只猫，趁我出门的时候吃了我的鱼。
-    </details>}
+    {primary && <div className={s.hint} inert={step !== 0} data-knowledge-exclude="">
+      <div>
+        <details className={s.translation}>
+          <summary>看看中文</summary>
+          我知道，现在睡在沙发上的那只猫，趁我出门的时候吃了我的鱼。
+        </details>
+      </div>
+    </div>}
     <div className={s.actions} data-knowledge-exclude="">
       <button type="button" className={primary ? s.primary : undefined} onClick={() => setStep((step + 1) % steps.length)}>
         {action}{primary && <span aria-hidden="true"> ↻</span>}
@@ -65,9 +88,19 @@ function Steps({ steps, primary = false }: {
   </>
 }
 
-const story = <>I know that the cat <span>sleeping on the sofa</span> <b>ate</b> my fish <span>while I was out</span>.</>
-const core = <>I know that the cat <b>ate</b> my fish.</>
-const start = <>I know <b>this</b>.</>
+function fishSentence(stage: 'opening' | 'story' | 'core') {
+  const full = stage !== 'core'
+  const marked = stage !== 'opening'
+  return phrases(together('I know', 'that', 'the cat'),
+    full && (marked ? <span>sleeping on the sofa</span> : 'sleeping on the sofa'),
+    together(marked ? <b>ate</b> : 'ate', <span className={s.plain}>my fish{!full && <span className={s.period}>.</span>}</span>),
+    full && (marked ? <span>while I was out.</span> : 'while I was out.'))
+}
+
+const opening = fishSentence('opening')
+const story = fishSentence('story')
+const core = fishSentence('core')
+const start = phrases('I know', <b>this.</b>)
 
 function Rebuild() {
   const [step, move] = useState(0)
@@ -76,11 +109,12 @@ function Rebuild() {
     tryWord(null)
     move(next)
   }
-  const choose = <>I know <button type="button" aria-label="第一个 that" aria-pressed={attempt === 'that'} onClick={() => tryWord('that')}>that</button> the cat{' '}
-    <button type="button" aria-label="第二个 that" onClick={() => go(3)}>that</button> is sleeping on the sofa ate my fish.</>
-  const attach = <>I know that the cat <button type="button" aria-pressed={attempt === 'sleeping'}
-    onClick={() => tryWord('sleeping')}>sleeping</button> on the sofa <button type="button"
-    onClick={() => go(4)}>ate</button> my fish.</>
+  const choose = phrases('I know',
+    <button type="button" aria-label="第一个 that" aria-pressed={attempt === 'that'} onClick={() => tryWord('that')}>that</button>, 'the cat',
+    <button type="button" aria-label="第二个 that" onClick={() => go(3)}>that</button>, 'is', 'sleeping', 'on the sofa', 'ate', 'my fish.')
+  const attach = phrases('I know', 'that', 'the cat', <button type="button" aria-pressed={attempt === 'sleeping'}
+    onClick={() => tryWord('sleeping')}>sleeping</button>, 'on the sofa', <button type="button"
+    onClick={() => go(4)}>ate</button>, 'my fish.')
   const steps = [
     { sentence: start, note: '知道的是哪件事？想想 this 可以换成哪句话。', action: '展开 this' },
     { sentence: core, note: '家里有三只猫。「在沙发上睡觉」这段话，接在哪个词后面好呢？', action: '认出哪只猫' },
@@ -107,7 +141,7 @@ export function FishStory({ replay = false }: { replay?: boolean }) {
   return <div className={s.hero}>
     <Aju />
     <Steps primary steps={[
-      { sentence: 'I know that the cat sleeping on the sofa ate my fish while I was out.', note: '先读一遍。哪只猫、什么时候吃的，能暂时放一放吗？', action: '收起两个细节' },
+      { sentence: opening, note: '先读一遍。哪只猫、什么时候吃的，能暂时放一放吗？', action: '收起两个细节' },
       { sentence: core, note: '我知道，猫吃了我的鱼。哪几个词可以一起换成 this？', action: '再缩成三个词' },
       { sentence: start, note: '把知道的整件事换成 this。原来外面只有三个词。', action: '看看收起了什么' },
       { sentence: story, note: 'sleeping on the sofa 认出哪只猫，while I was out 交代吃鱼的时间。', action: '自己再读一遍' },
@@ -130,7 +164,7 @@ export function Skeleton() {
   return <Example label="五种句型">
     <Choices label="换一个动词" items={patterns.map(item => item.verb)} value={index} select={n => { select(n); fill(false) }} />
     <div aria-live="polite" aria-atomic="true">
-      <div className={s.slots} key={verb}>
+      <div className={s.slots}>
         {[['The cat', '谁 · 主语'], [verb, index === 1 ? '连接 · 系动词' : '做什么 · 动词'], ...(filled ? rest : [])].map(([word, role]) =>
           <div key={word}>
             <div lang="en">{word}</div>
@@ -138,7 +172,7 @@ export function Skeleton() {
           </div>)}
         {!filled && rest.length > 0 && <span aria-hidden="true">…</span>}
       </div>
-      <div className={s.note}>{filled ? hint : prompt}</div>
+      <div className={s.note} key={filled ? hint : prompt}>{filled ? hint : prompt}</div>
     </div>
     <button type="button" onClick={() => fill(!filled)}>{filled ? '再想想' : rest.length ? '把话说完' : '说完了吗？'}</button>
   </Example>
@@ -151,12 +185,15 @@ export function Grow() {
   const extra = (i: number, word: string) => <button type="button" aria-pressed={focus === i}
     onClick={() => set(i)}>{word}</button>
   return <Example label="修饰关系">
-    {view === 'it' ? <Result note="从 the 到 sofa，全在这一个 it 里。找到谁？还是刚才那只猫。">I found <b>it</b>.</Result>
+    {view === 'it' ? <Result note="从 the 到 sofa，全在这一个 it 里。找到谁？还是刚才那只猫。">
+      {phrases('I found', <b>it.</b>)}
+    </Result>
       : view === 'cat' ? <Result note="哪只小黑猫？刚才在沙发上睡觉的那只。用 it 换掉猫，后面那一串还用留吗？">
-      I found the little black <b>cat</b> <span>that was sleeping on the sofa</span>.
+      {phrases('I found', 'the little black', <b>cat</b>, <span>that was sleeping</span>, <span>on the sofa.</span>)}
     </Result> : <Result note={details[focus]}>
-      The {focus > 0 && extra(1, 'little black')} <b data-lit={focus === 1}>cat</b>{' '}
-      {focus > 0 && extra(2, 'slowly')} <b data-lit={focus >= 2}>eats</b> fish{focus > 0 && <> {extra(3, 'in the kitchen')}</>}.
+      {phrases('The', focus > 0 && extra(1, 'little black'), <b data-lit={focus === 1}>cat</b>,
+        focus > 0 && extra(2, 'slowly'), <b data-lit={focus >= 2}>eats</b>, focus ? 'fish' : 'fish.',
+        focus > 0 && <span className={s.plain}>{extra(3, 'in the kitchen')}.</span>)}
     </Result>}
     <div className={s.actions}>
       {view === 'eat' && <button type="button" onClick={() => set(focus ? 0 : 1)}>{focus ? '只看骨架' : '放回细节'}</button>}
@@ -169,11 +206,11 @@ export function Grow() {
 export function ReadAlong() {
   return <Example label="顺着英语读">
     <Steps steps={[
-      { sentence: <>I found the <b>cat</b></>, note: '我找到那只猫了。哪只？', action: '接着读' },
-      { sentence: <>I found the <b>cat</b> <span>that ate the fish</span></>, note: '就是吃了那条鱼的那只。哪条鱼？', action: '再读一段' },
-      { sentence: <>I found the cat that ate the <b>fish</b> <span>that I bought yesterday</span>.</>,
+      { sentence: phrases('I found the', <b>cat</b>), note: '我找到那只猫了。哪只？', action: '接着读' },
+      { sentence: phrases('I found the', <b>cat</b>, <span>that ate the</span>, <span>fish</span>), note: '就是吃了那条鱼的那只。哪条鱼？', action: '再读一段' },
+      { sentence: phrases('I found the', 'cat', 'that ate the', <b>fish</b>, <span>that I bought yesterday.</span>),
         note: '那条鱼是我昨天买的。昨天说的是买鱼，吃鱼是哪天还不知道。', action: '连起来说' },
-      { sentence: 'I found the cat that ate the fish that I bought yesterday.',
+      { sentence: phrases('I found the', 'cat', 'that ate the', 'fish', 'that I bought yesterday.'),
         note: '猫找到了。就是它吃了那条鱼。哪条？我昨天买的那条。', action: '再顺着读一次' },
     ]} />
   </Example>
@@ -183,7 +220,7 @@ export function Only() {
   const [first, set] = useState(true)
   return <Example label="移动 only">
     <Result note={first ? '吃鱼的只有阿橘。那几只虾呢？你能看出来吗？' : '阿橘只吃了鱼，旁边的虾它没动。'}>
-      {first && <b>Only </b>}Aju ate {!first && <b>only </b>}the fish.
+      {phrases(first && <b data-move="">Only</b>, 'Aju ate', !first && <b data-move="">only</b>, 'the fish.')}
     </Result>
     <button type="button" onClick={() => set(!first)}>把 only 移到 {first ? 'the fish' : 'Aju'} 前面</button>
   </Example>
@@ -214,7 +251,7 @@ export function Embed() {
   return <Example label="三种从句">
     <Choices label="要补哪种信息" items={clauses.map(item => item.label)} value={i} select={n => { set(n); show('short') }} />
     <Result note={mode === 'split' ? hint : mode === 'full' ? note : prompt}>
-      {mode === 'split' ? <>{first} <span>{second}</span></> : <>{base} <b>{mode === 'full' ? full : short}</b>.</>}
+      {mode === 'split' ? phrases(first, <span>{second}</span>) : phrases(base, <b>{mode === 'full' ? full : short}.</b>)}
     </Result>
     <div className={s.actions}>
       {mode !== 'split' && <button type="button" onClick={() => show(mode === 'full' ? 'short' : 'full')}>{mode === 'full' ? '换回几个词' : '用一句话回答'}</button>}
@@ -225,18 +262,18 @@ export function Embed() {
 
 const questions = [
   {
-    label: '告诉你一件事', original: <>The cat <b>ate</b> my fish.</>,
-    joined: <>I know <span>that</span> the cat <b>ate</b> my fish.</>,
+    label: '告诉你一件事', original: phrases('The cat', <b>ate</b>, 'my fish.'),
+    joined: phrases('I know', <span>that</span>, 'the cat', <b>ate</b>, 'my fish.'),
     note: '我知道这件事。用 that 接上去，原来那句话的顺序一点也没动。',
   },
   {
-    label: '到底吃没吃', original: <><b>Did</b> the cat <b>eat</b> my fish?</>,
-    joined: <>I wonder <span>whether</span> the cat <b>ate</b> my fish.</>,
+    label: '到底吃没吃', original: phrases(<b>Did</b>, 'the cat', <b>eat</b>, 'my fish?'),
+    joined: phrases('I wonder', <span>whether</span>, 'the cat', <b>ate</b>, 'my fish.'),
     note: '吃了，还是没吃？用 whether 接起来。原来的 did 和 eat 变回了 ate。',
   },
   {
-    label: '藏在哪儿', original: <><span>Where</span> <b>did</b> the cat <b>hide</b> my fish?</>,
-    joined: <>I wonder <span>where</span> the cat <b>hid</b> my fish.</>,
+    label: '藏在哪儿', original: phrases(<span>Where</span>, <b>did</b>, 'the cat', <b>hide</b>, 'my fish?'),
+    joined: phrases('I wonder', <span>where</span>, 'the cat', <b>hid</b>, 'my fish.'),
     note: 'where 留在前面，后面先说猫，再说它做了什么。did 和 hide 变回了 hid。',
   },
 ]
@@ -256,13 +293,13 @@ export function Question() {
 
 export function MoveClause() {
   const [i, select] = useState(0)
-  const [before, after, note] = [
-    ['I know ', '.', '我知道猫吃了什么。知道什么？这一块作宾语。'],
-    ['', ' surprised me.', '猫吃的东西吓了我一跳。什么吓了我？这一块作主语。'],
-    ['The question is ', '.', '问题是猫吃了什么。跟在 is 后面，说清问题是什么，作表语。'],
+  const [before, note] = [
+    ['I know', '我知道猫吃了什么。知道什么？这一块作宾语。'],
+    ['', '猫吃的东西吓了我一跳。什么吓了我？这一块作主语。'],
+    ['The question is', '问题是猫吃了什么。跟在 is 后面，说清问题是什么，作表语。'],
   ][i]
   return <Example label="换个位置">
-    <Result note={note}>{before}<b>{before ? 'what' : 'What'} the cat ate</b>{after}</Result>
+    <Result note={note}>{before ? phrases(before, <b>what the cat ate.</b>) : phrases(<b>What the cat ate</b>, 'surprised me.')}</Result>
     <Choices label="把这一块放在哪儿" items={['放在 know 后', '搬到句首', '放在 is 后']} value={i} select={select} />
   </Example>
 }
@@ -272,14 +309,14 @@ export function Relative() {
   return <Example label="两句话里的猫和鱼">
     <Choices label="说的是谁" items={['吃鱼的猫', '我买的鱼']} value={i} select={select} />
     <Steps key={i} steps={i === 0 ? [
-      { sentence: <>I found the cat. The cat ate my fish.</>, note: '我找到了那只猫。哪只？第二句话里就有它。', action: '找出同一只猫' },
-      { sentence: <>I found <span>the cat</span>. <b>The cat</b> ate my fish.</>, note: '第二句是谁吃鱼？把作主语的 The cat 换成 that。', action: '合成一句' },
-      { sentence: <>I found <span>the cat</span> <b>that</b> ate my fish.</>, note: 'that 替猫作 ate 的主语。在这里直接去掉它，吃鱼的主语就没了。', action: '拆成两句' },
+      { sentence: phrases('I found', 'the cat.', 'The cat', 'ate my fish.'), note: '我找到了那只猫。哪只？第二句话里就有它。', action: '找出同一只猫' },
+      { sentence: phrases('I found', <span>the cat.</span>, <b>The cat</b>, 'ate my fish.'), note: '第二句是谁吃鱼？把作主语的 The cat 换成 that。', action: '合成一句' },
+      { sentence: phrases('I found', <span>the cat</span>, <b>that</b>, 'ate my fish.'), note: 'that 替猫作 ate 的主语。在这里直接去掉它，吃鱼的主语就没了。', action: '拆成两句' },
     ] : [
-      { sentence: <>The fish was expensive. I bought the fish yesterday.</>, note: '这条鱼可贵了。哪条？我昨天买的那条。', action: '找出同一条鱼' },
-      { sentence: <><span>The fish</span> was expensive. I bought <b>the fish</b> yesterday.</>, note: '我买了什么？把 bought 后面的 the fish 换成 that，提到 I 前面。', action: '合成一句' },
-      { sentence: <><span>The fish</span> <b>that</b> I bought yesterday was expensive.</>, note: '先读 The fish was expensive. 中间那一段帮你认出是哪条鱼。试试只拿掉 that。', action: '省掉 that' },
-      { sentence: <><span>The fish</span> <b>I bought yesterday</b> was expensive.</>, note: '买鱼的 I 还在。往 bought 后面放回那条鱼，正好是 I bought the fish yesterday.', action: '拆成两句' },
+      { sentence: phrases('The fish', 'was expensive.', 'I bought', 'the fish', 'yesterday.'), note: '这条鱼可贵了。哪条？我昨天买的那条。', action: '找出同一条鱼' },
+      { sentence: phrases(<span>The fish</span>, 'was expensive.', 'I bought', <b>the fish</b>, 'yesterday.'), note: '我买了什么？把 bought 后面的 the fish 换成 that，提到 I 前面。', action: '合成一句' },
+      { sentence: phrases(<span>The fish</span>, <b>that</b>, 'I bought yesterday', 'was expensive.'), note: '先读 The fish was expensive. 中间那一段帮你认出是哪条鱼。试试只拿掉 that。', action: '省掉 that' },
+      { sentence: phrases(<span>The fish</span>, <b>I bought yesterday</b>, 'was expensive.'), note: '买鱼的 I 还在。往 bought 后面放回那条鱼，正好是 I bought the fish yesterday.', action: '拆成两句' },
     ]} />
   </Example>
 }
@@ -292,7 +329,7 @@ export function When() {
     ['I was washing the dishes', '它睡着的时候，我正在洗碗。换成 then，照样交代时间。这是状语从句。'],
   ][i]
   return <Example label="同一个 when">
-    <Result note={note}><b>{before}</b> <span>when Aju fell asleep</span>.</Result>
+    <Result note={note}>{phrases(<b>{before}</b>, <span>when Aju fell asleep.</span>)}</Result>
     <Choices label="换个开头" items={['我知道', '我记得那一刻', '我正在洗碗']} value={i} select={select} />
   </Example>
 }
@@ -300,12 +337,12 @@ export function When() {
 export function That() {
   const [noun, move] = useState(false)
   const [hidden, hide] = useState(false)
-  const that = !hidden && <b key={String(noun)}>that </b>
+  const that = !hidden && <b data-move="">that</b>
   return <Example label="移动 that">
     <Result note={noun
       ? hidden ? '读法变了！现在是「我知道猫吃了我的鱼」，不再是「我认识那只猫」。' : '我认识那只吃了我的鱼的猫。that 在里面当主语，指的就是 the cat。'
       : hidden ? '意思没变。the cat ate my fish 自己就有主语和动词。' : '先用中文说一遍。再把 that 往后挪两个词。'}>
-      I know {!noun && that}<span data-lit={noun && !hidden}>the cat</span> {noun && that}ate my fish.
+      {phrases('I know', !noun && that, <span data-lit={noun && !hidden}>the cat</span>, noun && that, 'ate my fish.')}
     </Result>
     <div className={s.actions}>
       <button type="button" onClick={() => { move(!noun); hide(false) }}>把 that 移到 {noun ? 'know' : 'cat'} 后</button>
@@ -349,24 +386,24 @@ export function Sleep() {
 const reductions = {
   relative: [
     {
-      label: '猫在睡觉', start: 'The cat', full: 'that is sleeping', short: 'sleeping', end: ' on the sofa is Aju.',
+      label: '猫在睡觉', start: 'The cat', prefix: 'that is', reduced: '', verb: 'sleeping', end: 'on the sofa is Aju.',
       before: '一个 is 讲睡觉，一个 is 告诉你它是谁。想想哪一个得留下。',
       after: 'The cat … is Aju. 后面那个 is 接回了猫。留下 sleeping on the sofa，照样认得出是哪只。',
     },
     {
-      label: '鱼被钓起', start: 'The fish', full: 'that was caught', short: 'caught', end: ' by Dad is gone.',
+      label: '鱼被钓起', start: 'The fish', prefix: 'that was', reduced: '', verb: 'caught', end: 'by Dad is gone.',
       before: '鱼是被爸爸钓上来的。补回 that was，这一段就和睡在沙发上的猫一样好认了。',
       after: '鱼钓到了什么？读到 by Dad，再想想谁钓了谁。那鱼怎么了？',
     },
   ],
   noun: [
     {
-      label: '我藏鱼', start: "I don't know where", full: 'I should hide', short: 'to hide', end: ' the fish.',
+      label: '我藏鱼', start: "I don't know where", prefix: 'I should', reduced: 'to', verb: 'hide', end: 'the fish.',
       before: '我拿着鱼，正琢磨自己该往哪儿藏。两个 I 都指我。',
       after: '谁来藏？还是我来藏。',
     },
     {
-      label: '阿橘藏鱼', start: "I don't know where", full: 'Aju should hide', short: 'to hide', end: ' the fish.',
+      label: '阿橘藏鱼', start: "I don't know where", prefix: 'Aju should', reduced: 'to', verb: 'hide', end: 'the fish.',
       before: '这回轮到阿橘藏鱼。我也不知道它该往哪儿藏。',
       after: '意思变了。听起来还是我来藏。要让阿橘来藏，得把 Aju should 写回来。',
     },
@@ -378,10 +415,12 @@ export function Reduce({ kind }: { kind: keyof typeof reductions }) {
   const [short, set] = useState(false)
   const examples = reductions[kind]
   const item = examples[i]
+  const prefix = short ? item.reduced : item.prefix
+  const Mark = short ? 'span' : 'b'
   return <Example label={kind === 'relative' ? '简化关系从句' : '简化名词性从句'}>
     <Choices label="换一句读" items={examples.map(row => row.label)} value={i} select={n => { select(n); set(kind === 'relative' && n === 1) }} />
     <Result note={short ? item.after : item.before}>
-      {item.start} {short ? <span>{item.short}</span> : <b>{item.full}</b>}{item.end}
+      {phrases(item.start, !!prefix && <Mark>{prefix}</Mark>, <Mark>{item.verb}</Mark>, item.end)}
     </Result>
     <button type="button" onClick={() => set(!short)}>{short ? '还原从句' : '试着简化'}</button>
   </Example>
@@ -390,15 +429,15 @@ export function Reduce({ kind }: { kind: keyof typeof reductions }) {
 export function Wash() {
   return <Example label="谁洗了碗">
     <Steps steps={[
-      { sentence: <>After <b>I washed</b> the dishes, I went out.</>,
+      { sentence: phrases('After', <b>I washed</b>, 'the dishes,', 'I', 'went out.'),
         note: '我洗碗，我出门。前面那个 I 不写，还能找得到吗？', action: '试着简化' },
-      { sentence: <>After <span>washing</span> the dishes, <b>I</b> went out.</>,
+      { sentence: phrases('After', <span>washing</span>, 'the dishes,', <b>I</b>, 'went out.'),
         note: '顺着逗号往后看，洗完碗出门的还是我。要是只换后半句呢？', action: '换成猫吃鱼' },
-      { sentence: 'After washing the dishes, the cat ate my fish.',
+      { sentence: phrases('After', 'washing', 'the dishes,', 'the cat', 'ate my fish.'),
         note: '等等，这句话读起来是谁洗了碗？', action: '看看是谁' },
-      { sentence: <>After <span>washing</span> the dishes, <b>the cat</b> ate my fish.</>,
+      { sentence: phrases('After', <span>washing</span>, 'the dishes,', <b>the cat</b>, 'ate my fish.'),
         note: '猫洗完了碗，顺便吃了我的鱼。阿橘什么时候学会洗碗了？', action: '还原从句' },
-      { sentence: <>After <b>I washed</b> the dishes, <span>the cat</span> ate my fish.</>,
+      { sentence: phrases('After', <b>I washed</b>, 'the dishes,', <span>the cat</span>, 'ate my fish.'),
         note: '把 I 请回来。碗是我洗的，鱼是猫吃的。', action: '再来一次' },
     ]} />
   </Example>
@@ -456,9 +495,11 @@ export function Time() {
       The cat <button type="button" aria-expanded={expanded} aria-label={'拆开 ' + verb}
         onClick={() => explain(!expanded)}><b key={verb}>{parts[0][0]}</b>{verb.slice(parts[0][0].length)}</button> {end}.
     </Result>
-    <small className={s.tense}>{tense}</small>
-    {expanded && <div className={s.parts}>{parts.map(([word, detail]) =>
-      <div key={word}><b lang="en">{word}</b>{detail}</div>)}</div>}
+    <small className={s.tense} key={tense}>{tense}</small>
+    {expanded && <ContentReveal animation="inline" key={verb}>
+      <div className={s.parts}>{parts.map(([word, detail]) =>
+        <div key={word}><b lang="en">{word}</b>{detail}</div>)}</div>
+    </ContentReveal>}
   </Example>
 }
 
@@ -478,8 +519,8 @@ export function Voice() {
       <Choices label="保留时间信息" items={voices.map(row => row[0])} value={i} select={set} />
     </div>
     <Result note={passive ? note : activeNote}>
-      {passive ? <><span>My fish</span> <b>{aux}</b> eaten{agent && ' by the cat'}.</>
-        : <>The cat <b>{active}</b> <span>my fish</span>.</>}
+      {passive ? phrases(<span>My fish</span>, <b>{aux}</b>, agent ? 'eaten' : 'eaten.', agent && 'by the cat.')
+        : phrases('The cat', <b>{active}</b>, <span>my fish.</span>)}
     </Result>
     {passive && <button type="button" onClick={() => show(!agent)}>{agent ? '隐去吃鱼的猫' : '补回 by the cat'}</button>}
   </Example>
@@ -567,7 +608,8 @@ function MailDates({ back }: { back: () => void }) {
 function MailSummary({ readMessage }: { readMessage: () => void }) {
   const [expanded, expand] = useState(false)
   return <Result note={expanded ? 'It 接住了那封邮件。邮件里说的事呢？' : '和 I know this. 一样短。哪个词里藏着那条消息？点开看看。'}>
-    {expanded ? <b>The email</b> : <button type="button" onClick={() => expand(true)}>It</button>} says <button type="button" onClick={readMessage}>this</button>.
+    {phrases(expanded ? <b>The email</b> : <button type="button" onClick={() => expand(true)}>It</button>,
+      'says', <span className={s.plain}><button type="button" onClick={readMessage}>this</button>.</span>)}
   </Result>
 }
 
@@ -617,7 +659,7 @@ function MailReview({ restart }: { restart: () => void }) {
   if (!current) return <MailDates back={() => go(0)} />
   const advance = () => go(step + 1)
   return <>
-    {current.content(focus, advance)}
+    <Sentence passage={step}>{current.content(focus, advance)}</Sentence>
     <div className={s.actions}>
       {current.action && <button type="button" onClick={advance}>{current.action}</button>}
       {step > 0 ? <button type="button" onClick={() => go(step - 1)}>退一步</button>
