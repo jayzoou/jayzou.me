@@ -2,7 +2,7 @@ name: Project checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/verify-sidepages-1.1.0]
   pull_request:
   workflow_dispatch:
 
