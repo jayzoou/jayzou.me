@@ -14,7 +14,9 @@
 
 在[技能图谱](/skills/)里点方向聚焦分支，点技能看说明。带书本图标的技能有相关阅读。切换到「列表」会定位到当前选择，点「返回总览」可重新展开所有方向。手机默认可以直接上下滚动，开启「触屏手势」后可拖动画布和双指缩放，再点一次恢复页面滚动。
 
-[项目页](/projects/)顶部展示 WebProbe、句间和 [SidePages](/projects/#project-sidepages) 三个精选项目。点 WebProbe 截图可以放大查看。本站用 SidePages 生成静态页面，点卡片上的[官网](https://jayzoou.github.io/sidepages/)可以查看用法和示例。向下浏览时，分类栏会标出当前分组，也可以直接跳到[开发工具](/projects/#dev-tools)等分类。相关 npm 包和早期项目可按需展开。
+在[项目页](/projects/)可以放大 WebProbe 的发布中心截图、查看[发布检查流程](https://github.com/jayzoou/WebProbe/blob/main/docs/v3-release-quality.md)，也可以在句间的批注示例中接受或撤销一次修改。示例在本地运行，不调用模型。[SidePages](/projects/#project-sidepages) 卡片提供[官网](https://jayzoou.github.io/sidepages/)和[本站迁移实测](./docs/sidepages-migration.md)。
+
+从[在线体验](/projects/#applications)进入[阿橘的回复回放](/ask/#explore=reply-demo)，从[工程实践](/projects/#dev-tools)进入[两个标签页同时保存的实验](/posts/ai/llm-sse-to-ai-sdk/#heading-6)。分类栏会随滚动标出当前分组。[开源组件](/projects/#frontend-libraries)下方可展开早期项目和相关 npm 包。
 
 ## 阅读长文
 
