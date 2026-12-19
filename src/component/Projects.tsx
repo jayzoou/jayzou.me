@@ -24,7 +24,8 @@ function WebProbeScreenshot() {
 function ProjectLinks({ links, titleId }: { links: Project['links']; titleId?: string }) {
   return <ul className={styles.links}>
     {links.map(link => <li key={link.href}>
-      <a href={link.href} target="_blank" rel="noopener noreferrer" aria-describedby={titleId}>
+      <a className={link.primary ? styles.primary : undefined}
+        href={link.href} target="_blank" rel="noopener noreferrer" aria-describedby={titleId}>
         {link.label}<ArrowUpRight size={15} aria-hidden />
       </a>
     </li>)}
@@ -104,9 +105,9 @@ export default function Projects() {
           const split = project.description.indexOf('，') + 1
 
           return <li key={project.id}>
-            <article id={entryId} aria-labelledby={titleId} className={styles.featureCard}>
+            <article id={entryId} tabIndex={-1} aria-labelledby={titleId} className={styles.featureCard}>
               {project.id === 'sentence-workbench' && <Languages className={styles.symbol} aria-hidden />}
-              {project.id === 'vite-react-static' && <FileCode2 className={styles.symbol} aria-hidden />}
+              {project.id === 'sidepages' && <FileCode2 className={styles.symbol} aria-hidden />}
               <h2 id={titleId}>{project.title}</h2>
               <p>{project.description.slice(0, split)}<span>{project.description.slice(split)}</span></p>
               {project.id === 'webprobe' && <WebProbeScreenshot />}

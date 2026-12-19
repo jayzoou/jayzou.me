@@ -102,6 +102,8 @@
 .featureCard > .links { margin-top: auto; margin-inline-start: -.55rem; }
 .featureGrid > li:first-child .links { grid-area: 1 / 2; margin: 0 -.4rem 0 0; }
 .featureCard .links a { color: var(--color-text); }
+.featureCard .links .primary { color: var(--color-brand); font-weight: 650; }
+.featureCard:target, .featureCard:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 @media (hover: hover) {
   .page .links a:hover, .categoryNav a:hover, .page summary:hover { color: var(--color-brand); background: var(--color-hover); }
   .project:hover { background: var(--color-surface); }
@@ -228,4 +230,5 @@
 @media (max-width: 350px) {
   .featureGrid > li:not(:first-child) h2 { font-size: var(--text-body); }
   .featureGrid > li:not(:first-child) .links a { padding-inline: var(--space-2xs); }
+  .featureCard .links:has(li:nth-child(3)) svg { display: none; }
 }

@@ -10,8 +10,9 @@ test('projects page groups destinations and lets readers browse featured and ear
 
   const featured = page.getByRole('region', { name: '精选项目' })
   await expect(page.getByRole('heading', { name: '精选项目', exact: true })).toHaveCount(0)
-  await expect(featured.getByRole('heading', { level: 2 })).toHaveText(['WebProbe', '句间', 'vite-react-static'])
-  for (const name of ['WebProbe', '句间', 'vite-react-static']) {
+  const featuredNames = ['WebProbe', '句间', 'SidePages']
+  await expect(featured.getByRole('heading', { level: 2 })).toHaveText(featuredNames)
+  for (const name of featuredNames) {
     await expect(page.getByRole('article', { name, exact: true })).toHaveCount(1)
     const card = featured.getByRole('article', { name, exact: true })
     await expect(card.getByRole('heading')).toBeInViewport()
@@ -63,16 +64,15 @@ test('projects page groups destinations and lets readers browse featured and ear
   await expect(enlarge).toBeFocused()
   if (isMobile) {
     await expect(featured.getByRole('article', { name: '句间' })).toBeInViewport({ ratio: 1 })
-    await expect(featured.getByRole('article', { name: 'vite-react-static' })).toBeInViewport({ ratio: 1 })
+    await expect(featured.getByRole('article', { name: 'SidePages' })).toBeInViewport({ ratio: 1 })
   }
   await expect(webProbe.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/WebProbe')
   await expect(featured.getByRole('article', { name: '句间' }).getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/learn-english-with-ai')
-  const vite = featured.getByRole('article', { name: 'vite-react-static', exact: true })
-  await expect(vite.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/vite-react-static')
-  await expect(vite.getByRole('link', { name: 'npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/vite-react-static')
-
-  const sidePages = page.getByRole('article', { name: 'SidePages', exact: true })
+  const sidePages = featured.getByRole('article', { name: 'SidePages', exact: true })
   await expect(sidePages).toHaveId('project-sidepages')
+  await expect(sidePages.getByRole('link')).toHaveText(['官网', 'GitHub', 'npm'])
+  await expect(sidePages.getByRole('link', { name: '官网' })).toHaveAttribute('href', 'https://jayzoou.github.io/sidepages/')
+  await expect(sidePages.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/sidepages')
   await expect(sidePages.getByRole('link', { name: 'npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/sidepages')
 
   const letjs = page.getByRole('article', { name: 'letjs', exact: true })

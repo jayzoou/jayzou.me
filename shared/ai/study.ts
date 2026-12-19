@@ -106,7 +106,7 @@ export const tasks: Record<string, Lesson> = {
 
 // A merged article still has distinct entry points for explicit learning goals.
 export function vueTopic(text: string): Study['topic'] {
-  if (/静态页|sidepages|vite-react-static|服务端渲染|ssr|hydration/i.test(text)) return 'ssr'
+  if (/静态页|sidepages|服务端渲染|ssr|hydration/i.test(text)) return 'ssr'
   if (/nexttick/i.test(text)) return 'nextTick'
 }
 
@@ -136,7 +136,7 @@ export const terms: [RegExp, string][] = [
   [/并发队列|并发上传|上传队列/, 'algorithm/stack_practice'], [/链表|LRU/i, 'algorithm/chain'],
   [/一次点击.*画面|点击.*变成画面|结算中.*去哪/, 'frontend/click-to-screen'],
   [/promise|异步/i, 'js_core/promise'], [/二分|有序查找/, 'algorithm/binary_search'],
-  [/静态页|sidepages|vite-react-static|服务端渲染|ssr|hydration|vue|响应式|nexttick/i, 'vue'],
+  [/静态页|sidepages|服务端渲染|ssr|hydration|vue|响应式|nexttick/i, 'vue'],
   [/Map\s*与\s*Set|哈希表/i, 'algorithm/hash'], [/递归/, 'algorithm/recursion'], [/双指针/, 'algorithm/array'], [/滑动窗口/, 'algorithm/sliding_window'],
   [/时间复杂度|空间复杂度|频率计数|渐近记号|算法|数据结构/, 'algorithm/algorithm_analysis'],
   [/英语|语法|被动|语态|时态|从句/, 'english/grammar'],

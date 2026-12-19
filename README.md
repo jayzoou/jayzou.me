@@ -14,7 +14,7 @@
 
 在[技能图谱](/skills/)里点方向聚焦分支，点技能看说明。带书本图标的技能有相关阅读。切换到「列表」会定位到当前选择，点「返回总览」可重新展开所有方向。手机默认可以直接上下滚动，开启「触屏手势」后可拖动画布和双指缩放，再点一次恢复页面滚动。
 
-[项目页](/projects/)顶部展示三个精选项目。点 WebProbe 截图可以放大查看。向下浏览时，分类栏会标出当前分组，也可以直接跳到[开发工具](/projects/#dev-tools)等分类。相关 npm 包和早期项目可按需展开。
+[项目页](/projects/)顶部展示 WebProbe、句间和 [SidePages](/projects/#project-sidepages) 三个精选项目。点 WebProbe 截图可以放大查看。本站用 SidePages 生成静态页面，点卡片上的[官网](https://jayzoou.github.io/sidepages/)可以查看用法和示例。向下浏览时，分类栏会标出当前分组，也可以直接跳到[开发工具](/projects/#dev-tools)等分类。相关 npm 包和早期项目可按需展开。
 
 ## 阅读长文
 

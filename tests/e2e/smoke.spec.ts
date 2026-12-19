@@ -64,7 +64,9 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page.getByRole('list', { name: '已发布文章' }).getByRole('link', { name: /^徒手实现 LLM 流式对话/ })).toBeVisible()
   await page.locator('header').getByRole('link', { name: '项目', exact: true }).click()
   await expect(page).toHaveURL(/\/projects\/?$/)
-  await expect(page.getByRole('article', { name: 'vite-react-static', exact: true }).getByRole('link', { name: 'npm' })).toBeVisible()
+  const sidePages = page.getByRole('article', { name: 'SidePages', exact: true })
+  await expect(sidePages.getByRole('link', { name: '官网' })).toBeVisible()
+  await expect(sidePages.getByRole('link', { name: 'npm' })).toBeVisible()
 })
 
 test('category links open articles and deep URLs survive refresh', async ({ page }) => {
