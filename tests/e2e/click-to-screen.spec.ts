@@ -143,6 +143,43 @@ test('the three tutorials open their stage and return to the same passage', asyn
   }
 })
 
+test('late Vue experiments keep the tutorial return link in place', async ({ page }) => {
+  const path = '/posts/vue/#heading-8'
+  const chunk = '**/mountExperiments-*.js'
+  const loading = page.waitForRequest(chunk)
+  let resume!: () => void
+  const gate = new Promise<void>(resolve => { resume = resolve })
+  await page.route(chunk, async route => {
+    await gate
+    await route.continue()
+  })
+  const entry = page.getByRole('link', { name: /看看 Vue 前后还发生了什么/ })
+  const documentTop = () => entry.evaluate(el => el.getBoundingClientRect().top + window.scrollY)
+  const cart = page.getByRole('button', { name: '阿橘汽水加一' })
+  let placeholder: number
+  try {
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    await loading
+    await page.evaluate(() => document.fonts.ready)
+    await expect(cart).toHaveCount(0)
+    placeholder = await documentTop()
+  } finally {
+    resume()
+  }
+  await expect(cart).toBeVisible()
+  expect(Math.abs(await documentTop() - placeholder)).toBeLessThanOrEqual(2)
+
+  await entry.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const offset = () => entry.evaluate(el => el.getBoundingClientRect().top)
+  const before = await offset()
+  await entry.click()
+  await press(page, '返回 Vue 教程')
+  await expect(page).toHaveURL(path)
+  await expect(cart).toBeVisible()
+  await expect(entry).toBeInViewport()
+  await expect.poll(async () => Math.abs(await offset() - before)).toBeLessThanOrEqual(2)
+})
+
 test('read mode keeps code and anchors, and a hidden replay stops', async ({ page }) => {
   await open(page, url + '?mode=read#heading-3')
   const replay = lab(page, '一次点击的慢动作')

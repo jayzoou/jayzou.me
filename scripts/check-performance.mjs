@@ -1,27 +1,19 @@
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { startupAssets } from './lib/startup.mjs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'))
-const entries = Object.keys(manifest).filter(key => manifest[key].isEntry)
-const startup = new Set()
-function collect(key) {
-  if (startup.has(key)) return
-  startup.add(key)
-  for (const dependency of manifest[key].imports || []) collect(dependency)
-}
-entries.forEach(collect)
+const pages = JSON.parse(readFileSync(path.join(dist, '.vite/pages.json'), 'utf8'))
 const gzip = file => gzipSync(readFileSync(path.join(dist, file))).length
-const initialJs = [...startup].reduce((total, key) => total + gzip(manifest[key].file), 0)
+const { js: initialJs, css: initialCss, documents } = startupAssets(manifest, pages, gzip)
 const errors = []
 if (initialJs > 150 * 1024) errors.push(`Initial shared JavaScript is ${(initialJs / 1024).toFixed(1)} KiB gzip (budget 150 KiB)`)
-for (const [key, chunk] of Object.entries(manifest)) {
-  if (key.endsWith('.mdx') && gzip(chunk.file) > 250 * 1024) errors.push(`${key} exceeds its 250 KiB gzip page budget`)
+for (const key of documents) {
+  if (gzip(pages[key].file) > 250 * 1024) errors.push(`${key} exceeds its 250 KiB gzip page budget`)
 }
-const css = new Set([...startup].flatMap(key => manifest[key].css || []))
-const initialCss = [...css].reduce((total, file) => total + gzip(file), 0)
 const dataDir = new URL('../build/api/server/data/', import.meta.url)
 const manifestBytes = gzipSync(readFileSync(new URL('knowledge.json', dataDir))).length
 const knowledgeIndex = JSON.parse(readFileSync(new URL('knowledge.json', dataDir), 'utf8'))
@@ -40,5 +32,5 @@ if (initialCss > 20 * 1024) errors.push(`Initial CSS exceeds 20 KiB gzip`)
 console.log(`Shared startup JS: ${(initialJs / 1024).toFixed(1)} KiB gzip; CSS: ${(initialCss / 1024).toFixed(1)} KiB gzip`)
 console.log(`AI knowledge manifest: ${(manifestBytes / 1024).toFixed(1)} KiB gzip; total with shards: ${(knowledgeTotal / 1024).toFixed(1)} KiB (server artifact)`)
 console.log(`AI knowledge shards: ${shardSizes.join('; ')}`)
-console.log(`Page modules: ${Object.keys(manifest).filter(key => key.endsWith('.mdx')).length}; entry bytes: ${entries.reduce((total, key) => total + statSync(path.join(dist, manifest[key].file)).size, 0)}`)
+console.log(`Page modules: ${documents.length}`)
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1 }

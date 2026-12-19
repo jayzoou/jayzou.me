@@ -20,15 +20,14 @@
 
 ## MDX、路由与静态生成
 
-1. `vite.config.ts` 的 `virtual:pages` 插件在服务端输出 eager glob，在浏览器输出 lazy glob，两者使用同一组 `pages/**/*.mdx`。
-2. `src/main.tsx` 在服务端同步创建完整路由，供 `vite-react-static` 逐页生成 HTML。虚拟模块在服务端还提供静态导入的 `ArticleLayout`。
-3. 浏览器先解析当前 URL 的页面模块，再启动 hydration。其他正文由 React Router 的 `lazy` 在导航时加载。已发布文章并行导入正文和 [ArticleLayout](../src/component/ArticleLayout.tsx)，由后者提供目录、阅读工具、MDX 渲染组件和前后篇。站点布局保留跨页的导航、阅读索引缓存与探索状态。
-4. 浏览器入口先完成模块求值，再异步导入当前页面。不要改成对页面导入使用顶层 await：动态页面可能引用共享入口导出，形成无法完成求值的循环依赖。
-5. `scripts/enrich-html.mjs` 补充静态 head，随后读取最终 HTML 完成文章拆解记录，保留 React 正文。
+1. `npm run build:site` 运行 [build-site.mjs](../scripts/build-site.mjs)，向 Vite 8 的 `build()` 注册 `sidepages/react`。SidePages 1.1.0 直接扫描 `pages/`，用 `indexNames: ['Index']` 保留大写 `Index.mdx` 的目录首页语义。`mdx: 'external'` 复用 [Vite 配置](../vite.config.ts) 中的 MDX 编译链，保留组件提供器、表格、公式、Shiki 和文章记录，无需生成临时 TSX。
+2. `mode: 'static'` 和 `hydrate: true` 为每页生成静态 HTML、样式链接和接管脚本。`document` 设置语言、图标和安全区视口。`resolvePage` 从目录读取标题、摘要、规范网址和 noindex。默认使用 [站点入口](../src/site.ts)，已发布文章改用含 `ArticleLayout` 的[阅读入口](../src/reader.ts)。两者共用 [createSite](../src/main.tsx)，服务端只创建当前页的内存路由，浏览器接管后使用浏览器路由。详见[迁移实测](./sidepages-migration.md)。
+3. 浏览器通过 `import.meta.glob` 声明其他 MDX 的按需导入。React Router 的 `lazy` 在切换文章时并行加载正文和阅读布局，后者提供目录、阅读工具、MDX 组件和前后篇。共享布局保留导航、阅读索引缓存与探索状态。不要在入口顶层等待动态导入，页面可能反向引用共享模块。
+4. `dist/sidepages.json` 记录静态 URL 与 HTML 文件的映射。`onPagesResolved` 校验每页有接管入口和唯一的正文模块，把 MDX 源文件、URL 和客户端文件名写入 `dist/.vite/pages.json`。只有站点入口和阅读布局仍从 Vite 的 `moduleIds` 补录，供预加载、预算检查和浏览器测试使用。
+5. [enrich-html.mjs](../scripts/enrich-html.mjs) 核对清单，通过 `modulepreload` 并行请求站点入口、本页 MDX 和需要的阅读布局，随后用最终 HTML 补全文章记录并写入旧链接跳转文档。页面信息由 SidePages 直接输出。[内容检查](../scripts/lib/html.mjs) 解析实际的 `<head>`，检查缺失、重复和与目录不符的标签。
+6. 开发服务通过 `index.html` 和 [dev.tsx](../src/dev.tsx) 运行客户端路由，首次访问也按需加载正文。生产验证请先构建再预览。预览按多页站点提供目录首页，缺斜杠时保留查询串并跳转，未知地址交给静态主机返回 404。浏览器内另有 `*` 兜底和根路由 `errorElement`。
 
-保留服务端/浏览器导入策略的分离，避免把 eager glob 放回浏览器。SPA 导航使用 React Router 的滚动恢复，新页面从页首或目标锚点打开，浏览器返回恢复原历史位置；客户端路由切换后正文以短淡入过渡（遵循减少动画偏好）。浏览器路由树末尾有仅客户端的 `*` 兜底页，根路由带 errorElement；静态主机对未知 URL 仍返回自己的 404。当前浏览器构建目标为 ES2022。静态部署仍需支持目录 index.html 和无末尾斜杠 URL 的跳转，本地 preview 已模拟该行为。
-
-构建时，`scripts/enrich-html.mjs` 按 Vite manifest 的静态依赖顺序把样式表去重后写入 head。当前 MDX 和已发布文章所需的阅读布局通过 `modulepreload` 与共享入口并行下载。动态导入的工具和其他页面仍按需加载。桌面文章预留目录栏，避免目录读取完成后正文横移。
+浏览器目标为 ES2022。SPA 导航使用 React Router 的滚动恢复，新页面从页首或目标锚点打开，浏览器返回恢复原历史位置。Vue 教程的三个异步实验在挂载前后沿用各自的最小高度，避免实验加载时推移已恢复的阅读位置。客户端路由切换后正文以短淡入过渡（遵循减少动画偏好）。桌面文章预留目录栏，避免目录读取完成后正文横移。
 
 [rehypeMathStyles](../scripts/rehype-math-styles.ts) 在 KaTeX 转换后检查公式节点，给含公式的 MDX 添加样式导入。静态首屏和站内导航共用这个依赖。助手的 `StreamingMarkdown` 也导入同一份样式，普通页面无需随站点入口加载公式字体声明。
 
@@ -349,7 +348,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 ## 性能约束与验证
 
-`check:performance` 读取 Vite manifest，计算共享入口及其静态依赖的 gzip 字节；当前页面是额外按需加载的资源，不计入共享入口数字。预算为共享 JS 150 KiB gzip、共享 CSS 20 KiB gzip、单个 MDX 页面 chunk 250 KiB gzip。预算不能通过调整警告阈值替代优化；如确需修改，需说明实际用户影响。
+`check:performance` 按 Vite manifest 对每个水合入口递归跟随静态 imports，取所有入口依赖的交集，JS 再加最大的单个接管入口。脚本核对入口数量和共享入口，按 `.vite/pages.json` 单独检查每个 MDX chunk。预算为共享 JS 150 KiB gzip、共享 CSS 20 KiB gzip、单个 MDX 页面 chunk 250 KiB gzip。预算不能通过调整警告阈值替代优化；如确需修改，需说明实际用户影响。
 
 知识快照预算按分片计：单片上限 60 KiB gzip（2026-12-11 拆分导出时设立；此前单体上限 175 KiB，历史实测 139.5 → 164 → 171.2 KiB）。拆分后服务端启动只解析约 1 KiB 的 manifest，分片按需懒加载，60 KiB 上限约束单次解析与内存块；分类超出上限由导出器继续分片，不得上调上限。浏览器不下载任何分片。原共享 JS/CSS 与单页预算不变。
 

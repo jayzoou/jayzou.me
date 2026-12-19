@@ -335,7 +335,7 @@ test('article ships static highlights and loads only the requested page', async 
   await page.getByRole('region', { name: '读懂点赞代码' }).getByRole('button', { name: '查看源码' }).click()
   await expect(page.locator('main pre.shiki span[style]').first()).toBeVisible()
   expect(requests.filter(url => /\/assets\/(?:imageClassifier|ml5|mermaid|shiki|wasm)/.test(url))).toEqual([])
-  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/pages.json', 'utf8'))
   const loadedPages = Object.entries(manifest).filter(([key, entry]) => key.endsWith('.mdx') && requests.some(url => new URL(url).pathname === `/${entry.file}`)).map(([key]) => key)
   expect(loadedPages).toEqual(['pages/posts/js_core/Index.mdx'])
   const screenshot = testInfo.outputPath('article.png')

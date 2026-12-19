@@ -1,69 +1,43 @@
 import { articleRedirects, migrationScript } from './article-redirects.ts'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { completeArticleReport } from './lib/article-report.mjs'
 import { getArticleEntry, getPageMetadata } from '../src/content/catalog.ts'
-import { normalizeRoute, pagePathToRoute } from '../src/lib/pageRoutes.ts'
-import { enrichHead } from './lib/html.mjs'
+import { normalizeRoute } from '../src/lib/pageRoutes.ts'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
-const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'))
-const pages = new Map(Object.keys(manifest).filter(key => key.endsWith('.mdx'))
-  .map(key => [normalizeRoute(pagePathToRoute(key)), key]))
+const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/pages.json'), 'utf8'))
+const pages = new Map(Object.entries(manifest).filter(([, entry]) => entry.path)
+  .map(([source, entry]) => [entry.path, source]))
 
-// Match Vite's static import order. Leave dynamic tools and other pages unloaded.
-function pageAssets(route, published) {
-  const page = pages.get(normalizeRoute(route))
+const site = JSON.parse(readFileSync(path.join(dist, 'sidepages.json'), 'utf8'))
+if (site.version !== 1 || site.spa || Object.keys(site.pages).length !== pages.size || !pages.size) {
+  throw new Error('Expected one static SidePages document per MDX page')
+}
+
+for (const [url, output] of Object.entries(site.pages)) {
+  const route = normalizeRoute(url)
+  const page = pages.get(url)
   if (!page) throw new Error(`No MDX module for ${route}`)
-  const visited = new Set()
-  const styles = new Set()
-  function collect(key) {
-    if (visited.has(key)) return
-    visited.add(key)
-    const chunk = manifest[key]
-    for (const dependency of chunk.imports ?? []) collect(dependency)
-    for (const css of chunk.css ?? []) styles.add(css)
+  const file = path.join(dist, output)
+  const published = getArticleEntry(route)?.article.status === 'published'
+  let html = readFileSync(file, 'utf8')
+  // SidePages supplies page CSS and the hydration script. Start its direct
+  // imports in parallel without preloading other pages or dynamic tools.
+  const modules = ['src/main.tsx', page]
+  if (published) modules.push('src/component/ArticleLayout.tsx')
+  for (const src of new Set(modules.map(key => manifest[key].file))) {
+    html = html.replace('</head>', `<link rel="modulepreload" crossorigin href="/${encodeURI(src)}"></head>`)
   }
-  const modules = [page]
-  if (published) modules.unshift('src/component/ArticleLayout.tsx')
-  for (const key of modules) collect(key)
-  return { styles, modules: modules.map(key => manifest[key].file) }
-}
-
-let count = 0
-function visit(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const file = path.join(directory, entry.name)
-    if (entry.isDirectory()) visit(file)
-    else if (entry.name === 'index.html') {
-      const route = '/' + path.relative(dist, file).split(path.sep).join('/').replace(/index\.html$/, '')
-      const metadata = getPageMetadata(route)
-      const entry = getArticleEntry(route)
-      let html = enrichHead(readFileSync(file, 'utf8'), metadata)
-      const { styles, modules } = pageAssets(route, entry?.article.status === 'published')
-      for (const css of styles) {
-        const link = `<link rel="stylesheet" crossorigin href="/${css}">`
-        if (!html.includes(`href="/${css}"`)) html = html.replace('</head>', link + '</head>')
-      }
-      // Start the requested route alongside the entry without executing it early.
-      for (const file of modules) {
-        const link = `<link rel="modulepreload" crossorigin href="/${file}">`
-        if (!html.includes(`href="/${file}"`)) html = html.replace('</head>', link + '</head>')
-      }
-      writeFileSync(file, html)
-      if (entry?.article.status === 'published') {
-        const report = path.join(directory, 'article-trace.json')
-        const data = completeArticleReport(route, JSON.parse(readFileSync(report, 'utf8')), html)
-        writeFileSync(report, JSON.stringify(data))
-      }
-      count += 1
-    }
+  writeFileSync(file, html)
+  if (published) {
+    const report = path.join(path.dirname(file), 'article-trace.json')
+    const data = completeArticleReport(route, JSON.parse(readFileSync(report, 'utf8')), html)
+    writeFileSync(report, JSON.stringify(data))
   }
 }
-visit(dist)
-if (!count) throw new Error('No generated HTML pages found')
-console.log(`Applied catalog metadata to ${count} static pages.`)
+console.log(`Applied site preloads to ${pages.size} static pages.`)
 
 for (const [from, to] of articleRedirects) {
   const directory = path.join(dist, from)

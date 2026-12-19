@@ -71,6 +71,10 @@ test('projects page groups destinations and lets readers browse featured and ear
   await expect(vite.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/vite-react-static')
   await expect(vite.getByRole('link', { name: 'npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/vite-react-static')
 
+  const sidePages = page.getByRole('article', { name: 'SidePages', exact: true })
+  await expect(sidePages).toHaveId('project-sidepages')
+  await expect(sidePages.getByRole('link', { name: 'npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/sidepages')
+
   const letjs = page.getByRole('article', { name: 'letjs', exact: true })
   await expect(letjs.getByRole('link', { name: '在线体验' })).toHaveAttribute('href', 'https://pageignore.github.io/letjs/')
   await expect(letjs.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/pageignore/letjs')

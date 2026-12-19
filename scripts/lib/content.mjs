@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'parse5'
+import { auditHead } from './html.mjs'
 import { pagePathToRoute } from '../../src/lib/pageRoutes.ts'
 
 function walk(directory) {
@@ -55,16 +56,8 @@ export function auditContent({ root, reservedPages = {}, metadataForRoute }) {
     const ids = nodes.flatMap(node => (node.attrs || []).filter(attr => attr.name === 'id').map(attr => attr.value))
     if (new Set(ids).size !== ids.length) errors.push(`${source}: duplicate HTML id`)
     if (metadataForRoute) {
-      const expected = metadataForRoute(route)
-      const attribute = (node, name) => node.attrs?.find(attr => attr.name === name)?.value
-      const title = nodes.find(node => node.tagName === 'title')
-      const description = nodes.find(node => node.tagName === 'meta' && attribute(node, 'name') === 'description')
-      const canonical = nodes.find(node => node.tagName === 'link' && attribute(node, 'rel') === 'canonical')
-      const robots = nodes.find(node => node.tagName === 'meta' && attribute(node, 'name') === 'robots')
-      if (!title || text(title) !== expected.title) errors.push(`${source}: title differs from catalog`)
-      if (attribute(description || {}, 'content') !== expected.description) errors.push(`${source}: description differs from catalog`)
-      if (attribute(canonical || {}, 'href') !== expected.canonical) errors.push(`${source}: canonical differs from catalog`)
-      if ((attribute(robots || {}, 'content') === 'noindex') !== expected.noindex) errors.push(`${source}: robots differs from catalog status`)
+      const html = nodes.find(node => node.tagName === 'html')
+      for (const error of auditHead(html, metadataForRoute(route))) errors.push(`${source}: ${error}`)
     }
     documents.set(routeKey, { nodes, ids: new Set(ids) })
   }

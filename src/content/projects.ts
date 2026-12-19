@@ -34,8 +34,15 @@ const englishWorkbench: Project = {
 const viteReactStatic: Project = {
   id: 'vite-react-static',
   title: 'vite-react-static',
-  description: '用 Vite 为 React 应用生成静态页面，也是本站使用的构建工具。',
+  description: '用 Vite 为 React 应用生成静态页面，曾用于构建本站。',
   links: [github('jayzoou/vite-react-static'), npmPackage('vite-react-static')],
+}
+
+export const sidePages: Project = {
+  id: 'sidepages',
+  title: 'SidePages',
+  description: '为 Vite 的 React 和 Vue 应用生成静态页，可按页启用交互。本站用它构建文章。',
+  links: [github('jayzoou/sidepages'), npmPackage('sidepages')],
 }
 
 export const featuredProjects = [webProbe, englishWorkbench, viteReactStatic] as const
@@ -75,6 +82,7 @@ export const projectGroups: readonly { id: string; title: string; projects: read
     id: 'dev-tools',
     title: '开发工具',
     projects: [
+      sidePages,
       {
         id: 'mcp-optimizer',
         title: 'MCP Optimizer',

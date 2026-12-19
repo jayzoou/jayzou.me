@@ -114,7 +114,7 @@ test('keyboard readers can skip the header and reach every category without side
 })
 
 test('only published articles need the reader, and formula styles follow math across routes', async ({ page }) => {
-  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/pages.json', 'utf8'))
   const reader = '/' + manifest['src/component/ArticleLayout.tsx'].file
   const resources: string[] = []
   page.on('request', req => resources.push(new URL(req.url()).pathname))
@@ -125,7 +125,7 @@ test('only published articles need the reader, and formula styles follow math ac
     const head = new DOMParser().parseFromString(html, 'text/html').head
     return Array.from(head.querySelectorAll('link[rel="modulepreload"]'), link => link.getAttribute('href'))
   }, await home.text())
-  expect(preloads).toEqual(['/' + manifest['pages/Index.mdx'].file])
+  expect(preloads).toEqual(['/' + manifest['src/main.tsx'].file, '/' + manifest['pages/Index.mdx'].file])
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   expect(resources).not.toContain(reader)
   expect(resources.some(url => /\/katex-.*\.css$/.test(url))).toBe(false)
@@ -159,4 +159,17 @@ test('switching to wide navigation dismisses the mobile menu until explicitly re
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   await expect(menu).toHaveJSProperty('open', false)
+})
+
+test.describe('static reading', () => {
+  test.use({ javaScriptEnabled: false })
+  test('an article and its reading styles are available without JavaScript', async ({ page }) => {
+    const response = await page.goto('/posts/algorithm/hash/')
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+    await expect(page.locator('main h1')).toContainText('Map')
+    await expect(page.locator('main .katex-mathml').first()).toHaveCSS('position', 'absolute')
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/posts/algorithm/hash/')
+    await expect(page.locator('#root')).not.toHaveAttribute('data-hydrated', 'true')
+  })
 })

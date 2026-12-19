@@ -112,7 +112,7 @@ test('assistant skill lights follow the themed curves, pause between laps, and r
 })
 
 test('the assistant opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
-  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/pages.json', 'utf8'))
   const graphChunk = `/${manifest['pages/skills/Index.mdx'].file}`
   const requests: string[] = []
   page.on('request', request => requests.push(new URL(request.url()).pathname))

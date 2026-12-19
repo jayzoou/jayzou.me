@@ -1,6 +1,6 @@
 # Jay Zou
 
-个人网站 [jayzou.me](https://jayzou.me)，用于发布前端、算法、英语等学习笔记和交互演示。文章使用 MDX，通过 React 与 `vite-react-static` 生成静态 HTML。
+个人网站 [jayzou.me](https://jayzou.me)，用于发布前端、算法、英语等学习笔记和交互演示。文章使用 MDX，通过 React 与 [SidePages](https://www.npmjs.com/package/sidepages) 生成静态 HTML。详见[SidePages 迁移与性能对比](./docs/sidepages-migration.md)。
 
 ## 首页与全部文章
 
@@ -192,7 +192,7 @@
 - 点「亲手接管」，先试着点亮标题，再接上 React 试一次。小副本会实际检查接管前后是否保留了原来的节点。
 - 点「对比高亮前后」，切换纯文本、高亮、HTML。「定位正文代码」会找到匹配的首个高亮块，必要时临时打开折叠区。
 - 在「阅读目录」里切换全部、仅二级和当前分组。滚动正文观察当前锚点，点击面板里的链接可跳到相应章节。
-- 在「静态页面」里比较构建时与浏览器当前的标题、摘要和规范网址。点「看这步源码」打开对应实现，还能进入本站使用的 vite-react-static 项目。
+- 在「静态页面」里比较构建时与浏览器当前的标题、摘要和规范网址。点「看这步源码」打开对应实现，还能进入本站使用的 SidePages 项目。
 
 发布时随站点部署各篇目录下的 `article-trace.json`。普通阅读不请求这份文件。开发服务提供当前编译记录，并在有匹配的本机构建时标注「上次构建」。没有静态样本时仍可体验标题接管。记录损坏时保留实时目录、源码和重试入口。
 
@@ -257,6 +257,8 @@ npm ci
 npm run dev
 ```
 
+生产构建使用 Vite 8.4.4 和 SidePages 1.1.0。请用 `npm run build` 生成完整产物。`npm run build:site` 让 SidePages 直接扫描 `pages/` 中的 MDX，复用 Vite 里的 MDX 编译插件，无需生成临时 TSX。直接运行 `vite build` 会跳过 SidePages 注册和站点后处理。
+
 只调试静态站点或本地教学实验时可用 `npm run dev:site`，无需模型密钥。真实对话、导读、题内点拨和助手规划可能产生费用。切勿在前端环境变量中放置密钥。
 
 未使用 nvm 时，安装上述版本后从 `npm ci` 开始。开发端口首选 5000，占用时 Vite 自动选择可用端口（例如 5002），以终端打印的 Local 地址为准。当前监听 `0.0.0.0`，HMR 跟随实际端口，保留 Replit 兼容性；Host 头仅允许 localhost 与 Replit 域名，避免任意主机名访问开发服务器。
@@ -272,6 +274,7 @@ npm run dev
 | `npm run typecheck` | 检查源码、构建/测试配置与浏览器测试 |
 | `npm run test:checks` | 验证内容目录、标题 ID 与内容校验器 |
 | `npm run build` | 生成静态站点、知识快照和独立 API 发布包 |
+| `npm run build:site` | 生成静态文档与页面信息，补齐预加载、文章记录和旧链接 |
 | `npm run build:knowledge` | 重新生成静态站点与知识快照 |
 | `npm run start:api` | 在仓库根目录启动构建后的 API |
 | `npm run check:content` | 检查目录、HTML、链接、资源、锚点与元数据 |
@@ -288,16 +291,16 @@ npm run dev
 
 首次运行冒烟需 `npx playwright install chromium`；Linux CI 使用 `npx playwright install --with-deps chromium`。本机已有 Chrome 时可用 `PLAYWRIGHT_CHANNEL=chrome npm run check`，无需另行下载 Chromium。
 
-浏览器测试本地默认使用 5 个并行进程，可用 `PLAYWRIGHT_WORKERS=3` 调整。CI 使用 2 个并行进程，job 超时为 30 分钟。快速检查和完整检查共用构建目录和端口，请分开运行。测试自动管理 `127.0.0.1:4173` 的生产预览和 `127.0.0.1:18787` 的测试 API（编译后的应用注入模型替身）。本地浏览器检查使用相对 API 路径，构建时保持 `VITE_API_BASE_URL` 为空。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
+浏览器测试本地默认使用 5 个并行进程，可用 `PLAYWRIGHT_WORKERS=3` 调整。CI 使用 2 个并行进程，job 超时为 30 分钟。快速检查和完整检查共用构建目录和端口，请分开运行。测试自动管理 `127.0.0.1:4173` 的生产预览和 `127.0.0.1:18787` 的测试 API（编译后的应用注入模型替身）。预览端口被占用时可用 `PLAYWRIGHT_PORT=4183 PLAYWRIGHT_CHANNEL=chrome npm run check`。本地浏览器检查使用相对 API 路径，构建时保持 `VITE_API_BASE_URL` 为空。单独运行内容、性能或浏览器检查前先执行 `npm run build`。`build` 不执行类型检查；MDX 的编译与内容校验也不能替代正文类型检查。
 
 ## 技术栈与目录
 
-React 19、TypeScript strict、Vite 6、React Router 7、MDX、UnoCSS。文章支持 GFM、KaTeX、Mermaid 和编译期 Shiki 高亮；AI 交互使用 Vercel AI SDK、Zod 与 react-markdown。浏览器构建目标为 ES2022。React 与 React DOM 统一固定为 19.1.2，以满足 AI SDK React 适配器的 peer 要求，避免版本不匹配；Shiki 版本保持不变。
+React 19、TypeScript strict、Vite 8.4.4、React Router 7、MDX、UnoCSS。文章支持 GFM、KaTeX、Mermaid 和编译期 Shiki 高亮；AI 交互使用 Vercel AI SDK、Zod 与 react-markdown。浏览器构建目标为 ES2022。React 与 React DOM 统一固定为 19.1.2，以满足 AI SDK React 适配器的 peer 要求，避免版本不匹配；Shiki 版本保持不变。
 
 ```text
 pages/                     MDX 正文与文章资源，路径决定 URL
 src/content/catalog.ts     分类、文章顺序、发布状态与页面元数据
-src/main.tsx               按环境加载页面并启动路由/静态生成
+src/main.tsx               为静态渲染与浏览器接管创建路由
 src/component/             布局、通用分类列表与交互组件
 src/component/explore/     探索界面、独立实验和源码入口
 src/lib/explore/           实例注册、观测订阅与实验动作
@@ -323,7 +326,7 @@ dist/                      静态站点产物
 build/api/                 Node 发布包及知识快照
 ```
 
-服务端 eager 导入页面生成 HTML，构建时写入当前页及静态依赖的样式。浏览器预加载当前页面，已发布文章还会并行加载阅读布局，其他页面按导航加载。公式样式跟随含公式的 MDX 或支持公式的回复渲染组件加载。高亮和标题 ID 在编译期生成，浏览器仅负责复制与目录交互。详细流程见 [架构说明](./docs/architecture.md)。
+SidePages 在构建时从 MDX 逐页生成 HTML，构建时写入当前页及静态依赖的样式。浏览器预加载当前页面，已发布文章还会并行加载阅读布局，其他页面按导航加载。公式样式跟随含公式的 MDX 或支持公式的回复渲染组件加载。高亮和标题 ID 在编译期生成，浏览器仅负责复制与目录交互。详细流程见 [架构说明](./docs/architecture.md)。
 
 ## 新增或修改内容
 
@@ -340,7 +343,7 @@ build/api/                 Node 发布包及知识快照
 
 执行上下文与事件循环的历史空白副本在统一目录中标记为 `reserved`，并注明保留 URL 的原因。`scripts/content-policy.mjs` 只是派生导出。写入正文后需要改为 published。
 
-性能检查计算共享入口及静态依赖的 gzip 字节，预算为 JS 150 KiB、CSS 20 KiB、单个 MDX chunk 250 KiB。当前页面的按需 chunk 不计入共享入口，因此该数字不等同于首屏总传输量或加载耗时。Mermaid 和大型文章仍可能触发大 chunk 提示，其成本由使用时承担。
+性能检查计算各页静态依赖的交集，JS 另计最大的单页接管入口，按文件统计 gzip 字节，预算为 JS 150 KiB、CSS 20 KiB、单个 MDX chunk 250 KiB。页面专属 chunk 不计入共享入口，因此该数字不等同于首屏总传输量或加载耗时。Mermaid 和大型文章仍可能触发大 chunk 提示，其成本由使用时承担。
 
 AI 知识快照按分类分片，每片上限 60 KiB gzip，仅由后端按需读取。内容检查同时核对其文章集合、元数据、内容版本和章节引用。
 

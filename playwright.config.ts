@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 const apiPort = '18787'
 const apiUrl = `http://127.0.0.1:${apiPort}`
-const previewUrl = 'http://127.0.0.1:4173'
+const previewPort = Number(process.env.PLAYWRIGHT_PORT || 4173)
+const previewUrl = `http://127.0.0.1:${previewPort}`
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -35,7 +36,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+      command: `npm run preview -- --host 127.0.0.1 --port ${previewPort} --strictPort`,
       url: previewUrl,
       env: { AI_PROXY_TARGET: apiUrl },
       reuseExistingServer: false,

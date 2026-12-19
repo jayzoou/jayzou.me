@@ -71,9 +71,11 @@
 .vl-diff[data-code=true] { grid-template-columns: 1fr; }
 .vl-diff[data-code=true] small { margin-top: 6px; }
 .vl-live > small, .vue-lab > small:has(+ .vl-tabs) { color: var(--leaf); margin-bottom: 12px; }
-.vl-live > div:empty:not([hidden]) { min-height: 9rem; display: grid; place-items: center; }
-.vl-Keys > div:empty { min-height: 23.5rem; }
-.vl-Cart > div:empty { min-height: 20rem; }
+/* Keep the same space before and after Vue mounts, including on history returns. */
+.vl-live > div { min-height: 9rem; }
+.vl-Keys > div { min-height: 24rem; }
+.vl-Cart > div { min-height: 20rem; }
+.vl-live > div:empty:not([hidden]) { display: grid; place-items: center; }
 .vl-live > div:empty::before { content: '正在加载 Vue 实验…'; color: var(--sub); }
 .vl-line { display: grid; align-items: center; gap: 12px; grid-template-columns: 1fr 1.5fr 46px; padding: 6px 10px; margin-bottom: 6px; border-radius: 8px; }
 .vl-line input { text-align: center; color: inherit; min-height: 44px; border: 1px solid var(--rule); border-radius: 8px; background: var(--page); }

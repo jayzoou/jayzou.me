@@ -1,49 +1,51 @@
-import type { RouteObject } from 'react-router-dom'
-import { viteReactStatic } from 'vite-react-static'
+import type { ComponentType } from 'react'
+import { createBrowserRouter, createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom'
 import Layout from './component/Layout'
 import { NotFound, RouteError } from './component/RouteFallback'
 import { getArticleEntry } from './content/catalog'
-import { eagerPages, lazyPages, staticArticleLayout } from 'virtual:pages'
 import { normalizeRoute, pagePathToRoute } from './lib/pageRoutes'
 import 'virtual:uno.css'
 import './styles/index.css'
 
-type Page = typeof eagerPages[string]['default']
-type Frame = typeof staticArticleLayout
+type Reader = typeof import('./component/ArticleLayout').default
 
-function pageElement(path: string, Page: Page, ArticleLayout: Frame) {
+function pageElement(path: string, Page: ComponentType, ArticleLayout?: Reader) {
   const entry = getArticleEntry(path)
   if (entry?.article.status !== 'published') return <Page />
   if (!ArticleLayout) throw new Error(`Missing article layout for ${path}`)
   return <ArticleLayout {...entry}><Page /></ArticleLayout>
 }
 
-async function loadRoutes(): Promise<RouteObject[]> {
-  const currentPath = normalizeRoute(window.location.pathname)
-  const routes = await Promise.all(Object.entries(lazyPages).map(async ([filename, load]) => {
-    const path = pagePathToRoute(filename)
-    const resolve = async () => {
-      const reader = !import.meta.env.SSR && getArticleEntry(path)?.article.status === 'published'
+function browserRoutes(current: string, initial?: RouteObject): RouteObject[] {
+  const pages = import.meta.glob<{ default: ComponentType }>('/pages/**/*.mdx')
+  const routes = Object.entries(pages).map(([file, load]) => {
+    const path = normalizeRoute(pagePathToRoute(file))
+    if (path === current && initial) return initial
+    return { path, lazy: async () => {
+      const reader = getArticleEntry(path)?.article.status === 'published'
         ? import('./component/ArticleLayout') : undefined
       const [layout, page] = await Promise.all([reader, load()])
       return { element: pageElement(path, page.default, layout?.default) }
-    }
-    return normalizeRoute(path) === currentPath ? { path, ...await resolve() } : { path, lazy: resolve }
-  }))
-  // Unknown URLs are handled by the host on direct visits.
+    } }
+  })
   return [...routes, { path: '*', element: <NotFound /> }]
 }
 
-function createApplication(routes: RouteObject[]) {
-  return viteReactStatic({ routes: [{ path: '/', element: <Layout />, errorElement: <RouteError />, children: routes }] })
+// SidePages loads this factory once per document. Keep the same initial route
+// on both sides, and let React Router resolve other pages on navigation.
+export function createSite(path: string, Page?: ComponentType, reader?: Reader) {
+  const initial = Page && { path, element: pageElement(path, Page, reader) }
+  const children = import.meta.env.SSR ? (initial ? [initial] : []) : browserRoutes(path, initial)
+  const routes = [{
+    path: '/', element: <Layout />, errorElement: <RouteError />, children,
+    hydrateFallbackElement: import.meta.env.DEV ? <p>正在打开页面…</p> : undefined,
+  }]
+  const router = import.meta.env.SSR
+    ? createMemoryRouter(routes, { initialEntries: [path] })
+    : createBrowserRouter(routes)
+  return function Site() {
+    return <div id="root" data-server-rendered={import.meta.env.PROD || undefined}>
+      <RouterProvider router={router} />
+    </div>
+  }
 }
-
-// The Vite plugin emits eager imports only for SSG, so no async import cycle
-// can block static generation and no article body enters the shared browser entry.
-export const createRoot = import.meta.env.SSR ? createApplication(Object.entries(eagerPages).map(([filename, module]) => {
-  const path = pagePathToRoute(filename)
-  return { path, element: pageElement(path, module.default, staticArticleLayout) }
-})) : undefined
-
-// Finish evaluating the browser entry before awaiting page imports.
-if (!import.meta.env.SSR) void loadRoutes().then(createApplication)

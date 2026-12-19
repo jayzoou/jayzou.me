@@ -146,7 +146,7 @@ const files = {
   '代码复制': { path: articleFiles.代码复制, load: () => import('../CodeBlock.tsx?raw') },
   '目录生成': { path: articleFiles.目录生成, load: () => import('../ArticleHeadings.tsx?raw') },
   '静态渲染': { path: articleFiles.静态渲染, load: () => import('../../main.tsx?raw') },
-  '页面信息': { path: articleFiles.页面信息, load: () => import('../../../scripts/enrich-html.mjs?raw') },
+  '页面信息': { path: articleFiles.页面信息, load: () => import('../../../scripts/build-site.mjs?raw') },
   '接管实验': { path: articleFiles.接管实验, load: () => import('./ArticleHandoff.tsx?raw') },
 }
 function Source({ initial }: { initial: keyof typeof files }) {
@@ -164,7 +164,7 @@ function Source({ initial }: { initial: keyof typeof files }) {
       <button key={label} type="button" aria-pressed={value === file}
         onClick={() => { if (file !== value) { show(''); select(value) } }}>{label}</button>)}</div>
     <p>{file.path}</p>
-    <Link target="_blank" rel="noopener noreferrer" to="/projects/#project-vite-react-static">打开本站静态生成工具 vite-react-static ↗</Link>
+    <Link target="_blank" rel="noopener noreferrer" to="/projects/#project-sidepages">打开本站静态生成工具 SidePages ↗</Link>
     <pre tabIndex={0}><code>{source || '正在加载…'}</code></pre>
   </>
 }

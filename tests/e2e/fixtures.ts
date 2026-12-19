@@ -62,7 +62,7 @@ export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; ex
     })
     page.on('response', response => {
       if (response.status() === expectedChatStatus && isChatEndpoint(response.url())) return
-      if (new URL(response.url()).origin === 'http://127.0.0.1:4173' && response.status() >= 400) {
+      if (new URL(response.url()).origin === baseURL && response.status() >= 400) {
         errors.push(`HTTP ${response.status()}: ${response.url()}`)
       }
     })

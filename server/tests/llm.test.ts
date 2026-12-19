@@ -324,11 +324,11 @@ test('traced article tool distinguishes prefetch, ranked tool lookup and the nex
 
 test('site explanations and conceptual questions reach the provider', async () => {
   for (const [question, expected] of [
-    ['你的网站是用什么做的？', 'vite-react-static'],
+    ['你的网站是用什么做的？', 'sidepages'],
     ['这个博客怎么实现的？', 'UnoCSS'],
     ['我想看看这个网站的源码。', 'src/main.tsx'],
     ['你这个输入框是怎么写的？', 'ChatWorkspace.tsx'],
-    ['我想学习你这个网站的前端架构。', 'vite-react-static'],
+    ['我想学习你这个网站的前端架构。', 'sidepages'],
     ['为什么切换文章时页面没有刷新？', 'React Router'],
     ['AI 的回答为什么会逐字出现？', 'SSE'],
     ['解释闭包', ''],
@@ -370,7 +370,7 @@ test('site tool uses catalog IDs, returns one card and ends with a text-only mod
   assert.equal(calls.length, 2)
   assert.deepEqual(calls[0]?.tool_choice, { type: 'function', function: { name: 'exploreSite' } })
   assert.equal(calls[1]?.tool_choice, 'none')
-  assert.match(JSON.stringify(calls[1]?.messages), /vite-react-static/)
+  assert.match(JSON.stringify(calls[1]?.messages), /sidepages/)
   const card = result.parts.find(part => part.type === 'tool-exploreSite')
   assert.ok(card?.state === 'output-available')
   assert.deepEqual(card.output.related, ['interactive-cat', 'stream', 'skill-connections', 'navigation'])

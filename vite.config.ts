@@ -4,7 +4,7 @@ import { lessonSource } from './scripts/lesson-source.ts'
 import { reactPreview } from './scripts/react-preview.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { defineConfig, loadEnv, type UserConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import mdx from "@mdx-js/rollup";
 import remarkMath from 'remark-math'
@@ -17,16 +17,12 @@ import rehypeMathStyles from './scripts/rehype-math-styles.ts'
 import rehypeImages from './scripts/rehype-images.ts'
 import UnoCSS from "unocss/vite";
 
-// vite-react-static reads this extension from the resolved Vite config.
-interface StaticSiteConfig extends UserConfig {
-  staticOptions: { script: 'defer' | 'async' }
-}
-
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isPreview }) => {
 const env = loadEnv(mode, process.cwd(), '')
 const proxy = { '/api': { target: env.AI_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: true } }
 const trace = articleTrace()
-const config: StaticSiteConfig = {
+return {
+  appType: isPreview ? 'mpa' : 'spa',
   base: "/",
   build: { target: 'es2022', manifest: true },
   plugins: [
@@ -45,16 +41,6 @@ const config: StaticSiteConfig = {
           return code
         })
         return 'export default ' + JSON.stringify(examples)
-      },
-    },
-    {
-      name: 'page-modules',
-      resolveId(id) { if (id === 'virtual:pages') return '\0virtual:pages' },
-      load(id, options) {
-        if (id !== '\0virtual:pages') return
-        return options?.ssr
-          ? "export { default as staticArticleLayout } from '/src/component/ArticleLayout'; export const eagerPages = import.meta.glob('/pages/**/*.mdx', { eager: true }); export const lazyPages = {}"
-          : "export const staticArticleLayout = undefined; export const eagerPages = {}; export const lazyPages = import.meta.glob('/pages/**/*.mdx')"
       },
     },
     {
@@ -146,10 +132,5 @@ const config: StaticSiteConfig = {
     host: "0.0.0.0",
     port: 5000,
   },
-  staticOptions: {
-    script: "defer",
-  },
-};
-
-return config
-});
+}
+})

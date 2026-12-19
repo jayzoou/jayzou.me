@@ -7,7 +7,7 @@ import type { SourceReference } from '../../../shared/ai/contracts'
 import type { Study } from '../../../shared/ai/study'
 import { guidePresets } from '../../../shared/explore/guide'
 import { categories } from '../../content/catalog'
-import { featuredProjects } from '../../content/projects'
+import { sidePages } from '../../content/projects'
 import { type Step, samePlan, stepsFor, published } from '../../lib/ai/learning'
 import { type useReadingIndex } from '../../lib/ai/readingIndex'
 import { nextStep, type StudyState } from '../../lib/ai/useStudy'
@@ -137,7 +137,7 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
   const next = nextStep(plan, active ? progress : undefined)
   const completed = steps.filter(s => progress?.done.includes(s.article.path)).length
   const project = plan.target === '/posts/vue' || plan.target === '/posts/frontend/rendering'
-    ? featuredProjects.find(p => p.id === 'vite-react-static') : undefined
+    ? sidePages : undefined
   const ai = plan.target.startsWith('/posts/ai/')
   useLayoutEffect(() => {
     const el = dialog.current

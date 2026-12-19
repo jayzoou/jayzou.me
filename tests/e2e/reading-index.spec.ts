@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
 
 test('home and archive serve reading links without loading the assistant or article bodies', async ({ page, request }) => {
-  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+  const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/pages.json', 'utf8'))
   const resources = new Set<string>()
   page.on('request', req => resources.add(new URL(req.url()).pathname))
   const home = await (await request.get('/')).text()

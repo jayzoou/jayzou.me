@@ -38,16 +38,16 @@ export const articleFiles = {
   代码复制: 'src/component/CodeBlock.tsx',
   目录生成: 'src/component/ArticleHeadings.tsx',
   静态渲染: 'src/main.tsx',
-  页面信息: 'scripts/enrich-html.mjs',
+  页面信息: 'scripts/build-site.mjs',
   接管实验: 'src/component/explore/ArticleHandoff.tsx',
 } as const
 
 export const site: Record<SiteId, SiteEntry> = {
   overview: {
     title: '站点架构', question: siteQuestion, terms: ['架构', '技术栈', '源码', '源代码'],
-    explanation: 'React 和 TypeScript 构建交互，Vite 与 vite-react-static 预生成静态页。文章用 MDX，样式由 CSS 和 UnoCSS 组成。Hono API 通过 AI SDK 连接百炼。',
+    explanation: 'React 和 TypeScript 构建交互，Vite 与 sidepages 预生成静态页。文章用 MDX，样式由 CSS 和 UnoCSS 组成。Hono API 通过 AI SDK 连接百炼。',
     tryIt: '打开「拆开看看」，从交互小猫开始，或选择智能导览。',
-    files: ['src/main.tsx', 'vite.config.ts', 'server/src/app.ts'], target: { kind: 'knowledge' },
+    files: ['src/main.tsx', 'scripts/build-site.mjs', 'vite.config.ts', 'server/src/app.ts'], target: { kind: 'knowledge' },
     related: ['interactive-cat', 'stream', 'skill-connections', 'navigation', 'article', 'input'], lessons: [],
   },
   'interactive-cat': experiment('interactive-cat', ['猫', '瞳孔', '盯着我'], ['eyes', 'reverse'], ['skill-connections']),

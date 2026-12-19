@@ -98,7 +98,7 @@ test('private study does not persist, topics use registered activities and proje
   const dialog = page.getByRole('dialog', { name: '学习路线' })
   await expect(dialog.getByRole('button', { name: '预览 AI 工程导览 →' })).toBeVisible()
   await dialog.getByLabel('想学什么').selectOption('/posts/vue')
-  await expect(dialog.getByRole('link', { name: /静态构建作品/ })).toHaveAttribute('href', '/projects/#project-vite-react-static')
+  await expect(dialog.getByRole('link', { name: /静态构建作品/ })).toHaveAttribute('href', '/projects/#project-sidepages')
   await dialog.getByLabel('想学什么').selectOption('/posts/english/grammar')
   await dialog.getByLabel('学习方式').selectOption('practice')
   await expect(dialog.getByRole('link').first()).toHaveAttribute('href', /grammar\/#heading-6$/)

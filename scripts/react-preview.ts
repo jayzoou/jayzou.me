@@ -19,7 +19,7 @@ export function reactPreview(): Plugin {
         define: { 'process.env.NODE_ENV': '"production"' },
         build: {
           target: 'es2022', write: false, manifest: false,
-          rollupOptions: { input: entry, output: { format: 'iife', inlineDynamicImports: true } },
+          rolldownOptions: { input: entry, output: { format: 'iife', codeSplitting: false } },
         },
       })
       if (!('output' in result) || result.output.length !== 1 || result.output[0].type !== 'chunk') {
