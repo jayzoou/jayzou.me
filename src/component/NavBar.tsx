@@ -56,6 +56,8 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
             aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
           <NavLink to={skillsPath} data-pending={pending === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
           <NavLink to="/projects" data-pending={pending === '/projects' || undefined}>项目</NavLink>
+          <Link to="/uses/" data-pending={pending === '/uses' || undefined}
+            aria-current={normalizeRoute(pathname) === '/uses' ? 'page' : undefined}>在用</Link>
           <button type="button" className="site-explore" onClick={event => explore(event.currentTarget)}>
             {inspect}
           </button>

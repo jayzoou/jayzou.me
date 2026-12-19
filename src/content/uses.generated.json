@@ -1,0 +1,413 @@
+{
+  "commit": "858b6447f0e262cdf233d3e6e2ada9d7ab507b59",
+  "updated": "2026-12-19",
+  "groups": [
+    {
+      "id": "ai",
+      "name": "AI",
+      "ids": [
+        "chatgpt",
+        "codex",
+        "deepseek-harness"
+      ]
+    },
+    {
+      "id": "dev",
+      "name": "开发环境",
+      "ids": [
+        "visual-studio-code",
+        "vs-code-insiders",
+        "terminal",
+        "zsh",
+        "vim",
+        "git",
+        "homebrew",
+        "node-js",
+        "npm",
+        "python",
+        "pip",
+        "conda",
+        "uv",
+        "postgresql"
+      ]
+    },
+    {
+      "id": "oss",
+      "name": "开源项目",
+      "ids": [
+        "ollama",
+        "cc-switch",
+        "deepseek-harness",
+        "uv"
+      ]
+    },
+    {
+      "id": "day",
+      "name": "日常使用",
+      "ids": [
+        "google-chrome",
+        "微信",
+        "notability",
+        "微信读书",
+        "网易云音乐",
+        "elmedia-video-player"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "summary": "日常问答、分析、写作与学习",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://chatgpt.com/"
+        }
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "summary": "AI 辅助开发、代码分析与任务执行",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://openai.com/codex/"
+        }
+      ]
+    },
+    {
+      "id": "deepseek-harness",
+      "name": "DeepSeek Harness",
+      "summary": "Agent 工作流与插件化能力",
+      "status": "体验",
+      "notes": [
+        "一个采用插件化设计的 Agent 项目，可以通过不同的插件扩展能力和组合工作流。",
+        "目前还在体验中。"
+      ],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.deepseek.com/harness/"
+        },
+        {
+          "label": "GitHub",
+          "href": "https://github.com/deepseek-ai/deepseek-harness"
+        }
+      ]
+    },
+    {
+      "id": "visual-studio-code",
+      "name": "Visual Studio Code",
+      "summary": "日常代码编辑与开发",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://code.visualstudio.com/"
+        }
+      ]
+    },
+    {
+      "id": "vs-code-insiders",
+      "name": "VS Code Insiders",
+      "summary": "体验新版本与实验性功能",
+      "status": "按需",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://code.visualstudio.com/insiders"
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "summary": "macOS 自带终端",
+      "status": "常用",
+      "notes": [],
+      "links": []
+    },
+    {
+      "id": "zsh",
+      "name": "Zsh",
+      "summary": "Shell 环境",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.zsh.org/"
+        }
+      ]
+    },
+    {
+      "id": "vim",
+      "name": "Vim",
+      "summary": "命令行文本编辑",
+      "status": "按需",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.vim.org/"
+        }
+      ]
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "summary": "版本控制",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://git-scm.com/"
+        }
+      ]
+    },
+    {
+      "id": "homebrew",
+      "name": "Homebrew",
+      "summary": "macOS 软件包管理",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://brew.sh/"
+        }
+      ]
+    },
+    {
+      "id": "node-js",
+      "name": "Node.js",
+      "summary": "JavaScript 运行环境",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://nodejs.org/"
+        }
+      ]
+    },
+    {
+      "id": "npm",
+      "name": "npm",
+      "summary": "JavaScript 包管理",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.npmjs.com/"
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "summary": "脚本、开发与自动化",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.python.org/"
+        }
+      ]
+    },
+    {
+      "id": "pip",
+      "name": "pip",
+      "summary": "Python 包管理",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "文档",
+          "href": "https://pip.pypa.io/"
+        }
+      ]
+    },
+    {
+      "id": "conda",
+      "name": "Conda",
+      "summary": "Python 环境与依赖管理",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "文档",
+          "href": "https://docs.conda.io/"
+        }
+      ]
+    },
+    {
+      "id": "uv",
+      "name": "uv",
+      "summary": "Python 包与项目管理",
+      "status": null,
+      "notes": [
+        "基于 Rust 开发的 Python 包与项目管理工具，涵盖依赖安装、虚拟环境和 Python 版本管理等场景。"
+      ],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/astral-sh/uv"
+        },
+        {
+          "label": "文档",
+          "href": "https://docs.astral.sh/uv/"
+        }
+      ]
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "summary": "关系型数据库",
+      "status": null,
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.postgresql.org/"
+        }
+      ]
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "summary": "在本地运行和管理大语言模型。",
+      "status": null,
+      "notes": [
+        "可以直接通过命令行使用，也可以作为其他 AI 工具的本地模型服务。"
+      ],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/ollama/ollama"
+        },
+        {
+          "label": "官网",
+          "href": "https://ollama.com/"
+        }
+      ]
+    },
+    {
+      "id": "cc-switch",
+      "name": "CC Switch",
+      "summary": "集中管理不同 AI 编程工具的模型服务配置，方便在不同服务之间切换。",
+      "status": null,
+      "notes": [
+        "同时支持 MCP、Skills 和提示词等配置的管理。"
+      ],
+      "links": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/farion1231/cc-switch"
+        },
+        {
+          "label": "官网",
+          "href": "https://ccswitch.io/"
+        }
+      ]
+    },
+    {
+      "id": "google-chrome",
+      "name": "Google Chrome",
+      "summary": "日常浏览、网页调试与开发",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.google.com/chrome/"
+        }
+      ]
+    },
+    {
+      "id": "微信",
+      "name": "微信",
+      "summary": "日常通讯",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://weixin.qq.com/"
+        }
+      ]
+    },
+    {
+      "id": "notability",
+      "name": "Notability",
+      "summary": "笔记与学习资料整理",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://notability.com/"
+        }
+      ]
+    },
+    {
+      "id": "微信读书",
+      "name": "微信读书",
+      "summary": "电子书阅读",
+      "status": "按需",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://weread.qq.com/"
+        }
+      ]
+    },
+    {
+      "id": "网易云音乐",
+      "name": "网易云音乐",
+      "summary": "音乐播放",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://music.163.com/"
+        }
+      ]
+    },
+    {
+      "id": "elmedia-video-player",
+      "name": "Elmedia Video Player",
+      "summary": "本地视频播放",
+      "status": "常用",
+      "notes": [],
+      "links": [
+        {
+          "label": "官网",
+          "href": "https://www.elmedia-video-player.com/"
+        }
+      ]
+    }
+  ],
+  "principle": "以事实为根基，以目标为导向，独立判断，辩证思考，因事制宜。既警惕偏见，也警惕纠正偏见时产生的新偏见，包括对这些原则本身的执着。",
+  "editor": {
+    "theme": "Dark 2026",
+    "icons": "vs-seti",
+    "font": "Menlo",
+    "size": 12,
+    "ligatures": false,
+    "extensions": 10
+  }
+}

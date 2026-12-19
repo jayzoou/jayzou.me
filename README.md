@@ -10,13 +10,15 @@
 
 从首页或索引打开文章，点文首的「返回精选」或「返回全部文章」回到原条目。想带着问题阅读，可以点[问阿橘](/ask/)，也可以点文章中的「问阿橘」带上章节。
 
-## 技能图谱和项目
+## 技能图谱、项目和在用
 
 在[技能图谱](/skills/)里点方向聚焦分支，点技能看说明。带书本图标的技能有相关阅读。切换到「列表」会定位到当前选择，点「返回总览」可重新展开所有方向。手机默认可以直接上下滚动，开启「触屏手势」后可拖动画布和双指缩放，再点一次恢复页面滚动。
 
 在[项目页](/projects/)可以放大 WebProbe 的发布中心截图、查看[发布检查流程](https://github.com/jayzoou/WebProbe/blob/main/docs/v3-release-quality.md)，也可以在句间的批注示例中接受或撤销一次修改。示例在本地运行，不调用模型。[SidePages](/projects/#project-sidepages) 卡片提供[官网](https://jayzoou.github.io/sidepages/)和[本站迁移实测](./docs/sidepages-migration.md)。
 
 从[在线体验](/projects/#applications)进入[阿橘的回复回放](/ask/#explore=reply-demo)，从[工程实践](/projects/#dev-tools)进入[两个标签页同时保存的实验](/posts/ai/llm-sse-to-ai-sdk/#heading-6)。分类栏会随滚动标出当前分组。[开源组件](/projects/#frontend-libraries)下方可展开早期项目和相关 npm 包。
+
+[在用页](/uses/)按分类列出日常工具。打开 [Codex](/uses/?tool=codex) 可以读到全局工作约定，顺着相关链接进入技能图谱、项目和文章。选中工具后点「复制链接」即可分享当前条目。清单来自 [jayzoou/setup](https://github.com/jayzoou/setup)，[同步方式](./docs/architecture.md#在用清单)见架构说明。
 
 ## 阅读长文
 
@@ -273,6 +275,7 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
+| `npm run sync:uses` | 从公开的 setup 仓库更新在用清单，检查生成文件的改动后随博客一起发布 |
 | `npm run check:env` | 检查 Node/npm 版本 |
 | `npm run dev` | 启动 Vite 和 API。缺少快照时先构建一次知识库 |
 | `npm run dev:site` / `npm run dev:api` | 单独启动前端或 API |

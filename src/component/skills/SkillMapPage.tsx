@@ -6,6 +6,7 @@ import { getSkillDestination, getSkillSelection, skillTopics, type SkillTopic } 
 import { useHydrated } from '../../lib/useHydrated'
 import Button from '../ui/Button'
 import SkillCanvas from './SkillCanvas'
+import RelatedTools from '../uses/RelatedTools'
 import styles from './SkillMap.module.css'
 
 const topicCount = skillDirections.reduce((sum, direction) => sum + skillTopics[direction.id].length, 0)
@@ -36,6 +37,7 @@ function SkillList({ selected }: { selected?: string }) {
           <h3>{topic.label}</h3>
           <p>{topic.description}</p>
           <SkillArticleLink topic={topic} />
+          <RelatedTools kind="skill" id={topic.id} />
         </li>)}
       </ul>
     </section>)}
@@ -94,6 +96,7 @@ export default function SkillMapPage() {
           <h2>{topic?.label ?? direction?.label ?? '技能总览'}</h2>
           <p>{topic?.description ?? (direction ? `这个方向有 ${skillTopics[direction.id].length} 项技能，选择一项查看详情。` : '点方向聚焦分支，点技能查看说明和相关阅读。')}</p>
           {topic && <SkillArticleLink topic={topic} />}
+          {topic && <RelatedTools kind="skill" id={topic.id} />}
         </div>
         <div className={styles.directions} role="group" aria-label="切换方向">
           {skillDirections.map(item => <button type="button" key={item.id} data-direction={item.id}

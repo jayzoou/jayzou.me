@@ -7,6 +7,7 @@ import { currentSection, observePagePosition } from '../lib/observePagePosition'
 import { useHydrated } from '../lib/useHydrated'
 import MediaPreview from './MediaPreview'
 import Button from './ui/Button'
+import RelatedTools, { FeaturedDescription } from './uses/RelatedTools'
 import styles from './Projects.module.css'
 
 function WebProbeScreenshot() {
@@ -116,6 +117,7 @@ function ProjectList({ projects }: { projects: readonly Project[] }) {
           <div>
             <h3 id={titleId}>{project.title}</h3>
             <p>{project.description}</p>
+            <RelatedTools kind="project" id={project.id} />
           </div>
           <div className={styles.destinations}>
             <ProjectLinks links={project.links} titleId={titleId} />
@@ -156,7 +158,7 @@ export default function Projects() {
                 <h2 id={titleId}><Icon className={styles.symbol} aria-hidden />{project.title}</h2>
                 <ProjectLinks links={project.links} titleId={titleId} />
               </div>
-              <p>{project.description}</p>
+              <FeaturedDescription project={project} />
               <Preview />
             </article>
           </li>

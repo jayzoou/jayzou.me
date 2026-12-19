@@ -11,6 +11,7 @@ import CodeBlock from './CodeBlock'
 import { Heading2, Heading3 } from './HeadingAnchor'
 import TableOfContents from './TableOfContents'
 import ArticleAssistant from './ai/ArticleAssistant'
+import RelatedTools from './uses/RelatedTools'
 import './ArticleLayout.css'
 
 const StudyProgress = lazy(() => import('./ai/StudyProgress'))
@@ -30,6 +31,7 @@ export default function ArticleLayout({ article, category, children }: {
         {showStudy && <Suspense fallback={null}><StudyProgress path={article.path} /></Suspense>}
         <MDXProvider components={mdxComponents}>{children}</MDXProvider>
         {showStudy && <Suspense fallback={null}><StudyProgress path={article.path} footer /></Suspense>}
+        <RelatedTools kind="article" id={article.path} />
         {category.path !== article.path && <ArticlePagination article={article} category={category} />}
       </main>
     </div>
