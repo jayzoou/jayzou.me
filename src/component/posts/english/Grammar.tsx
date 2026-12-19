@@ -1,5 +1,6 @@
-import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
+import { Fragment, useContext, useState, type ReactElement, type ReactNode } from 'react'
 import ContentReveal from '../../ContentReveal'
+import { lessonMode } from '../event-loop/lessonMode'
 import Sentence from './Sentence'
 import s from './Grammar.module.css'
 
@@ -34,7 +35,7 @@ function Choices({ label, items, value, select }: {
 }
 
 function Example({ label, children }: { label: string; children: ReactNode }) {
-  return <section className={s.example} aria-label={label} data-knowledge-exclude="">
+  return <section className={s.example} aria-label={label} hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude="">
     {children}
   </section>
 }
@@ -122,12 +123,12 @@ function Rebuild() {
       ? '这个 that 引出我知道的事。它自己可以省。再找找，哪一个 that 说的是那只猫？'
       : '哪一个 that 能带着 is 一起收起来？点点句子里的 that。', action: '' },
     { sentence: attach, note: attempt === 'sleeping'
-      ? '睡觉是我回来以后看到的。再看看，出门那会儿，盘子里的鱼怎么了？'
+      ? '我回来以后才看到它在睡觉。监控拍到我出门时，它对鱼做了什么？'
       : '还剩 while I was out。我出门那会儿，阿橘在睡觉，还是在吃鱼？点一下那个动作。', action: '' },
     { sentence: story, note: 'while I was out 跟着 ate。阿橘趁我出门吃了鱼，现在正睡在沙发上呢。', action: '再搭一次' },
   ]
   const { sentence, note, action } = steps[step]
-  return <section className={s.replay} aria-label="搭回开头的长句">
+  return <section className={s.replay} aria-label="搭回开头的长句" hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude="">
     <Result note={note}>{sentence}</Result>
     <div className={s.actions} data-knowledge-exclude="">
       {action && <button type="button" className={s.primary} onClick={() => go((step + 1) % steps.length)}>{action} <span aria-hidden="true">↻</span></button>}
@@ -137,15 +138,58 @@ function Rebuild() {
 }
 
 export function FishStory({ replay = false }: { replay?: boolean }) {
+  const reading = useContext(lessonMode) === 'read'
   if (replay) return <Rebuild />
   return <div className={s.hero}>
     <Aju />
-    <Steps primary steps={[
-      { sentence: opening, note: '先读一遍。哪只猫、什么时候吃的，能暂时放一放吗？', action: '收起两个细节' },
-      { sentence: core, note: '我知道，猫吃了我的鱼。哪几个词可以一起换成 this？', action: '再缩成三个词' },
-      { sentence: start, note: '把知道的整件事换成 this。原来外面只有三个词。', action: '看看收起了什么' },
-      { sentence: story, note: 'sleeping on the sofa 认出哪只猫，while I was out 交代吃鱼的时间。', action: '自己再读一遍' },
+    {reading && <Sentence>{opening}</Sentence>}
+    <div hidden={reading}>
+      <Steps primary steps={[
+        { sentence: opening, note: 'sleeping 是睡觉，ate 是吃了。这句话在告阿橘什么状？', action: '收起两个细节' },
+        { sentence: core, note: '我知道猫吃了我的鱼。把「猫吃了我的鱼」整件事换成 this 试试。', action: '再缩成三个词' },
+        { sentence: start, note: '我知道这件事。刚刚那么长一串，都放进了 this 里。', action: '看看收起了什么' },
+        { sentence: story, note: '沙发上睡觉的那只猫，趁我出门吃了我的鱼。两段细节各有用处。', action: '自己再读一遍' },
+      ]} />
+    </div>
+  </div>
+}
+
+export function Pause() {
+  return <Example label="少一个 is">
+    <Steps steps={[
+      { sentence: phrases('The cat', <b>is</b>, 'sleeping on the sofa.'),
+        note: '猫正在沙发上睡觉。话说完了。', action: '拿掉 is' },
+      { sentence: phrases('The cat', <span>sleeping on the sofa</span>, '…'),
+        note: '睡在沙发上的那只猫啊…… 它怎么了？', action: '接上 ate my fish' },
+      { sentence: phrases('The cat', <span>sleeping on the sofa</span>, <b>ate</b>, 'my fish.'),
+        note: 'sleeping 帮你挑出那只猫。ate 才接上了 The cat，告诉你它干了什么。', action: '换回睡觉那句' },
     ]} />
+  </Example>
+}
+
+export function Restore() {
+  const [cat, setCat] = useState(false)
+  const [time, setTime] = useState(false)
+  const note = cat
+    ? time ? '沙发上那只，趁我出门吃的。这下两件事都交代清楚了。' : '这回他直奔沙发。至于什么时候吃的，这句还没说。'
+    : time ? '我出门的时候吃的。室友还在等，三只猫里到底要抱哪只？' : '加回一段话，让室友知道该抱哪只猫。'
+  return <Example label="把细节加回来">
+    <Result note={note}>
+      {phrases('The cat', cat && <span>sleeping on the sofa</span>, <b>ate</b>, 'my fish' + (time ? '' : '.'), time && <span>while I was out.</span>)}
+    </Result>
+    <div className={s.actions}>
+      <button type="button" aria-pressed={cat} onClick={() => setCat(!cat)}>sleeping on the sofa</button>
+      <button type="button" aria-pressed={time} onClick={() => setTime(!time)}>while I was out</button>
+    </div>
+  </Example>
+}
+
+export function Reply({ label }: { label: string }) {
+  return <div className={s.reply}>
+    <label>{label}
+      <textarea hidden={useContext(lessonMode) === 'read'} rows={2} autoComplete="off" spellCheck={false}
+        placeholder="随手写写，内容不会发送" />
+    </label>
   </div>
 }
 
@@ -340,8 +384,8 @@ export function That() {
   const that = !hidden && <b data-move="">that</b>
   return <Example label="移动 that">
     <Result note={noun
-      ? hidden ? '读法变了！现在是「我知道猫吃了我的鱼」，不再是「我认识那只猫」。' : '我认识那只吃了我的鱼的猫。that 在里面当主语，指的就是 the cat。'
-      : hidden ? '意思没变。the cat ate my fish 自己就有主语和动词。' : '先用中文说一遍。再把 that 往后挪两个词。'}>
+      ? hidden ? '读法变了！变成了「我知道猫吃了我的鱼」。想说认识那只猫，得把 that 放回去。' : '答上了。我认识那只吃了我的鱼的猫。拿掉 that，还能表达这个意思吗？'
+      : hidden ? '意思没变。我知道猫吃了我的鱼。the cat ate my fish 自己就有主语和动词。' : '先读 A，再把 that 往后挪两个词。想想 know 该怎么翻。'}>
       {phrases('I know', !noun && that, <span data-lit={noun && !hidden}>the cat</span>, noun && that, 'ate my fish.')}
     </Result>
     <div className={s.actions}>
@@ -427,30 +471,32 @@ export function Reduce({ kind }: { kind: keyof typeof reductions }) {
 }
 
 export function Wash() {
+  const [guess, setGuess] = useState(-1)
   return <Example label="谁洗了碗">
-    <Steps steps={[
-      { sentence: phrases('After', <b>I washed</b>, 'the dishes,', 'I', 'went out.'),
-        note: '我洗碗，我出门。前面那个 I 不写，还能找得到吗？', action: '试着简化' },
-      { sentence: phrases('After', <span>washing</span>, 'the dishes,', <b>I</b>, 'went out.'),
-        note: '顺着逗号往后看，洗完碗出门的还是我。要是只换后半句呢？', action: '换成猫吃鱼' },
-      { sentence: phrases('After', 'washing', 'the dishes,', 'the cat', 'ate my fish.'),
-        note: '等等，这句话读起来是谁洗了碗？', action: '看看是谁' },
-      { sentence: phrases('After', <span>washing</span>, 'the dishes,', <b>the cat</b>, 'ate my fish.'),
-        note: '猫洗完了碗，顺便吃了我的鱼。阿橘什么时候学会洗碗了？', action: '还原从句' },
-      { sentence: phrases('After', <b>I washed</b>, 'the dishes,', <span>the cat</span>, 'ate my fish.'),
-        note: '把 I 请回来。碗是我洗的，鱼是猫吃的。', action: '再来一次' },
-    ]} />
+    <div className={s.question}>要说「我洗完碗，猫吃了我的鱼」，逗号前面怎么写？</div>
+    <Result note={guess < 0 ? '先在心里把前半句说一遍。' : [
+      '这下成了「猫洗完了碗，顺便吃了我的鱼」。再试试让「我」露个面。',
+      '这回清楚了。我洗碗，猫吃鱼，各忙各的。',
+    ][guess]}>
+      {phrases(guess < 0 ? '…' : guess === 0 ? <span>After washing the dishes,</span> : <b>After I washed the dishes,</b>,
+        guess === 0 ? <b>the cat</b> : 'the cat', 'ate my fish.')}
+    </Result>
+    <Choices label="谁来洗碗" items={['After washing the dishes', 'After I washed the dishes']} value={guess} select={setGuess} />
+    {guess >= 0 && <button type="button" onClick={() => setGuess(-1)}>再想一次</button>}
+  </Example>
+}
+
+export function Habit() {
+  const [past, choose] = useState(0)
+  return <Example label="说习惯还是讲经过">
+    <Choices label="朋友想听什么" items={['说习惯', '讲经过']} value={past} select={choose} />
+    <Result note={past ? '中午出了什么事？它吃了我的鱼。用过去式 ate 讲经过。' : '它平时吃鱼吗？吃。讲习惯，监控不用停在哪一刻。'}>
+      {phrases('The cat', <b>{past ? 'ate' : 'eats'}</b>, !!past && 'my', 'fish.')}
+    </Result>
   </Example>
 }
 
 const scenes = [
-  {
-    label: ['说习惯', '讲经过'],
-    now: { point: null, end: 'fish', tense: '一般现在时', note: '说的是平时的习惯，监控不用停在哪一刻。阿橘眼下可以在睡觉。',
-      parts: [['eats', '主语是一只猫，用 eats 说它平时吃鱼。']] },
-    past: { point: 2, end: 'my fish', tense: '一般过去时', note: '朋友问中午出了什么事，你把经过讲给他听。',
-      parts: [['ate', 'eat 的过去式。只讲吃鱼这件事，没说吃到哪一步。']] },
-  },
   {
     label: '看过程',
     now: { point: 1, end: 'my fish', tense: '现在进行时', note: '正好十二点，你在看直播。鱼还没吃完。',
@@ -474,22 +520,36 @@ const scenes = [
   },
 ] as const
 
+const moments = [['11:58', '开吃'], ['12:00', '吃到一半'], ['12:02', '吃完'], ['12:10', '我到家']]
+
 export function Time() {
-  const [i, set] = useState(1)
+  const [i, set] = useState(0)
   const [when, shift] = useState(0)
   const [expanded, explain] = useState(false)
   const { parts, end, note, point, tense } = when === 1 ? scenes[i].past : scenes[i].now
   const verb = parts.map(([word]) => word).join(' ')
   return <Example label="吃鱼时间线">
+    <div className={s.monitor} aria-hidden="true" data-replay={when === 1}>
+      <span>{when ? '回放' : '直播'}</span>
+      {point === 1 ? <Aju /> :
+        <svg viewBox="0 0 146 94" fill="none" stroke="#634832" strokeWidth="2">
+          <ellipse cx="73" cy="72" rx="55" ry="8" fill="#110b07" stroke="none" opacity=".3" />
+          <path d="M15 51Q21 75 73 75T131 51Z" fill="#b3cbbe" />
+          <ellipse cx="73" cy="51" rx="58" ry="17" fill="#fff2d6" />
+          <ellipse cx="73" cy="51" rx="43" ry="10" fill="#e6dbc1" stroke="#aaae9c" />
+          <path d="M57 48l3 1m7 4h2m27-4h1" strokeLinecap="round" />
+        </svg>}
+      <time>{moments[point][0]}</time>
+    </div>
     <div className={s.track} aria-hidden="true">
-      {['开吃', '吃到一半', '吃完', '我到家'].map((moment, n) =>
+      {moments.map(([clock, moment], n) =>
         <div key={moment} data-lit={n === point}>
-          {['11:58', '12:00', '12:02', '12:10'][n]}<i />{moment}
+          {clock}<i />{moment}
         </div>)}
     </div>
     <div className={s.perspective}>
       <Choices label="站在哪一刻" items={['现在看', '后来回想']} value={when} select={shift} />
-      <Choices label="想看什么" items={scenes.map(row => typeof row.label === 'string' ? row.label : row.label[when])} value={i} select={set} />
+      <Choices label="想看什么" items={scenes.map(row => row.label)} value={i} select={set} />
     </div>
     <Result note={note}>
       The cat <button type="button" aria-expanded={expanded} aria-label={'拆开 ' + verb}
@@ -553,12 +613,11 @@ function MailSearch({ onFound }: { onFound: () => void }) {
     ? 'The email says … 邮件里说……再往下读，哪几个词接上了 the meeting？'
     : 'The email … 这封邮件怎么了？点一下能接上它的那一处。'
   return <>
-    {stage === 'read' ? <div className={s.sentence} lang="en">{mailText}</div>
+    {stage === 'read' ? <MailDates back={() => next('email')} action="我读完了，看看怎么拆" />
       : <Result note={tried ? hints[tried] : prompt}>
       <b>The email</b> you {meeting ? 'sent' : choice('sent')} me yesterday {meeting ? <b>says</b> : choice('says')} that{' '}
       <b data-lit={meeting}>the meeting</b> {choice('planned')} for Friday {choice('has been canceled')}.
     </Result>}
-    {stage === 'read' && <button type="button" onClick={() => next('email')}>我读完了，看看怎么拆</button>}
     <details className={s.translation}>
       <summary>有几个词不认识？</summary>
       email 邮件，sent 发给，says 说，meeting 会议，planned 安排，canceled 取消。
@@ -573,7 +632,7 @@ const mailDetails = [
   ['谁取消的', '邮件没说。就像 My fish was eaten. 只讲鱼的下落，这里只说会取消了。'],
 ]
 
-function MailDates({ back }: { back: () => void }) {
+function MailDates({ back, action }: { back: () => void; action: string }) {
   const [canceled, setCanceled] = useState(false)
   const [date, choose] = useState(-1)
   const feedback = canceled ? [
@@ -592,15 +651,14 @@ function MailDates({ back }: { back: () => void }) {
     choose(-1)
   }
   return <>
-    <div className={s.question}>{question}</div>
-    <Result note={feedback[date]?.note ?? '选个说法，回原句找找根据。'}>
-      The email <b data-lit={evidence === 'sent'}>you sent me yesterday</b> says that the meeting{' '}
-      <b data-lit={evidence === 'planned'}>planned for Friday</b> <b data-lit={evidence === 'canceled'}>has been canceled</b>.
+    <Result note={feedback[date]?.note ?? question}>
+      {evidence ? <>The email <b data-lit={evidence === 'sent'}>you sent me yesterday</b> says that the meeting{' '}
+        <b data-lit={evidence === 'planned'}>planned for Friday</b> <b data-lit={evidence === 'canceled'}>has been canceled</b>.</> : mailText}
     </Result>
     <Choices label={question} items={['昨天', '周五', '邮件没说']} value={date} select={choose} />
     <div className={s.actions}>
       <button type="button" onClick={switchQuestion}>{canceled ? '再看开会日期' : '那是哪天取消的？'}</button>
-      <button type="button" onClick={back}>回到邮件</button>
+      <button type="button" onClick={back}>{action}</button>
     </div>
   </>
 }
@@ -656,7 +714,7 @@ function MailReview({ restart }: { restart: () => void }) {
     move(next)
   }
   const current = mailSteps[step]
-  if (!current) return <MailDates back={() => go(0)} />
+  if (!current) return <MailDates back={() => go(0)} action="回到邮件" />
   const advance = () => go(step + 1)
   return <>
     <Sentence passage={step}>{current.content(focus, advance)}</Sentence>
@@ -672,35 +730,33 @@ function MailReview({ restart }: { restart: () => void }) {
 
 export function Letter() {
   const [found, setFound] = useState(false)
+  if (useContext(lessonMode) === 'read') return <blockquote><p lang="en">{mailText}</p></blockquote>
   return <Example label="读一封邮件">
     {found ? <MailReview restart={() => setFound(false)} /> : <MailSearch onFound={() => setFound(true)} />}
   </Example>
 }
 
 export function Train() {
-  const [read, setRead] = useState(false)
   const [answer, choose] = useState(-1)
-  const sentence = 'The train we usually take at eight will leave at seven tomorrow.'
-  return <Example label="自己读一句">
-    {!read ? <>
-      <div className={s.sentence} lang="en">{sentence}</div>
-      <button type="button" onClick={() => setRead(true)}>读完了</button>
-    </> : <>
+  return <details hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude="">
+    <summary>还拿不准？先选一句中文试试</summary>
+    <Example label="自己读一句">
       <Result note={answer === 1
-        ? '还是咱们平时八点坐的那趟车。明天，它七点就开了。It will leave at seven tomorrow. 这回，一个 It 接住了几个词？'
+        ? '还是咱们平时八点坐的那趟车。一个 It 就能指它。明天几点开？把时间接在 It leaves at 后面。'
         : answer === 0 ? '先把 we usually take at eight 收起来。明天七点开车。再放回去，开的是哪趟车？'
-          : '朋友说「咱们平时坐八点那趟，七点那趟跟咱们没关系吧？」你怎么回他？'}>
-        {answer === -1 ? sentence : <><b>The train</b> <span>we usually take at eight</span> <b>will leave at seven tomorrow</b>.</>}
+          : '朋友还想七点半到车站。你会怎么回他？'}>
+        {answer === -1 ? 'The train we usually take at eight will leave at seven tomorrow.' :
+          <><b>The train</b> <span>we usually take at eight</span> <b>will leave at seven tomorrow</b>.</>}
       </Result>
       <Choices label="怎么回朋友" items={['放心，七点开的是另一趟。', '得早起了，七点开的就是咱们那趟。']} value={answer} select={choose} />
-      <button type="button" onClick={() => { choose(-1); setRead(false) }}>自己再读一遍</button>
-    </>}
-  </Example>
+      {answer !== -1 && <button type="button" onClick={() => choose(-1)}>自己再读一遍</button>}
+    </Example>
+  </details>
 }
 
 export function Recap() {
   return <nav className={s.recap} aria-label="语法回看">
-    {['话说完了吗？', '细节在说谁？', '外面说完了吗？', '补回去还对吗？', '站在哪一刻？', '从谁说起？'].map((question, i) =>
+    {['话说完了吗？', '哪一段认出了猫？', '知道事，还是认识猫？', '谁买的鱼？', '直播还是回放？', '朋友问的是谁？'].map((question, i) =>
       <a key={question} href={'#heading-' + (i + 1)}><small>0{i + 1} · {['骨架', '修饰', '从句', '简化', '时态', '语态'][i]}</small>{question}</a>)}
   </nav>
 }

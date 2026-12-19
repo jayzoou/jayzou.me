@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { getArticle } from '../../../content/catalog'
 import { Choices, Lab, Results } from './Reading'
 import styles from './Reading.module.css'
 
@@ -27,7 +28,10 @@ export function Chain() {
     setScenario(choice)
     setStates(['pending', 'pending', 'pending'])
     setAuthor('')
-    const request: Request = { success: () => resolve({ title: '英语语法的底层逻辑', authorId: 100 }), failure: () => reject(new Error('文章不存在')) }
+    const request: Request = {
+      success: () => resolve({ title: getArticle('/posts/english/grammar')?.title ?? '文章 A', authorId: 100 }),
+      failure: () => reject(new Error('文章不存在')),
+    }
     active.current = request
     let resolve: (article: { title: string; authorId: number }) => void
     let reject: (error: Error) => void

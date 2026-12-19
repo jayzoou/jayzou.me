@@ -153,7 +153,8 @@ test('the selected category is visible and planned topics stay out of the public
 test('English navigation opens the single interactive article directly', async ({ page }) => {
   await openPage(page, '/posts/ai/')
   await page.getByRole('link', { name: '英语学习' }).click()
-  await expect(page.getByRole('heading', { name: '英语语法的底层逻辑', level: 1 })).toHaveAttribute('id', 'heading-0')
+  await expect(page.getByRole('heading', { name: '英语语法的逻辑', level: 1 })).toHaveAttribute('id', 'heading-0')
+  await expect(page).toHaveTitle('英语语法的逻辑 · Jay Zou')
   await expect(page.getByRole('navigation', { name: '文章分类' })).toHaveCount(0)
   await page.getByRole('button', { name: '收起两个细节' }).click()
   await page.getByRole('button', { name: '再缩成三个词' }).click()

@@ -1,238 +1,286 @@
-import { FishStory, Skeleton, Grow, ReadAlong, Only, Embed, Question, MoveClause, Relative, That, When, Sleep, Reduce, Wash, Time, Voice, Letter, Train, Recap } from '../../../../src/component/posts/english/Grammar'
+import { Reading } from '../../../../src/component/posts/js-core/Reading'
+import { FishStory, Pause, Skeleton, Restore, Grow, ReadAlong, Only, Embed, Question, MoveClause, Relative, That, When, Sleep, Reduce, Wash, Time, Habit, Voice, Letter, Reply, Train, Recap } from '../../../../src/component/posts/english/Grammar'
 
-# 英语语法的底层逻辑
+# 英语语法的逻辑
 
-「我昨天买的、出门前还摆在桌上的那条鱼呢？」
+<Reading>
 
-你瞧了一眼空盘子，又看看沙发上睡得正香的阿橘。「**它**大概被阿橘吃了吧。」
+中午回到家，我的鱼没了。
 
-等一下。你说的「它」，是哪几个字？
-
-从「我昨天买的」一直到「鱼」，这么长一串，你用一个字就接住了。换成英语呢？
+我把厨房的监控倒回十二点。阿橘两只前爪扒着桌沿，正一口一口地吃我的鱼。再看一眼沙发，嘿，睡得真香。
 
 <FishStory />
 
-一个「它」接住了一条鱼。一个 this，居然接住了**一整件事**。I know this. 我知道这件事。
+读到 sofa（沙发），我差点就把前半句译完了。
 
-每个词都认识，读到最后却忘了开头。要是能把读懂的几个词先捏成一块呢？等会儿咱们再回来，把这句长话亲手搭一遍。
+「我知道那只猫正在沙发上睡觉。」
 
-## 01　动词搭起骨架
+挺顺的。可再往后读一个词，**ate**，吃了。
 
-我说「猫睡觉」，你已经有画面了。换成「猫给了……」，你是不是还在等我说完？
+前面那句话都说完了，这个「吃了」往哪儿接？
 
-点一下 gives，先想想你还在等什么。再换成 makes，看看你等的还是不是那两样。
+## 01　少一个 is，话说完了吗？
+
+先把猫请到沙发上来。
+
+> The cat **is** sleeping on the sofa.
+
+猫正在沙发上睡觉。你要是回我一句「哦」，咱俩就可以各忙各的了。
+
+可我刚才说的是下面这一串。仔细看，少了一个 is。
+
+> The cat sleeping on the sofa …
+
+「睡在沙发上的那只猫啊……」
+
+这时候你大概会把头转过来，等我把下半句说完。
+
+<Pause />
+
+The cat sleeping on the sofa **ate my fish**. 睡在沙发上的那只猫，吃了我的鱼。
+
+**读到 sofa，你认出了猫。读到 ate，才知道我要告它什么状。**
+
+把 sleeping on the sofa 暂时挡住，两头刚好接上了。
+
+> The cat ate my fish.
+
+The cat，那只猫。ate，吃了。my fish，我的鱼。课本里的「主语、谓语动词、宾语」，在这句话里就能找齐。
+
+那只猫睡觉时，**is sleeping** 合在一起讲它在做什么。换成昨天的画面，The cat **was sleeping**. 变的是 is，后面的 sleeping 一动没动。
+
+再试一句。The cat **is** hungry. 猫饿了。昨天饿，The cat **was** hungry. 中文里一个「饿」就够了，英语里的 hungry 是个形容词，要靠前面的动词帮忙交代时间。
+
+说它平时爱睡觉就简单了。The cat **sleeps** a lot. 昨天睡得多，The cat **slept** a lot. 这回 sleep 自己就能变。
+
+<details>
+<summary>am、is、are 和 be 是什么关系？</summary>
+
+我饿了，I **am** hungry. 你饿了，You **are** hungry. 阿橘饿了，Aju **is** hungry. 咱俩昨天都饿着，We **were** hungry. 这些词和刚才的 was 都是 **be** 的不同样子。
+
+说平时的习惯，I **sleep**. 我睡觉。换成 he、she 或一只猫，动词常常多一个 s，The cat **sleeps**. 到了昨天，两边都用 slept。
+
+</details>
+
+<details>
+<summary>怎么从「猫给了……」听出五种基本句型？</summary>
+
+「猫睡觉。」说完了。「猫给了……」我还等着听，给谁，给了什么。
 
 <Skeleton />
 
-gives me a gift 和 makes me happy 长得这么像，试着把后半截单拎出来。I am a gift. 我是礼物？I am happy. 这回说通了。
+The cat **sleeps**. 猫睡觉。The cat **is hungry**. 猫饿了。The cat **eats fish**. 猫吃鱼。这三种刚见过，再看两种长得很像的。
 
-这就是咱们常背的**五种基本句型**。小字不用急着记，先问问自己，**说到哪儿，你觉得说完了？**
+The cat gives **me a gift**. 猫送我一份礼物。礼物到了我手上。me 和 a gift 分别回答「给谁」和「给什么」，叫间接宾语和直接宾语。
 
-我说「猫饿了」，话就说完了。换成英语，The cat **is** hungry. 中间怎么多了个 is？
+The cat makes **me happy**. 猫让我开心。开心的是我，能单独说成 I am happy. 所以 happy 补充说明 me，叫宾语补足语。
 
-挪到昨天看看。The cat **was** hungry. 饿还是那个 hungry，变的是前面的动词。hungry 是个形容词，自己说不了这是现在还是过去。
+再来一次。I gave **the cat a name**. 我给猫取了个名字。I called **the cat Aju**. 我叫这只猫阿橘。只有后一句能拆出 The cat is Aju.
 
-换个人挨饿呢？I **am** hungry. You **are** hungry. 咱们俩昨天都饿着，We **were** hungry. 你常听老师说的那个 **be** 动词，原来早见过了。am、is、are、was、were 都是它的样子。
+同一个动词也能有不同的用法。The door opened. 门开了。opened 后面没有宾语，这是不及物用法。Aju opened the door. 阿橘打开了门。开的是门，the door 作宾语，这是及物用法。只说 The cat eats. 也行，知道它吃东西，没说吃的什么。
 
-那 The cat sleeps. 里怎么没有 is？说平时的事，I **sleep**. 换成他、她、它，动词后面常常多一个 s，The cat **sleeps**. 挪到昨天，I **slept**，The cat **slept**. 原来 sleep 自己就能变。
+</details>
 
-The cat eats fish. 说的是谁？The cat，**主语**。吃什么？fish，**宾语**。
+## 02　一个 it 能替掉多少个词？
 
-那我只说 The cat eats. 行不行？当然行。「阿橘在家都干些什么？」The cat eats. The cat sleeps. 吃了睡，睡了吃。
+我喊室友过来。「帮我把那只猫抱过来。」
 
-厨房里突然传来一声响。
+他往屋里看了一圈。「窗边一只，门口一只，沙发上还有一只。你要哪只？」
 
-**The door opened.** 门开了。<br />
-**Aju opened the door.** 原来阿橘会开门。
+糟糕。刚才挡住的那几个词，正是他要听的。
 
-头一句，门作主语，opened 后面不用跟宾语，这是**不及物**用法。第二句从阿橘说起。打开了什么？门跑到后面作宾语了，这是**及物**用法。同一个 open，两种用法。
+<Restore />
 
-换两句，试试刚才的办法。哪一句的后半截能单独说成 The cat is …？
+补上 **sleeping on the sofa**，他就知道该抱哪只了。补上 **while I was out**（我出门那会儿），他只知道鱼是什么时候被吃的。
 
-I gave **the cat a name**. 我给猫取了个名字。<br />
-I called **the cat Aju**. 我叫这只猫阿橘。
+等他把阿橘抱过来，我指指它。「就是它吃了我的鱼。」
 
-The cat is Aju. 说通了！Aju 补充说明宾语 the cat 是谁，所以叫**宾语补足语**。
+> **The cat sleeping on the sofa** ate my fish.<br />
+> **It** ate my fish.
 
-## 02　细节在说谁
+从 The 一直到 sofa，说的都是同一只猫。这一整块叫**名词短语**。把它放到句尾，也能整个换掉。
 
-The cat eats fish. 话说完了。可家里有三只猫，你还想知道是哪一只，在哪儿吃，吃得有多快。
+I pointed at **the cat sleeping on the sofa**. 我指了指睡在沙发上的那只猫。<br />
+I pointed at **it**. 我指了指它。
 
-点点带下划线的词，看它在给谁加细节。再看看「哪只小黑猫」，给你一个 it，你打算用它换掉几个词？
+再加点细节试试。「我找到了那只吃了我昨天买的鱼的猫。」念到第二个「的」，我自己都想换口气。
 
-<Grow />
-
-I found **the little black cat that was sleeping on the sofa**.
-
-I found **it**. 那么长一串，在 found 后面只占一个位置。
-
-把这只猫搬到前面呢？**The little black cat that was sleeping on the sofa** ate my fish. 换完就剩 **It** ate my fish.
-
-下次拿不准哪几个词合起来说的是同一个东西，换个 it 读读看。要是想接住一整件事，开头还有个 this。
-
-听我用中文说「我找到了刚才在沙发上睡觉的那只小黑……」，最后才听到猫。读英语，读到 cat，你就知道我找到了什么。后面的话，听我慢慢补。
-
-**试试读到哪儿，就懂到哪儿。** 每次只多读一小段，先别忙着翻成一句漂亮的中文。
+英语倒是很早就肯告诉你我找到了什么。咱们顺着读，读到哪儿就懂到哪儿。
 
 <ReadAlong />
 
-你还没想好「昨天」在中文里该放哪儿，就已经知道我说的是哪条鱼了。
+> I found the cat that ate the fish that I bought yesterday.
 
-回头看 the little black cat。cat 带着前后帮你认出它的那些词，合在一起叫**名词短语**。连 the 都在帮忙。说 a cat，你可能还要问「哪只？」说 the cat，我觉得你已经认得出来了。
+I found the cat，我找到那只猫了。<br />
+that ate the fish，就是吃了那条鱼的那只。<br />
+that I bought yesterday，那条鱼是我昨天买的。
 
-有两个名字很容易混。black 到底是形容词，还是定语？
+「哦，猫昨天吃的鱼？」
 
-我说 a **black** cat，你从三只猫里挑出了黑的那只。black 帮你挑猫，作定语。你问我猫是什么颜色，我说 The cat is **black**. 这回它通过 is 告诉你答案，作表语。两次它都是形容词。
+慢着。**yesterday 跟着 I bought。** 昨天买的鱼，未必是昨天吃的。至于阿橘几点下的手，那是监控告诉我的。
 
-同一个 black 能干两样活。那同一个位置，能放进哪些不同的东西？
+<details>
+<summary>black 是形容词，还是定语？</summary>
 
-I like **fish**. 我喜欢鱼。<br />
-I like **swimming**. 我喜欢游泳。<br />
-I like **what you made**. 我喜欢你做的东西。
+a cat，一只猫。the cat，我觉得你能认出来的那只猫。再给你几条线索。
 
-一问「喜欢什么」，你每次指的都是 like 后面那一块。它们都作宾语。
+<Grow />
 
-**词性说的是词属于哪一类，成分说的是它在这句话里干什么。**
+a **black** cat，一只黑猫。black 帮你认猫，作定语。The cat is **black**. 这只猫是黑的。black 通过 is 说出猫的颜色，作表语。两次它都是形容词。
 
-怎么吃？slowly，慢慢吃。在哪儿吃？in the kitchen，在厨房吃。一个词也好，几个词也好，都在给「吃」这件事添细节，作状语。
+**词性**说的是词属于哪一类，**成分**说的是它在这句话里干什么。反过来也行。I like **fish**. 我喜欢鱼。I like **swimming**. 我喜欢游泳。I like **what you made**. 我喜欢你做的东西。三个回答都能放在 like 后面作宾语。
 
-盘子里原本还有几只虾。挪一下 only，哪一句能让我松口气？
+吃得慢，slowly。在哪儿吃，in the kitchen。它们给「吃」这件事添细节，作状语。
+
+</details>
+
+<details>
+<summary>盘子里还有虾。移动 only，能知道虾还在吗？</summary>
 
 <Only />
 
-下次读到 only，先别忙着往中文里塞一个「只」。问一句，**它管到哪儿？**
+**Only Aju** ate the fish. 吃鱼的只有阿橘。它还吃了什么，没说。
 
-## 03　把句子放进句子
-
-我说 I know something. 你问「什么事？」我说 The cat ate my fish. 把这个回答整个放回 something 的位置呢？
-
-<Embed />
-
-**一句话也能像一个词那样，在另一句话里做事。** 咱们常说的三大从句，就从这三个问题说起。知道什么？哪只猫、哪条鱼？什么时候吃的？
-
-**我到底知道什么？**
-
-Where **is** my fish? 我的鱼在哪儿？<br />
-Do you know where my fish **is**? 你知道我的鱼在哪儿吗？
-
-两句都在问，怎么 is 一会儿在前，一会儿在后？
-
-把 where my fish is 整块换掉。**Do you know this?** 哦，问的是「你知不知道」。外面有个 Do 帮忙提问，里面还是先说 my fish，再说 is。
-
-换个问题。这回连「过去」都跟着挪了个地方。
-
-The cat **ate** my fish. 猫吃了我的鱼。<br />
-**Did** the cat **eat** my fish? 猫吃了我的鱼吗？
-
-提问时，过去的时间由 did 带着，后面就露出了原来的 eat。要是我没问出口，只是在心里琢磨呢？把问题放进 I wonder 后面，盯住 did。
-
-<Question />
-
-问「吃没吃」，用 whether 把两种可能都带进去。问「藏在哪儿」，原来的 where 就能把两边接起来。里面都按平常说话的顺序，先说猫，再说它干了什么。
-
-等我看完监控，有了准信儿，下面两句都能说。哪一句让你也知道了猫吃的是什么？
-
-I know **that the cat ate my fish**.<br />
-I know **what the cat ate**.
-
-头一句，that 后面的话已经说全了。第二句，把 what 想成「什么」，放回 ate 后面念一念，猫吃了什么？这个 what 把 my fish 的位置占了。至于答案嘛，我知道，还没告诉你。
-
-两大块都能换成 this，作 know 的宾语。这是**名词性从句**的一种用法。
-
-<details data-knowledge-exclude="">
-<summary>what the cat ate 这一块还能放到哪儿？</summary>
-
-<MoveClause />
+Aju ate **only the fish**. 阿橘只吃了鱼。至少那几只虾，它没碰。
 
 </details>
 
-**你说的是哪条鱼？**
+## 03　认识猫，还是知道一件事？
 
-The fish I bought yesterday was expensive.
+我截了一小段监控发给朋友。画面有点暗，他以为是哪只野猫溜进了厨房。
 
-The fish I … 鱼，我？读到这儿卡一下，太正常了。先把鱼放在心里。**这条鱼怎么了？** 我还等着你说完呢。
+「吃鱼那只猫，你认识吗？」
 
-多读一个词，I bought，我买了。买了什么？前面那条鱼。再来个 yesterday，哦，我昨天买的。
+下面两句，只有一个词换了位置。哪句答到了点子上？
 
-接着读，was expensive。贵。谁贵？我贵？当然是鱼贵。
-
-**The fish** I bought yesterday **was expensive**.
-
-读到 was，你又接回了开头那条鱼。中间的 I bought yesterday 只管告诉你是哪条鱼。这就是**关系从句**。
-
-**有些话可以先听到一半。中间插进来的话听完了，再回来接着听。**
-
-拆开这句话，两句里都有鱼。换成吃鱼的猫也一样。合起来的时候，第二次出现的猫和鱼都上哪儿去了？
-
-<Relative />
-
-the cat **that ate my fish**，猫自己吃鱼。that 一走，谁来作 ate 的主语？
-
-the fish **that I bought yesterday**，拿掉 that，买鱼的 I 还在。往 bought 后面放回那条鱼，正好是 I bought the fish yesterday.
-
-能不能说 the fish that I bought **it** yesterday？that 指的就是我买的那条鱼。再留个 it，倒像是同一个位置挤进了两条鱼。
-
-像这样帮你挑出「哪一条」的关系从句里，作宾语的关系词可以省略。
-
-<details>
-<summary>课本里的「限定性」又是什么意思？</summary>
-
-桌上有好几条鱼。我说 the fish，你还得问「哪条？」加上 I bought yesterday，范围就缩小了。这样的关系从句叫限定性关系从句。
-
-</details>
-
-把 that 从 know 后面挪到 cat 后面。用中文说说这两句话，你会怎么翻译 know？
+> A　I know **that** the cat ate my fish.<br />
+> B　I know the cat **that** ate my fish.
 
 <That />
 
-跟在 know 后面，that 只管引出那件事，口语里常常省掉。跟在 cat 后面，它还得替猫作主语。试着各拿掉一次，两句话竟然一模一样了。
+选 A，朋友恐怕还要追问。「我知道它吃了你的鱼。我问你认不认识它。」
 
-I know the cat … 读到这儿，你是不是已经想好了「我认识这只猫」？再来一个 **ate**，哦，原来是「我知道猫吃了我的鱼」。读到后面，回头改改刚才的理解，太正常了。
+选 B 就答上了。「我认识那只吃了我的鱼的猫。」
+
+把 know 后面那一大块说短一点，差别就出来了。
+
+**A　I know this.** 我知道这件事。什么事？猫吃了我的鱼。<br />
+**B　I know the cat.** 我认识那只猫。哪只猫？吃了我的鱼的那只。
+
+一句话也能像一个词那样，在另一句话里做事。放进去的这一小句，就叫**从句**。
+
+A 里的 that 领出一件事。后面 the cat ate my fish 自己就说得通，口语里常把这个 that 省掉。
+
+B 里的 that 指那只猫，还得替猫作 ate 的主语。你硬把它拿掉，纸上也会剩下 I know the cat ate my fish. 可这回只能读出「我知道猫吃了我的鱼」了。**字还能连起来，意思却换了。**
+
+再看一句，里面连 that 的影子都没有。
+
+> The fish I bought yesterday was expensive.
+
+The fish I … 鱼，我？
+
+先记着那条鱼，看看这个「我」进来干什么。I bought yesterday，我昨天买的。买了什么？前面那条鱼。
+
+读到 **was expensive**，贵。谁贵？我贵？当然是鱼贵。
+
+**The fish** I bought yesterday **was expensive**.
+
+补全就是 the fish **that I bought yesterday**。买鱼的 I 还在，that 代表买的东西。像这样帮你认出「哪一条」的关系从句里，作宾语的关系词可以省略。买的鱼已经在前头了，bought 后面就不用再塞一个 it。
+
+**有些话可以先听到一半。** 中间那句「我昨天买的」听完了，回来接上「那条鱼可贵了」。
 
 <details>
-<summary>同样说的是厨房，怎么一会儿用 that，一会儿用 where？</summary>
+<summary>把猫和鱼各拆成两句，看看 that 替了谁</summary>
 
-This is the kitchen **that I cleaned**. 我打扫的厨房。<br />
-This is the kitchen **where I cooked**. 我做饭的厨房。
+<Relative />
 
-把厨房放回去。I cleaned **the kitchen**. 我打扫的是厨房。I cooked **in the kitchen**. 我在厨房里做饭。第二句的 where 连 in 的意思也带上了。
+The cat ate my fish. 吃鱼的是猫。接到 I found the cat 后面，得到 I found the cat **that ate my fish**.
+
+I bought the fish yesterday. 我买的是鱼。接到 The fish was expensive 里面，得到 The fish **that I bought yesterday** was expensive.
+
+要从几条鱼里挑出昨天买的那条，后面这段帮你缩小了范围。课本叫它「限定性关系从句」，也常叫限定性定语从句。
+
+地点也能这么想。the kitchen **that I cleaned**，我打扫的厨房。I cleaned the kitchen. 厨房是打扫的对象。the kitchen **where I cooked**，我做饭的厨房。I cooked **in** the kitchen. 这个 where 连 in 的意思也带上了。
 
 </details>
 
-**它什么时候下的手？**
+<details>
+<summary>读到 when，怎么分清三种从句？</summary>
 
-I was out. 我出门了。加一个 while，就能拿这句话给吃鱼交代时间了。The cat ate my fish **while I was out**. 这一块就是**状语从句**。
+先把开头的三块拼图放到一起。知道什么？**that the cat ate my fish**，整件事作 know 的宾语，这是名词性从句的一种用法。哪只猫？**that ate my fish** 跟在 cat 后面，是关系从句。什么时候吃的？**while I was out** 给 ate 交代时间，是状语从句。
 
-我还想替它说两句。**Because it was hungry**, the cat ate my fish. 它饿了嘛。中文说「因为」，后面很自然就跟出一个「所以」。英语里，一个 because 就把两件事接上了。想用 so，换个开头。The cat was hungry, **so** it ate my fish.
+<Embed />
 
-等我想起刚喂过它，口气又变了。**Although it wasn't hungry**, the cat ate my fish. 都不饿，还吃我的鱼！
-
-明天呢？**If I go out tomorrow**, I'll put the fish in the fridge. 这回添的是个条件。
-
-那看见 when，就一定是在交代时间吗？下面三句，后半句我一个词也不动。
+同样是 when Aju fell asleep（阿橘睡着的时候），换个开头，它就换了份工作。
 
 <When />
 
-光盯着 when 看不出来。把它领着的那一串捏成一块，再问一句，**在外面那句话里，这一块干了什么？**
+I know **when Aju fell asleep**. 我知道它什么时候睡着的。知道什么？<br />
+I remember the moment **when Aju fell asleep**. 我记得它睡着的那一刻。哪一刻？<br />
+I was washing the dishes **when Aju fell asleep**. 它睡着时，我在洗碗。什么时候洗的？
 
-## 04　哪些词能省掉
+时间之外，还可以交代原因、转折和条件。**Because it was hungry**, the cat ate my fish. 它饿了嘛。换成「所以」，The cat was hungry, **so** it ate my fish. 这两种说法挑一种就够了。
 
-上一章，the cat **that ate my fish** 里的 that 得留着。可开头那只睡觉的猫，怎么连 that 和 is 一起丢了？
+**Although it wasn't hungry**, the cat ate my fish. 它都不饿，还吃我的鱼！**If I go out tomorrow**, I'll put the fish in the fridge. 明天我要出门，就把鱼放冰箱里。
 
-The cat that is sleeping on the sofa is Aju.
+</details>
 
-两个 is。读到哪一个，你才知道这只猫是谁？再换成鱼，倒过来试试，能把少掉的词补回去吗？
+<details>
+<summary>「鱼在哪儿」放进另一句话，is 怎么跑到后面去了？</summary>
 
-<Reduce kind="relative" />
+Where **is** my fish? 我的鱼在哪儿？<br />
+Do you know **where my fish is**? 你知道我的鱼在哪儿吗？
 
-Dad **caught** the fish. 爸爸钓到了鱼。可读到 The fish **caught** …，鱼钓到了什么？再往后看，by Dad。哦，鱼是爸爸钓的，the fish **that was caught by Dad**。一直读到 **is gone**，才知道那条鱼不见了。
+把粗体那一块换掉，Do you know this? 问的是「你知不知道」。外面已经在提问，里面按陈述的顺序说 my fish is。
 
-**要是连 by Dad 这样的提醒都没有呢？**
+<Question />
 
-The fish I bought yesterday is gone.<br />
+The cat **ate** my fish. 直接问「吃没吃」，**Did** the cat **eat** my fish? 过去的时间由 did 带着，后面用原形 eat。
+
+放在「我想知道」后面，I wonder **whether the cat ate my fish**. 用 whether 带出吃了、没吃两种可能，did 和 eat 又合回了 ate。
+
+问藏在哪儿，Where did the cat hide my fish? 放进去，I wonder **where the cat hid my fish**. hide 的过去式是 hid。
+
+</details>
+
+<details>
+<summary>what the cat ate 能放在哪儿？</summary>
+
+I know **that the cat ate my fish**. 我告诉你猫吃了我的鱼。<br />
+I know **what the cat ate**. 我知道它吃了什么，至于答案，我还没告诉你。
+
+<MoveClause />
+
+**What the cat ate** surprised me. 猫吃的东西吓了我一跳。整块作主语。<br />
+The question is **what the cat ate**. 问题是它吃了什么。整块作表语。
+
+</details>
+
+## 04　少了一个 I，谁买的鱼？
+
+过了两天，家里又丢了一条鱼。我打算把鱼钱赔给室友。手指都快按到「转账」了，忽然想起来，他说过这条鱼是他买的吗？
+
+我翻出他发来的消息。
+
+> The fish bought yesterday is gone.
+
+is gone，就是不见了。昨天买的鱼不见了。谁买的呢？
+
+我这才发现，刚才我在心里偷偷替他加了一个字母。
+
+The fish **I** bought yesterday is gone.<br />
 The fish bought yesterday is gone.
 
-只差一个 I。两条鱼都是昨天买的。哪一句能看出是谁买的？
+要是他写了 I bought，我就有证据了。消息是他发的，I 指他。可原话偏偏没有这个 I。
+
+先拿一条来路清楚的鱼试试。Dad caught the fish. 爸爸钓到了鱼。换个开头，The fish **was caught** by Dad. 鱼是爸爸钓上来的。
+
+少一个 was，意思就悬在了半空。
+
+**The fish caught by Dad** … 爸爸钓上来的那条鱼啊……<br />
+**The fish caught by Dad** is gone. 爸爸钓上来的那条鱼不见了。
+
+和「睡在沙发上的那只猫」一样，读到 Dad，你认出了鱼。读到 is gone，才听到坏消息。
 
 <details>
 <summary>两句都只补一个 that，行吗？</summary>
@@ -240,198 +288,276 @@ The fish bought yesterday is gone.
 The fish **that** I bought yesterday is gone.<br />
 The fish **that was** bought yesterday is gone.
 
-头一句，I bought，我买的。第二句要是只补 that，就成了 the fish that bought … 鱼买了什么？
+头一句，I bought the fish，我买了鱼。第二句，the fish was bought，鱼被买回来了。要是只加 that，就变成 the fish that bought … 鱼自己买了什么？
 
-哦，鱼是被买回来的。补成 that was bought，跟爸爸钓的鱼一样。至于谁买的，这回没说。
+同样的办法也能用在阿橘身上。the cat **that is sleeping** on the sofa 可以说短成 the cat **sleeping** on the sofa。看见一段短话，试着把它说长，听听意思还对不对。
+
+<Reduce kind="relative" />
 
 </details>
 
-**睡在沙发上的那只猫呢？**
+所以 the fish bought yesterday 可以读成「昨天**被买回来**的鱼」。读了两遍，买鱼的人还是没出现。得问问室友了。
 
-The cat sleeping on the sofa looks happy.
+<Reply label="问室友，鱼是你买的吗？" />
 
-用第一章的老办法，换成过去。你想动 sleeping，还是 looks？
+<details>
+<summary>开个头，剩下的我来写</summary>
 
-<Sleep />
+「你买了……吗？」可以从 **Did you buy …** 开始。还记得前面用哪一个词代替过一整只猫吗？这回也能用它指那条鱼。
 
-读到 The cat sleeping on the sofa，哪只猫是知道了。它怎么样？**looks happy**，看起来很开心。这一段叫**谓语**，里面的 looks 就是**谓语动词**。
+</details>
 
-换成 The cat **is sleeping**. 这回讲的就是睡觉，is sleeping 得一起看。挪到刚才，The cat **was sleeping**.
+<details>
+<summary>看看我怎么问</summary>
 
-要是它只想睡呢？The cat wants **to sleep**. 换成昨天，wants 变成了 wanted，to sleep 没动。刚才说猫的 sleeping、说鱼的 caught，还有这里的 to sleep，都带着动作的意思，自己却不交代时态，叫**非谓语形式**。
+**Did you buy it?** 是你买的吗？
 
-看见 -ing 也别忙着翻成「正在」。people **who live nearby** 说短一点是 people **living nearby**。他们平时就住在这儿。
+已经知道说的是哪条鱼，用 it 就够了。你也可以把鱼说出来，Did you buy the fish?
 
-那 the cat **that ate my fish yesterday** 能换成 the cat **eating my fish** 吗？我要找昨天偷吃的那只，你可能已经去看盘子边上现在是哪只猫了。
+</details>
 
-**那一句话里，能有两处都交代时间吗？**
+还有一次，我差点让阿橘把碗也洗了。
 
-I **know** the cat **ate** my fish. 我现在知道了，猫吃了我的鱼。<br />
-I **knew** the cat **ate** my fish. 我那时候就知道了。
-
-把「知道」挪到过去，猫吃鱼的时间没动。**每一层都可以有自己的主语、谓语和时间。**
-
-碰上已经说的是过去的事，也可以倒过来试。只把「那时候就知道」换回「现在知道」，你会动 knew，还是 ate？
-
-**下一条鱼，藏在哪儿好呢？**
-
-Where should I hide the fish? 放进去，I don't know **where I should hide the fish**. 两个 I 都是我。只把第二个 I 换成阿橘，再说短一点，两句还分得出来吗？
-
-<Reduce kind="noun" />
-
-I don't know **where to hide the fish**. 把人省了，读的人还会自己补回去。补回去的那个人，还是你想说的那个吗？
-
-问接下来该怎么办，名词性从句常有这种短说法。I know **what to do**. 我知道该怎么办了。
-
-那「我喜欢游泳」和「我想去游泳」，能都用 to swim 吗？
-
-I enjoy **swimming**.<br />
-I want **to swim**.
-
-两次都是我去游泳。光凭这一点，猜不出前面的动词习惯跟谁搭配。碰到 enjoy，顺手把 enjoy swimming 一起带走。喜欢做饭呢？enjoy cooking.
-
-**最后，谁洗了碗？**
-
-洗完碗，我出门了。把前面的状语从句说短一点，再只换逗号后面的话，看看厨房里出了什么新鲜事。
+> After washing the dishes, the cat ate my fish.
 
 <Wash />
 
+「洗完碗，猫吃了我的鱼。」中文里，我可能一时没觉得哪儿不对。可英语里，读完 After washing the dishes，还得往后找谁洗的碗。紧跟着的主语 the cat 一露面，围裙就系到阿橘身上了。
+
+我只好把自己写回去。**After I washed the dishes**, the cat ate my fish. 我洗完碗，猫吃了我的鱼。
+
+**说短之前，先听一遍。干这件事的还是原来那个人吗？**
+
 <details>
-<summary>为什么换了后半句，前半句的意思也变了？</summary>
+<summary>为什么换了后半句，洗碗的人也变了？</summary>
 
-After washing the dishes, I went out. 句首没说谁洗碗，读到逗号后面的 I，你就顺手把「我」补了回去。
+After I washed the dishes, I went out. 前后都是我。说短一点，After washing the dishes, **I** went out. 洗完碗，我出门了。
 
-After washing the dishes, the cat ate my fish. 这次顺着逗号往后找，轮到主语 the cat 来洗碗了。可真冤枉阿橘了。把 I 写回来就好。**After I washed the dishes**, the cat ate my fish.
+如果后面换成 the cat ate my fish，前面又没说谁洗碗，就轮到主语 the cat 来洗碗了。想说两个人各干各的，前面把人写明白最省心。
 
 </details>
 
-再看我洗完碗出门那句。光把 **After** 换成 **Before**，洗碗的还是我。可这回，先洗碗还是先出门？
+<details>
+<summary>sleeping 有时讲睡觉，有时帮你认猫，怎么分？</summary>
 
-所以，拿不准能不能省，就把省下来的内容补回去。**谁做的，什么时候做的，还是原来那个意思吗？**
+The cat sleeping on the sofa **looks happy**. 睡在沙发上的猫看起来很开心。把「看起来」挪到昨天，looks 换成 looked，sleeping 没动。
 
-## 05　时态，站在哪一刻看
+<Sleep />
 
-阿橘吃鱼。阿橘在吃鱼。阿橘已经把我的鱼吃了。阿橘已经吃了两分钟了。
+The cat **is sleeping**. 这次说的就是猫在睡觉。讲刚才的事，用 was sleeping。The cat **wants** to sleep. 它想睡觉。昨天想睡，变的是 wants，后面还是 to sleep。**Sleeping** helps Aju relax. 睡觉能让阿橘放松。这里睡觉这件事作主语。
 
-说到哪一句，你觉得我冲回厨房，兴许还能抢回半条？
+说猫怎么样的 looks happy 叫谓语，looks 是这里的谓语动词。上面用来认猫的 sleeping、用来认鱼的 caught 和表示「想做什么」的 to sleep，自己都不标明时态，叫**非谓语形式**。
 
-把监控调出来。想看阿橘吃到一半，就停在十二点。想看看鱼的下场，快进到我回家的时候。
+开头的猫是我回家时看到它在睡觉，单凭 sleeping 猜不出它几点睡着。people living nearby 是住在附近的人，也可以说 people who live nearby。要指昨天偷吃的猫，保留 the cat that ate my fish yesterday，换成 the cat eating my fish 就丢了「昨天」这条线索。
 
-eat 的过去式是 ate，那待会儿要用的 eaten 又是哪儿来的？
+一句长话里还可以有好几层时间。I **know** the cat **ate** my fish. 我现在知道它吃过鱼。I **knew** the cat **ate** my fish. 我那时就知道了。把「知道」往前挪，猫吃鱼的时间没跟着变。
 
-| 原形 | 过去式 | 过去分词 | -ing 形式 |
-| --- | --- | --- | --- |
-| eat | ate | eaten | eating |
-| wash | washed | washed | washing |
-| sleep | slept | slept | sleeping |
-| be | was / were | been | being |
+</details>
 
-I **washed** the dishes. 我洗了碗。<br />
-I have **washed** the dishes. 碗我已经洗好了。
+<details>
+<summary>where to hide 省掉了谁？想睡和喜欢游泳又怎么说？</summary>
 
-两个 washed 长得一样。换成吃鱼就看出来了。I **ate** the fish. 这里放过去式 ate。I have **eaten** the fish. 跟在 have 后面的 eaten，叫过去分词。
+I don't know **where I should hide the fish**. 我不知道自己该把鱼藏在哪儿。说短一点，I don't know **where to hide the fish**. 听起来还是我来藏。
 
-把「现在看」换成「后来回想」。再试试「看结果」「吃了多久」。动词越来越长，跟着变的有几个？点一下下划线，还能拆开看。
+<Reduce kind="noun" />
+
+如果是 I don't know **where Aju should hide the fish**，不知道阿橘该把鱼藏在哪儿，再说成 where to hide 就容易让人会错意。I know **what to do** 也是这样的短说法，我知道该怎么办了。
+
+同一个人做两件事，也得留意动词的搭配。I want **to sleep**. 我想睡觉。I enjoy **swimming**. 我喜欢游泳。记下 enjoy swimming，换个爱好就能说 I enjoy cooking. 我喜欢做饭。
+
+</details>
+
+## 05　回放监控，时态怎么变？
+
+回到第一条鱼被吃的那天。十二点整，我还在外面，手机上跳出厨房的画面。我赶紧给室友发消息。
+
+> Quick! The cat **is eating** my fish!
+
+快看！猫在吃我的鱼！
+
+晚上室友回来了。我们把录像拖到十二点，停在阿橘张嘴咬下去的地方。
+
+「中午你给我发消息的时候，它在干吗？」
+
+> The cat **was eating** my fish.
+
+鱼还剩那么多，阿橘的嘴还张得那么大。两次看到的，分明是同一帧。
 
 <Time />
+
+中午我说「你看，现在」。晚上我说「你看，那时候」。**从现在说到过去，is 换成 was。看到的都是吃到一半，eating 没动。**
+
+再往后放十分钟。十二点十分，我到家了，端起一个空盘子。
+
+朋友打来电话。「都到饭点了，怎么还不吃？」
+
+**The cat has eaten my fish.** 鱼让猫吃了。我想让他知道我眼下的处境。最好他来的路上能给我带份饭。
+
+晚上讲到这儿，我说 **The cat had eaten my fish by the time I got home.** 我到家那会儿，鱼已经被猫吃了。
+
+has eaten，从现在往回看。had eaten，站到过去的「我到家」那一刻，再往前看。这就是现在完成时和过去完成时。
+
+「完成」听起来像是事情结束了。可我说 I have lived here for three years. 我在这儿住了三年，现在还住着。**完成式也能讲延续。**
+
+要是朋友只想听中午出了什么事，**The cat ate my fish.** 就够了。讲过去发生的事，用 ate。眼下还饿着，也可以用 has eaten 把先前的事和现在连起来。两种说法有时都行。
+
+下次遇到一长串动词，把两个问题分开想。**我站在哪一刻说话？我想让对方看到哪一幕？**
 
 <details>
 <summary>把这三串动词放在一起看看</summary>
 
-**is** eating → **was** eating<br />
-**has** eaten → **had** eaten<br />
-**has** been eating → **had** been eating
+**is** eating → **was** eating　吃到一半<br />
+**has** eaten → **had** eaten　到那时已经吃了<br />
+**has** been eating → **had** been eating　算到那时吃了多久
+
+从十一点五十八分吃到十二点，阿橘还没停。The cat **has been eating** for two minutes. 它已经吃了两分钟了。
+
+「在吃」用 be eating，「从刚才一直到现在」用 has 加过去分词。轮到 be 跟在 has 后面，得换成 been。拼起来就是现在完成进行时 has been eating。晚上回想中午那一刻，打头的 has 换成 had，得到过去完成进行时 had been eating。
 
 </details>
 
-十二点看直播，晚上回看，都是阿橘吃到一半，eating 没动。就像第一章的 is hungry，换成 was hungry，饿还是那个 hungry。**把这一串动词从现在挪到过去，变的是打头的那一个。**
+<details>
+<summary>ate 和 eaten 怎么选？附一张动词小抄</summary>
 
-**站在哪一刻？从那里看，想让人看到什么？** 这两个问题可以分开答。
+<Habit />
 
-比如阿橘现在睡得正香，我也能说 The cat **eats** fish. 一般现在时里的「现在」，容得下它平时的习惯。
+| 原形 | 过去式 | 过去分词 | -ing 形式 |
+| --- | --- | --- | --- |
+| eat | ate | eaten | eating |
+| buy | bought | bought | buying |
+| catch | caught | caught | catching |
+| sleep | slept | slept | sleeping |
+| wash | washed | washed | washing |
+| be | was / were | been | being |
 
-**鱼都吃了，为什么一会儿用 ate，一会儿用 has eaten？**
+I **ate** the fish. 吃鱼这件事发生在过去，用过去式。I have **eaten** the fish. 在这样的完成式里，have、has、had 后面要接过去分词。有些词两种形式长得一样，I washed the dishes 和 I have washed the dishes 里都有 washed。
 
-朋友问「中午出了什么事？」我说 The cat **ate** my fish. 讲中午的经过，一般过去时就够了。
+说习惯，The cat **eats** fish. 这是一般现在时。就算阿橘眼下正在睡觉，也能说它平时吃鱼。说将来，I **will hide** the fish. 我会把鱼藏好。I **will be cooking** this time tomorrow. 明天这个时候我会在做饭。
 
-朋友问「都到饭点了，你怎么还不吃？」我端着空盘子说 The cat **has eaten** my fish. 现在完成时把先前的事和眼下连起来。你这下知道我为什么还饿着了。两种说法有时都行，看你想强调什么。
+</details>
 
-The cat **had eaten** my fish before I got home. 到家那会儿鱼就没了。从过去的「到家」再往前看，用过去完成时。
+## 06　从鱼说起的被动语态
 
-**完成式也能讲延续。** I have lived here for three years. 我在这儿住了三年，到现在还住着。所谓「完成」，可别一律读成「结束」。
+朋友问，「阿橘今天又干什么了？」
 
-拨回十二点。阿橘还在吃，往回一数，已经吃了两分钟。能把「还在吃」和「已经吃了多久」放在一起吗？
+The cat ate my fish. 猫吃了我的鱼。
 
-I have，换成阿橘就是 The cat has。把 be eating 接在 has 后面，be 得用过去分词 **been**。拼起来，The cat **has been eating** for two minutes. 这就是现在完成进行时。换成过去完成进行时呢？只动开头的 has，换成 had。
+室友拎着锅铲过来，问的却是「你买的那条鱼呢？」
 
-说到明天，I will hide the fish. 我会把鱼藏起来。明天这个时候我会在做饭，I will be cooking this time tomorrow.
+那好办，先说鱼。把猫和鱼换个位置……
 
-## 06　主被动，从谁说起
+> My fish ate the cat.
 
-朋友打来电话。「阿橘又干什么了？」The cat ate my fish.
-
-换个朋友，问的是「你买的鱼呢？」那就把鱼搬到前面。
-
-My fish ate the cat.
-
-等一下。我的鱼把猫吃了？
+等等。我的鱼把猫吃了？
 
 <Voice />
 
-My fish **was eaten** by the cat. 这下好了，先说鱼，也没把阿橘说成受害者。
+**My fish was eaten by the cat.** 我的鱼被猫吃了。这下鱼排在前面，干坏事的还是阿橘。
 
-从做事的猫讲起，用主动语态。从承受动作的鱼讲起，用 **be + 过去分词** 说它经历了什么，这就是被动语态。只关心鱼的下落，**My fish was eaten.** 就说完了。后面的 by the cat，想说再说。
+从猫说起，the cat ate，猫做了这件事，叫主动语态。从鱼说起，my fish **was eaten**，鱼经历了这件事，叫被动语态。was 是 be 的过去式，eaten 是 eat 的过去分词。两个词合起来，鱼才算洗清了嫌疑。
 
-你大概还见过这句话。**Your order has been shipped.** 你的订单已发货。
+要是我还没查监控，只知道鱼被吃了，**My fish was eaten.** 到这儿就能打住。
 
-谁发的？仓库里总有人发的。可打开购物软件，你找的是自己的订单。读到 shipped，就已经得到了答案。
+有一条被动语态的消息，你大概还挺盼着收到的。
 
-上一章咱们把 eat 变成 eating、eaten。这回轮到 be 了。猜猜哪一个词会一直留在原地？
+> Your order has been shipped.
+
+你的订单已发货。谁发的？仓库里总有人发的。可你隔几分钟就打开手机，等的是自己那一单的消息。
+
+把 shipped（发货）换成 canceled（取消），你就能看懂下一封邮件里最要紧的几个词了。**has been canceled**，已经取消了。
+
+<details>
+<summary>is being eaten 和 has been eaten 怎么拼出来？</summary>
 
 | 想说什么 | 从猫说起 | 从鱼说起 |
 | --- | --- | --- |
 | 正在吃 | is eating | is being eaten |
 | 已经吃了 | has eaten | has been eaten |
 
-让 be 进到进行式里，My fish **is being** eaten. 换成 The bridge is being rebuilt. 也能看出动作还在进行。让 be 进到完成式里，My fish **has been** eaten. 后面的 eaten 一直待在原地。再看订单里的 has been，眼熟了吧？
+先记住被动的 be + 过去分词。要让人看到动作还在进行，把 be 放进进行式，My fish **is being eaten**. 我的鱼正在被吃。The bridge **is being rebuilt**. 桥正在重建。
 
-甚至可以说 The fish **will be eaten** tomorrow. 明天才吃呢。可见「过去分词」里的「过去」，并没替整句话定下时间。
+要说鱼已经被吃了，把 be 放进完成式，My fish **has been eaten**. 这回 be 变成了 been，和订单里的 has been shipped 一个道理。
 
-那 The cat sleeps. 呢？没有谁「被睡」，也就无从这样改写。
-
-The fish **was caught by Dad**.<br />
-The fish **caught by Dad** …
-
-只少了一个 was，怎么你又在等我往下说了？头一句，鱼被爸爸钓上来了。第二句，爸爸钓的那条鱼……它怎么了？
-
-## 再看一眼开头那句话
-
-手里就这四句话。
-
-I know this. 我知道一件事。<br />
-The cat ate my fish. 猫吃了我的鱼。<br />
-The cat is sleeping on the sofa. 猫正在沙发上睡觉。<br />
-I was out. 当时我出门了。
-
-从第一句开始。每次点之前，先在心里接一句。
-
-<FishStory replay />
-
-一口气读下来，外面是 **I know**，里面是 **the cat ate my fish**。现在的我，知道了过去发生的事。
-
-让阿橘接着睡吧。同事发来这么一句话。**会原定哪天开？又是哪天取消的？**
-
-<Letter />
-
-这回换一句没见过的。我先不说话，你自己读读看。
-
-<details data-knowledge-exclude="">
-<summary>换一句，自己试试</summary>
-
-<Train />
+明天才吃，也能说 The fish **will be eaten** tomorrow. 「过去分词」里的「过去」没替整句话定时间。The cat sleeps. 里没有谁「被睡」，也就无从这样改写。
 
 </details>
 
-有时候，读懂一句很长的英语，就是听懂一句短的，心里多问了几句。
+## 明天，还按老时间去车站吗？
+
+先跟阿橘算完账。开头那句话，咱们从三个词搭回来。
+
+**I know this.** 我知道一件事。<br />
+什么事？**The cat ate my fish.** 猫吃了我的鱼。<br />
+哪只猫？**sleeping on the sofa**，沙发上睡觉的那只。<br />
+什么时候吃的？**while I was out**，趁我出门的时候。
+
+<FishStory replay />
+
+I know that the cat sleeping on the sofa **ate my fish** while I was out.
+
+我知道，现在睡在沙发上的那只猫，趁我出门的时候吃了我的鱼。
+
+让阿橘接着睡吧。同事发来一条消息。里头有两个时间，**会原定哪天开？又是哪天取消的？**
+
+<Letter />
+
+<details>
+<summary>对照一下，邮件里究竟说了什么？</summary>
+
+The email **you sent me yesterday** says that the meeting **planned for Friday** has been canceled.
+
+昨天你发给我的那封邮件说，原定周五的会取消了。
+
+先接上 The email **says**，邮件里说。再接上 the meeting **has been canceled**，会议取消了。外面那层缩一缩，It says this. 跟开头的 I know this. 一样短。
+
+yesterday 说的是你发邮件的日子。Friday 说的是原定开会的日子。**哪天取消的，邮件没说。** 还记得昨天买的鱼吗？
+
+</details>
+
+最后一条，换你来。朋友发来了明天的乘车通知。
+
+> The train we usually take at eight will leave at seven tomorrow.
+
+过了一会儿，他又问，「咱们还跟平时一样，七点半到车站？」
+
+<Reply label="用英语回他一句，越短越好。" />
+
+<details>
+<summary>有几个词不认识？</summary>
+
+train 火车，usually 通常，take the train 坐火车，leave 出发，tomorrow 明天。at eight 是八点，at seven 是七点。
+
+想用一句话告诉朋友发车时间，可以从 **It leaves at …** 开始。
+
+</details>
+
+<Train />
+
+<details>
+<summary>写好了，看看我怎么回</summary>
+
+**We'll miss it! It leaves at seven tomorrow.** 我们会赶不上的！明天七点就开了。
+
+写成 **Seven thirty is too late.** 也行。只要没让他七点半才来，这句英文就帮上忙了。
+
+**The train** we usually take at eight **will leave at seven tomorrow.**
+
+读到 eight，你认出了咱们平时坐的那班车。它明天几点开？等到 will leave，才听到消息。
+
+</details>
+
+还记得睡在沙发上的那只猫吗？读到 sofa，你认出了猫，还在等它干了什么。读到 eight，你认出了车，还在等明天几点开。
+
+**想自己写一句长的，也可以从一句短的开始。**
+
+The train will leave at seven tomorrow. 明天火车七点开。
+
+朋友要是追问「哪一班」，你就把「咱们平时八点坐的」放回 train 后面。试试自己先说一遍。
+
+The train **we usually take at eight** will leave at seven tomorrow.
+
+刚才还要拆开读的那句话，你自己也能写出来了。
 
 <Recap />
+
+</Reading>

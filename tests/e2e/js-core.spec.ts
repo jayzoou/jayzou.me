@@ -141,7 +141,7 @@ test('Promise chain waits for a returned request, propagates errors and recovers
   const lab = page.getByRole('region', { name: '手动返回文章和作者' })
   await click(lab, '等待作者')
   await click(lab, '文章成功')
-  await expect(value(lab, 'p1')).toContainText('英语语法的底层逻辑')
+  await expect(value(lab, 'p1')).toContainText('英语语法的逻辑')
   await expect(value(lab, 'p2')).toHaveText('pending')
   await click(lab, '作者返回')
   await expect(value(lab, 'p3')).toHaveText('fulfilled · Jay')

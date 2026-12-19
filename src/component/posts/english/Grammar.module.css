@@ -21,7 +21,25 @@
   line-height: 1.5;
   color: var(--ink);
 }
-:global(.prose):has(> .hero) > p strong { color: var(--gold); font-weight: 550; }
+:global(.prose):has(> .hero) :is(p, blockquote) strong { color: var(--gold); font-weight: 550; }
+:global(.prose):has(> .hero) > [aria-label="阅读模式"] { margin-inline: auto; }
+:global(.prose):has(> .hero) > blockquote {
+  padding: .2em 0 .2em 1em;
+  border: 0;
+  border-left: 2px solid var(--mint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 clamp(1.24rem, 3.3vw, 1.52rem)/1.5 Georgia, 'Times New Roman', serif;
+}
+:global(.prose):has(> .hero) > blockquote p { white-space: normal; text-wrap: pretty; }
+:global(.prose):has(> .hero) > details {
+  border-top: 1px solid var(--color-border);
+  padding-block: .25rem;
+  overflow-wrap: anywhere;
+}
+:global(.prose):has(> .hero) > details[open] { padding-bottom: .5rem; }
+:global(.prose):has(> .hero) > details > p { margin-block: .75rem; }
 :global(.prose):has(> .hero) > :global(.article-actions) { justify-content: center; }
 :global(.prose):has(> .hero) :global(.toc-compact) { position: static; }
 :global(.prose):has(> .hero) :global(.toc-panel) { left: 50%; translate: -50% 0; }
@@ -87,6 +105,23 @@
 .sentence .guess span, .sentence .predicate { color: inherit; }
 .past { margin-top: .35rem; }
 .question { color: var(--ink); margin-bottom: 1rem; }
+.reply { margin-block: var(--space-lg); }
+.reply label { display: block; font-size: var(--text-reading); color: var(--ink); }
+.reply textarea:not([hidden]) {
+  display: block;
+  margin-top: .65rem;
+  padding: .8rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--lab-line);
+  background: var(--color-surface);
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+  color: var(--ink);
+  font-size: var(--text-reading);
+  line-height: 1.55;
+}
+.reply textarea::placeholder { color: var(--color-muted); font-size: var(--text-lab); }
 .restored > div + div { margin-top: 1rem; }
 .restored .sentence { font-size: clamp(1.25rem, 3vw, 1.6rem); }
 .restored .note { margin-top: .45rem; }
@@ -148,7 +183,31 @@
 .slots small span + span::before { content: " · "; }
 .slots [lang] { border-bottom: 1px solid currentColor; color: inherit; }
 .slots small, .recap small { display: block; padding-block: .25rem; font-size: .78rem; color: var(--quiet); }
-.track { display: flex; margin-bottom: 1.4rem; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--quiet); }
+.monitor {
+  position: relative;
+  border-radius: var(--radius-control);
+  padding: .65rem;
+  background: radial-gradient(ellipse at 50% 105%, #69493477, transparent 70%), #1b1918;
+  color: var(--quiet);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+}
+.monitor svg { display: block; width: 8rem; margin: auto; }
+.monitor .cat g { animation: none; }
+.monitor span, .monitor time { position: absolute; top: .6rem; }
+.monitor span { left: .8rem; color: var(--gold); }
+.monitor[data-replay="true"] span { color: var(--mint); }
+.monitor span::before {
+  content: "";
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  margin: 0 .4rem .08rem 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+.monitor time { right: .8rem; font-family: var(--font-code); }
+.track { display: flex; margin-block: .65rem 1rem; font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--quiet); }
 .track > div { width: 25%; position: relative; }
 .track > div[data-lit="true"] { color: var(--gold); font-weight: 650; }
 .track i { display: block; border-radius: 50%; width: .55rem; height: .55rem; margin: .45rem auto; background: currentColor; }
@@ -166,7 +225,10 @@
   .predicate { display: block; }
   .example button { padding-inline: .74rem; min-height: 44px; }
   .hero { margin-top: .75rem; }
-  .hero .sentence, .replay .sentence { min-height: 5.52em; }
+  .hero .cat { width: 7rem; margin-bottom: .35rem; }
+  .hero .actions { margin-top: .5rem; }
+  .hero .note { margin-top: .45rem; }
+  .hero .translation { margin-block: 0; }
   .recap { grid-template-columns: repeat(2, 1fr); }
   .slots { gap: .55rem clamp(.4rem, 3vw, 1rem); }
   .slots [lang] { font-size: clamp(1.1rem, 5.7vw, 1.42rem); }

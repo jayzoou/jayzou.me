@@ -11,7 +11,7 @@ test('home and archive serve reading links without loading the assistant or arti
   const archive = await (await request.get('/posts/')).text()
   expect(archive).toContain('全部文章 · Jay Zou</title>')
   expect(archive).toContain('href="https://jayzou.me/posts/"')
-  expect(archive).toContain('英语语法的底层逻辑')
+  expect(archive).toContain('英语语法的逻辑')
   expect(archive).not.toContain('待发布')
   await page.goto('/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')

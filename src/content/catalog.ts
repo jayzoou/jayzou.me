@@ -294,8 +294,8 @@ export const categories: readonly Category[] = [
     navigation: false,
     articles: [{
       path: '/posts/english/grammar',
-      title: '英语语法的底层逻辑',
-      description: '跟着阿橘和一条消失的鱼，动手拆开长句。看动词怎样搭起骨架，修饰和从句怎样加进来，再用同一件事读懂时态和主被动。',
+      title: '英语语法的逻辑',
+      description: '睡在沙发上的阿橘，怎么又吃了我的鱼？从一个 is 读懂长句，移动 that，回放监控看时态，换个角度说被动语态。最后，自己读懂一封邮件，回一句英语。',
       status: 'published',
     }],
   }

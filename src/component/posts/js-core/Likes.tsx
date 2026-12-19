@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { jsChapters } from '../../../../shared/ai/chapters'
+import { getArticle } from '../../../content/catalog'
 import { Can } from '../vue/Can'
 import { lessonMode } from '../event-loop/lessonMode'
 import { Lab, Choices } from './Reading'
@@ -35,7 +36,7 @@ function Cards({ current, counts, choose, hit }: {
       aria-disabled={!choose} onClick={() => choose?.(id)}>
       <span className="js-card-head">{id}<small>{current === id ? '正在阅读' : choose ? '切到这篇' : ''}</small></span>
       {id === 'A' ? <Cat /> : <Can />}
-      <span>{id === 'A' ? '英语语法的底层逻辑' : 'Vue 的底层逻辑'}</span>
+      <span>{getArticle(id === 'A' ? '/posts/english/grammar' : '/posts/vue')?.title ?? `文章 ${id}`}</span>
       <b key={counts[id]} data-hit={hit === id}><Heart size={16} fill={hit === id ? 'currentColor' : 'none'} />{counts[id]}</b>
     </button>)}
   </div>

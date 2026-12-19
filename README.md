@@ -98,11 +98,15 @@
 
 从「文章 → Vue」进入[阿橘的小店](/posts/vue/)。点加号跟着小计读全景图，试试[把拿铁移到最前](/posts/vue/#heading-4)和[同步连加三次](/posts/vue/#heading-5)。七章实验和结尾回放都在本页完成，旧链接会打开对应章节。
 
-## 英语语法的底层逻辑
+<a id="英语语法的底层逻辑"></a>
 
-从「文章 → 英语学习」直接打开[单页教程](/posts/english/grammar/)。先把开场长句缩成 I know this. 再[顺着英语读](/posts/english/grammar/#heading-2)，移动 that。在[从句简化](/posts/english/grammar/#heading-4)里对比只差一个 I 的两句话，看看各能补回什么。把带有 sleep 的五句话换成过去，看哪个词跟着变。再换掉逗号后面的话，猜猜谁洗了碗。在[时态](/posts/english/grammar/#heading-5)里选「吃了多久」，切换「现在看」和「后来回想」。最后[搭回开头的长句](/posts/english/grammar/#heading-7)，通读邮件、找出两层主干，点开 It says this. 里的词，再回原句核对日期。点「换一句，自己试试」独立读一句英文，想想怎么回等车的朋友。
+## 英语语法的逻辑
 
-所有例句都能在本地操作。实现和旧链接迁移见[架构说明](./docs/architecture.md#英语语法的底层逻辑)。
+从「文章 → 英语学习」打开[单页教程](/posts/english/grammar/)。先拿掉 is，看看读到 sofa 能不能停下来。再[加回一段话](/posts/english/grammar/#heading-2)，让室友知道三只猫里该抱哪只。试试[移动 that](/posts/english/grammar/#heading-3)，对比「我知道这件事」和「我认识这只猫」。在[第四章](/posts/english/grammar/#heading-4)写一句英文问室友谁买的鱼，替阿橘改掉那句让猫洗碗的话。
+
+在[厨房监控](/posts/english/grammar/#heading-5)里把直播切成回放，对照 is eating 和 was eating。点带下划线的动词看每个词的作用。换成[从鱼说起](/posts/english/grammar/#heading-6)，试试怎样保留时间。最后[搭回长句](/posts/english/grammar/#heading-7)，先判断会议日期，按需拆解邮件。读完乘车通知，自己写一句英文回朋友，再展开参考说法。
+
+也可以[直接阅读](/posts/english/grammar/?mode=read)。选读区保留句型、从句和动词表。练习草稿只留在当前页面，切换模式可以接着写，刷新或离开文章后不保留。练习不会发送、保存到服务器或自动评分。实现和旧链接迁移见[架构说明](./docs/architecture.md#英语语法的逻辑)。
 
 ## AI Agent 全景教程
 
