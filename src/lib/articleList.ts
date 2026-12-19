@@ -20,7 +20,8 @@ export function useArticleFilters() {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
   function matches({ article, category }: ArticleRow) {
-    const text = [category.label, article.title, article.description, article.featured?.summary, article.experiment?.method, article.experiment?.condition]
+    const text = [category.label, article.title, article.description, ...(article.searchTerms ?? []),
+      article.featured?.summary, article.experiment?.method, article.experiment?.condition]
       .join(' ').toLowerCase()
     return terms.every(term => text.includes(term))
   }

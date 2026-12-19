@@ -6,6 +6,8 @@ function createLike() {
   return () => ++count
 }
 
+const names = { A: '阿橘', B: '芝麻' }
+
 function counters() {
   const a = createLike()
   const b = createLike()
@@ -29,19 +31,19 @@ export function Counters() {
     const n = counter()
     display(mode === modes[1] ? { A: n, B: n } : { ...values, [id]: n })
   }
-  return <Lab activity="likes" title="两篇文章，各点几次">
+  return <Lab activity="likes" title="两只猫，各点几次">
     <Choices label="计数器" options={modes} value={mode} onChange={restart} />
     <div className="js-path">{(['A', 'B'] as const).map(id => <span key={id}>
-      <b>{id} · {values[id]} 赞</b>
-      <button onClick={() => hit(id)}>给 {id} 点赞</button>
+      <b>{names[id]} · {values[id]} 赞</b>
+      <button onClick={() => hit(id)}>给{names[id]}点赞</button>
     </span>)}</div>
     <p role="status">{mode === modes[0] ? '每点一次都从 0 开始，结果总是 1。' : mode === modes[1] ?
-      '两个按钮使用同一个 count。' : ended ? '创建函数已离开调用栈。再点一下，两个闭包仍能访问各自的 count。' : '每篇文章都拿到自己的 like，试试给 A 多点几次。'}</p>
+      '两个按钮使用同一个 count。' : ended ? '创建函数已离开调用栈。再点一下，两个闭包仍能访问各自的 count。' : '两只猫各有自己的 like，试试给阿橘多点几次。'}</p>
     <div className="lesson-controls">
-      {mode === modes[2] && <button onClick={() => end(!ended)}>{ended ? '看创建过程' : '看函数返回后'}</button>}
+      {mode === modes[2] && <button onClick={() => end(!ended)}>{ended ? '收起引用关系' : '看函数返回后'}</button>}
       <button onClick={() => restart(mode)}>重置计数</button>
     </div>
-    {ended && <div className="js-source">调用栈 createLike 已返回<br />按钮 A → like → count = {values.A}<br />按钮 B → like → count = {values.B}</div>}
+    {ended && <div className="js-source">调用栈 createLike 已返回<br />阿橘的按钮 → like → count = {values.A}<br />芝麻的按钮 → like → count = {values.B}</div>}
   </Lab>
 }
 

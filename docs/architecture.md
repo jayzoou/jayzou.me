@@ -34,7 +34,7 @@
 ## 首页、文章索引与助手
 
 - `/` 从 [catalog.ts](../src/content/catalog.ts) 已发布条目中取带 `featured` 的文章，按 `order` 升序展示。短摘要来自 `featured.summary`，实验优先显示方法名。篇数按全部已发布文章计算。
-- `/posts/` 由 [ArticleIndex](../src/component/ArticleIndex.tsx) 按目录顺序分组，包含直接进入正文的单页教程。分类与关键词存入 `category` 和 `q`。分类计数随关键词变化，清除关键词保留分类。筛选仅匹配目录字段，不请求后端或下载正文。
+- `/posts/` 由 [ArticleIndex](../src/component/ArticleIndex.tsx) 按目录顺序分组，包含直接进入正文的单页教程。分类与关键词存入 `category` 和 `q`。分类计数随关键词变化，清除关键词保留分类。筛选仅匹配目录字段，不请求后端或下载正文。可选的 `searchTerms` 让旧标题和选读主题继续参与筛选。简明JavaScript 的七个主题从 `jsChapters` 派生。
 - 首页、聚合页和通用分类页复用 [ArticleRows](../src/component/ArticleRows.tsx)。文章链接使用结尾斜杠，避免刷新时重定向丢失历史状态。`articleList` 仅允许当前分类、文章索引或精选来源。返回时恢复筛选、滚动与焦点。`useHydrated` 区分静态接管与站内切换，避免首次渲染读取历史状态导致标记不匹配。
 - `/ask/` 单独加载助手、技能预览及会话恢复。章节提问、引用返回和学习路线均跳到助手页。旧书签 `/#explore=reply` 和 `/#explore=reply-demo` 由布局替换为助手页的同名片段，保留路由状态。版本化分享仍走原解析逻辑。
 
@@ -150,11 +150,15 @@ MutationObserver 跟随局部文字和子节点变化。只有新旧数字来自
 
 同一笔订单共享配送方式和奶茶小料。查询实验从内向外组合用户选择的函数，每轮用独立缓存查询两次。结果、日志、读库次数和回放均来自实际调用。页面不请求真实商品数据。`shared/ai/chapters.ts` 将八个旧标识解析到新章节，学习路线和助手对照按章节定位。`scripts/article-redirects.ts` 在开发和静态构建中把旧链接导向相应实验，保留阅读参数，日志和代理的对比锚点指向第五节。
 
-## JavaScript 的底层逻辑
+<a id="javascript-的底层逻辑"></a>
 
-`pages/posts/js_core/Index.mdx` 是 JS 核心唯一的已发布正文。`src/component/posts/js-core/` 提供开场点赞、可点读代码、全景图、分章实验和结尾修复。实验与阅读开关用 `data-knowledge-exclude` 排除，静态正文保留示例、推导和答案。`?mode=read` 隐藏实验，同页切换保留选择并暂停播放。
+## 简明JavaScript
 
-点赞实验用两个本地对象和原生 Promise 模拟请求，读者控制服务器回复顺序。结尾对照回调读取 current 和点击时保存 target。作用域声明和并发耗时采用固定示例。`src/component/posts/event-loop/` 的两道顺序题支持逐步推演和浏览器原生回调验证。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。模型请求失败时界面标明作者提示来源，离线判题和正文解析在浏览器本地完成。
+`pages/posts/js_core/Index.mdx` 是 JS 核心唯一的已发布正文。照相馆故事使用 `heading-21` 到 `heading-23`。`src/component/posts/js-core/Studio.tsx` 用字符串、对象引用和闭包重算三份描述，`StudioArt.tsx` 用本页的 SVG 画出场景与成片。开头只显示原片，正文中的翻面实验独立改变条件。结尾的相框保留快门时的描述，取景器每次调用同一个函数查看当前场景。相册与选读区共用 `Likes.tsx` 的本地请求模型。实验与阅读开关用 `data-knowledge-exclude` 排除，静态正文保留示例、推导和答案。`?mode=read` 隐藏操作并展示原场景的三张照片，同页切换保留选择并暂停播放。
+
+选读区按四个问题分成独立的 `details[data-chapters]`，可单独引用的追问再嵌套一层。七个主题的实验和点赞回放沿用原来的 `heading-1` 到 `heading-20`。`ArticleHeadings` 在开合时更新目录和滚动定位范围。「一个赞里的 JavaScript」从点赞一节起显示在目录旁或顶部。章内跳转和 `FurtherReading` 共用 `expandChapter`，打开目标上方所有章节，兼容旧链接、学习路线和文章引用。知识快照仍包含选读正文。
+
+点赞实验用两个本地对象和原生 Promise 模拟请求，读者自己控制翻页和回复时机，对比回复时读取 current 和点击时保存对象两种做法。按编号读取的做法在正文解释。选读区可以控制两次请求的回复顺序，回放每次读取 current 的时机。作用域声明和并发耗时采用固定示例。`src/component/posts/event-loop/` 的照片实验用微任务与一秒定时器对比两次 DOM 写入和屏幕绘制。两道顺序题直接在正文 Shiki 代码上标出当前行，支持逐步推演和浏览器原生回调验证。更改示例换行时同步核对 `EventLoopSequence` 的行号。题内点拨调用 `/api/articles/event-loop/help`，服务端用预设题目 ID 查找已发布的原文章节，并将限定长度的推理交给模型。模型请求失败时界面标明作者提示来源，离线判题和正文解析在浏览器本地完成。
 
 `shared/ai/chapters.ts` 让学习路线沿用七个旧标识，页面链接和文章引用统一指向 `/posts/js_core/` 的章节。`scripts/article-redirects.ts` 与开发服务器、构建脚本共用跳转表。兼容页面标记 noindex，由浏览器转换旧章节片段并保留查询参数。没有脚本时仍能到达对应章节。两条历史空白 URL 保留 reserved 状态。
 

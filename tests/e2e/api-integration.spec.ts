@@ -26,7 +26,7 @@ test('compiled API streams the public profile and article sources through previe
     { id: expect.any(String), role: 'user', parts: [{ type: 'text', text: '有哪些关于闭包的文章？' }] },
   ])
 
-  const source = page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).first()
+  const source = page.getByRole('link', { name: /^简明JavaScript/ }).first()
   await expect(source).toHaveAttribute('href', /\/posts\/js_core\/#heading-/)
   await expect(source).toBeInViewport()
   await expect(page.getByRole('link', { name: /^词性/ })).toHaveCount(0)
@@ -48,7 +48,7 @@ test('compiled API streams the public profile and article sources through previe
   await expect(followUp.getByRole('paragraph').first()).toContainText(section)
   await expect(followUp.locator('blockquote').first()).toContainText(excerpt.split(/[。！？]/)[0].slice(0, 60))
   await source.click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('简明JavaScript')
   await page.getByRole('button', { name: 'AI 导读', exact: true }).click()
   const insight = page.getByRole('complementary', { name: '文章 AI 导读' })
   await expect(insight.locator('ol > li')).toHaveCount(3)

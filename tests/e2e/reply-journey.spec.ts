@@ -35,7 +35,7 @@ test('recording is independent, a prompt respects the draft, direct lookup is di
   await expect(panel).toContainText('跳过了模型')
   await expect(panel.getByRole('list', { name: '本轮事件' })).not.toContainText('模型调用')
   await button('找资料').click()
-  await expect(panel.getByRole('region', { name: '拆开这条回复' })).toContainText('JavaScript 的底层逻辑')
+  await expect(panel.getByRole('region', { name: '拆开这条回复' })).toContainText('简明JavaScript')
   await expect(panel).not.toContainText('公开实录')
   expect(calls).toHaveLength(1)
   await button('退出探索').click()

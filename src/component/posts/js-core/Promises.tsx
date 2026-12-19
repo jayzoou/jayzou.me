@@ -1,59 +1,59 @@
 import { useEffect, useRef, useState } from 'react'
-import { getArticle } from '../../../content/catalog'
 import { Choices, Lab, Results } from './Reading'
 import styles from './Reading.module.css'
 
-const cases = ['返回标题', '等待作者', '忘记 return', '抛出错误', '失败后返回默认标题'] as const
-type Scenario = typeof cases[number]
+const main = ['等待冲印单', '忘记 return'] as const
+const extra = ['返回片名', '抛出错误', '失败后返回默认片名'] as const
+type Scenario = typeof main[number] | typeof extra[number]
 const handlers: Record<Scenario, string> = {
-  '返回标题': 'article => article.title',
-  '等待作者': 'article => { return loadAuthor(article.authorId) }',
-  '忘记 return': 'article => { loadAuthor(article.authorId) }',
-  '抛出错误': "article => { throw new Error('标题处理失败') }",
-  '失败后返回默认标题': 'article => article.title',
+  '返回片名': 'photo => photo.title',
+  '等待冲印单': 'photo => { return loadPrint(photo.printId) }',
+  '忘记 return': 'photo => { loadPrint(photo.printId) }',
+  '抛出错误': "photo => { throw new Error('片名处理失败') }",
+  '失败后返回默认片名': 'photo => photo.title',
 }
 type Request = {
   success: () => void
   failure: () => void
-  author?: () => void
+  print?: () => void
 }
 
 export function Chain() {
-  const [scenario, setScenario] = useState<Scenario>('等待作者')
+  const [scenario, setScenario] = useState<Scenario>('等待冲印单')
   const [states, setStates] = useState<string[]>([])
-  const [author, setAuthor] = useState('')
+  const [print, setPrint] = useState('')
   const active = useRef<Request | undefined>(undefined)
   useEffect(() => () => { active.current = undefined }, [])
   function start(choice: Scenario) {
     setScenario(choice)
     setStates(['pending', 'pending', 'pending'])
-    setAuthor('')
+    setPrint('')
     const request: Request = {
-      success: () => resolve({ title: getArticle('/posts/english/grammar')?.title ?? '文章 A', authorId: 100 }),
-      failure: () => reject(new Error('文章不存在')),
+      success: () => resolve({ title: '阿橘的红围巾', printId: 17 }),
+      failure: () => reject(new Error('照片找不到了')),
     }
     active.current = request
-    let resolve: (article: { title: string; authorId: number }) => void
+    let resolve: (photo: { title: string; printId: number }) => void
     let reject: (error: Error) => void
-    const p1 = new Promise<{ title: string; authorId: number }>((ok, fail) => { resolve = ok; reject = fail })
-    function getAuthor() {
-      setAuthor('等待作者')
+    const p1 = new Promise<{ title: string; printId: number }>((ok, fail) => { resolve = ok; reject = fail })
+    function getPrint() {
+      setPrint('等待冲印单')
       return new Promise<string>(finish => {
-        request.author = () => {
-          finish('Jay')
-          setAuthor('已返回 Jay')
+        request.print = () => {
+          finish('第 17 号')
+          setPrint('冲印单已返回')
         }
       })
     }
-    const p2 = p1.then(article => {
+    const p2 = p1.then(photo => {
       if (active.current !== request) return
-      if (choice === '抛出错误') throw new Error('标题处理失败')
-      if (choice === '等待作者') return getAuthor()
-      if (choice === '忘记 return') { void getAuthor(); return }
-      return article.title
+      if (choice === '抛出错误') throw new Error('片名处理失败')
+      if (choice === '等待冲印单') return getPrint()
+      if (choice === '忘记 return') { void getPrint(); return }
+      return photo.title
     })
     const p3 = p2.catch((error: unknown) => {
-      if (choice === '失败后返回默认标题') return '文章不存在'
+      if (choice === '失败后返回默认片名') return '照片找不到了'
       throw error
     })
     function record(index: number, text: string) {
@@ -64,27 +64,38 @@ export function Chain() {
         (error: unknown) => record(index, 'rejected · ' + String(error)))
     })
   }
-  return <Lab title="手动返回文章和作者">
-    <p>p1 取文章，p2 是 then 返回的 Promise，p3 是 catch 返回的 Promise。选择一种写法就会发起一轮模拟请求。</p>
-    <Choices label="写法" options={cases} value={scenario} onChange={start} />
-    <div className="js-source">p2 = p1.then({handlers[scenario]}){'\n'}p3 = p2.catch({scenario === '失败后返回默认标题' ? "() => '文章不存在'" : 'err => { throw err }'})</div>
+  const waiting = states[0] === 'pending'
+  const result = states[1]?.split(' · ')[1]
+  return <Lab title="手动返回照片和冲印单">
+    <Choices label="写法" options={main} value={scenario} onChange={start} />
+    <div className="js-source">p2 = p1.then({handlers[scenario]})</div>
     <div className="lesson-controls">
-      <button type="button" onClick={() => start(scenario)}>{states.length ? '重新请求' : '请求文章'}</button>
-      <button type="button" disabled={states[0] !== 'pending'} onClick={() => active.current?.success()}>文章成功</button>
-      <button type="button" disabled={states[0] !== 'pending'} onClick={() => active.current?.failure()}>文章失败</button>
-      {author && <button type="button" disabled={author !== '等待作者'} onClick={() => active.current?.author?.()}>作者返回</button>}
+      <button type="button" onClick={() => start(scenario)}>{states.length ? '重新请求' : '请求照片'}</button>
+      <button type="button" disabled={!waiting} onClick={() => active.current?.success()}>照片成功</button>
+      {print && <button type="button" disabled={print !== '等待冲印单'} onClick={() => active.current?.print?.()}>冲印单返回</button>}
     </div>
-    <Results rows={['p1', 'p2', 'p3'].map((name, i) => [name, states[i] ?? '未请求'])} />
-    <p role="status">{author}{author && scenario === '忘记 return' && '，p2 没有等它。'}</p>
+    <p role="status">{!states.length ? '选一种写法，再让照片先回来。' : waiting ? '正在等照片。' :
+      scenario === '忘记 return' && print ? '下一步已经拿到 undefined。' + (print === '等待冲印单' ? '冲印单还在路上。' : '现在单子到了，也来不及了。') :
+      print === '等待冲印单' ? '照片到了，下一步还在等冲印单。' :
+      states[1]?.startsWith('rejected') && scenario === '失败后返回默认片名' ? '照片请求失败，catch 返回了默认片名「照片找不到了」。' :
+      states[1]?.startsWith('rejected') ? '请求链出错了。' + result : '下一步拿到的是' + result + '。'}</p>
+    <details>
+      <summary>看每一步的状态，试试出错时会怎样</summary>
+      <p>p1 取照片，p2 由 then 返回，p3 由 catch 返回。</p>
+      <Choices label="其他写法" options={extra} value={scenario} onChange={start} />
+      <div className="js-source">p3 = p2.catch({scenario === '失败后返回默认片名' ? "() => '照片找不到了'" : 'err => { throw err }'})</div>
+      <button type="button" disabled={!waiting} onClick={() => active.current?.failure()}>照片失败</button>
+      <Results rows={['p1', 'p2', 'p3'].map((name, i) => [name, states[i] ?? '未请求'])} />
+    </details>
   </Lab>
 }
 
-const jobs = [['正文', 800], ['评论', 600], ['推荐', 400]] as const
+const jobs = [['红围巾', 800], ['蓝围巾', 600], ['黄围巾', 400]] as const
 export function Timeline() {
   const [parallel, setParallel] = useState(false)
   const total = jobs.reduce((sum, [, ms]) => sum + ms, 0)
   const longest = Math.max(...jobs.map(([, ms]) => ms))
-  return <Lab title="同一篇文章的三个请求">
+  return <Lab title="三张底片的冲印时间">
     <Choices label="发起方式" options={['串行', '并发'] as const} value={parallel ? '并发' : '串行'}
       onChange={value => setParallel(value === '并发')} />
     <p>假设三个请求互不依赖，耗时固定。横轴从 0 到 {total} 毫秒。</p>

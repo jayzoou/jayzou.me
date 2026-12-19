@@ -1,9 +1,11 @@
+import { jsChapters } from '../../shared/ai/chapters.ts'
 import { normalizeRoute } from '../lib/pageRoutes.ts'
 
 export interface Article {
   path: string
   title: string
   description: string
+  searchTerms?: readonly string[]
   status: 'published' | 'planned' | 'reserved'
   reason?: string
   headingOffset?: number
@@ -70,8 +72,9 @@ export const categories: readonly Category[] = [
     "articles": [
       {
         "path": "/posts/js_core",
-        "title": "JavaScript 的底层逻辑",
-        "description": "给 A 点赞，怎么加到了 B？从一次错位的点赞看懂值、作用域、闭包、this、原型、Promise 与事件循环。",
+        "title": "简明JavaScript",
+        "description": "只按了一次快门，相机却吐出了三张不同的照片。跟着阿橘和芝麻，从三行代码认识对象、函数和闭包，再找回一个点错的赞。",
+        "searchTerms": ["JavaScript 的底层逻辑", "点赞", ...jsChapters.map(chapter => chapter.title)],
         "status": "published"
       },
       {

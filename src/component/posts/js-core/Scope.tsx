@@ -1,35 +1,35 @@
 import { useState } from 'react'
 import { Choices, Lab } from './Reading'
 
-const positions = ['外层', '阅读页面内'] as const
+const positions = ['外层', '二号棚内'] as const
 const declarations = ['不声明', 'var', 'let', 'const'] as const
 
 export function Lookup() {
   const [defined, setDefined] = useState<typeof positions[number]>('外层')
-  const [called, setCalled] = useState<typeof positions[number]>('阅读页面内')
-  const current = 'A'
-  const getTitle = () => current
+  const [called, setCalled] = useState<typeof positions[number]>('二号棚内')
+  const current = '阿橘'
+  const look = () => current
   function read() {
-    const current = 'B'
+    const current = '芝麻'
     const inside = () => current
-    return defined === '外层' ? getTitle() : inside()
+    return defined === '外层' ? look() : inside()
   }
   const inaccessible = defined !== '外层' && called === '外层'
-  return <Lab title="跟着 getTitle 找 current">
+  return <Lab title="跟着 look 找 current">
     <Choices label="定义位置" options={positions} value={defined} onChange={setDefined} />
     <Choices label="调用位置" options={positions} value={called} onChange={setCalled} />
     <div className="js-scope">
-      外层 <b data-lit={!inaccessible && defined === '外层'}>current = A</b>
-      {defined === '外层' && <samp>getTitle = () =&gt; current</samp>}
-      {called === '外层' && <samp>getTitle()</samp>}
+      外层 <b data-lit={!inaccessible && defined === '外层'}>current = 阿橘</b>
+      {defined === '外层' && <samp>look = () =&gt; current</samp>}
+      {called === '外层' && <samp>look()</samp>}
       <div className="js-scope">
-        阅读页面 <b data-lit={!inaccessible && defined !== '外层'}>current = B</b>
-        {defined !== '外层' && <samp>getTitle = () =&gt; current</samp>}
-        {called !== '外层' && <samp>getTitle()</samp>}
+        二号棚 <b data-lit={!inaccessible && defined !== '外层'}>current = 芝麻</b>
+        {defined !== '外层' && <samp>look = () =&gt; current</samp>}
+        {called !== '外层' && <samp>look()</samp>}
       </div>
     </div>
-    <p role="status">{inaccessible ? 'ReferenceError，外层找不到内层的 getTitle。' :
-      'getTitle → ' + defined + ' → 文章 ' + (called === '外层' ? getTitle() : read())}</p>
+    <p role="status">{inaccessible ? 'ReferenceError，外层找不到内层的 look。' :
+      'look → ' + defined + ' → ' + (called === '外层' ? look() : read())}</p>
   </Lab>
 }
 

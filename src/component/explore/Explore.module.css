@@ -163,6 +163,9 @@
   .panel[data-article="true"][data-expanded="false"] { max-height: min(65dvh, max(56dvh, 27rem)); }
   .panel[data-article="true"] .tabs { margin-top: .4rem; }
   .panel[data-article="true"] .articleFlow { padding-top: .55rem; }
+  body:has(.panel[data-article="true"][data-folded="true"]) :global(.content-with-toc) {
+    padding-bottom: calc(var(--control-height) + var(--space-md) + env(safe-area-inset-bottom));
+  }
   body:has(.panel[data-article="true"][data-folded="false"]) :global(.content-with-toc) { padding-bottom: 65dvh; }
   body:has(.panel) :global(.site-layout-ask):has(:global(.is-conversation)) { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
   body:has(.panel[data-folded="false"]) :global(.site-layout-ask):has(:global(.is-conversation)) { padding-bottom: 48dvh; }

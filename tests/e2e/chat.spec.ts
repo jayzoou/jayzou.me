@@ -21,7 +21,7 @@ test('resume cards restore without replaying tools, and new chat finds article s
   await page.getByRole('button', { name: '新对话', exact: true }).click()
   await page.getByLabel('向 Jay 的助手提问').fill('有哪些关于闭包的文章？')
   await page.getByRole('button', { name: '发送' }).click()
-  const source = page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).first()
+  const source = page.getByRole('link', { name: /^简明JavaScript/ }).first()
   await expect(source).toBeVisible()
   await expect(source).toHaveAttribute('href', /\/posts\/js_core\/#heading-/)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
@@ -32,10 +32,10 @@ test('resume cards restore without replaying tools, and new chat finds article s
   const beforeNavigation = requests
   await source.click()
   await expect(page).toHaveURL(/\/posts\/js_core\/#heading-/)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('简明JavaScript')
   await expect(page.locator('html')).toHaveAttribute('data-spa-probe', 'true')
   await page.goBack()
-  await expect(page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /^简明JavaScript/ }).first()).toBeVisible()
   expect(requests).toBe(beforeNavigation)
 })
 
@@ -226,7 +226,7 @@ test.describe('rate-limited chat', () => {
     await expect(page.getByText('这里是已收到的一半。', { exact: true })).toBeVisible()
     await expect(retry).toBeEnabled()
     await retry.click()
-    await expect(page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /^简明JavaScript/ }).first()).toBeVisible()
     await expect(page.getByText('这里是已收到的一半。', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('article', { name: '你的消息' })).toHaveCount(1)
   })
@@ -238,7 +238,7 @@ test('article insight renders three points and a scoped diagram', async ({ page,
   await page.goto('/posts/js_core/')
   const open = page.getByRole('button', { name: 'AI 导读', exact: true })
   if (isMobile) {
-    await page.getByRole('region', { name: '读懂点赞代码' }).scrollIntoViewIfNeeded()
+    await page.getByRole('region', { name: '相册里的赞' }).scrollIntoViewIfNeeded()
     await expect(open).toBeInViewport()
   }
   await open.click()
@@ -292,7 +292,7 @@ test('stop discards a late response and the next conversation remains clean', as
   await page.getByRole('button', { name: '新对话', exact: true }).click()
   await page.locator('#chat-input').fill('有哪些关于闭包的文章？')
   await page.getByRole('button', { name: '发送', exact: true }).click()
-  await expect(page.getByRole('link', { name: /^JavaScript 的底层逻辑/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /^简明JavaScript/ }).first()).toBeVisible()
   await expect(page.getByText('迟到的回复')).toHaveCount(0)
 })
 

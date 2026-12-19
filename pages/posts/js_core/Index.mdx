@@ -2,32 +2,727 @@ import { Link } from 'react-router-dom'
 import { ClickEntry } from '../../../src/component/posts/click/Entry'
 import { Heading2, Heading3 } from '../../../src/component/HeadingAnchor'
 import { Reading, Experiment } from '../../../src/component/posts/js-core/Reading'
-import { Opening, RepairBlog } from '../../../src/component/posts/js-core/Likes'
-import { CodeMap } from '../../../src/component/posts/js-core/Overview'
-import { Quantity, CopyArticle, Predict } from '../../../src/component/posts/js-core/Values'
+import { Album, ReplyChallenge, Replay } from '../../../src/component/posts/js-core/Likes'
+import { CameraLab, ContactSheet, PhotoLab, Viewfinder } from '../../../src/component/posts/js-core/Studio'
+import { CodeMap, FurtherReading, StudioChapter, FollowUp } from '../../../src/component/posts/js-core/Overview'
+import { Quantity, CopyPhoto, Predict } from '../../../src/component/posts/js-core/Values'
 import { Lookup, BeforeDeclaration } from '../../../src/component/posts/js-core/Scope'
 import { Counters, LoopButtons, Life } from '../../../src/component/posts/js-core/Closure'
-import { Receiver, Repair } from '../../../src/component/posts/js-core/Receiver'
+import { Pose, Receiver, Repair } from '../../../src/component/posts/js-core/Receiver'
 import { LookupChain, Comments } from '../../../src/component/posts/js-core/Prototype'
 import { Chain, Timeline } from '../../../src/component/posts/js-core/Promises'
 import EventLoopSequence from '../../../src/component/posts/event-loop/EventLoopSequence'
 import EventLoopPaint from '../../../src/component/posts/event-loop/EventLoopPaint'
 import EventLoopHelp from '../../../src/component/posts/event-loop/EventLoopHelp'
 
-# JavaScript 的底层逻辑
+# 简明JavaScript
 
 <Reading>
 
-<Experiment><Opening /></Experiment>
+<div className="js-lead">
 
-阿橘给博客加了个点赞按钮。你正在读 A，点了一下，接着打开 B。等服务器回复，A 还是 1 个赞，B 却从 8 变成了 9。
+阿橘肯戴红围巾了。
 
-服务器收到的明明是 A。猜猜这几行代码里，哪一个名字被读了两次？
+这事我跟它商量了一个冬天。说好只拍一张，快门一响就换芝麻上来。
+
+行。你来拍，我按住围巾。
+
+</div>
+
+<CameraLab />
+
+咔嚓。芝麻坐上凳子。我蹲在镜头外，给阿橘解下那条扎脖子的红围巾，换回它平时戴的蓝围巾。
+
+快门只响过一次。相机却往外吐了三张照片。
+
+<ContactSheet />
+
+第一张是红围巾的阿橘。这张我认。
+
+第三张是黄围巾的芝麻。拍照那会儿它还在旁边排队呢。难道我碰到了延时拍摄？
+
+第二张我看了三遍。
+
+阿橘戴着蓝围巾，端端正正地坐在凳子上。
+
+可它换上蓝围巾以后，**压根儿没坐过那张凳子。**
+
+<Heading2 id="heading-21">按下快门时，JavaScript 记住了什么？</Heading2>
+
+这台相机是我用 JavaScript 写的。说来有点丢人，它只会拼图。给它「阿橘，红围巾」这么一行字，它就把橘猫、红围巾和凳子拼到一起。
+
+代码里用 `current` 表示凳子上的猫，谁坐上来就换成谁。问它一句 `current.pose()`，它就会报上自己的名字和围巾颜色。
+
+按下快门的那一刻，相机接连做了三件事。第一次看这种代码，试试先读等号右边。
+
+```js
+const photo = current.pose()
+const cat = current
+const look = () => current.pose()
+```
+
+第一行右边的 `current.pose()` 当场就问了。阿橘回答「阿橘，红围巾」。左边的 `const photo` 给这行字起了个名字，叫 `photo`。
+
+`photo`、`cat`、`look` 都是我取的名字。你爱叫它们 `a`、`b`、`c` 也行。
+
+后来我把红围巾扔进了洗衣机。洗衣机管不着 `photo` 里的那行字。
+
+第二行少了个 `.pose()`。想象你伸手指着阿橘。它跳下凳子，你的手指也跟着它走。
+
+`const cat = current` 只在按快门时执行过一次。芝麻坐上来，程序没回头再执行一遍。现在 `current` 指着芝麻，`cat` 还指着阿橘。
+
+等到出片，我才问 `cat.pose()`。阿橘低头看了看。
+
+「阿橘，蓝围巾。」
+
+在 JavaScript 里，我用一个**对象**表示一只猫。换猫，改了 `current` 的指向。换围巾，改了阿橘的一个**属性**。
+
+第二张照片记住了**哪只猫**。至于猫穿什么，留到了出片时才问。
+
+<Heading2 id="heading-22">第三张照片为什么是芝麻？</Heading2>
+
+第三张最省事。按下快门时，它连猫都没挑。
+
+把第一行和第三行单独拎出来。右边只差一对括号和一个小箭头。
+
+```js
+const photo = current.pose()
+const look = () => current.pose()
+```
+
+我问你「凳子上是谁」，你可以回答「阿橘」。你也可以递给我一张纸条，上面写着「想知道的时候，自己抬头看」。
+
+多了一个 `() =>`，「现在就问」变成了「记下问法，留着以后用」。这张纸条在代码里叫**函数**。等程序执行到 `look()`，才照着它做。
+
+出片时，`look()` 去读 `current`。芝麻已经坐得腿都麻了。
+
+哪怕把纸条递给别人，`look` 仍然找得到原来的变量 `current`。**变量还是那个变量，里面的值可以变。** 这就是理解闭包的一个好起点。
+
+我在照片背后记下了两件事。按快门时存了什么？出片时又读了什么？
+
+<PhotoLab>
+
+<div className="js-notes">
+
+第一张，**已经知道答案。**<br />
+`photo = current.pose()` → `photo`
+
+第二张，**已经知道要问谁。**<br />
+`cat = current` → `cat.pose()`
+
+第三张，**只记得去哪里问。**<br />
+`look = () => current.pose()` → `look()`
+
+</div>
+
+</PhotoLab>
+
+到这里，我们已经让 JavaScript 记住过三样东西了。一句话，一只猫，还有一件以后才要做的事。
+
+第三样尤其有意思。**一件要做的事，也能像一段文字那样，存起来，递给别人。** 在 JavaScript 里，函数也是值。
+
+你每天点的许多按钮就是这么工作的。开头那颗快门，假如拍照的函数叫 `shoot`，我就这样把它交给浏览器。
+
+```js
+button.addEventListener(
+  'click', shoot
+)
+```
+
+假如我递过去的是 `shoot()`，页面在装按钮的时候就拍完了。递过去的是 `shoot`，拍照的时机才轮得到你来决定。
+
+<Heading2 id="heading-23">给阿橘点赞，怎么加到了芝麻身上？</Heading2>
+
+我挑了两张照片发上网。给阿橘点了个赞，顺手划到芝麻那一页。等了一会儿，芝麻多了一个赞。
+
+我把请求记录翻出来看了两遍。服务器收到的编号，确实是阿橘的。
+
+这回凳子换成了屏幕，`current` 表示你正在看的猫。
+
+```js
+function like() {
+  save(current.id).then(() => {
+    current.like()
+  })
+}
+```
+
+顺着代码念一遍。先把眼前这只猫的编号发给服务器。服务器说「存好了」以后，给眼前这只猫加一赞。
+
+念到第二个「眼前」的时候，抬一下头。
+
+读这句话只要一口气，程序里的两个「眼前」之间，够你把整本相册翻完。
+
+这里 `save` 给你一个 **Promise**，用来得知这次保存的结果。`.then` 收下你递来的函数，等保存成功再安排它运行。浏览器在这段时间里还能处理你的划屏，把 `current` 换成芝麻。
+
+<Experiment>
+
+给阿橘点个赞。你来决定先翻页，还是先让服务器回复。换个顺序再试试。
+
+<Album />
+
+</Experiment>
+
+要是我给阿橘点赞，趁回复还没到，先划到芝麻，再偷偷划回阿橘呢？
+
+这回赞归阿橘。服务器两次存的都是阿橘的编号，**网页给谁改数字，却取决于回复时的 `current`。** 中途翻过几页，它压根儿没问。
+
+怎么让阿橘稳稳拿到这个赞？我用了第二张照片的办法。点下去就认准这只猫。
+
+```js
+function like() {
+  const cat = current
+  save(cat.id).then(() => {
+    cat.like()
+  })
+}
+```
+
+你看，那个小箭头还在。
+
+我们依然要等服务器回复。**这一次，等的是消息。至于赞给谁，早就决定好了。**
+
+每次点击都有自己的 `cat`。你爱翻几页翻几页。
+
+第一张照片的办法也行。点击时记下阿橘的编号。哪怕中途重新加载了整本相册，等回复到了，还能按编号找到它。
+
+---
+
+我喜欢用 JavaScript 写网页，有一半是因为这个。我写下 `shoot` 的时候，知道快门一响会发生什么。你会盯着阿橘看多久，会不会按，按完会不会再来一次，我一概不知道。
+
+**代码可以提前写完，故事要等你来了才能发生。**
+
+临关门，我把第一张照片装进相框。第二张的办法拿去修了点赞。第三张连拍的是谁都没个准，我正准备把那行代码删掉。
+
+店员拦住了我。
+
+「留着呀。相机还缺个取景器呢。」
+
+```js
+const look = () => current.pose()
+```
+
+<Viewfinder />
+
+谁坐在凳子上，取景器里就有谁。
+
+相框里的阿橘，依然戴着那条红围巾。
+
+<FurtherReading>
+
+<StudioChapter title="第一张照片为什么不会变？" topics="值、类型和对象的复制">
+
+<Heading2 id="heading-1">换一条围巾，还是改一个字？</Heading2>
+
+拍照时，`pose()` 已经把名字和颜色拼成了一行字。换了围巾，阿橘下次会给出新的回答，先前那句话却不会自己改口。
+
+要是直接改那行字呢？
+
+```js
+const photo = '阿橘，红围巾'
+const retouched = photo.replace('红', '蓝')
+```
+
+`photo` 里还是红围巾。字符串是不可变的原始值，`replace` 给我一份新结果，蓝围巾在 `retouched` 里。
+
+再看第二张。给同一个对象多起个名字，会怎样？
+
+```js
+const cat = current
+cat.scarf = '蓝围巾'
+```
+
+`const` 管的是名字。不能再给 `cat` 赋另一个值，照样能改它指向的对象。只要阿橘还坐在凳子上，读 `current.scarf` 也会得到蓝围巾。
+
+我给照片的记录 `record` 做了个备份 `backup`。记录里面有一份点赞统计，叫 `stats`。在备份上点个赞，原图的赞数也跟着变了。
+
+<CopyPhoto />
+
+`backup = record` 复制了引用，两边指向同一份记录。写成 `{ ...record }`，外层分开了，里面的统计对象 `stats` 还共用着。连它也单独复制一份，这次的赞才只出现在备份上。
+
+<details>
+<summary>加洗一张，怎么变成了十一张？</summary>
+
+冲印张数里填了 1，按一下加号，显示的居然是 11。
+
+<Quantity />
+
+输入框的 `value` 是字符串。`"1" + 1` 拼成了 `"11"`，和 `pose()` 拼接名字和围巾用的是同一个加号。先转成数字，`Number("1") + 1` 才是 2。
+
+</details>
+
+<details>
+<summary>空相册怎么也算「有」？</summary>
+
+`if (photos)` 检查这个值在条件里算真还是假。数组是对象，空数组也算真。想知道相册里有没有照片，查 `photos.length`。
+
+两本刚买的空相册看起来一模一样，终究是两本。`[] === []` 得到 false。换成宽松相等 `==`，两边类型不同时还可能先做转换。
+
+<Experiment>
+  <details>
+    <summary>再猜四个表达式的结果</summary>
+    <p>猜错也没关系。平时写程序，我也尽量不让电脑替我猜类型。</p>
+    <Predict />
+  </details>
+</Experiment>
+
+</details>
+
+</StudioChapter>
+
+<StudioChapter title="第三张照片怎么还找得到凳子？" topics="作用域、调用栈和闭包">
+
+<Heading2 id="heading-2">隔壁也摆了一张凳子</Heading2>
+
+店里开了二号棚。阿橘坐在外面，芝麻坐在二号棚。两边各有一个叫 `current` 的变量。
+
+我在外面写好纸条 `look`，递进二号棚。店员在里面照着纸条念，会念出谁的名字？
+
+```js
+const current = '阿橘'
+const look = () => current
+
+function secondRoom() {
+  const current = '芝麻'
+  return look()
+}
+```
+
+<Lookup />
+
+只把调用位置挪进二号棚，读到的依然是阿橘。把函数也写在二号棚里，再在里面叫它，才会读到芝麻。
+
+反过来呢？纸条只留在二号棚里，外面的人连这张纸条都找不到。你会看到 `ReferenceError`。
+
+**在哪里写下函数，决定了它到哪里找变量。** 这叫词法作用域。
+
+执行 `secondRoom()` 时，遇到 `look()`，先去执行 `look`，等它返回再接着往下走。这样一层层记下执行位置和现场的，就是调用栈。
+
+调用栈告诉你念完要回哪儿，词法作用域告诉你该看哪张凳子。
+
+<Heading2 id="heading-3">函数返回了，闭包能记住什么？</Heading2>
+
+我给两只猫各做了一个点赞按钮。阿橘收了一下午的赞，数字始终是 1。
+
+```js
+function like() {
+  let count = 0
+  return ++count
+}
+```
+
+每次点，都会先把数字归零。把变量移到外面呢？数字终于会累加，可两个点赞按钮都读写同一个 count，给阿橘加赞，芝麻的数字也会一起变。
+
+<Heading3 id="heading-9">两只猫，各自计数</Heading3>
+
+在做按钮时把数字归零。等人来点的时候，只管往上加。
+
+```js
+function createLike() {
+  let count = 0
+  return () => ++count
+}
+
+const likeOrange = createLike()
+const likeSesame = createLike()
+```
+
+<Counters />
+
+两次调用 `createLike()`，代码相同，创建的却是两份变量。函数早已返回，调用栈里也没有它了。两个按钮上的函数却还能各自找到当时的 `count`。函数和它能访问的词法环境一起构成了**闭包**。
+
+回头看第三张照片。`look` 一直能找到同一个 `current`，坐在凳子上的猫却可以换。
+
+<FollowUp title="变量声明之前能读吗？">
+
+<Heading3 id="heading-17">暂时性死区</Heading3>
+
+外层的 `discount` 是 0.9。函数里面先读它，后面才写 `let discount = 0.8`，会读到外面的九折吗？
+
+<BeforeDeclaration />
+
+`let` 和 `const` 在这个块里已经占住了名字，执行到声明之前还不能读。这段范围叫暂时性死区（TDZ），读取会抛出 ReferenceError。`var` 的局部绑定起初是 undefined。只有内层没有声明同名变量时，才继续向外查找。
+
+</FollowUp>
+
+<FollowUp title="循环里用 var 和 let 有什么区别？">
+
+<Heading3 id="heading-15">为什么三个按钮都打印 3？</Heading3>
+
+```js
+for (var i = 0; i < 3; i++) {
+  buttons[i].onclick = () => console.log(i)
+}
+```
+
+<LoopButtons />
+
+循环中用 var 注册三个按钮，回调共用一个 i。最后一次判断时 i 已经变成 3，循环结束后再点击，读到的全是 3。把 var 换成 let，每轮都有自己的绑定，按钮分别读到 0、1、2。
+
+</FollowUp>
+
+<FollowUp title="闭包里的变量什么时候会被回收？">
+
+<Heading3 id="heading-12">关掉相册后，点赞数还在吗？</Heading3>
+
+假如两张照片贴在博客上。关掉文章，回到列表，点赞按钮从页面上移除了。它记住的数字也一起消失了吗？
+
+<Life />
+
+只要同一个页面的缓存里还留着点赞函数，就还能通过它访问 count。等这些引用都不可达，垃圾回收器才有机会释放相关内存。想让读者明天重新打开相册还能看到赞数，就得把数字存到浏览器或服务器里。
+
+</FollowUp>
+
+</StudioChapter>
+
+<StudioChapter title="两只猫为什么会用同一个方法？" topics="this、原型和 class">
+
+<Heading2 id="heading-4">台词里的「我」是谁？</Heading2>
+
+还记得 `current.pose()` 吗？我一直没给你看过猫的台词。
+
+```js
+function pose() {
+  return this.name + '，' + this.scarf
+}
+```
+
+里面连一个猫名都没有。只有两处 `this`，读作「我」。把我的名字、一个逗号、我的围巾拼起来，说给你听。
+
+我给阿橘起了个短名 `a`，芝麻叫 `b`。让它俩各念一遍。
+
+<Pose />
+
+写下 `a.pose()`，这次的「我」就是阿橘。换成 `b.pose()`，同一句台词就念出了「芝麻，黄围巾」。
+
+像这样调用普通方法，**看点号左边是谁，就知道这次的 `this` 是谁。**
+
+<FollowUp title="把方法交给按钮，谁来当这个「我」？">
+
+<Heading3 id="heading-19">点击时的 this</Heading3>
+
+回到那个赞。阿橘有个给自己加赞的方法 `a.like()`。要是我把它单独取出来呢？
+
+```js
+const like = a.like
+like()
+```
+
+<Receiver />
+
+单独执行 `like()`，前面没有 `a.` 了。在这里的严格模式下，`this` 是 undefined，读它的属性会报错。
+
+那给阿橘装按钮的时候，`button.addEventListener('click', …)` 最后该填什么？
+
+<Repair />
+
+填 `a.like`，交出去的只有函数。浏览器调用这个普通监听函数时，会让按钮当 `this`。填 `a.like()`，我还没装好按钮，阿橘已经给自己点了个赞。
+
+填 `() => a.like()`，等点击发生才执行里面的 `a.like()`。箭头函数没有自己的 `this`，这里给阿橘加赞，靠的是里面那个 `a.`。
+
+<details>
+<summary>如果我偏要指定由阿橘来执行呢？</summary>
+
+`like.call(a)` 可以指定这一次的 `this`。`apply` 也可以，只是把参数装进数组里传进去。
+
+`const bound = like.bind(a)` 得到一个新函数，已经替阿橘留好了位置。再用 `bound.call(b)` 调用，原函数里的 `this` 依旧是阿橘。
+
+<Receiver advanced />
+
+</details>
+
+</FollowUp>
+
+<Heading2 id="heading-5">同一句台词，要抄两份吗？</Heading2>
+
+每只猫有自己的名字、自己的围巾。台词可以共用。JavaScript 允许我们给两只猫指定同一个对象当**原型**，把 `pose` 放在上面。
+
+找 `a.pose` 时，先看阿橘自己有没有。没有，就去原型上找。原型还可以有自己的原型，这样一路找下去，就是沿着原型链找属性。
+
+**找台词可以去别处找，念台词的还是点号左边那只猫。** 所以 `a.pose()` 报的是阿橘的名字，哪怕 `pose` 是在原型上找到的。
+
+<details>
+<summary>要是自己和原型上都有同名的方法呢？</summary>
+
+用点赞来试试。给两只猫共用的 `like` 每次加 1 赞。再给阿橘偷偷写一个，每次加 2 赞。
+
+```js
+const catMethods = {
+  like() { this.count++ }
+}
+const a = Object.create(catMethods)
+a.count = 0
+```
+
+`Object.create(catMethods)` 创建一个以 `catMethods` 为原型的对象。
+
+<LookupChain />
+
+第一次找到就停。阿橘有自己的 `like` 时，只执行它自己的那一份。一直走到 null 都找不到，普通属性读取就得到 undefined。
+
+</details>
+
+<Heading3 id="heading-10">用 class 给新来的猫办张卡</Heading3>
+
+以后每来一只猫，只填名字和围巾就行。把这张空白的卡和那句台词写在一起，就有了下面这个 `class`。
+
+```js
+class Cat {
+  constructor(name, scarf) {
+    this.name = name
+    this.scarf = scarf
+  }
+
+  pose() {
+    return this.name + '，' + this.scarf
+  }
+}
+
+const a = new Cat('阿橘', '红围巾')
+const b = new Cat('芝麻', '黄围巾')
+```
+
+每次 `new Cat(...)` 都会创建一只猫，叫作一个实例。`constructor` 负责给它填好资料。共用的 `pose` 在哪儿？就在它们的原型 `Cat.prototype` 上。
+
+```js
+a.pose()           // 阿橘，红围巾
+b.pose()           // 芝麻，黄围巾
+a.pose === b.pose  // true
+```
+
+最后一行问的是「两只猫用的真是同一个函数吗？」`true`。还真是。
+
+<details>
+<summary>instanceof 怎么认出它是一只 Cat？</summary>
+
+通常的 `a instanceof Cat` 会沿 a 的原型链寻找当前的 `Cat.prototype`。这里第一层就找到了。
+
+</details>
+
+<FollowUp title="能共用台词，也能共用留言簿吗？">
+
+<Heading3 id="heading-18">夸阿橘的留言，芝麻怎么也收到了？</Heading3>
+
+留言写着「红围巾真好看」。芝麻低头看了看自己那条黄的。
+
+<Comments />
+
+把评论数组放在原型上，两只猫拿到的就是同一个数组。给阿橘的 `comments` 追加一条评论，芝麻那边也看得到。
+
+把 `this.comments = []` 写进 `constructor`，每只猫就有了自己的空白留言簿。
+
+</FollowUp>
+
+</StudioChapter>
+
+<StudioChapter title="照片都好了，为什么还要等？" topics="回调、Promise、事件循环和屏幕绘制">
+
+<Heading2 id="heading-6">相册等了五秒，你等了吗？</Heading2>
+
+阿橘那张原图太大，下载要五秒。你等了半秒就划去看芝麻。又过了四秒半，阿橘的照片才到。
+
+这网页到底等没等？
+
+```js
+loadPhoto().then(showPhoto)
+```
+
+这里 `loadPhoto()` 开始下载，交回来一个 **Promise**，代表这次下载的结果。照片没到，状态是 pending。成功变成 fulfilled，失败变成 rejected。一旦成功或失败，结果就定下来了。
+
+`showPhoto` 是我们交出去的回调。它得等照片下载成功才能拿到照片。登记好回调，这段代码就可以结束了，浏览器腾出手来处理你划向芝麻的动作。
+
+和快门很像。我们把 `shoot` 交给按钮，等一次点击。把 `showPhoto` 交给 `then`，等一个成功的结果。
+
+如果照片早就下载好了呢？
+
+<Heading2 id="heading-7">照片已经好了，谁还在排队？</Heading2>
+
+我要给照片填个名字。照片就在手边，用 `Promise.resolve` 把现成的名字交出去。
+
+`console.log` 会把括号里的内容打印到浏览器的控制台。猜猜下面哪一行先打印出来？
+
+```js
+let caption = '还没填'
+
+Promise.resolve('阿橘').then(name => {
+  caption = name
+  console.log(caption)
+})
+
+console.log(caption)
+```
+
+先「还没填」，再「阿橘」。
+
+照片早就好了。等着的是**用照片的那个函数**。即使 Promise 已经成功，`then` 也会把回调排进微任务队列。眼前这段同步代码会先跑完。
+
+浏览器靠**事件循环**协调这些事。一个任务结束后，通常会先清空微任务队列，再考虑绘制和后面的任务。
+
+回到那个赞。要是 `save` 直接返回一个已经成功的 Promise，回调就赶得上在下一次划屏前执行。要是请求还在路上，成功回调连队都没排上，你就有时间把阿橘划走。
+
+<Heading3 id="heading-14">页面改了两次，为什么只看见一次？</Heading3>
+
+刚才的两个词都出现在了控制台里。把它们依次写到照片下面，你来得及看见「还没填」吗？
+
+<Experiment>
+  <EventLoopPaint />
+  <EventLoopHelp exercise="paint" />
+</Experiment>
+
+两种写法都先写「还没填」，再写「阿橘」。差别在于什么时候写第二遍。
+
+马上填好，第二遍就写在微任务里。浏览器先处理完微任务，等它准备画这一帧，名字已经是「阿橘」了。
+
+等一秒再填，浏览器中间就有机会画出「还没填」。**改好页面里的内容（DOM），和把它画到屏幕上，是两件事。**
+
+<Link to="/posts/vue/#heading-5">Vue 的 nextTick</Link> 能等到 DOM 更新，却不能保证你已经看到新的画面。购物车里的[「结算中」也这样消失过](/posts/frontend/rendering/#heading-26)。
+
+<ClickEntry from="js" />
+
+<FollowUp title="挑战一下任务和微任务的执行顺序">
+
+<Heading3 id="heading-8">微任务和定时器，谁先执行？</Heading3>
+
+`queueMicrotask` 把回调加到微任务队尾。`setTimeout` 登记的是后续任务。延迟设成 0，它能抢到微任务前面吗？
+
+<EventLoopSequence>
+
+```js
+console.log('A')
+setTimeout(() => {
+  console.log('E')
+}, 0)
+Promise.resolve().then(() => {
+  console.log('C')
+})
+queueMicrotask(() => {
+  console.log('D')
+})
+console.log('B')
+```
+
+</EventLoopSequence>
+
+**A → B → C → D → E**
+
+A 和 B 在同步脚本里打印。当前任务结束后，微任务检查点会处理 C、D，这个例子里最后才执行定时器回调 E。如果换成还没完成的网络请求，定时器就可能先执行。
+
+<details>
+<summary>如果 C 执行时又添加了一个 F 呢？</summary>
+
+这次多看一眼打印 C 后面的那三行。F 会插到 D 前面去吗？
+
+<EventLoopSequence nested>
+
+```js
+console.log('A')
+setTimeout(() => {
+  console.log('E')
+}, 0)
+Promise.resolve().then(() => {
+  console.log('C')
+  queueMicrotask(() => {
+    console.log('F')
+  })
+})
+queueMicrotask(() => {
+  console.log('D')
+})
+console.log('B')
+```
+
+</EventLoopSequence>
+
+**A → B → C → D → F → E**
+
+C 打印完再用 `queueMicrotask` 追加 F。此时 D 已经在队列中，F 只好排在 D 后面。
+
+</details>
+
+</FollowUp>
+
+<FollowUp title="少写一个 return，后面还能等到结果吗？">
+
+<Heading3 id="heading-16">Promise 链里少写一个 return</Heading3>
+
+取件时，先查照片，再按照片上的编号查冲印单。想让下一个 `then` 拿到单子，就得把查单的请求返回给这条链。
+
+```js
+loadPhoto()
+  .then(photo => {
+    return loadPrint(photo.printId)
+  })
+  .then(showTicket)
+```
+
+`then` 会返回一个新的 Promise。如果回调返回了冲印单请求，后面的步骤会跟着等。箭头函数用了大括号却忘了写 return，这个回调就返回 undefined。单子还在路上，下一个 then 已经收到了 undefined。
+
+<Chain />
+
+抛出错误会让下一步拒绝。后面的 `catch` 可以返回一个默认值，让后续步骤继续，也可以把错误再抛出去。
+
+<details>
+<summary>改用 await 怎么写？</summary>
+
+```js
+async function collect() {
+  const photo = await loadPhoto()
+  const ticket = await loadPrint(photo.printId)
+  showTicket(ticket)
+}
+```
+
+`await` 暂停这个异步函数后面的部分。你仍然能划走，去看芝麻。
+
+</details>
+
+</FollowUp>
+
+<FollowUp title="三张照片能不能同时洗？">
+
+<Heading3 id="heading-11">并发请求和结果顺序</Heading3>
+
+红围巾、蓝围巾、黄围巾，三张底片互不依赖。要是有三台机器，可以同时开工。
+
+<Timeline />
+
+三份请求一起发出，`Promise.all` 在全部成功时按输入顺序给出结果。就算黄围巾最先洗好，也能排在第三。只要有一项拒绝，整体就会拒绝。
+
+一张洗坏了，还想把另外两张带回家？用 `Promise.allSettled`。它会等三项全都结束，逐项记录成功值或失败原因。
+
+</FollowUp>
+
+<FollowUp title="先有结果和先成功，差在哪儿？">
+
+<Heading3 id="heading-13">Promise.race 和 Promise.any</Heading3>
+
+同一张照片，发给两家店冲印。西街店先回复「机器坏了」，东街店过一会儿才回复「洗好了」。
+
+`Promise.race` 采用最先落定的结果，包括失败。你先收到西街店的失败消息。`Promise.any` 会等到东街店成功，两边都失败时才会以 AggregateError 拒绝。哪边先给结果，都不会自动取消另一家的订单。
+
+</FollowUp>
+
+<FollowUp title="让两只猫的点赞回复倒着到达">
+
+<Heading3 id="heading-20">芝麻的赞先回来，阿橘的呢？</Heading3>
+
+先给阿橘点赞，再翻到芝麻，给它也点一个。这回服务器先回了芝麻。
+
+账本上应该一猫一个。要是两次回调都去看屏幕上的猫呢？
+
+<ReplyChallenge />
+
+如果收到两份回复时屏幕上都是芝麻，两个赞都会加给芝麻。要让它们各归各位，得在每次点击时记下各自的目标。
+
+<details>
+<summary>慢放刚才发生的事</summary>
+
+把阿橘那次点赞单独拎出来。先点代码看看，再往下逐步回放。
 
 <CodeMap>
 
 ```js
-let current = articleA
+let current = orange
 
 function likeCurrent() {
   save(current.id).then(() => {
@@ -38,271 +733,9 @@ function likeCurrent() {
 
 </CodeMap>
 
-`current` 表示正在读的文章，`save` 发出请求，`like` 给一篇文章加一赞。为了看清问题，我们先省略把数字写回页面的代码。实验里的请求都在本地模拟。
-
-把这几行拆开，只问四件事。**值是什么？变量从哪来？操作的是谁？何时执行？** 每章可以单独试。最后我们再把它拼起来。
-
-<Heading2 id="heading-1">01　变量里装了什么？</Heading2>
-
-先把服务器放一边。阿橘想用输入框设置初始赞数。填了个 1，加一，竟然变成 11。
-
-<Quantity />
-
-输入框的 `value` 是字符串。`"1" + 1` 把两段文字拼成了 `"11"`。写成 `Number("1") + 1` 才得到数字 2。减号没有拼接文字的用法，所以 `"1" - 1` 会得到 0。空字符串也能转成 0，做表单时还要单独校验。
-
-换成文章对象，问题又不一样了。阿橘给文章做了个备份，想在备份上试一下点赞。原文会变吗？
-
-<CopyArticle />
-
-`backup = post` 复制了引用。两条路通向同一篇文章。只把外层对象展开复制，里面的 `stats` 仍然可以是同一个对象。
-
-**给变量换一个值，和沿着变量找到对象、修改它的属性，是两件事。** 切换文章做的是前一件，点赞做的是后一件。
-
-<details>
-<summary>再看看空数组、真假值和相等比较</summary>
-
-JavaScript 有七种原始类型，分别是 undefined、null、boolean、number、bigint、string 和 symbol。其余是对象，包括数组和函数。`typeof null` 返回 `"object"` 是历史遗留行为。判断数组可以用 `Array.isArray`。
-
-数组在条件判断中为真，空数组也一样。要看有没有文章，检查 `list.length`。`[] == 0` 会经历类型转换，空数组先转成空字符串，随后转成 0。两个独立创建的空数组身份不同，`[] === []` 为假。两个字符串比较大小时按字符顺序比较，所以 `"2" > "10"` 为真。
-
-<Predict />
+<Experiment><Replay /></Experiment>
 
 </details>
-
-<Heading2 id="heading-2">02　同名变量，用哪个？</Heading2>
-
-外层正在读 A，阅读页面里又有一个同名的 `current` 指向 B。现在调用 `getTitle()`，会读到谁？
-
-先只换调用位置，再把函数定义挪到里面。外层和阅读页面各有一层作用域。
-
-<Lookup />
-
-函数在哪里定义，决定了它可以沿哪些外层环境找变量。这叫**词法作用域**。在外层定义的函数，搬到里面调用，依旧读到 A。把定义也移进去，内层的同名变量才会遮住外层的 A。
-
-每次调用函数，都会为这一次执行准备参数和局部变量等信息。可以把它想成一张临时工作单，叫执行上下文。调用另一个函数时，新的工作单压到调用栈顶。执行结束，回到上一层。**调用栈帮你找回去的地方，词法作用域帮你找变量。**
-
-<Heading3 id="heading-17">声明前能读吗？</Heading3>
-
-全店有个九折的 `discount`，会员函数后面又写了一个八折的 `discount`。先读、后声明，会退回去用九折吗？
-
-<BeforeDeclaration />
-
-`let` 和 `const` 在这个块里已经占住了名字，执行到声明之前还不能读。这段范围叫暂时性死区（TDZ），读取会抛出 ReferenceError。`var` 的局部绑定起初是 undefined。只有内层没有声明同名变量时，才继续向外查找。这也解释了常说的变量提升。
-
-<Heading2 id="heading-3">03　闭包能记住什么？</Heading2>
-
-先做个最小的点赞按钮。下面的 `like` 每次被调用，都从 0 开始。连点三次，三次都只会得到 1。
-
-```js
-function like() {
-  let count = 0
-  return ++count
-}
-```
-
-把变量移到函数外，数字终于会累加。可是两个点赞按钮都读写同一个 count，给 A 加赞，B 的数字也会一起变。怎么才能各记各的？
-
-<Heading3 id="heading-9">两篇文章，各自计数</Heading3>
-
-让一个函数专门创建计数器。每次调用都会得到一个新的点赞函数。代码相同，创建的却是两份变量。
-
-```js
-function createLike() {
-  let count = 0
-  return () => ++count
-}
-
-const likeA = createLike()
-const likeB = createLike()
-```
-
-<Counters />
-
-`createLike` 早已返回，调用栈里没有它了。但只要返回的函数还在使用，仍能访问那次创建时的 `count`。函数和它能访问的词法环境一起构成了**闭包**。
-
-回想开头。回调可以访问外面的 `current`。如果它等到稍后才去读，读到的就是稍后那个值。你能拿到同一个变量，不代表它的值一直没变。
-
-<Heading3 id="heading-15">为什么三个按钮都打印 3？</Heading3>
-
-循环中用 var 注册三个按钮，回调共用一个 i。最后一次判断时 i 已经变成 3，循环结束后再点击，读到的全是 3。把 var 换成 let，每轮都有自己的绑定，按钮分别读到 0、1、2。
-
-<LoopButtons />
-
-<Heading3 id="heading-12">关掉文章后，点赞数还在吗？</Heading3>
-
-关掉文章，按钮已经移除，缓存里如果还有人引用点赞函数，它依然能访问 count。等这些引用都不可达，垃圾回收器才有机会释放相关内存。浏览器刷新后要保留点赞，还需要持久化存储。
-
-<Life />
-
-<Heading2 id="heading-4">04　this 指向谁？</Heading2>
-
-试着把 `count++` 改成 `this.count++`。你多写了一个 this，查找方式就变了。前者沿词法作用域找变量，后者要先弄清 this 指向谁，再去那个对象上找属性。
-
-同一个普通函数交给两篇文章，分别试试 `a.like()` 和 `b.like()`。
-
-<Receiver />
-
-`a.like()` 这次调用的接收者是 a。把方法取出来单独执行 `like()`，这里用严格模式，this 是 undefined，访问它的属性就会报错。
-
-`call` 和 `apply` 可以指定这次调用的接收者。`bind(a)` 会返回绑定好的新函数，即使再用 `bound.call(b)` 调用，原函数里的 this 仍然是 a。
-
-<Heading3 id="heading-19">把方法交给按钮</Heading3>
-
-<Repair />
-
-原生事件监听器直接收到普通函数 `a.like` 时，浏览器会以注册监听器的按钮为 this 调用它。写 `a.like()` 则在注册时就执行了。写成 `() => a.like()`，点击时才以 a 为接收者调用方法。
-
-箭头函数没有自己的 this，使用定义时外层的 this。上面能正确点赞，关键在于箭头函数里面明确写了 `a.like()`。把对象方法本身改成箭头函数，可不会自动绑定这篇文章。
-
-<Heading2 id="heading-5">05　去原型上找方法</Heading2>
-
-两篇文章都有自己的赞数，能不能只写一份点赞方法？可以。让它们共用一份 `articleMethods`。
-
-```js
-const articleMethods = {
-  like() { this.count++ }
-}
-const a = Object.create(articleMethods)
-const b = Object.create(articleMethods)
-a.count = b.count = 0
-```
-
-先向上找一层，再执行 `a.like()`。也可以给 a 加一个自己的 like，让它一次加两个赞。
-
-<LookupChain />
-
-一次 `a.like()` 包含两件事。**找属性时，从 a 自己沿原型链往上查。调用时，接收者依旧是 a。** 自己有同名属性时优先使用自己的。一直走到 null 还找不到，普通属性读取就得到 undefined。
-
-<Heading3 id="heading-18">方法可以共用，评论呢？</Heading3>
-
-<Comments />
-
-给 A 的评论数组 push 一条评论，如果数组放在原型上，两篇文章拿到的就是同一个数组。这和第一章里原文与备份共享统计对象是同一个问题。把每篇文章各自的状态放回实例就好了。
-
-<Heading3 id="heading-10">new、class 和 instanceof</Heading3>
-
-通常用 `new Article()` 创建实例时，新对象以 `Article.prototype` 为原型。`class` 里定义的普通实例方法也放在这里。通常的 `a instanceof Article` 会沿 a 的原型链寻找当前的 `Article.prototype`。替换普通构造函数的 prototype 后，以前的实例仍然连着旧原型。
-
-<details>
-<summary>用 class 写一个完整的例子</summary>
-
-```js
-class Article {
-  constructor(id) {
-    this.id = id
-    this.count = 0
-    this.comments = []
-  }
-  like() { this.count++ }
-}
-const a = new Article('A')
-const b = new Article('B')
-a.like()
-console.log(a.count, b.count) // 1 0
-console.log(a.like === b.like) // true
-```
-
-</details>
-
-<Heading2 id="heading-6">06　Promise 在等什么？</Heading2>
-
-现在把网络加回来。打开文章，先请求正文，再根据正文里的作者 ID 查询作者。在等待的时间里，读者可以继续切换文章。
-
-Promise 代表一个将来的结果。开始时是 pending。成功时变成 fulfilled，失败时变成 rejected。一旦成功或失败，就不会再改成另一个结果。
-
-<Heading3 id="heading-16">箭头函数少写一个 return</Heading3>
-
-如果要等作者资料，就把作者请求返回给这条链。试试让文章先成功，再观察「等待作者」和「忘记 return」的区别。
-
-<Chain />
-
-`then` 会返回一个新的 Promise。如果回调返回了作者请求，后面的步骤会跟着等。如果把箭头函数的函数体改成大括号却忘了写 return，这个回调就返回 undefined。作者请求还在跑，下一个 then 已经收到了 undefined。
-
-抛出错误会使下一步拒绝。后面的 `catch` 可以返回一个默认值恢复，也可以继续抛出错误。
-
-<details>
-<summary>把同一个过程写成 async / await</summary>
-
-```js
-function findAuthor() {
-  return loadArticle().then(article => {
-    return loadAuthor(article.authorId)
-  })
-}
-
-async function findAuthorAgain() {
-  const article = await loadArticle()
-  return loadAuthor(article.authorId)
-}
-```
-
-await 暂停当前异步函数后面的部分。调用它的外层代码可以继续运行。
-
-</details>
-
-<Heading3 id="heading-11">三份请求要一起等吗？</Heading3>
-
-如果正文、评论、推荐互不依赖，可以一起发出。Promise.all 在全部成功时按输入顺序给出结果，其中一项拒绝就会拒绝。评论加载失败也想保留正文，可以用 Promise.allSettled。它会等三项全都结束，逐项记录成功值或失败原因。
-
-<Timeline />
-
-<Heading3 id="heading-13">只想拿第一个结果</Heading3>
-
-两个站点都能提供正文。`Promise.race` 采用最先落定的结果，包括失败。`Promise.any` 等第一次成功，两边都失败时才会以 AggregateError 拒绝。竞速结束不会自动取消仍在进行的请求。
-
-<Heading2 id="heading-7">07　事件循环怎么排？</Heading2>
-
-点赞请求什么时候成功，和成功回调什么时候开始运行，还隔着一次排队。先把网络拿掉，用一个已经成功的 Promise 看清这一步。
-
-```js
-console.log('A')
-setTimeout(() => console.log('E'), 0)
-Promise.resolve().then(() => console.log('C'))
-queueMicrotask(() => console.log('D'))
-console.log('B')
-```
-
-<Heading3 id="heading-8">微任务和定时器</Heading3>
-
-先运行当前脚本。已经兑现的 Promise 遇到 then，把成功回调排进微任务队列。queueMicrotask 也往队尾追加回调。零延迟的 setTimeout 登记的是后续任务。试试播放，或把滑块拉回任何一步，再交给浏览器实际运行。
-
-<Experiment><EventLoopSequence /></Experiment>
-
-**A → B → C → D → E**
-
-A 和 B 在同步脚本里打印。当前任务结束后，微任务检查点会处理 C、D，这个例子里最后才执行定时器回调 E。真实网络请求如果还没完成，then 回调就还没入队，定时器完全可能先执行。
-
-<details>
-<summary>如果 C 执行时又添加了一个 F 呢？</summary>
-
-把 C 换成一个先打印 C、再用 queueMicrotask 追加 F 的函数。此时 D 已经在队列中，所以 F 排在 D 后面。
-
-<Experiment><EventLoopSequence nested /></Experiment>
-
-**A → B → C → D → F → E**
-
-</details>
-
-<Heading3 id="heading-14">DOM 改了，屏幕呢？</Heading3>
-
-阿橘又给博客做了个搜索按钮。先把文字改成「搜索中」，随后改成「完成」。为什么有时只能看到完成？
-
-<Experiment>
-  <EventLoopPaint />
-  <EventLoopHelp exercise="paint" />
-</Experiment>
-
-如果在微任务里就改回完成，浏览器可能还没有机会绘制中间画面。`await Promise.resolve()` 后的代码也在微任务里继续。长时间同步计算会占住主线程，拆成多次任务才有机会响应点击和绘制。具体哪一次真的画到屏幕上，由浏览器决定。去购物车[回放消失的「结算中」](/posts/frontend/rendering/#heading-26)，对照 DOM 和顾客看见的画面。
-
-这也解释了 <Link to="/posts/vue/#heading-5">Vue 的 nextTick</Link> 为什么能等到 DOM 更新，却不能保证你已经看到新的画面。
-
-<ClickEntry from="js" />
-
-<Heading2 id="heading-20">修好开头那个赞</Heading2>
-
-还记得那两次读取吗？第一次是点击时的 `current.id`，发给服务器的是 A。第二次是回调里的 `current.like()`，你已经切到 B。让时间慢下来，再决定要在哪一刻记住文章。
-
-<Experiment><RepairBlog /></Experiment>
 
 ```js
 function likeCurrent() {
@@ -313,16 +746,12 @@ function likeCurrent() {
 }
 ```
 
-**在点击时就选好这次请求的目标。** 每点一次，函数都会创建自己的 target。它保留对那篇文章的引用，切换页面只改变 current。两篇文章的回复即使反过来到达，也各自加对了赞。
+每次按下按钮，当场认准一只猫。两份回复晚一点、早一点、倒着来，都各有各的 `target`。
 
-这里两篇文章的对象一直存在。如果页面在等待时会重建对象，可以保存稳定的文章 ID，回复时按 ID 找到最新的那篇。
+</FollowUp>
 
-<div className="js-summary">
-  <strong>下次读代码，先问四句</strong>
-  <a href="#heading-1">值是什么？<small>类型、引用与共享</small></a>
-  <a href="#heading-2">变量从哪来？<small>作用域与闭包</small></a>
-  <a href="#heading-4">操作的是谁？<small>this 与原型</small></a>
-  <a href="#heading-6">何时执行？<small>Promise 与事件循环</small></a>
-</div>
+</StudioChapter>
+
+</FurtherReading>
 
 </Reading>

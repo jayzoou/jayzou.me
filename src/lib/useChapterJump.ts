@@ -1,6 +1,14 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+export function expandChapter(target: Element) {
+  let group = target.closest<HTMLDetailsElement>('details[data-chapters]')
+  while (group) {
+    group.open = true
+    group = group.parentElement?.closest<HTMLDetailsElement>('details[data-chapters]') ?? null
+  }
+}
+
 export function useChapterJump() {
   const { state } = useLocation()
   const navigate = useNavigate()
@@ -18,6 +26,7 @@ export function useChapterJump() {
     if (!target) return
     event.preventDefault()
     beforeJump?.()
+    expandChapter(target)
     const hash = event.currentTarget.hash
     if (Math.abs(target.getBoundingClientRect().top) < window.innerHeight * 1.5 && location.hash !== hash) {
       document.documentElement.dataset.shortAnchorScroll = 'true'

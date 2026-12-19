@@ -116,7 +116,7 @@ test('the article remains usable after exploring a feature without a mounted ins
   await panel.getByRole('button', { name: /交互小猫/ }).click()
   await expect(panel.getByText('实时 · 页头小猫')).toBeVisible()
   await panel.getByRole('button', { name: '退出探索' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('JavaScript 的底层逻辑')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('简明JavaScript')
   await expect(page.getByRole('button', { name: 'AI 导读' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })

@@ -4,11 +4,12 @@
   margin-bottom: var(--space-md); border-radius: var(--radius);
   background: var(--color-surface);
 }
+@media (scripting: none) { .mode { display: none; } }
 .mode button { background: transparent; border-color: transparent; color: var(--color-muted); }
 .mode button[aria-pressed=true] { background: var(--color-mark); border-color: transparent; color: var(--color-brand); }
 .mode button:active { background: var(--color-press); }
 @media (min-width: 1025px) {
-  :global(.prose:has(> .ax-recap)) > .mode { margin-left: auto; }
+  :global(.prose:has(> .ax-recap, > .js-lead)) > .mode { margin-left: auto; }
 }
 .lab { overflow-wrap: anywhere; }
 .lab > strong { color: var(--color-bright); }

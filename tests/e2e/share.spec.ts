@@ -148,7 +148,7 @@ test('article sharing reopens the selected subview and leaves ordinary section n
   await expect(panel.getByRole('button', { name: '仅二级' })).toHaveAttribute('aria-pressed', 'true')
   await expect(panel.getByRole('link').nth(1)).toHaveAttribute('aria-current', 'location')
   await panel.getByRole('link').first().click()
-  await expect(page).toHaveURL(/#heading-1$/)
+  await expect(page).toHaveURL(/#heading-21$/)
 })
 
 test('a real retrieval shares public scores without the question, answer or a second API request', async ({ page }) => {
@@ -167,7 +167,7 @@ test('a real retrieval shares public scores without the question, answer or a se
   expect(contents).not.toMatch(/privateQuestion|excerpt|messages|toolCallId/)
   await reopen(page, link)
   await expect(panel).toContainText('分享的检索副本')
-  await expect(panel).toContainText('JavaScript 的底层逻辑')
+  await expect(panel).toContainText('简明JavaScript')
   await expect(panel).toContainText('试算 1 篇')
   expect(sent).toHaveLength(1)
 })

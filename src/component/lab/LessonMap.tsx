@@ -5,8 +5,8 @@ import { useChapterJump } from '../../lib/useChapterJump'
 import { articleHeadingsContext } from '../articleHeadingsContext'
 import './map.css'
 
-export function MapActions({ title, open, children }: {
-  title: string; open: () => void; children?: ReactNode
+export function MapActions({ title, mobileTitle = '全景图', open, children }: {
+  title: string; mobileTitle?: string; open: () => void; children?: ReactNode
 }) {
   const { headings } = useContext(articleHeadingsContext)
   const [menus, setMenus] = useState<{ side: Element; top: Element }>()
@@ -23,7 +23,7 @@ export function MapActions({ title, open, children }: {
       {children}
     </button>, menus.side)}
     {createPortal(<button type="button" className="article-action map-mobile" aria-haspopup="dialog"
-      onClick={open}>全景图</button>, menus.top)}
+      onClick={open}>{mobileTitle}</button>, menus.top)}
   </>
 }
 

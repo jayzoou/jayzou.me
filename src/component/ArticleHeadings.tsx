@@ -13,14 +13,22 @@ export default function ArticleHeadings({ children, path }: { children: ReactNod
     const main = document.querySelector('main')
     if (!main) return
     const toolbar = main.querySelector<HTMLElement>('.article-actions')
-    const elements = Array.from(main.querySelectorAll<HTMLElement>('h2[id], h3[id]'))
+    const all = Array.from(main.querySelectorAll<HTMLElement>('h2[id], h3[id]'))
       .filter(element => !element.closest('[hidden]'))
-    let sectionId = ''
-    setHeadings(elements.map(element => {
-      const subsection = element.tagName === 'H3'
-      if (!subsection) sectionId = element.id
-      return { level: subsection ? 3 : 2, id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
-    }))
+    const groups = main.querySelectorAll('details[data-chapters]')
+    let elements = all
+    function collect() {
+      // Closed chapters have no layout position and would break scroll tracking.
+      if (groups.length) elements = all.filter(element => !element.closest('details[data-chapters]:not([open])'))
+      let sectionId = ''
+      setHeadings(elements.map(element => {
+        const subsection = element.tagName === 'H3'
+        if (!subsection) sectionId = element.id
+        return { level: subsection ? 3 : 2, id: element.id, text: element.textContent || '', parentId: subsection ? sectionId : '' }
+      }))
+    }
+    collect()
+    groups.forEach(group => group.addEventListener('toggle', collect))
 
     let activationOffset = 96
     const stop = observePagePosition(main, toolbar, () => {
@@ -35,6 +43,7 @@ export default function ArticleHeadings({ children, path }: { children: ReactNod
     })
     return () => {
       stop()
+      groups.forEach(group => group.removeEventListener('toggle', collect))
       main.style.removeProperty('--article-toolbar-height')
     }
   }, [])

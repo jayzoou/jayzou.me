@@ -4,10 +4,12 @@ test.use({ reducedMotion: 'reduce' })
 
 test('section steps keep the reading mode and list origin, even from a subsection', async ({ page, isMobile }) => {
   await page.goto('/posts/?category=js_core&q=闭包')
-  const row = page.getByRole('link', { name: /^JavaScript 的底层逻辑/ })
+  const row = page.getByRole('link', { name: /^简明JavaScript/ })
   await expect(page.getByRole('searchbox')).toHaveValue('闭包')
   await row.click()
   await page.getByRole('button', { name: '直接阅读' }).click()
+  await page.getByText('第三张照片怎么还找得到凳子？').click()
+  await page.getByText('两只猫为什么会用同一个方法？').click()
   const menu = page.getByRole('navigation', { name: '文章目录' })
   const trigger = page.locator('.toc-compact summary')
   async function openMenu() {
@@ -20,11 +22,11 @@ test('section steps keep the reading mode and list origin, even from a subsectio
   await expect(chapter).toBeFocused()
   await expect(page).toHaveURL(/\/posts\/js_core\/\?mode=read#heading-3$/)
   await openMenu()
-  await menu.getByRole('link', { name: '两篇文章，各自计数' }).click()
+  await menu.getByRole('link', { name: '两只猫，各自计数' }).click()
   await expect(page.locator('#heading-9')).toBeFocused()
   await openMenu()
   await expect(menu.locator('[aria-current]')).toHaveAttribute('href', '#heading-9')
-  await expect(menu.getByText('3 / 8')).toBeVisible()
+  await expect(menu.getByText('5 / 7')).toBeVisible()
   await menu.getByRole('link', { name: '下一节', exact: true }).click()
   await expect(page.locator('#heading-4')).toBeFocused()
   await expect(page).toHaveURL(/\?mode=read#heading-4$/)
@@ -53,7 +55,7 @@ test('end of the page reveals the last entry and top navigation stays clear of t
     await trigger.click()
   }
   const menu = page.getByRole('navigation', { name: '文章目录' })
-  await expect(menu.locator('[aria-current]')).toHaveAttribute('href', '#heading-20')
+  await expect(menu.locator('[aria-current]')).toHaveAttribute('href', '#heading-23')
   await expect(menu.locator('[aria-current]')).toBeInViewport()
   await expect(menu.getByRole('link', { name: '下一节', exact: true })).toHaveCount(0)
   if (isMobile) {
@@ -69,6 +71,7 @@ test('end of the page reveals the last entry and top navigation stays clear of t
 test('long highlighted code scrolls independently and copies the full indented sample', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/posts/js_core/?mode=read')
+  await page.getByText('两只猫为什么会用同一个方法？').click()
   const sample = page.getByRole('region', { name: '可横向滚动的代码 · JavaScript' }).first()
   await expect(sample).toBeVisible()
   const code = await sample.locator('code').textContent()

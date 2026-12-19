@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
+import { Portrait } from '../js-core/StudioArt'
 import { lessonMode } from './lessonMode'
 
-type Strategy = 'microtask' | 'continuous' | 'chunked'
+type Strategy = 'microtask' | 'delay' | 'continuous' | 'chunked'
 
 function work(milliseconds: number) {
   const end = performance.now() + milliseconds
@@ -24,6 +25,9 @@ export default function EventLoopPaint() {
     stopRun.current?.()
     if (indicator.current) indicator.current.textContent = '待开始'
     setRunning(false)
+    setEvents([])
+    setFrames(0)
+    setCount(0)
   }, [mode])
 
   const run = (strategy: Strategy) => {
@@ -48,13 +52,13 @@ export default function EventLoopPaint() {
     }
     const finish = () => {
       if (cancelled) return
-      show('完成')
+      show('阿橘')
       stop()
       setRunning(false)
     }
     const sample = () => {
       if (cancelled) return
-      if (target.textContent === '搜索中…') setFrames(value => value + 1)
+      if (target.textContent === '还没填') setFrames(value => value + 1)
       frame = requestAnimationFrame(sample)
     }
     const batch = () => {
@@ -70,28 +74,45 @@ export default function EventLoopPaint() {
     setEvents([])
     setFrames(0)
     setCount(0)
-    show('搜索中…')
+    show('还没填')
     frame = requestAnimationFrame(sample)
-    if (strategy === 'microtask') queueMicrotask(finish)
+    if (strategy === 'microtask') void Promise.resolve().then(finish)
+    else if (strategy === 'delay') timer = window.setTimeout(finish, 1000)
     else if (strategy === 'continuous') { work(256); finish() }
     else timer = window.setTimeout(batch, 0)
   }
 
   return <section className="lesson-panel" aria-label="浏览器渲染实验">
-    <div className="lesson-controls">
-      <button type="button" disabled={running} onClick={() => run('microtask')}>微任务完成</button>
-      <button type="button" disabled={running} onClick={() => run('continuous')}>连续计算</button>
-      <button type="button" disabled={running} onClick={() => run('chunked')}>分批计算</button>
-      <button type="button" onClick={() => setCount(value => value + 1)}>点一下计数（{count}）</button>
+    <div className="js-caption">
+      <div className="js-print">
+        <Portrait name="阿橘" />
+        <output ref={indicator} aria-label="照片下的名字">待开始</output>
+      </div>
+      <div className="lesson-controls">
+        <button type="button" disabled={running} onClick={() => run('microtask')}>马上填好</button>
+        <button type="button" disabled={running} onClick={() => run('delay')}>等一秒再填</button>
+      </div>
     </div>
-    <div className="lesson-observation">
-      <div>页面显示 <output ref={indicator}>{'待开始'}</output></div>
-      {events.length > 0 && <div>绘制前采样读到「搜索中」 <strong>{frames} 次</strong></div>}
-    </div>
-    <div role="status" aria-label="DOM 状态记录">
-      {events.length > 0 && <ul>{events.map(event => <li key={event}>{event}</li>)}</ul>
-      }
-    </div>
-    <p>试着点计数按钮。连续计算和分批计算都做约 256 ms 的工作，留意何时能响应。帧采样记录绘制前的观察，不能证明屏幕实际显示了多少帧。</p>
+    <details>
+      <summary>浏览器到底做了什么？</summary>
+      <p>DOM 记录页面里的内容。下面是我们改字的时间，每次改完，屏幕上的画面可能还没更新。</p>
+      <div role="status" aria-label="DOM 状态记录">
+        {events.length ? <ul>{events.map(event => <li key={event}>{event}</li>)}</ul> : '先给照片填个名字。'}
+      </div>
+      {events.length > 0 && <div className="lesson-observation">
+        <div>绘制前采样读到「还没填」 <strong>{frames} 次</strong></div>
+      </div>}
+      <p>每次浏览器准备画下一帧，我们就读一下名字。采样次数不等于实际显示的帧数。</p>
+      <details>
+        <summary>把计算拆开，看看中间的画面</summary>
+        <p>如果两次写字之间要计算约 256 毫秒，连续算完和分批算会有什么区别？计算时试试点一下计数。</p>
+        <div className="lesson-controls">
+          <button type="button" disabled={running} onClick={() => run('continuous')}>连续计算</button>
+          <button type="button" disabled={running} onClick={() => run('chunked')}>分批计算</button>
+          <button type="button" onClick={() => setCount(value => value + 1)}>点一下计数（{count}）</button>
+        </div>
+        <p>连续计算占住了主线程。分成多次任务，中间就有机会响应点击和绘制。只写 <code>await Promise.resolve()</code>，后面的代码仍在微任务里继续。</p>
+      </details>
+    </details>
   </section>
 }

@@ -5,14 +5,19 @@ test.use({ reducedMotion: 'reduce' })
 test('lesson maps keep the close control reachable on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 420 })
   for (const [path, title] of [
-    ['js_core', 'JavaScript 全景图'],
+    ['js_core', '一个赞里的 JavaScript'],
     ['vue', 'Vue 全景图'],
     ['frontend/rendering', '浏览器全景图'],
     ['design_patterns', '设计模式全景图'],
     ['algorithm/array', '算法全景图'],
   ]) {
     await page.goto('/posts/' + path + '/')
-    const trigger = page.getByRole('button', { name: '全景图', exact: true })
+    const trigger = page.getByRole('button', { name: path === 'js_core' ? '拆解点赞' : '全景图', exact: true })
+    if (path === 'js_core') {
+      await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+      await expect(trigger).toBeHidden()
+      await page.locator('#heading-23').evaluate(heading => heading.scrollIntoView())
+    }
     await trigger.click()
     const dialog = page.getByRole('dialog', { name: title })
     const close = dialog.getByRole('button', { name: '关闭全景图' })

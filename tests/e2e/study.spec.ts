@@ -41,7 +41,7 @@ test('a learning plan stays local, tracks the chapter and resumes after a reload
   await progress.getByRole('button', { name: '完成本步' }).click()
   await progress.getByRole('link', { name: /下一步 · 闭包/ }).click()
   await expect(page).toHaveURL(/js_core\/#heading-3$/)
-  await expect(progress).toContainText('给 A 点两次赞')
+  await expect(progress).toContainText('给阿橘点两次赞')
   await page.locator('#heading-9').evaluate(element => element.scrollIntoView())
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('jay-learning-v1') || '{}').bookmark?.anchor)).toBe('heading-9')
   await progress.getByRole('link', { name: '回到学习路线' }).click()
