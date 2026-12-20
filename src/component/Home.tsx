@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { articlesPath, askPath } from '../lib/pageRoutes'
 import { publishedGroups } from '../lib/articleList'
 import ArticleRows from './ArticleRows'
+import HomeActivity from './HomeActivity'
 import './reading.css'
 
 const published = publishedGroups.flatMap(group => group.rows)
@@ -12,6 +13,7 @@ export default function Home() {
   return <div className="reading-home">
     <h1>你好，我是 Jay<span>。</span></h1>
     <p>我写前端、算法和 AI，也把难懂的概念做成可以动手试的实验。</p>
+    <HomeActivity />
     <section aria-labelledby="featured-title" className="page-list">
       <div className="reading-line">
         <h2 id="featured-title">精选文章</h2>

@@ -6,10 +6,9 @@ import { z } from 'zod'
 import { contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
+import { apiUrl } from '../apiUrl'
 
-export function apiUrl(path: string) {
-  return `${(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}${path}`
-}
+export { apiUrl }
 export const messageSchemas = {
   metadataSchema: z.object({ contractVersion: z.string(), direct: z.boolean().optional(), localStudy: z.boolean().optional(), study: studySchema.optional(), references: z.array(sourceReferenceSchema).max(5).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
   dataSchemas: { reading: z.array(sourceSchema).max(5), insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },

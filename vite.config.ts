@@ -2,9 +2,11 @@ import { articleRedirects, migrationScript } from './scripts/article-redirects.t
 import { articleTrace } from './scripts/article-trace.ts'
 import { lessonSource } from './scripts/lesson-source.ts'
 import { reactPreview } from './scripts/react-preview.ts'
+import { recentArticles } from './scripts/recent-articles.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
+import { publicActivityHeader } from './shared/activity.ts'
 import react from "@vitejs/plugin-react";
 import mdx from "@mdx-js/rollup";
 import remarkMath from 'remark-math'
@@ -19,13 +21,25 @@ import UnoCSS from "unocss/vite";
 
 export default defineConfig(({ mode, isPreview }) => {
 const env = loadEnv(mode, process.cwd(), '')
-const proxy = { '/api': { target: env.AI_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: true } }
+const proxy: Record<string, ProxyOptions> = { '/api': {
+  target: env.AI_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: true,
+  configure(proxyServer) {
+    proxyServer.on('proxyReq', (outgoing, request) => {
+      // Mark non-local requests before the API sends any snapshot or stream bytes.
+      const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress || '')
+      if (!local || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(request.headers.host || '')) {
+        outgoing.setHeader(publicActivityHeader, '1')
+      }
+    })
+  },
+} }
 const trace = articleTrace()
 return {
   appType: isPreview ? 'mpa' : 'spa',
   base: "/",
   build: { target: 'es2022', manifest: true },
   plugins: [
+    recentArticles(),
     lessonSource(),
     reactPreview(),
     {

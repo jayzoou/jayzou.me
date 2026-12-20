@@ -4,9 +4,10 @@ import { serve } from '@hono/node-server'
 import { readConfig } from './config.js'
 import { KnowledgeStore, loadKnowledgeIndex, loadProfile } from './knowledge.js'
 import { createApp } from './app.js'
+import { publisherPublicKey } from './presenceKey.js'
 
 const dataDir = new URL('../data/', import.meta.url)
-const config = readConfig(process.env)
+const config = readConfig({ CODEX_PRESENCE_PUBLIC_KEY: publisherPublicKey, ...process.env })
 const knowledgePath = resolve(config.KNOWLEDGE_FILE ?? process.argv[2] ?? fileURLToPath(new URL('knowledge.json', dataDir)))
 const profilePath = resolve(config.PROFILE_FILE ?? fileURLToPath(new URL('profile.json', dataDir)))
 const [index, profile] = await Promise.all([

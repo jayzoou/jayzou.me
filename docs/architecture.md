@@ -33,6 +33,40 @@
 
 ## 首页、文章索引与助手
 
+### 首页最近动态与独立时间线
+
+[首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskCat](../src/component/DeskCat.tsx)、`CatFace` 和 `lookAt`。空闲时摆尾，工作时敲键盘。动画遵循减少动态效果偏好。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
+
+- [构建插件](../scripts/recent-articles.ts) 读取最近 100 次涉及文章 MDX 的新增和修改记录，排除无父提交的根节点，避免浅克隆把所有文章误标为新增。按路径去重，使用 catalog 筛选 `published` 并读取标题。CI 检出完整历史。没有可用记录则显示不带时间的精选。修改文章组件、未提交文件和单独部署不会生成新的正文记录。
+- [公开项目接口](../server/src/activity.ts) `GET /api/activity` 沿用站点来源限制，在 AI 会话中间件之前处理，不签发 Cookie、不调用模型。每个进程按需读取 jayzoou 最近更新的 100 个公开仓库及最近 100 条公开事件。无令牌，五分钟缓存并合并并发请求，遵守更长的 GitHub 轮询间隔。事件接口失败时仅用仓库数据，公开列表不可用则返回空数组。
+- 只保留近 30 天内本人名下公开、非 fork 项目。每个项目按最近活动向前合并 24 小时，依次优先展示版本发布、创建仓库、本人推送。仅有仓库推送时间时标为仓库更新。返回类型、仓库名、时间及可选的推送次数，链接在浏览器按固定域名生成。未采集设备状态或对话。
+- [数据合并](../src/lib/useActivity.ts) 在首页最多展示五条，尽量保留两种来源。时间线展示数据窗口内每篇文章、每个公开项目的最近一次更新，无需手工维护历史表。接口不可用时保留静态文章。
+- [推送服务](../server/src/activityStream.ts) 在同一接口按 `Accept: text/event-stream` 提供 SSE，普通 GET 仍返回 JSON。每进程共享订阅，15 秒心跳复用项目缓存，缓存刷新后推送项目列表。没有订阅时停止定时器。最多同时保留 128 条流，超过时返回快照。网关应按 Accept 区分响应，关闭事件流缓存和缓冲。
+- [浏览器订阅](../src/lib/activityStream.ts) 使用不带凭据的 fetch 读取单行 JSON 事件。页面隐藏、离开、打开分享实验或「拆开看看」时断开，恢复后重新订阅。断线或连续 35 秒收不到心跳时撤下状态，尝试 JSON 快照并重连。测试预览使用空的项目列表，浏览器用例不访问 GitHub。
+
+### 本机 Codex 工作状态
+
+在 macOS 上执行 `npm run codex:presence`。[安装器](../scripts/install-codex-presence.mjs) 保留其他 Hook，把[独立脚本](../scripts/codex-presence.mjs) 复制到 `$CODEX_HOME/jayzou-presence/report.mjs`，并合并用户级 `hooks.json`。默认目录为 `~/.codex`。按 [Codex Hooks 文档](https://learn.chatgpt.com/docs/hooks) 在 CLI 的 `/hooks` 中检查并信任这五项命令。拉取仓库不会改写已安装的脚本，需要升级脚本时重新运行安装命令。`npm run codex:presence -- --remove` 关闭读取并取消注册，保留目录和脚本。
+
+- Hook 仅在进程内解析标准输入，只使用事件名、会话 ID 和轮次 ID。会话和轮次分别取摘要，作为权限受限的 `active/` 下空文件的名字。脚本不联网、不读取会话文件，不保存或打印提示词、回答、工具参数、路径和项目名。
+- `UserPromptSubmit` 创建本轮标记，`PreToolUse` 在后台续时，`Stop` 和 `Interrupt` 只撤下对应轮次，`SessionEnd` 清理该会话。并发会话各自独立。五分钟无信号时标记失效，后续开始或结束会话时清理残留。长时间只推理或等待的任务可能暂时不显示。
+- 博客 API 与 Codex 在同一台机器上，使用相同的 `CODEX_HOME`。仅显式 `NODE_ENV=development` 且 API 绑定回环地址时启用。Vite 在非本机代理请求上写入 `X-Activity-Public`，API 在传输开始前检查此标记、Host 和 Origin。这条本地文件读取路径始终不向生产环境和非本机访问者提供状态。不要把本机开发 API 通过公网隧道对外开放。
+- 本机 SSE 订阅者共享每秒一次的标记检查，仅在状态改变时推送布尔值。普通快照使用 `X-Codex-Working` 返回 0 或 1。含状态的响应均禁止缓存。旧版接口仅返回快照时，本机状态每 15 秒更新，公开项目每五分钟更新。工作状态不写入静态页、动态记录或浏览器存储。
+
+### 线上 Codex 工作状态
+
+单台 Mac、单个 ECS API 进程。公开工作时段需要本人选择启用。所有项目共用同一个状态，访客可以观察工作时段。服务器与网关处理请求时能看到 IP、时间等连接信息。网关应限制写入频率，避免记录 Authorization 和请求正文。
+
+1. 在 Mac 上执行 `npm run codex:sync -- prepare`，在用户目录 `~/Library/Application Support/me.jayzou.codex-presence/` 创建独立的 Ed25519 私钥，权限为 0600。重复执行复用已有密钥，仅输出公钥。把公钥放入 [presenceKey.ts](../server/src/presenceKey.ts) 后按现有流程发布。私钥不进 Git、环境变量或启动参数。换机器时重新配对并替换旧公钥。
+2. [生产入口](../server/src/server.ts) 仅在显式 `NODE_ENV=production` 时启用公钥，可由服务端环境变量 `CODEX_PRESENCE_PUBLIC_KEY` 覆盖，设为空字符串后重启可关闭接收。静态站使用 `VITE_API_BASE_URL=https://myapi.jayzou.me`。确认 `GET /api/activity` 正常，跨域允许实际博客来源，网关放行签名头和 SSE 流。
+3. 安装并信任本机 Hook 后，运行 `npm run codex:sync -- enable`。验证上线接口成功后才会注册登录任务。同步脚本与本机标记读取器会复制到用户私有目录，更新脚本后需重新 enable。无需打开开发服务。用 `npm run codex:sync` 查看状态，用 `npm run codex:sync -- disable` 卸载登录任务并尝试撤下状态，本机工作台仍可使用。
+
+[同步程序](../scripts/codex-publisher.mjs) 只读取匿名空文件的名称和修改时间。每秒聚合，状态变化才向固定 HTTPS 地址发送 0 或 1，工作中每 30 秒续期。Authorization 携带签名和验签时间，不携带项目、路径、对话、工具参数或会话 ID。不跟随重定向。断线重试只读取最新值。空闲不定时上报。
+
+[生产接收端](../server/src/publicPresence.ts) 验签并拒绝超过 30 秒时差、重复或倒序的更新。只有内存中的过期时间和最后验签时间，90 秒未续期自动恢复空闲。进程重启清空状态。访客通过同一动态流或快照读取布尔值，状态不会写进时间线。
+
+### 文章入口与助手
+
 - `/` 从 [catalog.ts](../src/content/catalog.ts) 已发布条目中取带 `featured` 的文章，按 `order` 升序展示。短摘要来自 `featured.summary`，实验优先显示方法名。篇数按全部已发布文章计算。
 - `/posts/` 由 [ArticleIndex](../src/component/ArticleIndex.tsx) 按目录顺序分组，包含直接进入正文的单页教程。分类与关键词存入 `category` 和 `q`。分类计数随关键词变化，清除关键词保留分类。筛选仅匹配目录字段，不请求后端或下载正文。
 - 首页、聚合页和通用分类页复用 [ArticleRows](../src/component/ArticleRows.tsx)。文章链接使用结尾斜杠，避免刷新时重定向丢失历史状态。`articleList` 仅允许当前分类、文章索引或精选来源。返回时恢复筛选、滚动与焦点。`useHydrated` 区分静态接管与站内切换，避免首次渲染读取历史状态导致标记不匹配。
@@ -417,7 +451,7 @@ Mermaid 的大依赖只在相关文章或用户打开 AI 脑图后使用。
 
 只有服务端显式设置 `NODE_ENV=development` 时，`Budget` 和 `Turn` 跳过请求频率、次数、并发、token 和费用检查，不向供应商传递本站的输出上限。开发环境仍然记录预估和实际用量，保留 `AI_ENABLED`、请求体校验、幂等、超时、步骤和工具调用保护。供应商照常计费。生产、测试及未设置 `NODE_ENV` 时采用下列策略。
 
-1. `/api/*` 在读正文前检查按 IP 的滚动一分钟额度与请求体大小。签名 Cookie 使用 HttpOnly、SameSite=Lax、生产 Secure。付费任务再检查会话、IP 和全站并发，滚动分钟与北京时间自然日次数。短时限流返回 429 和 Retry-After，日额度用尽转本地。客户端每次操作发送新的 Idempotency-Key。同 IP、同入口、同键在有效期或任务执行期间返回 409，不重复调用，也不存储和重播回答。主动重试重新计量。无键的旧客户端仍受配额限制。
+1. 除公开的 `GET /api/activity` 与签名写入 `POST /api/activity/presence` 外，`/api/*` 在读正文前检查按 IP 的滚动一分钟额度与请求体大小。签名 Cookie 使用 HttpOnly、SameSite=Lax、生产 Secure。付费任务再检查会话、IP 和全站并发，滚动分钟与北京时间自然日次数。短时限流返回 429 和 Retry-After，日额度用尽转本地。客户端每次操作发送新的 Idempotency-Key。同 IP、同入口、同键在有效期或任务执行期间返回 409，不重复调用，也不存储和重播回答。主动重试重新计量。无键的旧客户端仍受配额限制。
 2. `server/src/budget.ts` 使用 Node 内置 SQLite。每个模型步骤在 BEGIN IMMEDIATE 事务内检查有效任务、会话和分入口日 token（单个入口的日 token 可设为 0 以单独停调）、全站日 token、日费与月费。进程共享本机文件，禁止多机各自计量。账本不可用则停止付费调用，网关仍需独立防刷。并发租约在结束或断开时释放，崩溃后按模型超时加一分钟失效。计数器按请求登记，模型步数和实际成本分开。
 3. SDK 中间件逐步估算消息、工具、返回结果及格式的 UTF-8 字节数，另留 256 余量，按完整输入价和允许的最大输出预留。该估算可能提前拒绝长文本。单次调用输出取总上限、场景上限与本轮剩余额度的最小值。节省模式进一步收紧，禁止下一步模型生成。禁用 SDK 自动重试。兼容接口启用 include_usage。普通响应和流末帧均按原始输入、输出及缓存命中结算一次，金额按微元向上取整。缓存未配置折扣时按全价计。单价、上游统计或超出估算的差异可能造成超额，需要单独配置云端硬限制并预留余量。
 4. 缺失或异常用量、取消、超时及结算失败保留未决预留，不再开启下一步。用量按调用开始时的北京时间计入相应日、月，跨周期自然移出限额。通过 [README 的汇总命令](../README.md#ai-成本与隐私) 同供应商账单核对。没有可靠凭据时不自动退款。请求记录保留约两天，调用记录约 62 天，按流量惰性清理。账本含签名密钥、HMAC 标识、时间、模型、入口和计量数据，禁止公开下载。业务日志只输出固定错误类型、请求 ID 或阈值日期。网关另需屏蔽查询参数、Cookie、鉴权头及请求体。

@@ -4,6 +4,14 @@
 
 ## 首页与全部文章
 
+点首页阿橘的小书桌展开[最近动态](/#activity)，再点「查看动态时间线」进入[独立时间线](/activity/)。首页最多展示五条。时间线按北京时间倒序排列，可以筛选[文章](/activity/?source=articles)和 [GitHub](/activity/?source=github)，从文章返回时保留筛选和阅读位置。每篇文章和每个项目各展示最近一次变动。
+
+文章日期来自已发布正文的 Git 提交，随站点构建更新，可能早于上线。博客 API 缓存公开 GitHub 动态约五分钟，获取新数据后直接推送到已打开的页面。GitHub 数据可能延迟，不需要令牌。接口暂时不可用时，静态页面仍能浏览文章。
+
+本机开发时，首页和时间线上的阿橘会随 Codex 状态开始或停止敲键盘。默认只在本机显示，历史里不留记录。系统开启减少动态效果后只切换状态提示。在 macOS 上运行一次 `npm run codex:presence`，然后在 Codex CLI 的 `/hooks` 中核对并信任指向 `jayzou-presence/report.mjs` 的五项用户级 Hook。所有项目共用。按下文配置开发环境并运行 `npm run dev`，打开本机首页即可。可用 `npm run codex:presence -- --remove` 取消注册。详见[本机 Codex 工作状态](./docs/architecture.md#本机-codex-工作状态)。
+
+可选的[线上状态同步](./docs/architecture.md#线上-codex-工作状态)独立于本机预览。Mac 登录后可以自动向工作台发送一个状态位，无需保持博客开发服务运行。访客能看到工作时段。用 `npm run codex:sync` 查看登录任务，用 `npm run codex:sync -- disable` 停止同步。
+
 [首页](/)展示三篇精选，点精选右侧的篇数或导航栏「文章」进入[文章索引](/posts/)。索引按分类收录已发布文章，包括单页教程。点分类缩小范围，输入关键词查找标题、摘要、分类或算法实验条件。多个词用空格分隔，例如[在算法中查找订单与发货](/posts/?category=algorithm&q=订单+发货)。筛选条件保存在网址中，可以刷新或分享。
 
 键盘浏览时，按 Tab 可找到「跳到正文」。手机上，技术分类分行显示，可以直接点选。

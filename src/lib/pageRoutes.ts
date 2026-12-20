@@ -1,5 +1,7 @@
 // Keep URL generation shared between the application and content validation.
 export const articlesPath = '/posts/'
+export const timelinePath = '/activity/'
+export const timelineEntryId = (path: string) => 'entry-' + normalizeRoute(path).slice(1).replace(/\//g, '-')
 export const askPath = '/ask/'
 export const skillsPath = '/skills/'
 

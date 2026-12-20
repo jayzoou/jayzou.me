@@ -2,7 +2,7 @@ import { useHydrated } from '../lib/useHydrated'
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getArticle } from '../content/catalog'
-import { articlesPath, askPath, normalizeRoute } from '../lib/pageRoutes'
+import { articlesPath, askPath, normalizeRoute, timelineEntryId, timelinePath } from '../lib/pageRoutes'
 import { readArticleListOrigin } from '../lib/articleNavigation'
 
 export default function ArticleReturnLink({ categoryPath, className, children }: {
@@ -10,6 +10,13 @@ export default function ArticleReturnLink({ categoryPath, className, children }:
 }) {
   const location = useLocation()
   const state: unknown = useHydrated() ? location.state : null
+  if (state && typeof state === 'object' && 'fromTimeline' in state && (state.fromTimeline === 'all' || state.fromTimeline === 'articles')) {
+    const search = state.fromTimeline === 'articles' ? '?source=articles' : ''
+    return <Link to={timelinePath + search + '#' + timelineEntryId(location.pathname)} className={className}>← 返回动态时间线</Link>
+  }
+  if (state && typeof state === 'object' && 'fromActivity' in state && state.fromActivity === true) {
+    return <Link to="/#activity" className={className}>← 返回最近动态</Link>
+  }
   if (state && typeof state === 'object' && 'fromChat' in state && state.fromChat === true) {
     return <Link to={askPath} className={className}>← 回到刚才的问题</Link>
   }

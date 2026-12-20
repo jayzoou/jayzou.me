@@ -9,6 +9,143 @@ async function openPage(page: Page, url: string) {
 }
 
 
+test('home activity combines safe project links with real published articles and returns to the open desk', async ({ page }) => {
+  await page.route('**/api/activity', route => route.fulfill({ json: [
+    { kind: 'push', repo: 'SidePages', at: Date.now() - 1000, pushes: 3 },
+    { kind: 'created', repo: '../outside', at: Date.now() - 2000 },
+  ] }))
+  await openPage(page, '/')
+  const desk = page.locator('#activity')
+  const toggle = desk.locator('summary')
+  await expect(toggle).toContainText('向 SidePages 推送了 3 次代码')
+  const events = desk.getByRole('list', { name: '最近动态' })
+  await expect(events).toBeHidden()
+  await toggle.click()
+  await expect(toggle).toContainText('阿橘的工作台')
+  await expect(toggle).not.toContainText('SidePages')
+  await expect(events.getByRole('link', { name: /SidePages/ })).toHaveAttribute('href', 'https://github.com/jayzoou/SidePages')
+  await expect(events.locator('a[target="_blank"]')).toHaveCount(1)
+  const article = events.locator('a[href^="/posts/"]').first()
+  await article.click()
+  await page.getByRole('link', { name: '← 返回最近动态' }).first().click()
+  await expect(events).toBeVisible()
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(events).toBeHidden()
+})
+
+test('Codex status is transient, survives expanding the desk and never becomes a feed item', async ({ page }) => {
+  await page.clock.install()
+  let working = '1'
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': working }, json: [] }))
+  await openPage(page, '/')
+  const desk = page.locator('#activity')
+  const summary = desk.locator('summary')
+  await expect(summary).toContainText('正在用 Codex 工作')
+  await summary.click()
+  await expect(summary).toContainText('正在用 Codex 工作')
+  await expect(desk.locator('ul')).not.toContainText('正在用 Codex 工作')
+  working = '0'
+  await page.clock.fastForward(16_000)
+  await expect(summary).not.toContainText('正在用 Codex 工作')
+  await expect(desk.locator('ul')).toBeVisible()
+  await summary.click()
+  await expect(summary).not.toContainText('正在用 Codex 工作')
+})
+
+test('home rechecks project activity and stops when leaving the page', async ({ page }) => {
+  await page.clock.install()
+  let count = 0
+  await page.route('**/api/activity', route => {
+    count++
+    return route.fulfill({ json: [{ kind: 'release', repo: count === 1 ? 'First' : 'Next', at: Date.now() - 1000 }] })
+  })
+  await openPage(page, '/')
+  const headline = page.locator('#activity summary')
+  await expect(headline).toContainText('发布了 First 的新版本')
+  await page.clock.fastForward(301_000)
+  await expect(headline).toContainText('发布了 Next 的新版本')
+  await page.getByRole('link', { name: /^全部 \d+ 篇/ }).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.clock.fastForward(301_000)
+  expect(count).toBe(2)
+})
+
+test('timeline opens from the desk, filters the full feed and returns to the article entry', async ({ page, request }) => {
+  const html = await (await request.get('/activity/')).text()
+  expect(html).toContain('<title>动态时间线 · Jay Zou</title>')
+  expect(html).toContain('href="https://jayzou.me/activity/"')
+  expect(html).toContain('href="/posts/')
+  expect(html).not.toContain('正在用 Codex 工作')
+  const feed = Array.from({ length: 7 }, (_, n) => ({ kind: 'push', repo: 'Public-' + n, at: Date.now() - (n + 1) * 60_000 }))
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: feed }))
+  await openPage(page, '/')
+  const desk = page.locator('#activity')
+  await desk.locator('summary').click()
+  await expect(desk.locator('li')).toHaveCount(5)
+  await desk.getByRole('link', { name: '查看动态时间线' }).click()
+  await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
+  await expect(page.locator('main header')).toContainText('正在用 Codex 工作')
+  await expect(page.locator('main ol').first()).not.toContainText('Codex')
+  const filters = page.getByRole('navigation', { name: '动态来源' })
+  await filters.getByText('GitHub').click()
+  await expect(page).toHaveURL(/\/activity\/\?source=github$/)
+  await page.reload()
+  await expect(page.locator('main ol li')).toHaveCount(7)
+  await expect(page.locator('main ol a').first()).toHaveAttribute('href', 'https://github.com/jayzoou/Public-0')
+  await filters.getByText('文章').click()
+  await expect(page.locator('main ol a[target]')).toHaveCount(0)
+  const post = page.locator('main ol a[href^="/posts/"]').first()
+  await post.click()
+  await page.getByRole('link', { name: '← 返回动态时间线' }).first().click()
+  await expect(page).toHaveURL(/\/activity\/\?source=articles#entry-/)
+  await expect(post).toBeFocused()
+  await page.getByRole('link', { name: '返回工作台' }).click()
+  await expect(desk.locator('summary')).toBeFocused()
+})
+
+test('desk reads server events and falls back to a snapshot after disconnecting', async ({ page }) => {
+  const accepts: string[] = []
+  await page.route('**/api/activity', route => {
+    accepts.push(route.request().headers().accept)
+    const projects = [{ kind: 'release', repo: 'LiveDesk', at: Date.now() - 2000 }]
+    if (accepts.length === 1) return route.fulfill({ contentType: 'text/event-stream',
+      body: ': alive\n\ndata: ' + JSON.stringify({ projects }) + '\n\n' })
+    return route.fulfill({ json: [{ ...projects[0], repo: 'AfterReconnect' }] })
+  })
+  await openPage(page, '/')
+  const headline = page.locator('#activity summary')
+  await expect(headline).toContainText('发布了 LiveDesk 的新版本')
+  await expect(headline).toContainText('发布了 AfterReconnect 的新版本')
+  expect(accepts).toEqual(['text/event-stream', 'application/json'])
+})
+
+test('reduced motion keeps working status visible without typing animation on a narrow screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 660 })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await openPage(page, '/activity/')
+  await expect(page.locator('main header')).toContainText('正在用 Codex 工作')
+  expect(await page.locator('main header svg').evaluate(el => el.getAnimations({ subtree: true })
+    .filter(animation => animation instanceof CSSAnimation).length)).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('static home keeps article links when the activity feed is unavailable', async ({ page, request }) => {
+  const response = await request.get('/api/activity')
+  expect(response.ok()).toBe(true)
+  expect(response.headers()['set-cookie']).toBeUndefined()
+  expect(await response.json()).toEqual([])
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.route('**/api/activity', route => route.fulfill({ contentType: 'text/html', body: 'offline' }))
+  const html = await (await page.goto('/'))?.text()
+  expect(html).toContain('id="activity"')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.locator('#activity summary').click()
+  await expect(page.locator('#activity a[href^="/posts/"]').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('home leads to the assistant and the complete article index', async ({ page, isMobile }) => {
   await openPage(page, '/')
   await expect(page.getByRole('heading', { name: '你好，我是 Jay。' })).toBeVisible()

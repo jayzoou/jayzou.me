@@ -1,0 +1,24 @@
+import { createPublicKey, verify } from 'node:crypto'
+
+// A single Mac publishes to the single ECS process. No session IDs or history.
+export function createPublicPresence(publicKey: string, clock = Date.now) {
+  const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' })
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error('Invalid presence public key')
+  let latest = 0
+  let until = 0
+  return {
+    publish(header: string | undefined, value: '0' | '1') {
+      const [, timestamp, signature] = /^Ed25519 (\d{13})\.([\w-]{86})$/.exec(header ?? '') ?? []
+      if (!timestamp || !signature) return false
+      const time = Number(timestamp)
+      const now = clock()
+      if (time <= latest || Math.abs(now - time) > 30_000) return false
+      const message = Buffer.from('jayzou.me/presence/v1/' + timestamp + '/' + value)
+      if (!verify(null, message, key, Buffer.from(signature, 'base64url'))) return false
+      latest = time
+      until = value === '1' ? now + 90_000 : 0
+      return true
+    },
+    read: () => clock() < until,
+  }
+}

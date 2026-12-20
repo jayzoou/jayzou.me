@@ -36,6 +36,11 @@ import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
 import { articleSource, resolveSources, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
+import { createProjectFeed } from './activity.js'
+import { codexWorking } from './codexPresence.js'
+import { createPublicPresence } from './publicPresence.js'
+import { activityPath, publicActivityHeader, workingHeader } from '../../shared/activity.js'
+import { createActivityStream } from './activityStream.js'
 import { retrieve } from './retrieval.js'
 import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActionSchema, eventLoopExercises, eventLoopExerciseSchema, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
@@ -115,7 +120,8 @@ function initBudget(config: Config) {
   catch { console.warn('AI ledger unavailable. Local content only.') }
 }
 
-export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService)) {
+export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService),
+  projectFeed = createProjectFeed()) {
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
   const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
@@ -163,6 +169,10 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     }, c.req.raw.signal, () => job?.turn.release())
   }
   const app = new Hono<Env>()
+  const { presenceFolder, CODEX_PRESENCE_PUBLIC_KEY: publicKey } = config
+  const published = publicKey ? createPublicPresence(publicKey) : undefined
+  const readPresence = published?.read ?? (presenceFolder ? () => codexWorking(presenceFolder) : undefined)
+  const subscribe = createActivityStream(projectFeed, readPresence)
   app.use('*', async (c, next) => {
     c.set('requestId', randomUUID())
     c.header('X-Request-Id', c.get('requestId'))
@@ -170,7 +180,42 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (origin && !isAllowedOrigin(origin, config)) return c.json({ error: { code: 'ORIGIN_DENIED', message: '来源未被允许。', requestId: c.get('requestId') } }, 403)
     await next()
   })
-  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After'] }))
+  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader] }))
+  // Independent of chat identity, cookies, usage records and model calls.
+  app.post(activityPath + '/presence', async c => {
+    c.header('Cache-Control', 'no-store')
+    if (!published) return c.body(null, 404)
+    if (c.req.header('Origin')) return c.body(null, 403)
+    if (c.req.header('Content-Type') !== 'text/plain' || c.req.header('Content-Length') !== '1'
+      || c.req.header('Transfer-Encoding') || new URL(c.req.url).search) return c.body(null, 400)
+    const value = await c.req.text()
+    if (value !== '0' && value !== '1') return c.body(null, 400)
+    if (!published.publish(c.req.header('Authorization'), value)) return c.body(null, 403)
+    return c.body(null, 204)
+  })
+  // Public, read-only and shared. Visiting the home page never creates an AI session.
+  app.get(activityPath, async c => {
+    const origin = c.req.header('Origin')
+    const local = !c.req.header(publicActivityHeader)
+      && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.req.url).hostname)
+      && (!origin || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin))
+    const visible = !!published || local
+    c.header('Vary', 'Accept')
+    if (c.req.method === 'GET' && c.req.header('Accept') === 'text/event-stream') {
+      const stream = subscribe(c.req.raw.signal, visible)
+      if (stream) {
+        c.header('Content-Type', 'text/event-stream; charset=utf-8')
+        c.header('Cache-Control', 'private, no-store, no-transform')
+        c.header('X-Accel-Buffering', 'no')
+        return c.body(stream)
+      }
+    }
+    const projects = await projectFeed()
+    const working = visible ? await readPresence?.() : undefined
+    c.header('Cache-Control', working === undefined ? 'public, max-age=60' : 'private, no-store')
+    if (working !== undefined) c.header(workingHeader, working ? '1' : '0')
+    return c.json(projects)
+  })
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (budget) {

@@ -21,7 +21,7 @@ test('home and archive serve reading links without loading the assistant or arti
   const rows = page.locator('main .article-row')
   await expect(rows).toHaveCount(25)
   expect(await rows.evaluateAll(links => new Set(links.map(a => a.getAttribute('href'))).size)).toEqual(25)
-  expect([...resources].filter(url => url.startsWith('/api/'))).toEqual([])
+  expect([...resources].filter(url => url.startsWith('/api/'))).toEqual(['/api/activity'])
   const loaded = Object.keys(manifest).filter(file => file.endsWith('.mdx') && resources.has('/' + manifest[file].file))
   expect(loaded.sort()).toEqual(['pages/Index.mdx', 'pages/posts/Index.mdx'])
   await page.getByRole('button', { name: '返回筛选' }).click()

@@ -68,6 +68,7 @@ export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; ex
     })
     await page.route('**/api/**', async route => {
       const api = new URL(route.request().url())
+      if (api.pathname === '/api/activity' && mockApi) return route.fulfill({ json: [] })
       if (mockApi) return route.fulfill(await fixtureResponse(api.pathname, route.request().postDataJSON()))
       if (api.origin === baseURL) return route.fallback()
       errors.push('API integration smoke requires the local preview. Rebuild with an empty VITE_API_BASE_URL.')

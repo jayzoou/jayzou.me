@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { isIP } from 'node:net'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 const limit = (value: number, max = 100000000) => z.coerce.number().int().min(1).max(max).default(value)
 const featureQuota = z.coerce.number().int().min(0).max(100000000).optional()
@@ -9,6 +11,7 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
   PORT: limit(8787, 65535),
+  CODEX_PRESENCE_PUBLIC_KEY: z.string().optional(),
   AI_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   AI_SECTION_SEARCH: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   BAILIAN_API_KEY: z.string().trim().default(''),
@@ -64,6 +67,9 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (!result.success) throw new Error('Invalid API configuration: ' + result.error.issues.map(issue => issue.path.join('.') || issue.message).join(', '))
   // Only an explicit server-side development environment opts out. A missing
   // NODE_ENV must not disable quotas on an unconfigured deployment.
-  return { ...result.data, enforceModelQuotas: env.NODE_ENV !== 'development' }
+  const local = env.NODE_ENV === 'development' && ['127.0.0.1', 'localhost', '::1'].includes(result.data.HOST)
+  return { ...result.data, enforceModelQuotas: env.NODE_ENV !== 'development',
+    CODEX_PRESENCE_PUBLIC_KEY: env.NODE_ENV === 'production' ? result.data.CODEX_PRESENCE_PUBLIC_KEY : undefined,
+    presenceFolder: local ? join(env.CODEX_HOME || join(homedir(), '.codex'), 'jayzou-presence') : undefined }
 }
 export type Config = ReturnType<typeof readConfig>
