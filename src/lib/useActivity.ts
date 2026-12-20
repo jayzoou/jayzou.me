@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import changes from 'virtual:recent-articles'
-import { githubOwner, type ProjectActivity } from '../../shared/activity'
+import { githubOwner, type DeskPresence, type ProjectActivity } from '../../shared/activity'
 import { categories, getArticle } from '../content/catalog'
 import { useLocation } from 'react-router-dom'
 import { ExploreActive, sharePrefix } from './explore/entry'
@@ -40,7 +40,7 @@ export function useActivity() {
   const enabled = !exploring && !hash.startsWith(sharePrefix)
   const [projects, setProjects] = useState<ProjectActivity[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading')
-  const [working, setWorking] = useState(false)
+  const [presence, setPresence] = useState<DeskPresence>({ working: false })
   const [now, setNow] = useState(0)
   useEffect(() => {
     if (!enabled) return
@@ -48,7 +48,7 @@ export function useActivity() {
       setNow(Date.now())
       setProjects(items)
       setStatus(failed ? 'unavailable' : 'ready')
-    }, setWorking)
+    }, setPresence)
     const timer = window.setInterval(() => {
       if (!document.hidden) setNow(Date.now())
     }, 30_000)
@@ -64,5 +64,5 @@ export function useActivity() {
   const items = rows.length && articles.length
     ? [...articles.slice(0, 4), ...rows.slice(0, 4)].sort((a, b) => b.at - a.at).slice(0, 5)
     : timeline.slice(0, 5)
-  return { items, timeline, status, now, working: enabled && working }
+  return { items, timeline, status, now, working: enabled && presence.working, track: enabled ? presence.track : undefined }
 }

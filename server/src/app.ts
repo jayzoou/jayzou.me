@@ -39,7 +39,7 @@ import { isAllowedOrigin } from './origins.js'
 import { createProjectFeed } from './activity.js'
 import { codexWorking } from './codexPresence.js'
 import { createPublicPresence } from './publicPresence.js'
-import { activityPath, publicActivityHeader, workingHeader } from '../../shared/activity.js'
+import { activityPath, isTrack, publicActivityHeader, trackHeader, workingHeader, type Track } from '../../shared/activity.js'
 import { createActivityStream } from './activityStream.js'
 import { deskCatPath } from '../../shared/deskCat.js'
 import { catRequest, createCatCounter } from './deskCat.js'
@@ -58,6 +58,15 @@ const chatRequest = z.object({
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
 const eventLoopHelpRequest = chatRequest.extend({ exercise: eventLoopExerciseSchema, action: eventLoopActionSchema })
+const musicPresence = z.strictObject({ working: z.boolean(), track: z.custom<Track>(isTrack) })
+
+function decodePresence(body: string) {
+  if (body === '0' || body === '1') return body
+  try {
+    const value = musicPresence.safeParse(JSON.parse(body)).data
+    if (value && JSON.stringify(value) === body) return value
+  } catch { return }
+}
 
 async function jsonBody(request: Request): Promise<unknown> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new HTTPException(415, { message: '请使用 application/json。' })
@@ -123,7 +132,7 @@ function initBudget(config: Config) {
 }
 
 export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService),
-  projectFeed = createProjectFeed()) {
+  projectFeed = createProjectFeed(), localTrack?: () => Promise<Track | undefined>) {
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
   const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
@@ -173,7 +182,11 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   const app = new Hono<Env>()
   const { presenceFolder, CODEX_PRESENCE_PUBLIC_KEY: publicKey } = config
   const published = publicKey ? createPublicPresence(publicKey) : undefined
-  const readPresence = published?.read ?? (presenceFolder ? () => codexWorking(presenceFolder) : undefined)
+  const readPresence = published?.read ?? (presenceFolder ? async () => {
+    const [working, track] = await Promise.all([codexWorking(presenceFolder), localTrack?.()])
+    if (working === undefined && !localTrack) return
+    return { working: working ?? false, track }
+  } : undefined)
   const subscribe = createActivityStream(projectFeed, readPresence)
   const interact = createCatCounter(config)
   function clientAddress(c: Context<Env>) {
@@ -188,17 +201,18 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (origin && !isAllowedOrigin(origin, config)) return c.json({ error: { code: 'ORIGIN_DENIED', message: '来源未被允许。', requestId: c.get('requestId') } }, 403)
     await next()
   })
-  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader] }))
+  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader, trackHeader] }))
   // Independent of chat identity, cookies, usage records and model calls.
-  app.post(activityPath + '/presence', async c => {
+  app.post(activityPath + '/presence', bodyLimit({ maxSize: 2048 }), async c => {
     c.header('Cache-Control', 'no-store')
     if (!published) return c.body(null, 404)
     if (c.req.header('Origin')) return c.body(null, 403)
-    if (c.req.header('Content-Type') !== 'text/plain' || c.req.header('Content-Length') !== '1'
+    if (c.req.header('Content-Type') !== 'text/plain' || !c.req.header('Content-Length')
       || c.req.header('Transfer-Encoding') || new URL(c.req.url).search) return c.body(null, 400)
-    const value = await c.req.text()
-    if (value !== '0' && value !== '1') return c.body(null, 400)
+    const value = decodePresence(await c.req.text())
+    if (!value) return c.body(null, 400)
     if (!published.publish(c.req.header('Authorization'), value)) return c.body(null, 403)
+    c.header('X-Presence-Version', '2')
     return c.body(null, 204)
   })
   // Public, read-only and shared. Visiting the home page never creates an AI session.
@@ -219,9 +233,10 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       }
     }
     const projects = await projectFeed()
-    const working = visible ? await readPresence?.() : undefined
-    c.header('Cache-Control', working === undefined ? 'public, max-age=60' : 'private, no-store')
-    if (working !== undefined) c.header(workingHeader, working ? '1' : '0')
+    const presence = visible ? await readPresence?.() : undefined
+    c.header('Cache-Control', presence ? 'private, no-store' : 'public, max-age=60')
+    if (presence) c.header(workingHeader, presence.working ? '1' : '0')
+    if (presence?.track) c.header(trackHeader, encodeURIComponent(JSON.stringify(presence.track)))
     return c.json(projects)
   })
   app.post(deskCatPath, bodyLimit({ maxSize: 256 }), async c => {

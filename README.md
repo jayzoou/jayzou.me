@@ -12,7 +12,9 @@
 
 本机开发时，首页和时间线上的阿橘会随 Codex 状态开始或停止敲键盘。默认只在本机显示，历史里不留记录。系统开启减少动态效果后只切换状态提示。在 macOS 上运行一次 `npm run codex:presence`，然后在 Codex CLI 的 `/hooks` 中核对并信任指向 `jayzou-presence/report.mjs` 的五项用户级 Hook。所有项目共用。按下文配置开发环境并运行 `npm run dev`，打开本机首页即可。可用 `npm run codex:presence -- --remove` 取消注册。详见[本机 Codex 工作状态](./docs/architecture.md#本机-codex-工作状态)。
 
-可选的[线上状态同步](./docs/architecture.md#线上-codex-工作状态)独立于本机预览。Mac 登录后可以自动向工作台发送一个状态位，无需保持博客开发服务运行。访客能看到工作时段。用 `npm run codex:sync` 查看登录任务，用 `npm run codex:sync -- disable` 停止同步。
+在 Mac 上运行 `brew install media-control` 后重启 `npm run dev`，本机首页就能跟随网易云音乐显示歌名和歌手。阿橘戴着耳机摇头、摆尾，用 Codex 工作时戴着耳机敲键盘。点「最近动态」还能看完整的长歌名。暂停或退出后恢复原有场景，歌曲不进入动态列表和时间线。在 `server/.env` 设置 `NETEASE_MUSIC=false` 并重启 API 可关闭本机读取。
+
+可选的[线上状态同步](./docs/architecture.md#线上-codex-工作状态)独立于本机预览。部署新版 API 和网站后，运行 `npm run codex:sync -- enable --music` 会向访客公开工作状态及正在播放的网易云歌曲。原有登录任务不会自动公开音乐。用 `npm run codex:sync -- enable` 切回仅同步工作状态，`npm run codex:sync` 查看模式，`npm run codex:sync -- disable` 停止同步。登录任务无需保持开发服务运行。
 
 [首页](/)展示三篇精选，点精选右侧的篇数或导航栏「文章」进入[文章索引](/posts/)。索引按分类收录已发布文章，包括单页教程。点分类缩小范围，输入关键词查找标题、摘要、分类或算法实验条件。多个词用空格分隔，例如[在算法中查找订单与发货](/posts/?category=algorithm&q=订单+发货)。筛选条件保存在网址中，可以刷新或分享。
 

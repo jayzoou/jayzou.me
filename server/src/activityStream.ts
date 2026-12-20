@@ -1,19 +1,19 @@
-import type { ProjectActivity } from '../../shared/activity.js'
+import type { DeskPresence, ProjectActivity } from '../../shared/activity.js'
 
 type Subscriber = (frame: Uint8Array) => void
 const encoder = new TextEncoder()
-const frame = (data: { projects: ProjectActivity[] } | { working: boolean }) =>
+const frame = (data: { projects: ProjectActivity[] } | DeskPresence) =>
   encoder.encode('data: ' + JSON.stringify(data) + '\n\n')
 const heartbeat = encoder.encode(': alive\n\n')
 
 // One set of clocks per API process. The route selects who can see this source.
-export function createActivityStream(feed: () => Promise<ProjectActivity[]>, readPresence?: () => Promise<boolean | undefined> | boolean) {
+export function createActivityStream(feed: () => Promise<ProjectActivity[]>, readPresence?: () => Promise<DeskPresence | undefined> | DeskPresence) {
   const clients = new Set<Subscriber>()
   const viewers = new Set<Subscriber>()
   let pulse: NodeJS.Timeout | undefined
   let status: NodeJS.Timeout | undefined
   let projects: ProjectActivity[] | undefined
-  let working: boolean | undefined
+  let last: DeskPresence | undefined
   let reading = false
 
   async function refresh() {
@@ -27,11 +27,12 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
   async function presence() {
     if (reading || !readPresence) return
     reading = true
-    const next = await readPresence() ?? false
+    const next = await readPresence() ?? { working: false }
     reading = false
-    if (!viewers.size || next === working) return
-    working = next
-    const event = frame({ working })
+    if (!viewers.size || (next.working === last?.working && next.track?.title === last.track?.title
+      && next.track?.artist === last.track?.artist)) return
+    last = next
+    const event = frame(next)
     for (const send of viewers) send(event)
   }
 
@@ -56,7 +57,7 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
           if (!viewers.size) {
             clearInterval(status)
             status = undefined
-            working = undefined
+            last = undefined
           }
           if (!clients.size) {
             clearInterval(pulse)
@@ -78,7 +79,7 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
         }
         if (includePresence && readPresence) {
           viewers.add(send)
-          if (working !== undefined) send(frame({ working }))
+          if (last) send(frame(last))
           if (!status) {
             void presence()
             status = setInterval(presence, 1000).unref()

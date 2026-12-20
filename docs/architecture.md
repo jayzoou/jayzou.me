@@ -63,7 +63,13 @@ SQLite 在同一事务内按动作与标识的 HMAC 摘要去重并查询人数�
 - Hook 仅在进程内解析标准输入，只使用事件名、会话 ID 和轮次 ID。会话和轮次分别取摘要，作为权限受限的 `active/` 下空文件的名字。脚本不联网、不读取会话文件，不保存或打印提示词、回答、工具参数、路径和项目名。
 - `UserPromptSubmit` 创建本轮标记，`PreToolUse` 在后台续时，`Stop` 和 `Interrupt` 只撤下对应轮次，`SessionEnd` 清理该会话。并发会话各自独立。五分钟无信号时标记失效，后续开始或结束会话时清理残留。长时间只推理或等待的任务可能暂时不显示。
 - 博客 API 与 Codex 在同一台机器上，使用相同的 `CODEX_HOME`。仅显式 `NODE_ENV=development` 且 API 绑定回环地址时启用。Vite 在非本机代理请求上写入 `X-Activity-Public`，API 在传输开始前检查此标记、Host 和 Origin。这条本地文件读取路径始终不向生产环境和非本机访问者提供状态。不要把本机开发 API 通过公网隧道对外开放。
-- 本机 SSE 订阅者共享每秒一次的标记检查，仅在状态改变时推送布尔值。普通快照使用 `X-Codex-Working` 返回 0 或 1。含状态的响应均禁止缓存。旧版接口仅返回快照时，本机状态每 15 秒更新，公开项目每五分钟更新。工作状态不写入静态页、动态记录或浏览器存储。
+- 本机 SSE 订阅者共享每秒一次的标记检查，状态变化时推送完整的 `working` 和可选的 `track`，省略歌曲表示撤下。普通快照用 `X-Codex-Working` 返回 0 或 1，播放时另附 `X-NetEase-Track`（URI 编码的 JSON），正文仍为项目数组。含状态的响应均禁止缓存。回退为快照时，听歌期间每 5 秒重试，其余工作状态每 15 秒更新。状态不写入静态页、动态记录或浏览器存储。
+
+### 网易云音乐与首页工作台
+
+Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 状态共用开发模式、回环地址及来源检查。设 `NETEASE_MUSIC=false` 可独立关闭本机读取。生产 API 不直接读取设备。已在 macOS 27.2.1、网易云音乐 3.1.12、media-control 0.9.1 上验证。系统或播放器更新后可能需要重新检查兼容性。
+
+[音乐读取器](../server/src/neteaseMusic.ts)调用 `media-control get --bundle-id=com.netease.163music --no-artwork`，只接受来源匹配、正在播放且速率大于零的歌曲。切歌时短暂暂停，等 750 毫秒再确认。若同一首合唱曲暂停后只返回第一位歌手，优先保留这次播放已知的完整署名。读不到有效数据就撤下。只有首页的实时区域使用歌曲，列表与时间线只合并公开项目和文章。阿橘工作时保留耳机和敲键盘动作，单独听歌时摇头摆尾。减少动态效果时保留耳机和文字。
 
 ### 线上 Codex 工作状态
 
@@ -71,11 +77,11 @@ SQLite 在同一事务内按动作与标识的 HMAC 摘要去重并查询人数�
 
 1. 在 Mac 上执行 `npm run codex:sync -- prepare`，在用户目录 `~/Library/Application Support/me.jayzou.codex-presence/` 创建独立的 Ed25519 私钥，权限为 0600。重复执行复用已有密钥，仅输出公钥。把公钥放入 [presenceKey.ts](../server/src/presenceKey.ts) 后按现有流程发布。私钥不进 Git、环境变量或启动参数。换机器时重新配对并替换旧公钥。
 2. [生产入口](../server/src/server.ts) 仅在显式 `NODE_ENV=production` 时启用公钥，可由服务端环境变量 `CODEX_PRESENCE_PUBLIC_KEY` 覆盖，设为空字符串后重启可关闭接收。静态站使用 `VITE_API_BASE_URL=https://myapi.jayzou.me`。确认 `GET /api/activity` 正常，跨域允许实际博客来源，网关放行签名头和 SSE 流。
-3. 安装并信任本机 Hook 后，运行 `npm run codex:sync -- enable`。验证上线接口成功后才会注册登录任务。同步脚本与本机标记读取器会复制到用户私有目录，更新脚本后需重新 enable。无需打开开发服务。用 `npm run codex:sync` 查看状态，用 `npm run codex:sync -- disable` 卸载登录任务并尝试撤下状态，本机工作台仍可使用。
+3. 安装并信任本机 Hook 后，运行 `npm run codex:sync -- enable` 仅同步 Codex。要同时公开网易云音乐，先部署新版 API 与网站，再运行 `npm run codex:sync -- enable --music`。启用音乐时先用旧格式验证 API 返回 `X-Presence-Version: 2`，再替换登录任务。没有 Hook 时也可以单独用音乐模式。同步脚本与读取器会复制到用户私有目录，更新脚本后需重新 enable。无需打开开发服务。用 `npm run codex:sync` 查看模式，用 `npm run codex:sync -- disable` 卸载登录任务并尝试撤下状态。
 
-[同步程序](../scripts/codex-publisher.mjs) 只读取匿名空文件的名称和修改时间。每秒聚合，状态变化才向固定 HTTPS 地址发送 0 或 1，工作中每 30 秒续期。Authorization 携带签名和验签时间，不携带项目、路径、对话、工具参数或会话 ID。不跟随重定向。断线重试只读取最新值。空闲不定时上报。
+[同步程序](../scripts/codex-publisher.mjs) 从匿名标记读取忙闲，状态改变时向固定 HTTPS 地址发送。无歌曲时使用 v1 的 0 或 1，工作中每 30 秒续期。启用音乐且正在播放时使用 v2 的 `{working,track:{title,artist}}`，每 5 秒续期。签名覆盖版本、时间和完整正文，限制 2048 字节。只传歌名和歌手，不传播放进度、封面、项目、路径、对话或会话 ID。不跟随重定向。断线重试只读取最新值。空闲不定时上报。
 
-[生产接收端](../server/src/publicPresence.ts) 验签并拒绝超过 30 秒时差、重复或倒序的更新。只有内存中的过期时间和最后验签时间，90 秒未续期自动恢复空闲。进程重启清空状态。访客通过同一动态流或快照读取布尔值，状态不会写进时间线。
+[生产接收端](../server/src/publicPresence.ts) 验签并拒绝超过 30 秒时差、重复或倒序的更新。仅在内存保留当前状态和验签时间。收到 v1 即撤下歌曲，未续期时歌曲 15 秒过期，工作状态 90 秒过期。进程重启清空。网关不要记录请求正文、签名或歌曲响应头。公开期间访客有可能自行记录曲目信息。
 
 ### 文章入口与助手
 

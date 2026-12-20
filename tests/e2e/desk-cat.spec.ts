@@ -1,5 +1,69 @@
 import { test, expect } from './fixtures'
 
+test('music stays on the desk through work and play and clears independently of Codex and the timeline', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 660 })
+  await page.clock.install()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const first = { title: '星空 🎧', artist: '甲 / 乙' }
+  const second = { title: 'VeryLongTitle'.repeat(9), artist: 'A Very Long Artist / Another Artist' }
+  let working = false
+  let track: typeof first | undefined = first
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': working ? '1' : '0',
+      ...(track ? { 'x-netease-track': encodeURIComponent(JSON.stringify(track)) } : {}) },
+    json: [],
+  }))
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const summary = desk.locator('summary')
+  const cat = desk.getByRole('button', { name: '摸摸阿橘的头' }).locator('svg')
+  const headphones = cat.locator('[data-headphones]')
+  await expect(summary).toContainText('正在听网易云音乐')
+  await expect(summary).toContainText(first.title)
+  await expect(summary).toContainText(first.artist)
+  await expect(cat).toHaveAttribute('data-scene', 'listening')
+  await expect(headphones).toBeVisible()
+  await summary.click()
+  await expect(desk.locator('ul')).not.toContainText(first.title)
+  working = true
+  track = second
+  await page.clock.fastForward(6000)
+  await expect(summary).toContainText('正在用 Codex 工作')
+  await expect(summary).toContainText(second.title)
+  await expect(summary).toContainText(second.artist)
+  await expect(summary).not.toContainText(first.title)
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  await expect(headphones).toBeVisible()
+  expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await cat.click()
+  await expect(cat).toHaveAttribute('data-mood', 'pet')
+  await page.clock.fastForward(1400)
+  await expect(cat).toHaveAttribute('data-working', 'true')
+  await expect(headphones).toBeVisible()
+  track = undefined
+  await page.clock.fastForward(6000)
+  await expect(summary).not.toContainText(second.title)
+  await expect(headphones).toHaveCount(0)
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  working = false
+  track = first
+  await page.clock.fastForward(16_000)
+  await expect(headphones).toBeVisible()
+  expect(await cat.evaluate(svg => svg.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation))).toHaveLength(0)
+  track = undefined
+  await page.clock.fastForward(6000)
+  await expect(cat).toHaveAttribute('data-scene', 'reading')
+  await expect(headphones).toHaveCount(0)
+  track = first
+  await page.clock.fastForward(16_000)
+  await expect(summary).toContainText(first.title)
+  await desk.getByRole('link', { name: '查看动态时间线' }).click()
+  await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(first.title)
+  await expect(page.locator('main [data-headphones]')).toHaveCount(0)
+})
+
 test('the desk follows the newest event, with live coding taking priority', async ({ page }) => {
   await page.clock.install()
   await page.emulateMedia({ reducedMotion: 'no-preference' })

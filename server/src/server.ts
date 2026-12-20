@@ -5,6 +5,7 @@ import { readConfig } from './config.js'
 import { KnowledgeStore, loadKnowledgeIndex, loadProfile } from './knowledge.js'
 import { createApp } from './app.js'
 import { publisherPublicKey } from './presenceKey.js'
+import { createMusicReader, mediaControlPath } from './neteaseMusic.js'
 
 const dataDir = new URL('../data/', import.meta.url)
 const config = readConfig({ CODEX_PRESENCE_PUBLIC_KEY: publisherPublicKey, ...process.env })
@@ -15,7 +16,8 @@ const [index, profile] = await Promise.all([
   loadProfile(profilePath),
 ])
 const knowledge = new KnowledgeStore(index, dirname(knowledgePath))
-const app = createApp({ knowledge, profile }, config)
+const music = config.presenceFolder && process.env.NETEASE_MUSIC !== 'false' && mediaControlPath()
+const app = createApp({ knowledge, profile }, config, undefined, undefined, music ? createMusicReader(music) : undefined)
 const server = serve({ fetch: app.fetch, hostname: config.HOST, port: config.PORT }, info => {
   console.log(`Jay Zou API http://${config.HOST}:${info.port} — ${knowledge.articleCount} articles (${knowledge.version})`)
 })

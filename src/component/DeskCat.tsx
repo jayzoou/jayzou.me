@@ -4,7 +4,7 @@ import { lookAt } from '../lib/catMotion'
 import type { CatMood } from '../lib/useCatInteraction'
 import type { CatAction } from '../../shared/deskCat'
 import CatFace from './CatFace'
-import { Book, Garden, Launch, PaperPlane } from './DeskScenes'
+import { Book, Garden, Headphones, Launch, PaperPlane, RecordPlayer } from './DeskScenes'
 import s from './DeskCat.module.css'
 
 export type DeskActivity = 'article' | ProjectActivity['kind']
@@ -19,12 +19,13 @@ interface DeskCatProps {
   attention?: CatAction
   open?: boolean
   working: boolean
+  listening?: boolean
   mood?: CatMood
   hint?: CatAction
 }
 
-export default function DeskCat({ ref, attention, open = false, working, activity, mood, hint }: DeskCatProps) {
-  const scene = working ? 'coding' : activity && scenes[activity]
+export default function DeskCat({ ref, attention, open = false, working, listening, activity, mood, hint }: DeskCatProps) {
+  const scene = working ? 'coding' : listening ? 'listening' : activity && scenes[activity]
   const laptop = !scene || scene === 'coding' || scene === 'sending'
   const feeding = mood === 'feed' || mood === 'chewing'
   const pose = attention ? lookAt(attention === 'pet' ? 0 : 96, 110)
@@ -43,7 +44,9 @@ export default function DeskCat({ ref, attention, open = false, working, activit
     <g className={s.gesture} key={scene}>
       <g className={s.head}>
         <g transform="translate(9 0)">
-          <CatFace hovered={mood ? mood === 'pet' : open && !working && !attention} blink={mood === 'chewing' || mood === 'happy'} pose={pose} />
+          <CatFace hovered={mood ? mood === 'pet' : open && !working && !attention}
+            blink={mood === 'chewing' || mood === 'happy' || scene === 'listening' && !attention && !feeding} pose={pose} />
+          {listening && <Headphones />}
           {(mood === 'pet' || mood === 'chewing') && <g fill="#f69273" opacity=".75">
             <ellipse cx="19" cy="37" rx="3.4" ry="1.7" /><ellipse cx="45" cy="37" rx="3.4" ry="1.7" />
           </g>}
@@ -53,6 +56,7 @@ export default function DeskCat({ ref, attention, open = false, working, activit
     <g className={s.props}>
       {laptop && <path d="M31 63h56" stroke="#9a9b98" strokeWidth="4" />}
       {scene === 'reading' && <Book />}
+      {scene === 'listening' && <RecordPlayer />}
       {scene === 'gardening' && <Garden />}
       {scene === 'launch' && <Launch />}
       <g fill="#ffd5a0" stroke="#c97a30" strokeWidth=".6">

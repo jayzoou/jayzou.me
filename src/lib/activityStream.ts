@@ -1,11 +1,19 @@
-import { activityPath, isProjectActivity, workingHeader, type ProjectActivity } from '../../shared/activity'
+import { activityPath, isProjectActivity, isTrack, trackHeader, workingHeader, type DeskPresence, type ProjectActivity } from '../../shared/activity'
 import { apiUrl } from './apiUrl'
+
+function snapshotTrack(header: string | null) {
+  if (!header) return
+  try {
+    const track: unknown = JSON.parse(decodeURIComponent(header))
+    if (isTrack(track)) return track
+  } catch { return }
+}
 
 // This endpoint emits single-line JSON events. The same URL also accepts snapshot
 // requests for older deployments, buffered proxies and disconnected streams.
 export function watchActivity(
   onProjects: (projects: ProjectActivity[], failed: boolean) => void,
-  onWorking: (active: boolean) => void,
+  onPresence: (presence: DeskPresence) => void,
 ) {
   let current: AbortController | undefined
   let retry: number | undefined
@@ -14,7 +22,7 @@ export function watchActivity(
     window.clearTimeout(retry)
     current?.abort()
     current = undefined
-    onWorking(false)
+    onPresence({ working: false })
   }
 
   async function connect(stream: boolean) {
@@ -42,8 +50,9 @@ export function watchActivity(
         if (signal.aborted) return
         projects(data)
         const flag = response.headers.get(workingHeader)
-        onWorking(flag === '1')
-        retry = window.setTimeout(() => void connect(true), flag === '0' || flag === '1' ? 15_000 : stream ? 300_000 : 30_000)
+        const track = snapshotTrack(response.headers.get(trackHeader))
+        onPresence({ working: flag === '1', track })
+        retry = window.setTimeout(() => void connect(true), track ? 5000 : flag === '0' || flag === '1' ? 15_000 : stream ? 300_000 : 30_000)
         return
       }
       if (!response.body) throw new Error('Empty activity stream')
@@ -63,13 +72,16 @@ export function watchActivity(
           const update: unknown = JSON.parse(line.slice(5))
           if (!update || typeof update !== 'object') continue
           if ('projects' in update) projects(update.projects)
-          if ('working' in update && typeof update.working === 'boolean') onWorking(update.working)
+          if ('working' in update && typeof update.working === 'boolean') {
+            const track = 'track' in update && isTrack(update.track) ? update.track : undefined
+            onPresence({ working: update.working, track })
+          }
         }
       }
     } catch {
       controller.abort()
       if (current !== controller) return
-      onWorking(false)
+      onPresence({ working: false })
       if (!stream) onProjects([], true)
       retry = window.setTimeout(() => void connect(!stream), stream ? 1000 : 15_000)
     } finally {

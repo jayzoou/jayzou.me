@@ -4,6 +4,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { codexWorking } from '../server/src/codexPresence.ts'
+import { mediaControlPath } from '../server/src/neteaseMusic.ts'
 import { publisherPublicKey } from '../server/src/presenceKey.ts'
 import { publish } from './codex-publisher.mjs'
 
@@ -50,21 +51,25 @@ function stop() {
   if (existsSync(plist)) unlinkSync(plist)
 }
 
-async function enable() {
+async function enable(withMusic) {
   const key = privateKey()
   if (publicKey(key) !== publisherPublicKey) throw new Error('请先部署这台 Mac 对应的验签公钥')
   const working = await codexWorking(hooks)
-  if (working === undefined) throw new Error('请先安装并启用本机 Codex 工作状态 Hook')
+  if (working === undefined && !withMusic) throw new Error('请先安装并启用本机 Codex 工作状态 Hook')
+  const music = withMusic && mediaControlPath()
+  if (withMusic && !music) throw new Error('请先运行 brew install media-control')
   const node = '/opt/homebrew/opt/node@22/bin/node'
   const binary = existsSync(node) && realpathSync(node) === realpathSync(process.execPath) ? node : process.execPath
   const runner = join(folder, 'codex-publisher.mjs')
-  const args = [binary, runner, hooks].map(arg => '<string>' + arg.replaceAll('&', '&amp;')
+  const args = [binary, runner, hooks, ...(music ? [music] : [])].map(arg => '<string>' + arg.replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</string>').join('')
-  await publish(key, working)
+  const version = await publish(key, working ?? false)
+  if (music && version !== '2') throw new Error('请先部署支持音乐状态的 API')
   stop()
   mkdirSync(agents, { recursive: true })
   write(runner, readFileSync(new URL('./codex-publisher.mjs', import.meta.url)))
   write(join(folder, 'codexPresence.ts'), readFileSync(new URL('../server/src/codexPresence.ts', import.meta.url)))
+  if (music) write(join(folder, 'neteaseMusic.ts'), readFileSync(new URL('../server/src/neteaseMusic.ts', import.meta.url)))
   write(plist, `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
   <key>Label</key><string>${label}</string>
@@ -77,21 +82,22 @@ async function enable() {
     unlinkSync(plist)
     throw new Error('未能注册登录任务')
   }
-  console.log('已启用工作状态同步。停止同步请运行 npm run codex:sync -- disable')
+  console.log(music ? '已启用工作状态和网易云音乐同步。' : '已启用工作状态同步。')
 }
 
 const command = process.argv[2] ?? 'status'
 if (process.platform !== 'darwin' && command !== 'prepare') throw new Error('同步任务需要 macOS')
 switch (command) {
   case 'prepare': prepare(); break
-  case 'enable': await enable(); break
+  case 'enable': await enable(process.argv.includes('--music')); break
   case 'disable':
     stop()
     if (existsSync(keyPath)) await publish(privateKey(), false).catch(() => {})
     console.log('已停止同步。最后一次在线状态最多保留 90 秒。')
     break
   case 'status':
-    console.log(loaded() ? '登录任务已加载' : '登录任务未加载')
+    console.log(!loaded() ? '登录任务未加载' : existsSync(plist) && readFileSync(plist, 'utf8').includes('/bin/media-control')
+      ? '登录任务已加载，正在同步工作状态和网易云音乐' : '登录任务已加载，仅同步工作状态')
     break
-  default: throw new Error('Usage: npm run codex:sync -- prepare|enable|disable|status')
+  default: throw new Error('Usage: npm run codex:sync -- prepare|enable [--music]|disable|status')
 }

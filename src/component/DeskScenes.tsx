@@ -1,5 +1,39 @@
 import s from './DeskCat.module.css'
 
+export function Headphones() {
+  return <g data-headphones="">
+    <path d="M5 31C5 -5 59 -5 59 31" stroke="#343941" strokeWidth="5.4" />
+    <path d="M5 29C5 -5 59 -5 59 29" stroke="#99afc5" strokeWidth="3.2" />
+    <path d="M19 7Q32 1 45 7" stroke="#d9e6ee" strokeWidth="1.6" />
+    {[false, true].map(right => <g key={String(right)} transform={right ? 'translate(64 0) scale(-1 1)' : undefined}>
+      <rect x="4" y="23" width="8" height="17" rx="3.5" fill="#313947" />
+      <rect x=".5" y="24.5" width="7.5" height="14" rx="3.5" fill="#84abc6" stroke="#bce1f3" strokeWidth="1" />
+      <path d="M4 28v6" stroke="#324f69" strokeWidth="2" />
+    </g>)}
+  </g>
+}
+
+export function RecordPlayer() {
+  return <>
+    <rect x="67" y="54" width="42" height="11" rx="3" fill="#bb7050" />
+    <path d="M67 56l6-12h31l5 12Z" fill="#ffc185" />
+    <ellipse cx="86" cy="51" rx="14" ry="5" fill="#383943" stroke="#62545b" strokeWidth="1.4" />
+    <ellipse cx="86" cy="51" rx="5" ry="2.1" fill="#ff786b" />
+    <path d="M78 49l2 1m12 2 2 1" stroke="#a1a5b4" strokeWidth="1.5" />
+    <path d="M102 46v6l-6 2" stroke="#564a4a" strokeWidth="2.6" />
+    <path d="M70 57h36" stroke="#ffda9e" strokeWidth="1.6" />
+    <circle cx="102" cy="61" r="1.7" fill="#fff1c8" />
+    <path d="M73 61h11" stroke="#804d45" strokeWidth="1.6" />
+    <g className={s.notes}>
+      <path d="M83 30V19l10-2v10M83 22l10-2" stroke="#91cdfb" strokeWidth="2" />
+      <ellipse cx="80.5" cy="30" rx="3.5" ry="2.5" fill="#91cdfb" />
+      <ellipse cx="90.5" cy="27" rx="3.5" ry="2.5" fill="#91cdfb" />
+      <path d="M105 36v-9l4 2" stroke="#ffbf70" strokeWidth="2" />
+      <ellipse cx="103" cy="36" rx="3" ry="2.5" fill="#ffbf70" />
+    </g>
+  </>
+}
+
 export function Book() {
   return <>
     <path d="M38 46Q50 43 64 49Q76 43 90 46L88 63Q76 61 64 66Q52 61 40 63Z" fill="#468d89" stroke="#78c5b7" strokeWidth="1.6" />

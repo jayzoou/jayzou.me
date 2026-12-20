@@ -25,6 +25,9 @@
   .cat[data-scene="launch"] { --cycle: 7s; }
   .gesture { animation: breathe var(--cycle) ease-in-out infinite; }
   .cat[data-scene="coding"] .gesture { animation-name: concentrate; }
+  .cat[data-scene="listening"] .gesture { animation: groove 1.8s ease-in-out infinite; }
+  .cat[data-scene="listening"] .tail { animation: wag .9s ease-in-out infinite alternate; }
+  .notes { animation: float 1.8s ease-in-out infinite; }
   .cat[data-scene="reading"] .gesture { animation-name: read; }
   .cat[data-scene="gardening"] .gesture { animation-name: tend; }
   .cat:is([data-scene="launch"], [data-scene="sending"]) .gesture { animation-name: follow; }
@@ -61,6 +64,13 @@
   .fish { animation-delay: .14s; animation-duration: .6s; }
 }
 @keyframes peek { 16%, 80% { transform: rotate(-6deg) translateY(-2px); } }
+@keyframes groove {
+  0%, 100% { transform: translate(-1px, 1px) rotate(-9deg); }
+  25%, 75% { transform: translateY(3px); }
+  50% { transform: translate(1px, 1px) rotate(10deg); }
+}
+@keyframes wag { from { transform: rotate(-9deg); } to { transform: rotate(27deg); } }
+@keyframes float { 50% { transform: translate(1px, -5px) rotate(2deg); } }
 @keyframes flick { 50% { transform: rotate(25deg); } }
 @keyframes nuzzle {
   17%, 61% { transform: translate(-2px, -2px) rotate(-8deg); }

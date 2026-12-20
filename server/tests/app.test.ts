@@ -73,6 +73,26 @@ test('Codex status is one uncached bit for the local development API only', asyn
   }
 })
 
+test('only local development readers can request the Mac song, independently of Codex hooks', async () => {
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  let samples = 0
+  const track = { title: '蓝色', artist: '乐队' }
+  const cfg = readConfig({ NODE_ENV: 'development', CODEX_HOME: '/nonexistent', AI_USAGE_DB: ':memory:',
+    AI_ENABLED: 'false', ALLOWED_ORIGINS: 'http://localhost:5000,https://jayzou.me' })
+  const dev = runtimeApp(context, cfg, createFixtureService(context), async () => [], async () => { samples++; return track })
+  for (const response of [
+    await dev.request('/api/activity', { headers: { Origin: 'https://jayzou.me' } }),
+    await dev.request('/api/activity', { headers: { 'x-activity-public': '1' } }),
+    await dev.request('http://example.com/api/activity'),
+  ]) assert.equal(response.headers.has('x-netease-track'), false)
+  assert.equal(samples, 0)
+  const local = await dev.request('/api/activity', { headers: { Origin: 'http://localhost:5000' } })
+  assert.deepEqual(JSON.parse(decodeURIComponent(local.headers.get('x-netease-track') ?? '')), track)
+  assert.equal(local.headers.get('x-codex-working'), '0')
+  assert.equal(local.headers.get('cache-control'), 'private, no-store')
+  assert.deepEqual(await local.json(), [])
+})
+
 test('one live subscription follows local activity and keeps shared and production streams public', { timeout: 8000 }, async t => {
   const home = await mkdtemp(join(tmpdir(), 'jay-stream-'))
   t.after(() => rm(home, { recursive: true, force: true }))

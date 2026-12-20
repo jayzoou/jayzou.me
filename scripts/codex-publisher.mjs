@@ -5,9 +5,10 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const endpoint = 'https://myapi.jayzou.me/api/activity/presence'
 
-export async function publish(key, working, request = fetch, timestamp = Date.now()) {
-  const body = working ? '1' : '0'
-  const message = Buffer.from('jayzou.me/presence/v1/' + timestamp + '/' + body)
+export async function publish(key, state, request = fetch, timestamp = Date.now()) {
+  const version = typeof state === 'boolean' ? 'v1' : 'v2'
+  const body = version === 'v1' ? (state ? '1' : '0') : JSON.stringify(state)
+  const message = Buffer.from('jayzou.me/presence/' + version + '/' + timestamp + '/' + body)
   const signature = sign(null, message, key).toString('base64url')
   const response = await request(endpoint, {
     method: 'POST', body, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(5000),
@@ -15,23 +16,26 @@ export async function publish(key, working, request = fetch, timestamp = Date.no
   })
   await response.body?.cancel()
   if (response.status !== 204) throw new Error('Presence HTTP ' + response.status)
+  return response.headers.get('X-Presence-Version')
 }
 
 // Serialize writes. Re-evaluate current state on retries instead of replaying
 // a previous task after reconnection. No network traffic while idle.
 export function createPublisher(send, clock = Date.now) {
-  let active = false
+  let active = 'false'
   let next = 0
-  return async working => {
+  return async (working, track) => {
+    const state = track ? { working, track: { title: track.title, artist: track.artist } } : working
+    const token = JSON.stringify(state)
     const now = clock()
-    if (working === active && (!working || now < next)) return
+    if (token === active && (!state || now < next)) return
     // The server might have accepted a request even if its response was lost.
-    if (working) active = true
     try {
-      await send(working)
-      active = working
-      next = now + 30_000
+      await send(state)
+      active = token
+      next = now + (track ? 5000 : 30_000)
     } catch {
+      active = undefined
       next = 0
       throw new Error('Presence unavailable')
     }
@@ -41,11 +45,13 @@ export function createPublisher(send, clock = Date.now) {
 if (import.meta.main) {
   const { codexWorking } = await import('./codexPresence.ts')
   const key = createPrivateKey(readFileSync(new URL('./private.pem', import.meta.url)))
-  const sync = createPublisher(working => publish(key, working))
+  const sync = createPublisher(state => publish(key, state))
   const folder = process.argv[2]
+  const music = process.argv[3] ? (await import('./neteaseMusic.ts')).createMusicReader(process.argv[3]) : undefined
   for (;;) {
     try {
-      await sync(await codexWorking(folder) ?? false)
+      const [working, track] = await Promise.all([codexWorking(folder), music?.()])
+      await sync(working ?? false, track)
       await wait(1000)
     } catch {
       await wait(5000)

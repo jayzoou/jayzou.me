@@ -22,7 +22,9 @@ function When({ at, now }: { at: number; now: number }) {
   return <time dateTime={iso}>{label}</time>
 }
 
-function CatControls({ open, working, activity }: { open: boolean; working: boolean; activity: DeskActivity }) {
+function CatControls({ open, working, listening, activity }: {
+  open: boolean; working: boolean; listening: boolean; activity: DeskActivity
+}) {
   const cat = useRef<SVGSVGElement>(null)
   const [attention, setAttention] = useState<CatAction>()
   const { target, hint, mood, active, playing, play, message } = useCatInteraction(open || !!attention)
@@ -53,7 +55,7 @@ function CatControls({ open, working, activity }: { open: boolean; working: bool
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
       aria-label="摸摸阿橘的头" onClick={() => play('pet')}>
-      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working}
+      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working} listening={listening}
         activity={activity} mood={mood} hint={hint} />
     </button>
     <div className={s.actions}>
@@ -73,7 +75,7 @@ function CatControls({ open, working, activity }: { open: boolean; working: bool
 
 export default function HomeActivity() {
   const location = useLocation()
-  const { items, now, working } = useActivity()
+  const { items, now, working, track } = useActivity()
   const [open, setOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
@@ -91,15 +93,22 @@ export default function HomeActivity() {
     details.current.open = false
     details.current.querySelector('summary')?.focus()
   }}>
-    <CatControls open={open} working={working} activity={latest.kind} />
+    <CatControls open={open} working={working} listening={!!track} activity={latest.kind} />
     <details ref={details} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>
-        <span data-working={working || undefined}>
+        {track ? <span className={s.music} aria-live="polite" aria-atomic="true" data-working={working || undefined}>
+          <span className={s.meta}>
+            <span className={s.levels} aria-hidden><i/><i/><i/><i/></span>
+            {working ? <>正在用 Codex 工作<span className="sr-only">，正在听网易云音乐</span></> : '正在听网易云音乐'}
+          </span>
+          <bdi className={s.song} title={track.title}>{track.title}</bdi>
+          <bdi className={s.artist} title={track.artist}>{track.artist}</bdi>
+        </span> : <span data-working={working || undefined}>
           <span className={s.meta}><ActivityDot working={working} />{working ? deskTitle : open ? overview : <>
             {latest.label}{latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
           </>}</span>
           <span className={s.headline} aria-live="polite">{working ? <CodexStatus /> : open ? deskTitle : latest.text}</span>
-        </span>
+        </span>}
         <span className={s.more}><span>{open ? '收起动态' : '最近动态'}</span><ChevronDown size={17} aria-hidden /></span>
       </summary>
       <ul aria-label="最近动态">
