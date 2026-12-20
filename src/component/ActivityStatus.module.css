@@ -37,13 +37,17 @@
   overflow: hidden;
   border-right: 2px solid var(--color-brand);
 }
-.line span:first-child { color: var(--color-info); }
-.line span:last-child { color: var(--color-success); }
+.line > span:first-child { color: var(--color-info); }
+.line > span:last-child { color: var(--color-success); }
 @container (width < 32rem) {
   .editor { font-size: .8125rem; }
 }
 @container (width < 21rem) {
   .editor { font-size: .75rem; }
+}
+@container (width < 10.25rem) {
+  .editor { --characters: 15; }
+  .extra { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .dot[data-working]::before { animation: pulse 4.4s ease-in-out infinite; }

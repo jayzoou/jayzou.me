@@ -29,6 +29,10 @@
   .fish { animation: bite .74s ease-in-out both; }
   .crumb { animation: crunch .32s .68s ease-out both; }
 }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  /* Let the button fish flick its tail first, keeping the bite in sync. */
+  .fish { animation-delay: .14s; animation-duration: .6s; }
+}
 @keyframes peek { 16%, 80% { transform: rotate(-6deg) translateY(-2px); } }
 @keyframes flick { 50% { transform: rotate(25deg); } }
 @keyframes nuzzle {

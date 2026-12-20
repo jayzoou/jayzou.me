@@ -8,7 +8,7 @@ export function CodexStatus() {
   return <span className={s.status}>
     <span>正在用 Codex 工作</span>
     <span aria-hidden="true" className={s.editor}>
-      <span className={s.line}><span>print</span>(<span>"Hello, World!"</span>)</span>
+      <span className={s.line}><span>print</span>(<span>"Hello<span className={s.extra}>, World</span>!"</span>)</span>
     </span>
   </span>
 }

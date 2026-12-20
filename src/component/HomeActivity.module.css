@@ -159,6 +159,16 @@
   .actions button:hover .paw { animation: wave .38s ease-out; }
   .actions button:hover .fish { animation: swim .42s ease-in-out; }
 }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .actions button[data-state="playing"] .paw {
+    animation: wave .4s ease-out, pop .4s ease-out;
+  }
+  .actions button[data-state="playing"] .fish {
+    animation: swim .24s ease-in-out, pop .24s ease-out, release .74s ease-in-out;
+  }
+}
+@keyframes pop { 35% { scale: 1.22; } }
+@keyframes release { 18% { opacity: 1; } 30%, 64% { opacity: .25; } }
 @keyframes wave {
   35% { transform: translateY(-2px) rotate(-15deg); }
   70% { transform: rotate(6deg); }
@@ -195,9 +205,11 @@
   .desk .timeline:hover { background-color: var(--color-hover); }
 }
 @container (width < 32rem) {
-  .play, .desk summary { --cat-width: 7.75rem; --desk-height: 7rem; }
-  .actions button { min-width: 3.25rem; color: var(--color-brand); }
-  .actions svg { display: none; }
+  .play, .desk summary { --cat-width: 9rem; --desk-height: 7rem; }
+  .actions { width: 100%; }
+  .actions button { flex: 1; padding-inline: 0; }
+  .actions button span { gap: .1875rem; }
+  .actions svg { width: .875rem; height: .875rem; }
   .bubble {
     left: var(--space-xs);
     max-width: calc(100cqi - 2 * var(--space-xs));
@@ -208,6 +220,8 @@
     gap: var(--space-xs);
   }
   .headline { font-size: var(--text-lab); }
+  [data-working] .headline { container-type: inline-size; }
+  .desk summary > span:not([data-working]) .headline { word-break: break-all; }
   .more span {
     position: absolute;
     clip-path: inset(50%);
@@ -220,9 +234,10 @@
   .desk a { gap: var(--space-xs); font-size: var(--text-control); }
 }
 @container (width < 21rem) {
-  .play, .desk summary { --cat-width: 6.875rem; }
-  .actions button { min-width: 3rem; padding-inline: var(--space-2xs); }
-  .desk summary { gap: var(--space-2xs); padding-right: var(--space-xs); }
+  .play, .desk summary { --cat-width: 8.5rem; }
+  .play { padding-inline: var(--space-2xs); }
+  .desk summary { gap: var(--space-2xs); padding-inline: var(--cat-width) var(--space-xs); }
+  [data-working] .headline { font-size: var(--text-control); }
   .meta { flex-wrap: wrap; gap: var(--space-2xs); }
   .desk .headline { overflow-wrap: anywhere; }
   .desk a span svg { display: none; }

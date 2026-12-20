@@ -104,13 +104,27 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   const cat = desk.getByRole('button', { name: '摸摸阿橘的头' }).locator('svg')
   const bubble = desk.getByRole('status')
   const food = desk.getByRole('button', { name: '给阿橘一条小鱼干' })
+  const pet = desk.getByRole('button', { name: '摸一摸阿橘' })
   await expect(cat).toHaveAttribute('data-working', 'true')
+  const headline = desk.locator('summary [aria-live]')
+  await expect(headline).toBeVisible()
+  expect(await headline.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   const before = await desk.boundingBox()
   for (const button of await desk.getByRole('button').all()) {
     const rect = await button.boundingBox()
     expect(rect?.height).toBeGreaterThanOrEqual(44)
     expect(rect?.width).toBeGreaterThanOrEqual(44)
   }
+  for (const action of [pet, food]) {
+    const icon = await action.locator('svg').boundingBox()
+    const label = await action.locator('span').boundingBox()
+    if (!icon || !label) throw new Error('Missing action icon or label')
+    expect(icon.width).toBeGreaterThanOrEqual(14)
+    expect(icon.x).toBeCloseTo(label.x, 0)
+    expect(await action.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  const origin = await food.locator('svg').boundingBox()
+  if (!origin) throw new Error('Missing feed icon')
   const response = page.waitForResponse('**/api/desk-cat/interact')
   if (isMobile) await food.tap()
   else await food.click()
@@ -134,8 +148,10 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
     flight.play()
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   })
-  expect(Math.abs(start.x - bounds.x - bounds.width / 2)).toBeLessThan(2)
-  expect(Math.abs(start.y - bounds.y - bounds.height / 2)).toBeLessThan(2)
+  // Press feedback can temporarily shift the icon within its fixed hit area.
+  expect(Math.abs(start.x - origin.x - origin.width / 2)).toBeLessThan(3)
+  expect(Math.abs(start.y - origin.y - origin.height / 2)).toBeLessThan(3)
+  if (isMobile) await expect(food.locator('svg')).not.toHaveCSS('animation-name', 'none')
   await page.mouse.click(bounds.x + 10, bounds.y + 10)
   await page.clock.fastForward(1400)
   await expect(bubble).toHaveText('加上你，有 12345 个人送过我小鱼干啦～')
@@ -153,6 +169,12 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   await expect(desk.locator('ul')).toBeHidden()
   expect(writes).toBe(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  if (isMobile) {
+    await pet.tap()
+    await expect(pet.locator('svg')).not.toHaveCSS('animation-name', 'none')
+    await expect(food.locator('svg')).toHaveCSS('animation-name', 'none')
+    await expect(bubble).toHaveText('呼噜呼噜～')
+  }
 })
 
 test('keyboard and reduced motion keep the reply without an invalid or unavailable total', async ({ page }) => {

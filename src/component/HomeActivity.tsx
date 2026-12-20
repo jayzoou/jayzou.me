@@ -36,7 +36,7 @@ function CatControls({ open, working }: { open: boolean; working: boolean }) {
 
   function feed(button: HTMLButtonElement) {
     if (playing) return
-    // Map the icon (or the text-only touch target) into the cat's SVG viewBox.
+    // Start the flight at the icon even when the touch target is wider.
     const matrix = cat.current?.getScreenCTM()
     if (matrix) {
       const icon = button.querySelector('svg')?.getBoundingClientRect()
