@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { recordSchema } from '../../../shared/ai/lessonHistory'
-import { isPrivateChat } from './chatSession'
+import { isPrivateChat } from './chatPrivacy'
 
 const storageLimit = 1_000_000
 export const maxTurns = 200

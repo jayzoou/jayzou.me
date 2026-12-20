@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { studySchema, type Study } from '../../../shared/ai/study'
 import { sourceReferenceSchema } from '../../../shared/ai/contracts'
-import { isPrivateChat } from './chatSession'
+import { isPrivateChat } from './chatPrivacy'
 import { published, stepsFor } from './learning'
 import { studyKey as key } from './studyEntry'
 

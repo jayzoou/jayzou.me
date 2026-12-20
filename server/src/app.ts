@@ -38,7 +38,7 @@ import { articleSource, resolveSources, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
 import { retrieve } from './retrieval.js'
 import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
-import { eventLoopActionSchema, eventLoopExercises, eventLoopExerciseSchema, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
+import { eventLoopActions, eventLoopExercises, eventLoopExerciseIds, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
 const textPart = z.object({ type: z.literal('text'), text: z.string().max(8000) })
 const chatRequest = z.object({
@@ -50,7 +50,7 @@ const chatRequest = z.object({
   previousList: z.array(sourceReferenceSchema).max(5).optional(),
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
-const eventLoopHelpRequest = chatRequest.extend({ exercise: eventLoopExerciseSchema, action: eventLoopActionSchema })
+const eventLoopHelpRequest = chatRequest.extend({ exercise: z.enum(eventLoopExerciseIds), action: z.enum(eventLoopActions) })
 
 async function jsonBody(request: Request): Promise<unknown> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new HTTPException(415, { message: '请使用 application/json。' })

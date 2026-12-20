@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { isPrivateChat } from '../../../../lib/ai/chatSession'
+import { isPrivateChat } from '../../../../lib/ai/chatPrivacy'
 import { draftLimit, readProgress, topics, type Level, type Practice, type Progress } from './progress'
 import type { Topic } from './tasks'
 

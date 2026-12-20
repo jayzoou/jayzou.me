@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { isPrivateChat } from './chatSession'
+import { isPrivateChat } from './chatPrivacy'
 
 // Only keep layout state for SPA back navigation, never message text or a pending request.
 export type ChatPosition = { question: string; top: number; expanded: string[] }

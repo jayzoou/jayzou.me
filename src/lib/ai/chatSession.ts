@@ -1,28 +1,7 @@
 import { z } from 'zod'
 import { sourceReferenceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage } from '../../../shared/ai/contracts'
-
-const storageKey = 'jay-ai-chat-v1'
-const privacyKey = 'jay-ai-private'
-let privateMode: boolean | undefined
-
-export function isPrivateChat() {
-  if (privateMode !== undefined) return privateMode
-  try { return sessionStorage.getItem(privacyKey) === '1' } catch { return true }
-}
-
-export function setPrivateChat(enabled: boolean) {
-  // Block all writers immediately. Only resume after the privacy flag is cleared.
-  if (enabled) privateMode = true
-  try {
-    if (enabled) {
-      sessionStorage.removeItem(storageKey)
-      sessionStorage.setItem(privacyKey, '1')
-    } else sessionStorage.removeItem(privacyKey)
-    privateMode = enabled
-    return true
-  } catch { return false }
-}
+import { chatStorageKey, isPrivateChat } from './chatPrivacy'
 
 const storageLimit = 200_000
 const messagesSchema = z.array(z.unknown()).max(40)
@@ -55,7 +34,7 @@ export function chatTurns(messages: PortfolioMessage[]) {
 export function loadChatSession(): { messages: unknown[]; session: ChatSession } {
   try {
     if (isPrivateChat()) return { messages: [], session: emptyChatSession }
-    const raw = sessionStorage.getItem(storageKey)
+    const raw = sessionStorage.getItem(chatStorageKey)
     if (!raw) return { messages: [], session: emptyChatSession }
     const value: unknown = JSON.parse(raw)
     const parsed = sessionSchema.safeParse(value)
@@ -85,11 +64,11 @@ export function saveChatSession(session: ChatSession, messages: PortfolioMessage
       }))
       const value = JSON.stringify({ version: 2, ...session, issues, messages: retained })
       if (retained.length <= 40 && value.length <= storageLimit) {
-        sessionStorage.setItem(storageKey, value)
+        sessionStorage.setItem(chatStorageKey, value)
         return true
       }
       if (turns.length === 1) {
-        sessionStorage.setItem(storageKey, JSON.stringify({
+        sessionStorage.setItem(chatStorageKey, JSON.stringify({
           version: 2, ...session, issues,
           pending: turns[0].question.id, messages: [turns[0].question],
         }))
@@ -97,7 +76,7 @@ export function saveChatSession(session: ChatSession, messages: PortfolioMessage
       }
       turns.shift()
     }
-    sessionStorage.setItem(storageKey, JSON.stringify({ version: 2, ...session, issues: {}, messages: [] }))
+    sessionStorage.setItem(chatStorageKey, JSON.stringify({ version: 2, ...session, issues: {}, messages: [] }))
     return true
   } catch { return false }
 }
