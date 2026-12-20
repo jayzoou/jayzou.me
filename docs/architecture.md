@@ -35,7 +35,9 @@
 
 ### 首页最近动态与独立时间线
 
-[首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskCat](../src/component/DeskCat.tsx)、`CatFace` 和 `lookAt`。空闲时摆尾，工作时敲键盘。动画遵循减少动态效果偏好。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
+[首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskCat](../src/component/DeskCat.tsx)、`CatFace` 和 `lookAt`。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
+
+阿橘根据列表首条动态的 `kind` 选择[桌面道具](../src/component/DeskScenes.tsx)。时间线使用筛选后的第一条。文章对应翻书，新建仓库对应浇水，推送或仓库更新对应纸飞机，发布版本对应发射火箭。没有动态时保留原来的桌面。Codex 工作时优先敲键盘，摸头或喂鱼时暂停场景动作。系统开启减少动态效果后只显示静态姿势。场景切换复用已有订阅，不增加请求或定时器。
 
 - [构建插件](../scripts/recent-articles.ts) 读取最近 100 次涉及文章 MDX 的新增和修改记录，排除无父提交的根节点，避免浅克隆把所有文章误标为新增。按路径去重，使用 catalog 筛选 `published` 并读取标题。CI 检出完整历史。Vercel 浅克隆本站时，[构建脚本](../scripts/build-site.mjs) 会从公开仓库补齐 main 历史，仍按当前提交构建。拉取失败或超过 20 秒则使用已有历史。没有可用记录则显示不带时间的精选。修改文章组件、未提交文件和单独部署不会生成新的正文记录。
 - [公开项目接口](../server/src/activity.ts) `GET /api/activity` 沿用站点来源限制，在 AI 会话中间件之前处理，不签发 Cookie、不调用模型。每个进程按需读取 jayzoou 最近更新的 100 个公开仓库及最近 100 条公开事件。无令牌，五分钟缓存并合并并发请求，遵守更长的 GitHub 轮询间隔。事件接口失败时仅用仓库数据，公开列表不可用则返回空数组。

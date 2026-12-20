@@ -1,5 +1,49 @@
 import { test, expect } from './fixtures'
 
+test('the desk follows the newest event, with live coding taking priority', async ({ page }) => {
+  await page.clock.install()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let kind = ''
+  let working = false
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': working ? '1' : '0' },
+    json: kind ? [{ kind, repo: 'DeskDemo', at: Date.now() - 1000 }] : [],
+  }))
+  await Promise.all([page.waitForResponse('**/api/activity'), page.goto('/')])
+  const desk = page.locator('#activity')
+  const cat = desk.getByRole('button', { name: '摸摸阿橘的头' }).locator('svg')
+  await expect(desk.locator('summary')).toContainText(/文章|精选/)
+  await expect(cat).toHaveAttribute('data-scene', 'reading')
+  const size = await cat.boundingBox()
+  for (const [event, label, scene] of [
+    ['created', '新建了公开仓库', 'gardening'],
+    ['push', '推送了代码', 'sending'],
+    ['updated', '仓库有更新', 'sending'],
+    ['release', '发布了', 'launch'],
+  ]) {
+    kind = event
+    await page.clock.fastForward(16_000)
+    await expect(desk.locator('summary')).toContainText(label)
+    await expect(cat).toHaveAttribute('data-scene', scene)
+    expect(await cat.boundingBox()).toEqual(size)
+  }
+  working = true
+  await page.clock.fastForward(16_000)
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  kind = 'created'
+  working = false
+  await page.clock.fastForward(16_000)
+  await expect(cat).toHaveAttribute('data-scene', 'gardening')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await desk.locator('summary').click()
+  await desk.getByRole('link', { name: '查看动态时间线' }).click()
+  const portrait = page.locator('main header svg[data-scene]')
+  await expect(portrait).toHaveAttribute('data-scene', 'gardening')
+  await page.getByRole('navigation', { name: '动态来源' }).getByText('文章').click()
+  await expect(portrait).toHaveAttribute('data-scene', 'reading')
+  expect(await portrait.evaluate(svg => svg.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation))).toHaveLength(0)
+})
+
 test('the desk header highlights across the cat and title, independently of the feed', async ({ page, isMobile }) => {
   await page.goto('/')
   const desk = page.locator('#activity')

@@ -17,6 +17,7 @@
   opacity: .1;
 }
 .dot[data-working] { color: var(--color-success); }
+.dot[data-working]::before { inset: -2px; }
 .status {
   display: flex;
   align-items: center;

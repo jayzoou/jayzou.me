@@ -6,11 +6,12 @@ import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import { useCatInteraction } from '../lib/useCatInteraction'
 import { useHydrated } from '../lib/useHydrated'
-import DeskCat from './DeskCat'
+import DeskCat, { type DeskActivity } from './DeskCat'
 import { ActivityDot, CodexStatus } from './ActivityStatus'
 import { activityIcons } from './activityIcons'
 import s from './HomeActivity.module.css'
 
+const deskTitle = '阿橘 & jay 的日常'
 const date = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' })
 
 function When({ at, now }: { at: number; now: number }) {
@@ -21,7 +22,7 @@ function When({ at, now }: { at: number; now: number }) {
   return <time dateTime={iso}>{label}</time>
 }
 
-function CatControls({ open, working }: { open: boolean; working: boolean }) {
+function CatControls({ open, working, activity }: { open: boolean; working: boolean; activity: DeskActivity }) {
   const cat = useRef<SVGSVGElement>(null)
   const [attention, setAttention] = useState<CatAction>()
   const { target, hint, mood, active, playing, play, message } = useCatInteraction(open || !!attention)
@@ -52,7 +53,8 @@ function CatControls({ open, working }: { open: boolean; working: boolean }) {
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
       aria-label="摸摸阿橘的头" onClick={() => play('pet')}>
-      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working} mood={mood} hint={hint} />
+      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working}
+        activity={activity} mood={mood} hint={hint} />
     </button>
     <div className={s.actions}>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'pet' ? state : undefined}
@@ -89,14 +91,14 @@ export default function HomeActivity() {
     details.current.open = false
     details.current.querySelector('summary')?.focus()
   }}>
-    <CatControls open={open} working={working} />
+    <CatControls open={open} working={working} activity={latest.kind} />
     <details ref={details} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>
         <span data-working={working || undefined}>
-          <span className={s.meta}><ActivityDot working={working} />{working ? '阿橘的工作台' : open ? overview : <>
+          <span className={s.meta}><ActivityDot working={working} />{working ? deskTitle : open ? overview : <>
             {latest.label}{latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
           </>}</span>
-          <span className={s.headline} aria-live="polite">{working ? <CodexStatus /> : open ? '阿橘的工作台' : latest.text}</span>
+          <span className={s.headline} aria-live="polite">{working ? <CodexStatus /> : open ? deskTitle : latest.text}</span>
         </span>
         <span className={s.more}><span>{open ? '收起动态' : '最近动态'}</span><ChevronDown size={17} aria-hidden /></span>
       </summary>

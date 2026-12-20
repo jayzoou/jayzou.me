@@ -1,12 +1,18 @@
 .cat { display: block; width: 100%; overflow: visible; }
-.head {
-  transform-origin: 40px 45px;
-  transform: translateY(2px) rotate(6deg);
-}
-.cat[data-open] .head { transform: translateY(-3px); }
+.gesture, .head { transform-origin: 40px 45px; }
+.gesture { transform: translateY(2px) rotate(6deg); }
+.cat[data-open] .head { transform: translateY(-2px); }
 .tail { transform-origin: 30px 59px; }
 .hand, .crumb, .cat[data-mood] .spark { opacity: 0; }
 .fish { transform: translate(82px, 22px); }
+.sheet, .drops, .cloud { opacity: 0; }
+.sheet { transform-origin: 64px 55px; }
+.can { transform-origin: 49px 53px; transform: translateX(4px); }
+.sprout { transform-origin: 96px 50px; }
+.plane { transform-origin: 84px 22px; }
+.cloud { transform-origin: 90px 63px; }
+.cat[data-scene="gardening"] .right { transform: translate(4px, -7px); }
+.cat[data-scene="launch"] .right { transform: translate(6px, -11px); }
 @media (prefers-reduced-motion: no-preference) {
   .head { transition: transform .28s var(--ease-spring), rotate .25s var(--ease-spring); }
   .head circle { transition: cx .14s ease-out, cy .14s ease-out; }
@@ -14,11 +20,32 @@
   .cat[data-attention="feed"] .head { rotate: 5deg; }
   .steam { animation: rise 3.6s ease-in-out infinite; }
   .tail { animation: swish 5s ease-in-out infinite; }
-  .cat:not([data-working], [data-open], [data-mood], [data-hint]) .head { animation: breathe 5s ease-in-out infinite; }
-  .cat[data-working] .left, .cat[data-working] .right { animation: type .68s ease-in-out infinite; }
-  .cat[data-working] .right { animation-delay: -.34s; }
-  .cat[data-working] .head { animation: concentrate 2.72s ease-in-out infinite; }
-  .cat[data-working] .spark { animation: shine 2.72s ease-in-out infinite; }
+  .cat { --cycle: 6s; }
+  .cat[data-scene="coding"] { --cycle: 7.5s; }
+  .cat[data-scene="launch"] { --cycle: 7s; }
+  .gesture { animation: breathe var(--cycle) ease-in-out infinite; }
+  .cat[data-scene="coding"] .gesture { animation-name: concentrate; }
+  .cat[data-scene="reading"] .gesture { animation-name: read; }
+  .cat[data-scene="gardening"] .gesture { animation-name: tend; }
+  .cat:is([data-scene="launch"], [data-scene="sending"]) .gesture { animation-name: follow; }
+  .cat[data-scene="coding"] :is(.left, .right) { animation: type var(--cycle) ease-in-out infinite; }
+  .cat[data-scene="coding"] .right { animation-delay: -.35s; }
+  .cat[data-working] .spark { animation: shine var(--cycle) ease-in-out infinite; }
+  .sheet { animation: turn var(--cycle) ease-in-out infinite; }
+  .cat[data-scene="reading"] .right { animation: reach var(--cycle) ease-in-out infinite; }
+  .can { animation: pour var(--cycle) ease-in-out infinite; }
+  .drops { animation: water var(--cycle) linear infinite; }
+  .sprout { animation: grow var(--cycle) ease-in-out infinite; }
+  .plane { animation: fly var(--cycle) ease-in-out infinite; }
+  .trail { animation: trace var(--cycle) ease-out infinite; }
+  .cat[data-scene="sending"] .right { animation: send var(--cycle) ease-in-out infinite; }
+  .cat[data-scene="launch"] .right { animation: press var(--cycle) ease-in-out infinite; }
+  .button { animation: push var(--cycle) ease-in-out infinite; }
+  .rocket { animation: lift var(--cycle) ease-in-out infinite; }
+  .flame { animation: ignite var(--cycle) ease-in-out infinite; }
+  .cloud { animation: puff var(--cycle) ease-out infinite; }
+  /* Keep the gaze and the props on the same beat while the inner head reacts. */
+  .cat[data-mood] .gesture, .cat[data-mood] .props * { animation-play-state: paused; }
   .cat[data-hint] .head { animation: peek 2.6s ease-in-out; }
   .cat[data-hint="feed"] .tail, .cat[data-mood="pet"] .tail { animation: flick .58s ease-in-out 2; }
   .cat[data-mood="pet"] .head { animation: nuzzle 1.2s ease-in-out; }
@@ -65,13 +92,15 @@
 }
 @keyframes crunch { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes type {
-  0%, 46%, 100% { transform: translateY(0); }
-  22% { transform: translateY(-3.5px) translateX(1px); }
+  0%, 9%, 18%, 27%, 36%, 45%, 54%, 82%, 91%, 100% { transform: translateY(0); }
+  4%, 22%, 40%, 86% { transform: translate(1px, -4px); }
+  13%, 31%, 49%, 95% { transform: translateY(-3px); }
 }
 @keyframes concentrate {
   0%, 100% { transform: translateY(1px) rotate(6deg); }
-  32%, 76% { transform: translateY(3px) rotate(9deg); }
-  52% { transform: translateY(2px) rotate(8deg); }
+  22%, 52%, 88% { transform: translateY(3px) rotate(9deg); }
+  35% { transform: translateY(1px) rotate(6deg); }
+  62%, 77% { transform: translate(2px, -2px) rotate(-3deg); }
 }
 @keyframes swish {
   0%, 62%, 100% { transform: rotate(0); }
@@ -85,3 +114,88 @@
   90%, 100% { transform: translate(-1px, -5px); opacity: 0; }
 }
 @keyframes shine { 50% { opacity: .35; } }
+
+@keyframes read {
+  0%, 68%, 100% { transform: translateY(1px) rotate(3deg); }
+  27%, 44% { transform: translate(2px, 3px) rotate(11deg); }
+  58% { transform: translateY(-1px) rotate(-3deg); }
+}
+@keyframes turn {
+  0%, 36%, 66%, 100% { opacity: 0; }
+  39%, 62% { opacity: 1; }
+  36% { transform: scaleX(1); }
+  50% { transform: skewY(-29deg) scale(.25, 1.45); }
+  64%, 100% { transform: scaleX(-1); }
+}
+@keyframes reach {
+  30%, 66% { transform: none; }
+  43% { transform: translate(15px, -5px); }
+  56% { transform: translate(4px, -9px); }
+}
+@keyframes tend {
+  23%, 43% { transform: translate(3px, 2px) rotate(11deg); }
+  58%, 67% { transform: translate(2px, -2px) rotate(-2deg); }
+}
+@keyframes pour {
+  9%, 55% { transform: translateX(4px); }
+  23%, 43% { transform: translate(4px, -4px) rotate(20deg); }
+}
+@keyframes water {
+  0%, 22%, 32%, 42%, 100% { opacity: 0; transform: none; }
+  24%, 34% { opacity: 1; }
+  31%, 41% { opacity: .8; transform: translate(3px, 7px); }
+}
+@keyframes grow {
+  0%, 34%, 100% { transform: scale(.64); }
+  48% { transform: scale(1.08) rotate(-6deg); }
+  57%, 84% { transform: scale(1); }
+}
+@keyframes follow {
+  0%, 21%, 70%, 100% { transform: translateY(2px) rotate(6deg); }
+  38%, 53% { transform: translate(2px, -2px) rotate(-8deg); }
+}
+@keyframes send {
+  10%, 24%, 31% { transform: none; }
+  18% { transform: translate(2px, -6px); }
+  27% { transform: translateY(-2px); }
+}
+@keyframes fly {
+  0%, 19% { opacity: 0; transform: translate(-15px, 13px) scale(.35); }
+  29%, 51% { opacity: 1; }
+  39% { transform: translate(-1px, 2px) rotate(7deg); }
+  49% { transform: translate(3px, 0) rotate(-5deg); }
+  63%, 70% { opacity: 0; transform: translate(22px, -14px) scale(.5); }
+  71% { opacity: 0; transform: translate(-15px, 13px) scale(.35); }
+}
+@keyframes trace {
+  0%, 25%, 63%, 100% { opacity: 0; stroke-dashoffset: 14; }
+  40%, 52% { opacity: .85; stroke-dashoffset: 0; }
+}
+@keyframes press {
+  14%, 32% { transform: translate(6px, -11px); }
+  19% { transform: translate(6px, -15px); }
+  23%, 27% { transform: translate(6px, -7px); }
+}
+@keyframes push {
+  19%, 32% { transform: none; }
+  23%, 27% { transform: translateY(3px); }
+}
+@keyframes lift {
+  0%, 24%, 75%, 100% { transform: none; opacity: 1; }
+  28% { transform: translate(-1px, -1px); }
+  31% { transform: translate(1px, 0); }
+  41% { transform: translateY(-8px); opacity: 1; }
+  50%, 57% { transform: translateY(-21px); opacity: 0; }
+  58% { transform: translateY(4px); opacity: 0; }
+}
+@keyframes ignite {
+  0%, 22%, 52%, 100% { opacity: 0; }
+  26%, 31%, 46% { opacity: 1; }
+  28% { opacity: .5; }
+}
+@keyframes puff {
+  0%, 32%, 62%, 100% { opacity: 0; }
+  32% { transform: scale(.3); }
+  42% { opacity: .9; }
+  61% { transform: translateY(-4px) scale(1.1); }
+}

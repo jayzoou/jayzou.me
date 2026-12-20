@@ -41,7 +41,7 @@ export default function ActivityTimeline() {
           {working ? <><ActivityDot working /><CodexStatus /></> : '我最近写的文章和代码'}
         </p>
       </div>
-      <DeskCat working={working} />
+      <DeskCat working={working} activity={groups.values().next().value?.[0]?.kind} />
     </header>
     <nav className={s.filters} aria-label="动态来源">
       {Object.entries(sources).map(([key, label]) =>
