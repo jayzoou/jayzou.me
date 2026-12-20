@@ -1,7 +1,20 @@
+import { spawnSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import pages from 'sidepages/react'
 import { build, normalizePath } from 'vite'
 import { getArticleEntry, getPageMetadata } from '../src/content/catalog.ts'
+
+// Fill in article dates before either Vite build reads the virtual module.
+// Keep the checked-out commit and fall back to its available history offline.
+if (process.env.VERCEL === '1' && process.env.VERCEL_GIT_REPO_OWNER === 'jayzoou'
+  && process.env.VERCEL_GIT_REPO_SLUG === 'jayzou.me'
+  && spawnSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).stdout?.trim() === 'true') {
+  const history = spawnSync('git', ['fetch', '--no-tags', '--no-write-fetch-head', '--unshallow',
+    'https://github.com/jayzoou/jayzou.me.git', 'refs/heads/main'], {
+    timeout: 20_000, stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  })
+  if (history.status !== 0) console.warn('Could not fetch full article history. Using the checkout history.')
+}
 
 const sources = {}
 const site = pages({

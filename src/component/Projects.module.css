@@ -214,7 +214,7 @@
 @container (max-width: 20rem) {
   .featureHeading h2 { font-size: var(--text-body); }
   .featureHeading .links a { padding-inline: var(--space-2xs); }
-  .featureHeading .links:has(li:nth-child(3)) svg, .example button svg, .files, .note span { display: none; }
+  .featureHeading .links:has(li:nth-child(2)) svg, .example button svg, .files, .note span { display: none; }
   .example { padding-inline: var(--space-xs); }
   .sentence { font-size: var(--text-control); }
 }

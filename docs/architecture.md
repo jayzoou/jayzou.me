@@ -37,7 +37,7 @@
 
 [首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskCat](../src/component/DeskCat.tsx)、`CatFace` 和 `lookAt`。空闲时摆尾，工作时敲键盘。动画遵循减少动态效果偏好。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
 
-- [构建插件](../scripts/recent-articles.ts) 读取最近 100 次涉及文章 MDX 的新增和修改记录，排除无父提交的根节点，避免浅克隆把所有文章误标为新增。按路径去重，使用 catalog 筛选 `published` 并读取标题。CI 检出完整历史。没有可用记录则显示不带时间的精选。修改文章组件、未提交文件和单独部署不会生成新的正文记录。
+- [构建插件](../scripts/recent-articles.ts) 读取最近 100 次涉及文章 MDX 的新增和修改记录，排除无父提交的根节点，避免浅克隆把所有文章误标为新增。按路径去重，使用 catalog 筛选 `published` 并读取标题。CI 检出完整历史。Vercel 浅克隆本站时，[构建脚本](../scripts/build-site.mjs) 会从公开仓库补齐 main 历史，仍按当前提交构建。拉取失败或超过 20 秒则使用已有历史。没有可用记录则显示不带时间的精选。修改文章组件、未提交文件和单独部署不会生成新的正文记录。
 - [公开项目接口](../server/src/activity.ts) `GET /api/activity` 沿用站点来源限制，在 AI 会话中间件之前处理，不签发 Cookie、不调用模型。每个进程按需读取 jayzoou 最近更新的 100 个公开仓库及最近 100 条公开事件。无令牌，五分钟缓存并合并并发请求，遵守更长的 GitHub 轮询间隔。事件接口失败时仅用仓库数据，公开列表不可用则返回空数组。
 - 只保留近 30 天内本人名下公开、非 fork 项目。每个项目按最近活动向前合并 24 小时，依次优先展示版本发布、创建仓库、本人推送。仅有仓库推送时间时标为仓库更新。返回类型、仓库名、时间及可选的推送次数，链接在浏览器按固定域名生成。未采集设备状态或对话。
 - [数据合并](../src/lib/useActivity.ts) 在首页最多展示五条，尽量保留两种来源。时间线展示数据窗口内每篇文章、每个公开项目的最近一次更新，无需手工维护历史表。接口不可用时保留静态文章。
