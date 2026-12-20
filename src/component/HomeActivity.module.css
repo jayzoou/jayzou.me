@@ -1,23 +1,99 @@
 .desk {
   container-type: inline-size;
-  margin-top: var(--space-lg);
+  position: relative;
+  margin-top: var(--space-xl);
   border-radius: var(--radius);
   background: var(--color-surface);
-  scroll-margin-top: var(--space-lg);
+  scroll-margin-top: var(--space-xl);
 }
+.play, .desk summary {
+  --cat-width: 10.25rem;
+  --desk-height: 7.5rem;
+}
+.play {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cat-width);
+  height: var(--desk-height);
+  padding: var(--space-xs) .375rem var(--space-2xs);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.play button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  touch-action: manipulation;
+  transition: background-color var(--motion-tap), color var(--motion-tap), scale var(--motion-tap);
+}
+.play button:disabled { opacity: 1; cursor: default; }
+.play button:focus-visible { outline-offset: -2px; }
+.portrait { flex: 1; width: 100%; }
+.portrait svg { height: 100%; pointer-events: none; }
+.actions { display: flex; gap: var(--space-2xs); }
+.actions:has(:disabled) { visibility: hidden; }
+.actions button {
+  gap: var(--space-2xs);
+  padding-inline: .375rem;
+  font-size: .8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.actions svg { color: var(--color-brand); }
+.actions button[data-lit], .actions button:active { color: var(--color-brand); background: var(--color-mark); }
+.play button:active { scale: var(--press-scale); }
+.bubble {
+  position: absolute;
+  left: var(--space-sm);
+  bottom: calc(100% - .625rem);
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100cqi - 2 * var(--space-sm));
+  padding: .375rem var(--space-sm);
+  border-radius: var(--radius) var(--radius) var(--radius) var(--radius-sm);
+  --speech: color-mix(in srgb, var(--color-surface), var(--color-brand) 16%);
+  background: var(--speech);
+  color: color-mix(in srgb, var(--color-brand), var(--color-bright) 45%);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: opacity var(--motion-panel), translate var(--motion-panel);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 1.625rem;
+  border: .375rem solid transparent;
+  border-top-color: var(--speech);
+  border-left-color: var(--speech);
+  scale: 1 .68;
+  transform-origin: top;
+}
+.bubble:empty { opacity: 0; translate: 0 3px; }
 .desk summary {
   display: grid;
-  grid-template-columns: clamp(4rem, 18%, 7rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: var(--desk-height);
   align-items: center;
   gap: var(--space-md);
-  padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-sm);
+  padding: var(--space-xs) var(--space-lg) var(--space-xs) calc(var(--cat-width) + var(--space-sm));
   border-radius: var(--radius);
   cursor: pointer;
   list-style: none;
   transition: background-color var(--motion-tap);
 }
 .desk summary::-webkit-details-marker { display: none; }
-.desk[open] > summary { border-radius: var(--radius) var(--radius) 0 0; }
+.desk details[open] > summary { border-radius: var(--radius) var(--radius) 0 0; }
 .meta, .more {
   display: flex;
   gap: var(--space-xs);
@@ -38,7 +114,7 @@
 }
 .more { color: var(--color-brand); gap: var(--space-2xs); }
 .more svg { transition: transform var(--motion-panel); }
-.desk[open] .more svg { transform: rotate(180deg); }
+.desk details[open] .more svg { transform: rotate(180deg); }
 .desk ul {
   list-style: none;
   margin: 0;
@@ -64,11 +140,13 @@
 .desk time { white-space: nowrap; }
 .desk a:focus-visible { color: var(--color-brand); }
 @media (hover: hover) {
-  .desk summary:hover { background-color: var(--color-raised); }
+  .actions button:hover { color: var(--color-brand); background: var(--color-mark); }
+  .portrait:hover { scale: 1.035; }
+  .desk summary:hover, .play:hover + details > summary { background-color: var(--color-raised); }
   .desk a:hover { color: var(--color-brand); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .desk[open] ul { animation: panel-in var(--motion-panel); }
+  .desk details[open] ul { animation: panel-in var(--motion-panel); }
 }
 .desk .timeline {
   display: flex;
@@ -86,11 +164,17 @@
   .desk .timeline:hover { background-color: var(--color-hover); }
 }
 @container (width < 32rem) {
+  .play, .desk summary { --cat-width: 7.75rem; --desk-height: 7rem; }
+  .actions button { min-width: 3.25rem; color: var(--color-brand); }
+  .actions svg { display: none; }
+  .bubble {
+    left: var(--space-xs);
+    max-width: calc(100cqi - 2 * var(--space-xs));
+    padding: var(--space-2xs) var(--space-xs);
+  }
   .desk summary {
-    grid-template-columns: clamp(4rem, 22cqi, 5.5rem) minmax(0, 1fr) auto;
-    padding: var(--space-sm);
+    padding-inline: calc(var(--cat-width) + var(--space-2xs)) var(--space-sm);
     gap: var(--space-xs);
-    min-height: 6rem;
   }
   .headline { font-size: var(--text-lab); }
   .more span {
@@ -105,5 +189,10 @@
   .desk a { gap: var(--space-xs); font-size: var(--text-control); }
 }
 @container (width < 21rem) {
+  .play, .desk summary { --cat-width: 6.875rem; }
+  .actions button { min-width: 3rem; padding-inline: var(--space-2xs); }
+  .desk summary { gap: var(--space-2xs); padding-right: var(--space-xs); }
+  .meta { flex-wrap: wrap; gap: var(--space-2xs); }
+  .desk .headline { overflow-wrap: anywhere; }
   .desk a span svg { display: none; }
 }

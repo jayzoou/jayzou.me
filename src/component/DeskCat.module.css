@@ -6,15 +6,59 @@
 }
 .cat[data-open] .head { transform: translateY(-3px); }
 .tail { transform-origin: 30px 59px; }
+.hand, .crumb, .cat[data-mood] .spark { opacity: 0; }
+.fish { transform: translate(82px, 22px); }
 @media (prefers-reduced-motion: no-preference) {
   .steam { animation: rise 3.6s ease-in-out infinite; }
   .tail { animation: swish 5s ease-in-out infinite; }
-  .cat:not([data-working], [data-open]) .head { animation: breathe 5s ease-in-out infinite; }
+  .cat:not([data-working], [data-open], [data-mood], [data-hint]) .head { animation: breathe 5s ease-in-out infinite; }
   .cat[data-working] .left, .cat[data-working] .right { animation: type .68s ease-in-out infinite; }
   .cat[data-working] .right { animation-delay: -.34s; }
   .cat[data-working] .head { animation: concentrate 2.72s ease-in-out infinite; }
   .cat[data-working] .spark { animation: shine 2.72s ease-in-out infinite; }
+  .cat[data-hint] .head { animation: peek 2.6s ease-in-out; }
+  .cat[data-hint="feed"] .tail, .cat[data-mood="pet"] .tail { animation: flick .58s ease-in-out 2; }
+  .cat[data-mood="pet"] .head { animation: nuzzle 1.2s ease-in-out; }
+  .cat[data-mood="feed"] .head { animation: chomp 1.2s ease-in-out; }
+  .cat[data-mood="happy"] .head { transform: translateY(-1px) rotate(-5deg); }
+  .hand { animation: stroke 1.2s ease-in-out both; }
+  .heart { animation: love 1.15s ease-out both; }
+  .fish { animation: bite .94s linear both; }
+  .crumb { animation: crunch .32s .68s ease-out both; }
 }
+@keyframes peek { 16%, 80% { transform: rotate(-6deg) translateY(-2px); } }
+@keyframes flick { 50% { transform: rotate(25deg); } }
+@keyframes nuzzle {
+  17%, 61% { transform: translate(-2px, -2px) rotate(-8deg); }
+  36%, 82% { transform: translate(1px, 2px) rotate(9deg); }
+}
+@keyframes stroke {
+  0%, 100% { opacity: 0; transform: translate(14px, -6px); }
+  14%, 58% { opacity: 1; transform: translate(-6px, -1px); }
+  35%, 80% { opacity: 1; transform: translate(7px, 3px); }
+}
+@keyframes love {
+  0%, 14% { opacity: 0; transform: translate(-2px, 14px); }
+  33%, 72% { opacity: 1; transform: translate(2px, 4px); }
+  100% { opacity: 0; transform: translate(5px, -7px); }
+}
+@keyframes bite {
+  0% { opacity: 0; transform: translate(99px, 38px) rotate(-12deg) scale(.4); }
+  14% { opacity: 1; transform: translate(93px, 24px) rotate(19deg) scale(.95); }
+  29% { transform: translate(78px, 18px) rotate(3deg) scale(1.1); }
+  43% { transform: translate(66px, 23px) rotate(-21deg); }
+  61% { transform: translate(54px, 39px) rotate(-30deg) scale(.88); }
+  72% { opacity: 1; transform: translate(49px, 42px) rotate(-20deg) scale(.62); }
+  88% { opacity: 1; transform: translate(46px, 44px) rotate(-7deg) scale(.42); }
+  100% { opacity: 0; transform: translate(42px, 43px) scale(.06); }
+}
+@keyframes chomp {
+  26% { transform: translateY(-3px) rotate(1deg); }
+  46% { transform: translate(2px, 0) rotate(8deg); }
+  55%, 76% { transform: translate(2px, 2px) rotate(5deg); }
+  65%, 86% { transform: translate(1px, -1px) rotate(2deg); }
+}
+@keyframes crunch { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes type {
   0%, 46%, 100% { transform: translateY(0); }
   22% { transform: translateY(-3.5px) translateX(1px); }

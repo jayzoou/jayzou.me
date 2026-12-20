@@ -1,9 +1,21 @@
 import { lookAt } from '../lib/catMotion'
+import type { CatMood } from '../lib/useCatInteraction'
+import type { CatAction } from '../../shared/deskCat'
 import CatFace from './CatFace'
 import s from './DeskCat.module.css'
 
-export default function DeskCat({ open = false, working }: { open?: boolean; working: boolean }) {
-  return <svg className={s.cat} data-working={working || undefined} data-open={open || undefined} viewBox="0 0 116 74" aria-hidden="true" fill="none" strokeLinejoin="round" strokeLinecap="round">
+interface DeskCatProps {
+  open?: boolean
+  working: boolean
+  mood?: CatMood
+  hint?: CatAction
+}
+
+export default function DeskCat({ open = false, working, mood, hint }: DeskCatProps) {
+  const feeding = mood === 'feed' || mood === 'chewing'
+  const pose = feeding ? lookAt(76, 12) : working ? lookAt(68, 58) : lookAt(81, 49)
+  return <svg className={s.cat} data-working={working && !mood || undefined} data-open={open || undefined}
+    data-mood={feeding ? 'feed' : mood} data-hint={hint} viewBox="0 0 116 74" aria-hidden="true" fill="none" strokeLinejoin="round" strokeLinecap="round">
     <path d="M6 66H111" stroke="#997654" strokeWidth="3" />
     <g className={s.tail}>
       <path d="M30 59C8 69 6 43 14 48" stroke="#f5a623" strokeWidth="7" />
@@ -13,7 +25,10 @@ export default function DeskCat({ open = false, working }: { open?: boolean; wor
     <path d="M31 64Q31 48 42 48Q52 48 54 64" fill="#ffe0b2" />
     <g className={s.head}>
       <g transform="translate(9 0)">
-        <CatFace hovered={open && !working} pose={working ? lookAt(68, 58) : lookAt(81, 49)} />
+        <CatFace hovered={mood ? mood === 'pet' : open && !working} blink={mood === 'chewing' || mood === 'happy'} pose={pose} />
+        {(mood === 'pet' || mood === 'chewing') && <g fill="#f69273" opacity=".75">
+          <ellipse cx="19" cy="37" rx="3.4" ry="1.7" /><ellipse cx="45" cy="37" rx="3.4" ry="1.7" />
+        </g>}
       </g>
     </g>
     <path d="M31 63h56" stroke="#9a9b98" strokeWidth="4" />
@@ -27,5 +42,20 @@ export default function DeskCat({ open = false, working }: { open?: boolean; wor
     <path d="M97 53h11v9q-5 5-11 0Z" fill="#c48f64" />
     <path className={s.steam} d="M101 49c-5-4 4-5 0-10m4 10c-3-3 4-4 1-7" stroke="#b3b2ab" strokeWidth="1.4" />
     <path className={s.spark} d="M15 13v8m-4-4h8M75 8v5m-2.5-2.5h5" stroke="#ffbf70" strokeWidth="1.5" />
+    {mood === 'pet' && <>
+      <g className={s.hand}>
+        <path d="M34 11c-3.5 1-4.5-3-1-4l9-3h-6c-3-1-2-4 0-4l11-1c5 0 8 3 10 4l2 5-3 5c-4 0-6 1-10 2l-10 2c-3 .5-4-3-1-4l8-3Z" fill="#ffdbb8" stroke="#ba7b4f" strokeWidth="1.1" />
+        <path d="M55 3l9 .3 1 11-11-1Z" fill="#83b4db" stroke="#4e7497" strokeWidth="1.1" />
+      </g>
+      <path className={s.heart} d="M75 17C65 10 73 5 75 10C79 4 86 10 75 17Z" fill="#ff837b" />
+    </>}
+    {feeding && <>
+      <g className={s.fish} stroke="#a95e32" strokeWidth="1.2">
+        <path d="M-13 0Q-5-10 7-1L13-5 12 0 13 5 7 1Q-6 10-13 0Z" fill="#f4af62" />
+        <path d="M-3-4Q0 0-3 4 M1-2l2 3" />
+        <circle cx="-8" cy="-1" r="1.15" fill="#523622" stroke="none" />
+      </g>
+      <path className={s.crumb} d="M37 44l-3 2m14-2 2 2m-3 4 1 1" stroke="#c87c38" strokeWidth="2" />
+    </>}
   </svg>
 }

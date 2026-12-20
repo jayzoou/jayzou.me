@@ -41,6 +41,8 @@ import { codexWorking } from './codexPresence.js'
 import { createPublicPresence } from './publicPresence.js'
 import { activityPath, publicActivityHeader, workingHeader } from '../../shared/activity.js'
 import { createActivityStream } from './activityStream.js'
+import { deskCatPath } from '../../shared/deskCat.js'
+import { catRequest, createCatCounter } from './deskCat.js'
 import { retrieve } from './retrieval.js'
 import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActionSchema, eventLoopExercises, eventLoopExerciseSchema, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
@@ -173,6 +175,12 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   const published = publicKey ? createPublicPresence(publicKey) : undefined
   const readPresence = published?.read ?? (presenceFolder ? () => codexWorking(presenceFolder) : undefined)
   const subscribe = createActivityStream(projectFeed, readPresence)
+  const interact = createCatCounter(config)
+  function clientAddress(c: Context<Env>) {
+    const peer = c.env ? getConnInfo(c).remote.address : undefined
+    const forwarded = c.req.header('X-Real-IP')
+    return peer && peer === config.AI_TRUSTED_PROXY && forwarded && isIP(forwarded) ? forwarded : peer ?? 'local'
+  }
   app.use('*', async (c, next) => {
     c.set('requestId', randomUUID())
     c.header('X-Request-Id', c.get('requestId'))
@@ -216,14 +224,23 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (working !== undefined) c.header(workingHeader, working ? '1' : '0')
     return c.json(projects)
   })
+  app.post(deskCatPath, bodyLimit({ maxSize: 256 }), async c => {
+    c.header('Cache-Control', 'private, no-store')
+    if (!c.req.header('Origin')) throw new HTTPException(403, { message: '缺少请求来源。' })
+    const request = catRequest.parse(await jsonBody(c.req.raw))
+    try {
+      return c.json(interact(request, clientAddress(c)))
+    } catch (error) {
+      if (error instanceof Throttled) throw error
+      console.warn('Desk cat counter unavailable', c.get('requestId'))
+      throw new HTTPException(503, { message: '暂时无法统计互动人数。' })
+    }
+  })
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (budget) {
-      const peer = c.env ? getConnInfo(c).remote.address : undefined
-      const forwarded = c.req.header('X-Real-IP')
-      const address = peer && peer === config.AI_TRUSTED_PROXY && forwarded && isIP(forwarded) ? forwarded : peer ?? 'local'
       try {
-        const identity = budget.identify(address, getCookie(c, 'jay_ai'))
+        const identity = budget.identify(clientAddress(c), getCookie(c, 'jay_ai'))
         if (identity.cookie) setCookie(c, 'jay_ai', identity.cookie, {
           path: '/api', maxAge: config.AI_SESSION_SECONDS, httpOnly: true,
           sameSite: 'Lax', secure: config.NODE_ENV === 'production',

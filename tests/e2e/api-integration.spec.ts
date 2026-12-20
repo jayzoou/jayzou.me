@@ -2,6 +2,33 @@ import { test, expect } from './fixtures'
 
 test.use({ mockApi: false })
 
+test('the home cat reports server totals and remembers each action after reload', async ({ page, isMobile }) => {
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const status = desk.getByRole('status')
+  const interact = async (name: string, action: 'pet' | 'feed', firstTime: boolean, reply: string) => {
+    const button = desk.getByRole('button', { name })
+    const pending = page.waitForResponse('**/api/desk-cat/interact')
+    if (isMobile) await button.tap()
+    else await button.click()
+    const result = await pending
+    expect(result.status()).toBe(200)
+    expect(result.headers()['set-cookie']).toBeUndefined()
+    const body = await result.json()
+    expect(body).toEqual({ action, firstTime, count: expect.any(Number) })
+    expect(body.count).toBeGreaterThan(0)
+    await expect(status).toHaveText(reply.replace('N', String(body.count)))
+  }
+  await interact('摸摸阿橘的头', 'pet', true, '你是第 N 个摸摸我的人噢～')
+  await expect(desk.locator('ul')).toBeHidden()
+  await desk.locator('summary').click()
+  await interact('给阿橘一条小鱼干', 'feed', true, '你是第 N 个送我小鱼干的人噢～')
+  await expect(desk.locator('ul')).toBeVisible()
+  await page.reload()
+  await interact('摸一摸阿橘', 'pet', false, '加上你，有 N 个人摸过我啦～')
+  await interact('给阿橘一条小鱼干', 'feed', false, '加上你，有 N 个人送过我小鱼干啦～')
+})
+
 test('compiled API streams the public profile and article sources through preview', async ({ page }) => {
   await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
