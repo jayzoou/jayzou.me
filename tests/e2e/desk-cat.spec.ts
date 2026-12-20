@@ -25,6 +25,38 @@ test('the desk header highlights across the cat and title, independently of the 
   await expect(header).toHaveCSS('background-color', rest)
 })
 
+test('the cat follows the hovered action without moving its label or counting a visit', async ({ page, isMobile }) => {
+  if (isMobile) return
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const header = desk.locator('summary')
+  const background = await header.evaluate(el => getComputedStyle(el).backgroundColor)
+  const pupil = desk.getByRole('button', { name: '摸摸阿橘的头' }).locator('circle').first()
+  const pet = desk.getByRole('button', { name: '摸一摸阿橘' })
+  const feed = desk.getByRole('button', { name: '给阿橘一条小鱼干' })
+  await expect(pet).toBeEnabled()
+  const gaze = () => pupil.evaluate(el => Number(el.getAttribute('cx')))
+  const idle = await gaze()
+  for (const button of [pet, feed]) {
+    const icon = button.locator('svg')
+    const width = () => icon.evaluate(el => el.getBoundingClientRect().width)
+    const initial = await width()
+    const label = await button.locator('span').boundingBox()
+    await button.hover()
+    await expect.poll(width).toBeGreaterThan(initial * 1.1)
+    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(header).toHaveCSS('background-color', background)
+    await expect(button.locator('span')).toHaveCSS('opacity', '1')
+    expect(await button.locator('span').boundingBox()).toEqual(label)
+    if (button === pet) await expect.poll(gaze).toBeLessThan(22)
+    else await expect.poll(gaze).toBeGreaterThan(22)
+  }
+  await header.hover()
+  await expect.poll(gaze).toBe(idle)
+  expect(await page.evaluate(() => localStorage.getItem('jay-desk-cat-v1'))).toBeNull()
+})
+
 test('the desk invites twice without writing data, then leaves the visitor alone', async ({ page }) => {
   await page.clock.install()
   let writes = 0
@@ -86,9 +118,24 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   await expect(bubble).toHaveText('啊呜，好香！')
   await expect(cat).toHaveAttribute('data-mood', 'feed')
   await expect(cat).not.toHaveAttribute('data-working')
+  await expect(food).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(food.locator('span')).not.toHaveCSS('animation-name', 'none')
   await expect(desk.locator('summary')).toContainText('正在用 Codex 工作')
   const bounds = await food.boundingBox()
   if (!bounds) throw new Error('Missing feed button')
+  const start = await cat.evaluate(svg => {
+    const el = svg.querySelector(':scope > g:has(> circle)')
+    if (!el) throw new Error('Missing fish')
+    const flight = el.getAnimations()[0]
+    if (!flight) throw new Error('Missing flight from feed button')
+    flight.pause()
+    flight.currentTime = 0
+    const box = el.getBoundingClientRect()
+    flight.play()
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  })
+  expect(Math.abs(start.x - bounds.x - bounds.width / 2)).toBeLessThan(2)
+  expect(Math.abs(start.y - bounds.y - bounds.height / 2)).toBeLessThan(2)
   await page.mouse.click(bounds.x + 10, bounds.y + 10)
   await page.clock.fastForward(1400)
   await expect(bubble).toHaveText('加上你，有 12345 个人送过我小鱼干啦～')
@@ -100,6 +147,7 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   expect(await desk.boundingBox()).toEqual(before)
   await page.clock.fastForward(500)
   await expect(cat).toHaveAttribute('data-working', 'true')
+  if (isMobile) await expect(cat).not.toHaveAttribute('data-attention')
   await page.clock.fastForward(23_000)
   await expect(bubble).toBeEmpty()
   await expect(desk.locator('ul')).toBeHidden()

@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, Fish, PawPrint } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import type { CatAction } from '../../shared/deskCat'
 import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import { useCatInteraction } from '../lib/useCatInteraction'
@@ -21,23 +22,48 @@ function When({ at, now }: { at: number; now: number }) {
 }
 
 function CatControls({ open, working }: { open: boolean; working: boolean }) {
-  const { target, hint, mood, active, playing, play, message } = useCatInteraction(open)
+  const cat = useRef<SVGSVGElement>(null)
+  const [attention, setAttention] = useState<CatAction>()
+  const { target, hint, mood, active, playing, play, message } = useCatInteraction(open || !!attention)
   const ready = useHydrated()
   const state = playing ? 'playing' : 'hint'
+
+  function look(action: CatAction, pointer: string) {
+    if (pointer === 'mouse' && window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+      setAttention(action)
+    }
+  }
+
+  function feed(button: HTMLButtonElement) {
+    if (playing) return
+    // Map the icon (or the text-only touch target) into the cat's SVG viewBox.
+    const matrix = cat.current?.getScreenCTM()
+    if (matrix) {
+      const icon = button.querySelector('svg')?.getBoundingClientRect()
+      const rect = icon?.width ? icon : button.getBoundingClientRect()
+      const center = new DOMPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      const start = center.matrixTransform(matrix.inverse())
+      cat.current?.style.setProperty('--fish-start', start.x + 'px, ' + start.y + 'px')
+    }
+    play('feed')
+  }
+
   return <div className={s.play} ref={target} role="group" aria-label="和阿橘玩">
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
       aria-label="摸摸阿橘的头" onClick={() => play('pet')}>
-      <DeskCat open={open} working={working} mood={mood} hint={hint} />
+      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working} mood={mood} hint={hint} />
     </button>
     <div className={s.actions}>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'pet' ? state : undefined}
+        onPointerEnter={event => look('pet', event.pointerType)} onPointerLeave={() => setAttention(undefined)}
         aria-label="摸一摸阿橘" onClick={() => play('pet')}>
-        <span><PawPrint size={16} aria-hidden />摸一摸</span>
+        <span><PawPrint className={s.paw} size={16} aria-hidden />摸一摸</span>
       </button>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'feed' ? state : undefined}
-        aria-label="给阿橘一条小鱼干" onClick={() => play('feed')}>
-        <span><Fish size={17} aria-hidden />喂鱼干</span>
+        onPointerEnter={event => look('feed', event.pointerType)} onPointerLeave={() => setAttention(undefined)}
+        aria-label="给阿橘一条小鱼干" onClick={event => feed(event.currentTarget)}>
+        <span><Fish className={s.fish} size={17} aria-hidden />喂鱼干</span>
       </button>
     </div>
   </div>

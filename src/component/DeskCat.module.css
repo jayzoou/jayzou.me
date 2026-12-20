@@ -2,13 +2,16 @@
 .head {
   transform-origin: 40px 45px;
   transform: translateY(2px) rotate(6deg);
-  transition: transform .28s var(--ease-spring);
 }
 .cat[data-open] .head { transform: translateY(-3px); }
 .tail { transform-origin: 30px 59px; }
 .hand, .crumb, .cat[data-mood] .spark { opacity: 0; }
 .fish { transform: translate(82px, 22px); }
 @media (prefers-reduced-motion: no-preference) {
+  .head { transition: transform .28s var(--ease-spring), rotate .25s var(--ease-spring); }
+  .head circle { transition: cx .14s ease-out, cy .14s ease-out; }
+  .cat[data-attention="pet"] .head { rotate: -12deg; }
+  .cat[data-attention="feed"] .head { rotate: 5deg; }
   .steam { animation: rise 3.6s ease-in-out infinite; }
   .tail { animation: swish 5s ease-in-out infinite; }
   .cat:not([data-working], [data-open], [data-mood], [data-hint]) .head { animation: breathe 5s ease-in-out infinite; }
@@ -23,7 +26,7 @@
   .cat[data-mood="happy"] .head { transform: translateY(-1px) rotate(-5deg); }
   .hand { animation: stroke 1.2s ease-in-out both; }
   .heart { animation: love 1.15s ease-out both; }
-  .fish { animation: bite .94s linear both; }
+  .fish { animation: bite .74s ease-in-out both; }
   .crumb { animation: crunch .32s .68s ease-out both; }
 }
 @keyframes peek { 16%, 80% { transform: rotate(-6deg) translateY(-2px); } }
@@ -43,14 +46,12 @@
   100% { opacity: 0; transform: translate(5px, -7px); }
 }
 @keyframes bite {
-  0% { opacity: 0; transform: translate(99px, 38px) rotate(-12deg) scale(.4); }
-  14% { opacity: 1; transform: translate(93px, 24px) rotate(19deg) scale(.95); }
-  29% { transform: translate(78px, 18px) rotate(3deg) scale(1.1); }
-  43% { transform: translate(66px, 23px) rotate(-21deg); }
-  61% { transform: translate(54px, 39px) rotate(-30deg) scale(.88); }
-  72% { opacity: 1; transform: translate(49px, 42px) rotate(-20deg) scale(.62); }
-  88% { opacity: 1; transform: translate(46px, 44px) rotate(-7deg) scale(.42); }
-  100% { opacity: 0; transform: translate(42px, 43px) scale(.06); }
+  0% { opacity: 0; transform: translate(var(--fish-start, 96px, 94px)) scale(.55); }
+  12% { opacity: 1; }
+  34% { transform: translate(97px, 48px) rotate(34deg); }
+  54% { transform: translate(74px, 29px) rotate(5deg); }
+  76% { opacity: 1; transform: translate(52px, 39px) rotate(-27deg) scale(.78); }
+  100% { opacity: 0; transform: translate(42px, 43px) scale(.08); }
 }
 @keyframes chomp {
   26% { transform: translateY(-3px) rotate(1deg); }

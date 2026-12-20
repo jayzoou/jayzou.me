@@ -33,7 +33,7 @@
   background: transparent;
   color: var(--color-muted);
   touch-action: manipulation;
-  transition: background-color var(--motion-tap), color var(--motion-tap), scale var(--motion-tap);
+  transition: color var(--motion-tap), scale var(--motion-tap);
 }
 .play button:disabled { opacity: 1; cursor: default; }
 .play button:focus-visible { outline-offset: -2px; }
@@ -49,8 +49,8 @@
 }
 .actions button span { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 .actions svg { color: var(--color-brand); }
-.actions button[data-state="playing"], .actions button:active { color: var(--color-brand); background: var(--color-mark); }
-.play button:active { scale: var(--press-scale); }
+.actions button:is([data-state="playing"], :active, :focus-visible) { color: var(--color-brand); }
+.portrait:active { scale: var(--press-scale); }
 .bubble {
   position: absolute;
   left: var(--space-sm);
@@ -140,14 +140,38 @@
 .desk time { white-space: nowrap; }
 .desk a:focus-visible { color: var(--color-brand); }
 @media (hover: hover) {
-  .actions button:hover { color: var(--color-brand); background: var(--color-mark); }
+  .actions button:hover { color: var(--color-brand); }
   .portrait:hover { scale: 1.035; }
-  .desk summary:hover, .play:hover + details > summary { background-color: var(--color-raised); }
+  .desk summary:hover, .play:hover:not(:has(.actions:hover)) + details > summary { background-color: var(--color-raised); }
   .desk a:hover { color: var(--color-brand); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .actions button span { transition: scale 80ms ease-out; }
+  .actions button:active span { scale: .91; }
+  .actions button[data-state="playing"] span { animation: rebound .31s ease-out; }
   .actions button[data-state="hint"] span { animation: wiggle .56s ease-in-out; }
   .desk details[open] ul { animation: panel-in var(--motion-panel); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .actions svg { transition: scale .18s var(--ease-spring), opacity .15s ease-out; }
+  .actions button[data-state="playing"] .fish { opacity: .45; }
+  .actions button:hover svg { scale: 1.24; }
+  .actions button:hover .paw { animation: wave .38s ease-out; }
+  .actions button:hover .fish { animation: swim .42s ease-in-out; }
+}
+@keyframes wave {
+  35% { transform: translateY(-2px) rotate(-15deg); }
+  70% { transform: rotate(6deg); }
+}
+@keyframes swim {
+  30% { transform: rotate(-16deg) translateX(-1px); }
+  60% { transform: rotate(12deg); }
+  82% { transform: rotate(-5deg); }
+}
+@keyframes rebound {
+  from { scale: .91; }
+  45% { scale: 1.06; }
+  to { scale: 1; }
 }
 @keyframes wiggle {
   20% { transform: translateX(-2px) rotate(-3deg); }

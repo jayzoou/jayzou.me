@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { lookAt } from '../lib/catMotion'
 import type { CatMood } from '../lib/useCatInteraction'
 import type { CatAction } from '../../shared/deskCat'
@@ -5,16 +6,19 @@ import CatFace from './CatFace'
 import s from './DeskCat.module.css'
 
 interface DeskCatProps {
+  ref?: Ref<SVGSVGElement>
+  attention?: CatAction
   open?: boolean
   working: boolean
   mood?: CatMood
   hint?: CatAction
 }
 
-export default function DeskCat({ open = false, working, mood, hint }: DeskCatProps) {
+export default function DeskCat({ ref, attention, open = false, working, mood, hint }: DeskCatProps) {
   const feeding = mood === 'feed' || mood === 'chewing'
-  const pose = feeding ? lookAt(76, 12) : working ? lookAt(68, 58) : lookAt(81, 49)
-  return <svg className={s.cat} data-working={working && !mood || undefined} data-open={open || undefined}
+  const pose = attention ? lookAt(attention === 'pet' ? 0 : 96, 110)
+    : feeding ? lookAt(80, 78) : working ? lookAt(68, 58) : lookAt(81, 49)
+  return <svg ref={ref} className={s.cat} data-attention={attention} data-working={working && !mood || undefined} data-open={open || undefined}
     data-mood={feeding ? 'feed' : mood} data-hint={hint} viewBox="0 0 116 74" aria-hidden="true" fill="none" strokeLinejoin="round" strokeLinecap="round">
     <path d="M6 66H111" stroke="#997654" strokeWidth="3" />
     <g className={s.tail}>
@@ -25,7 +29,7 @@ export default function DeskCat({ open = false, working, mood, hint }: DeskCatPr
     <path d="M31 64Q31 48 42 48Q52 48 54 64" fill="#ffe0b2" />
     <g className={s.head}>
       <g transform="translate(9 0)">
-        <CatFace hovered={mood ? mood === 'pet' : open && !working} blink={mood === 'chewing' || mood === 'happy'} pose={pose} />
+        <CatFace hovered={mood ? mood === 'pet' : open && !working && !attention} blink={mood === 'chewing' || mood === 'happy'} pose={pose} />
         {(mood === 'pet' || mood === 'chewing') && <g fill="#f69273" opacity=".75">
           <ellipse cx="19" cy="37" rx="3.4" ry="1.7" /><ellipse cx="45" cy="37" rx="3.4" ry="1.7" />
         </g>}
