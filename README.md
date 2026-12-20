@@ -288,6 +288,7 @@ npm run dev
 | `npm run start:api` | 在仓库根目录启动构建后的 API |
 | `npm run check:content` | 检查目录、HTML、链接、资源、锚点与元数据 |
 | `npm run check:performance` | 检查共享 JS/CSS 与单页 gzip 预算 |
+| `npm run verify:assets` | 构建后用 AssetTally 离线测量（首页活动列表固定为空），手机和桌面视口各测三轮，对比首页与三篇教程的下载量、FCP、LCP 和 CLS。见[实测与复现方法](./docs/assettally.md) |
 | `npm run test:e2e` | 对已构建的站点运行桌面/手机冒烟 |
 | `npm run test:e2e:report` | 查看最近的 Playwright HTML 报告 |
 | `npm run test:api` | 运行 API、SSE、模型替身和真实 HTTP 适配器测试 |

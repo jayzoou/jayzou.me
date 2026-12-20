@@ -374,6 +374,10 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 ## 性能约束与验证
 
+[Vite 配置](../vite.config.ts)只在客户端生产构建中启用 AssetTally 0.2.0，跳过 SidePages 的嵌套 SSR 构建。`report: 'detailed'` 保留默认优化。插件保持客户端模块图和 React 接管的正文不变，在 SidePages 生成 HTML 后按页判断能否提前加载水合模块、内联独占的小样式。共享样式保留外链，便于跨页复用。可在 `.assettally/build.json` 的 `staticPages.pages[].decisions` 查看每项操作及跳过原因。
+
+随后 [enrich-html.mjs](../scripts/enrich-html.mjs) 补充直接依赖的预加载链接并记录文章最终 HTML 大小。`npm run verify:assets` 在最终 `dist/` 的临时副本上测量。AssetTally 的静态服务器不运行后端，[验证脚本](../scripts/verify-assets.mjs) 仅在副本中为 `/api/activity` 提供空列表快照，便于对照包含首页活动请求的构建。该测量不包含线上活动流，不能替代 API 联调。比较插件收益时，保持站点的预加载脚本和依赖拆分不变。浏览器报告留在本地。见[历史实测与复测命令](./assettally.md)。
+
 `check:performance` 按 Vite manifest 对每个水合入口递归跟随静态 imports，取所有入口依赖的交集，JS 再加最大的单个接管入口。脚本核对入口数量和共享入口，按 `.vite/pages.json` 单独检查每个 MDX chunk。预算为共享 JS 150 KiB gzip、共享 CSS 20 KiB gzip、单个 MDX 页面 chunk 250 KiB gzip。预算不能通过调整警告阈值替代优化；如确需修改，需说明实际用户影响。
 
 知识快照预算按分片计：单片上限 60 KiB gzip（2026-12-11 拆分导出时设立；此前单体上限 175 KiB，历史实测 139.5 → 164 → 171.2 KiB）。拆分后服务端启动只解析约 1 KiB 的 manifest，分片按需懒加载，60 KiB 上限约束单次解析与内存块；分类超出上限由导出器继续分片，不得上调上限。浏览器不下载任何分片。原共享 JS/CSS 与单页预算不变。

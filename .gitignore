@@ -5,6 +5,7 @@ dist
 .DS_Store
 
 playwright-report/
+.assettally/
 test-results/
 .env
 .env.*

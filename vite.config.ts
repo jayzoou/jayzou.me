@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import assetTally from 'assettally/vite'
 import mdx from "@mdx-js/rollup";
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
@@ -17,7 +18,7 @@ import rehypeMathStyles from './scripts/rehype-math-styles.ts'
 import rehypeImages from './scripts/rehype-images.ts'
 import UnoCSS from "unocss/vite";
 
-export default defineConfig(({ mode, isPreview }) => {
+export default defineConfig(({ mode, command, isSsrBuild, isPreview }) => {
 const env = loadEnv(mode, process.cwd(), '')
 const proxy = { '/api': { target: env.AI_PROXY_TARGET || 'http://127.0.0.1:8787', changeOrigin: true } }
 const trace = articleTrace()
@@ -83,6 +84,8 @@ return {
       },
     },
     react(),
+    // Run AssetTally once in the client build so it can optimize the final SidePages HTML.
+    command === 'build' && !isSsrBuild && assetTally({ report: 'detailed' }),
     UnoCSS(),
     mdx({
       jsxImportSource: "react",
