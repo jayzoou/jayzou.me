@@ -23,6 +23,7 @@ function When({ at, now }: { at: number; now: number }) {
 function CatControls({ open, working }: { open: boolean; working: boolean }) {
   const { target, hint, mood, active, playing, play, message } = useCatInteraction(open)
   const ready = useHydrated()
+  const state = playing ? 'playing' : 'hint'
   return <div className={s.play} ref={target} role="group" aria-label="和阿橘玩">
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
@@ -30,10 +31,14 @@ function CatControls({ open, working }: { open: boolean; working: boolean }) {
       <DeskCat open={open} working={working} mood={mood} hint={hint} />
     </button>
     <div className={s.actions}>
-      <button type="button" disabled={!ready} aria-disabled={playing} data-lit={active === 'pet' || undefined}
-        aria-label="摸一摸阿橘" onClick={() => play('pet')}><PawPrint size={16} aria-hidden />摸一摸</button>
-      <button type="button" disabled={!ready} aria-disabled={playing} data-lit={active === 'feed' || undefined}
-        aria-label="给阿橘一条小鱼干" onClick={() => play('feed')}><Fish size={17} aria-hidden />喂鱼干</button>
+      <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'pet' ? state : undefined}
+        aria-label="摸一摸阿橘" onClick={() => play('pet')}>
+        <span><PawPrint size={16} aria-hidden />摸一摸</span>
+      </button>
+      <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'feed' ? state : undefined}
+        aria-label="给阿橘一条小鱼干" onClick={() => play('feed')}>
+        <span><Fish size={17} aria-hidden />喂鱼干</span>
+      </button>
     </div>
   </div>
 }

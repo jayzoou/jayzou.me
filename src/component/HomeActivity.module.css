@@ -42,14 +42,14 @@
 .actions { display: flex; gap: var(--space-2xs); }
 .actions:has(:disabled) { visibility: hidden; }
 .actions button {
-  gap: var(--space-2xs);
   padding-inline: .375rem;
   font-size: .8125rem;
   font-weight: 500;
   white-space: nowrap;
 }
+.actions button span { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 .actions svg { color: var(--color-brand); }
-.actions button[data-lit], .actions button:active { color: var(--color-brand); background: var(--color-mark); }
+.actions button[data-state="playing"], .actions button:active { color: var(--color-brand); background: var(--color-mark); }
 .play button:active { scale: var(--press-scale); }
 .bubble {
   position: absolute;
@@ -146,7 +146,14 @@
   .desk a:hover { color: var(--color-brand); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .actions button[data-state="hint"] span { animation: wiggle .56s ease-in-out; }
   .desk details[open] ul { animation: panel-in var(--motion-panel); }
+}
+@keyframes wiggle {
+  20% { transform: translateX(-2px) rotate(-3deg); }
+  40% { transform: translateX(2px) rotate(3deg); }
+  60% { transform: translateX(-1px) rotate(-1.5deg); }
+  80% { transform: translateX(1px) rotate(1.5deg); }
 }
 .desk .timeline {
   display: flex;
