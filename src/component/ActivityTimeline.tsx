@@ -6,6 +6,7 @@ import { useActivity } from '../lib/useActivity'
 import { useHydrated } from '../lib/useHydrated'
 import { activityIcons } from './activityIcons'
 import DeskCat from './DeskCat'
+import { ActivityDot, CodexStatus } from './ActivityStatus'
 import s from './ActivityTimeline.module.css'
 
 const month = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', timeZone: 'Asia/Shanghai' })
@@ -37,7 +38,7 @@ export default function ActivityTimeline() {
       <div>
         <h1>动态时间线</h1>
         <p aria-live="polite" data-working={working || undefined}>
-          {working ? '正在用 Codex 工作' : '我最近写的文章和代码'}
+          {working ? <><ActivityDot working /><CodexStatus /></> : '我最近写的文章和代码'}
         </p>
       </div>
       <DeskCat working={working} />

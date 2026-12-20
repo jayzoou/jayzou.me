@@ -11,12 +11,13 @@
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-sm);
-  border-radius: inherit;
+  border-radius: var(--radius);
   cursor: pointer;
   list-style: none;
   transition: background-color var(--motion-tap);
 }
 .desk summary::-webkit-details-marker { display: none; }
+.desk[open] > summary { border-radius: var(--radius) var(--radius) 0 0; }
 .meta, .more {
   display: flex;
   gap: var(--space-xs);
@@ -24,19 +25,7 @@
   color: var(--color-muted);
   font-size: var(--text-caption);
 }
-.meta::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-brand);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 10%, transparent);
-  margin-inline: 3px;
-}
-[data-working] .meta::before {
-  background: var(--color-success);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-success) 12%, transparent);
-}
+[data-working] .headline { display: block; }
 .headline {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -75,7 +64,7 @@
 .desk time { white-space: nowrap; }
 .desk a:focus-visible { color: var(--color-brand); }
 @media (hover: hover) {
-  .desk summary:hover { background: var(--color-raised); }
+  .desk summary:hover { background-color: var(--color-raised); }
   .desk a:hover { color: var(--color-brand); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -87,10 +76,15 @@
   gap: var(--space-xs);
   color: var(--color-brand);
   border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius) var(--radius);
   min-height: var(--control-height);
   font-size: var(--text-control);
 }
-.desk .timeline:is(:hover, :focus-visible) { background: var(--color-hover); }
+.desk :is(summary, .timeline):focus-visible { outline-offset: -2px; }
+.desk .timeline:focus-visible { background-color: var(--color-hover); }
+@media (hover: hover) {
+  .desk .timeline:hover { background-color: var(--color-hover); }
+}
 @container (width < 32rem) {
   .desk summary {
     grid-template-columns: clamp(4rem, 22cqi, 5.5rem) minmax(0, 1fr) auto;

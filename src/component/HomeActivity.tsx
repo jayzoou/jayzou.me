@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import DeskCat from './DeskCat'
+import { ActivityDot, CodexStatus } from './ActivityStatus'
 import { activityIcons } from './activityIcons'
 import s from './HomeActivity.module.css'
 
@@ -42,10 +43,10 @@ export default function HomeActivity() {
     <summary>
       <DeskCat open={open} working={working} />
       <span data-working={working || undefined}>
-        <span className={s.meta}>{working ? '阿橘的工作台' : open ? overview : <>
+        <span className={s.meta}><ActivityDot working={working} />{working ? '阿橘的工作台' : open ? overview : <>
           {latest.label}{latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
         </>}</span>
-        <span className={s.headline} aria-live="polite">{working ? '正在用 Codex 工作' : open ? '阿橘的工作台' : latest.text}</span>
+        <span className={s.headline} aria-live="polite">{working ? <CodexStatus /> : open ? '阿橘的工作台' : latest.text}</span>
       </span>
       <span className={s.more}><span>{open ? '收起动态' : '最近动态'}</span><ChevronDown size={17} aria-hidden /></span>
     </summary>
