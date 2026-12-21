@@ -41,6 +41,7 @@ export function useActivity() {
   const [projects, setProjects] = useState<ProjectActivity[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading')
   const [presence, setPresence] = useState<DeskPresence>({ working: false })
+  const [connected, setConnected] = useState(false)
   const [now, setNow] = useState(0)
   useEffect(() => {
     if (!enabled) return
@@ -48,10 +49,13 @@ export function useActivity() {
       setNow(Date.now())
       setProjects(items)
       setStatus(failed ? 'unavailable' : 'ready')
+      // Public streams may only carry projects, without any presence frames.
+      setConnected(!failed)
     }, next => {
       // A presence frame can arrive before the project list, including on resume.
-      if (next.working || next.writing || next.task) setNow(Date.now())
-      setPresence(next)
+      if (next?.working || next?.writing || next?.task) setNow(Date.now())
+      setConnected(!!next)
+      setPresence(next ?? { working: false })
     })
     // Keep the existing half-minute cadence aligned with the desk's hour changes.
     let timer: number
@@ -78,7 +82,7 @@ export function useActivity() {
   const items = rows.length && articles.length
     ? [...articles.slice(0, 4), ...rows.slice(0, 4)].sort((a, b) => b.at - a.at).slice(0, 5)
     : timeline.slice(0, 5)
-  return { items, timeline, status, now, working: enabled && presence.working,
+  return { items, timeline, status, now, connected: enabled && connected, working: enabled && presence.working,
     stretch: enabled && !!presence.stretch,
     pose: enabled && !presence.working && !presence.writing && !presence.task && !presence.track ? presence.pose : undefined,
     task: enabled ? presence.task ?? (presence.writing ? 'writing' as const : undefined) : undefined,

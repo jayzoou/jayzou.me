@@ -11,7 +11,10 @@ export default function DevEntry() {
   useEffect(() => {
     const preview = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
       && location.pathname === '/' && new URLSearchParams(location.search).get('desk')
-    const entry = preview === 'compare' ? DeskComparison : preview === 'room' ? DeskPreview : createSite('/')
+    const entry = preview === 'compare' ? DeskComparison : preview === 'room' ? DeskPreview
+      : preview === 'yard' || preview === 'holiday'
+        ? () => <DeskPreview initialDay={preview === 'yard' ? '2026-06-27' : '2026-10-05'} initialScene="yard" />
+        : createSite('/')
     setPage(() => entry)
   }, [])
   return Page && <Suspense fallback={null}><Page /></Suspense>

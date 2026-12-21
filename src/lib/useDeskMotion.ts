@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { canPlay, nextGame, yardDuration, type Yard, type YardAction, type YardPlay } from './deskYard'
 
 // The invitation needs most of the portrait in view. Even a sliver is enough
 // to keep the scene moving. Neither threshold changes the presence signal.
@@ -49,6 +50,80 @@ const timing: Record<Micro, [number, number, number, number]> = {
   yawn: [11, 17, 52, 85],
 }
 const delay = (min: number, max: number) => (min + Math.random() * (max - min)) * 1000
+
+// One clock alternates a game, a quiet gesture and a rest. A visitor's kick
+// replaces the current turn, including when the ball is already rolling.
+export function useYardPlay(yard: Yard | undefined, paused: boolean, automatic = true) {
+  const [turn, setTurn] = useState<YardPlay & { micro?: Micro }>()
+  const last = useRef<YardAction>(undefined)
+  const [request, setRequest] = useState<{ action: YardAction; from: number }>()
+  const schedule = automatic && !request
+  useEffect(() => {
+    if (!yard || paused || (request && !canPlay(yard, request.action))) {
+      setRequest(undefined)
+      if (!yard) last.current = undefined
+      return
+    }
+    const area = yard
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+    let timer: number
+    function clear() {
+      window.clearTimeout(timer)
+      setTurn(undefined)
+    }
+    function rest() {
+      const gestures = ['left', 'tip', 'blink', 'wash', 'loaf'] as const
+      const micro = gestures[Math.floor(Math.random() * gestures.length)]
+      const duration = microDuration[micro]
+      const wait = Math.max(900, (delay(5, 12) - duration) / 2)
+      timer = window.setTimeout(() => {
+        setTurn({ micro })
+        timer = window.setTimeout(() => {
+          setTurn(undefined)
+          timer = window.setTimeout(() => game(nextGame(area, last.current)), wait)
+        }, duration)
+      }, wait)
+    }
+    function game(action: YardAction, from?: number) {
+      if (document.hidden) return
+      last.current = action === 'chase' ? 'ball' : action
+      setTurn({ action, from })
+      timer = window.setTimeout(() => {
+        setTurn(undefined)
+        if (request) setRequest(undefined)
+        else rest()
+      }, yardDuration[action])
+    }
+    function start() {
+      clear()
+      if (!motion.matches) {
+        if (request) {
+          setTurn(request)
+          timer = window.setTimeout(() => setRequest(undefined), 1400)
+        }
+        return
+      }
+      if (request?.action) game(request.action, request.from)
+      else if (schedule) timer = window.setTimeout(() => game(nextGame(area, last.current)),
+        last.current ? delay(5, 12) : delay(1, 2))
+    }
+    start()
+    motion.addEventListener('change', start)
+    return () => {
+      clear()
+      motion.removeEventListener('change', start)
+    }
+  }, [yard, paused, schedule, request])
+
+  function play(action: YardAction, svg?: SVGSVGElement | null) {
+    if (!yard || paused || (action === 'chase' && turn?.action === 'chase')) return
+    const ball = svg?.querySelector('[data-yard-ball]')
+    const from = ball ? Number(getComputedStyle(ball).getPropertyValue('--desk-roll')) : 0
+    setTurn(undefined)
+    setRequest({ action, from })
+  }
+  return { play, turn: yard && !paused ? turn : undefined }
+}
 
 // One timer owns both the idle gap and the gesture. Keep cooldowns across
 // interruptions, but discard pending starts when the scene loses the stage.

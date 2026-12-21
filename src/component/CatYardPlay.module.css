@@ -1,0 +1,284 @@
+.key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ball { transform: translateX(calc(var(--desk-roll, 0) * 1px)); }
+.spin { transform: rotate(calc(var(--desk-roll, 0) / 7.2 * 1rad)); }
+.hit { pointer-events: all; cursor: pointer; touch-action: manipulation; }
+.ring, .leaf, .butterfly, .belly { opacity: 0; }
+button:has(+ .key button:focus-visible) .ring { opacity: 1; }
+@media (hover: hover) {
+  .ball:has(.hit:hover) .ring { opacity: .78; }
+}
+
+/* Body weight, the planted paws and the shadow move as a unit. The toy
+   stays in the lawn coordinate system throughout the leap. */
+@property --yard-step {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.outside[data-game] { --once: var(--game) ease-in-out both; }
+.outside[data-game=chase] { --once: 5s -1s ease-in-out both; }
+.outside[data-game] :is([data-shadow], [data-back], [data-tail], [data-paws]) {
+  translate: calc(var(--yard-step) * 1px) 0;
+}
+.outside [data-paws] { pointer-events: none; }
+.outside[data-game] [data-gaze] { animation: none; translate: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .outside:not([data-mood]) g[data-awake] { opacity: 0; }
+  .outside:not([data-mood]) g[data-closed] { opacity: 1; }
+  .outside:not([data-mood]) [data-foreleg=far] { --desk-reach: 2.6; transform: rotate(-21deg); }
+  .outside[data-game=chase] [data-head] { transform: rotate(-9deg); }
+  .outside[data-game=chase] [data-yard-ball] { --desk-roll: 4; }
+  .outside[data-game=chase] [data-foreleg=far] { --desk-reach: 2.92; transform: rotate(-19deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .outside[data-game][data-scene] [data-tail] { animation: lift var(--once); }
+  .outside[data-game] [data-tail-tip] { animation: curl var(--once); }
+  .outside[data-game] [data-ear=right] { animation: listen var(--once); }
+  .outside[data-game] [data-face] [data-closed] { animation: smile var(--once); }
+  .outside[data-game] [data-face] g[data-awake] { animation: squint var(--once); }
+
+  .outside:is([data-game=ball], [data-game=chase]) [data-rig] { animation: bound var(--once); }
+  .outside:is([data-game=ball], [data-game=chase]) [data-foreleg=far] { animation: hook var(--once); }
+  .outside:is([data-game=ball], [data-game=chase]) [data-foreleg=near] { animation: land var(--once); }
+  .outside:is([data-game=ball], [data-game=chase]) [data-head] { animation: follow var(--once); }
+  .outside:is([data-game=ball], [data-game=chase]) [data-back] { animation: crouch var(--once); }
+  .outside:is([data-game=ball], [data-game=chase]) [data-face] [data-gaze] { animation: track var(--once); }
+  .outside[data-game=ball] [data-yard-ball] { animation: dribble var(--once); }
+  .outside[data-game=chase] [data-yard-ball] { animation: kicked var(--once); }
+}
+@keyframes lift {
+  0%, 100% { transform: none; }
+  18% { transform: rotate(11deg); }
+  34% { transform: rotate(3deg); }
+  45% { transform: rotate(24deg); }
+  55% { transform: rotate(-4deg); }
+  78% { transform: rotate(16deg); }
+}
+@keyframes curl { 10%, 39%, 47%, 82% { transform: rotate(15deg); } 16%, 43%, 55%, 88% { transform: rotate(-11deg); } }
+@keyframes listen { 4%, 14%, 70%, 85% { transform: none; } 9%, 75% { transform: rotate(13deg); } }
+@keyframes smile { 0%, 74%, 94%, 100% { opacity: 0; } 77%, 91% { opacity: 1; } }
+@keyframes squint {
+  0%, 74%, 94%, 100% { opacity: 1; transform: none; }
+  77%, 91% { opacity: 0; transform: scaleY(.06); }
+}
+
+/* Toe reaches x=55.5 at 16%. After the push the stripe rotates by
+   distance / radius. The paw and ball share the same 59–76% pull. */
+@keyframes dribble {
+  0%, 16%, 76%, 100% { --desk-roll: 0; }
+  20% { --desk-roll: 6; animation-timing-function: ease-out; }
+  34%, 59% { --desk-roll: 22; }
+}
+@keyframes kicked {
+  20% { --desk-roll: var(--kick); translate: 0 0; animation-timing-function: ease-out; }
+  25% { translate: 0 -2.4px; animation-timing-function: ease-in; }
+  34% { translate: 0 0; }
+  34%, 59% { --desk-roll: 22; }
+  76%, 100% { --desk-roll: 0; }
+}
+@keyframes bound {
+  0%, 43%, 76%, 100% { --yard-step: 0; }
+  54%, 59% { --yard-step: 22; }
+}
+@keyframes hook {
+  0%, 6%, 100% { --desk-reach: 1; transform: none; }
+  11% { --desk-reach: .85; transform: rotate(-29deg); }
+  16% { --desk-reach: 1.51; transform: rotate(-6deg); }
+  20% { --desk-reach: 1.97; transform: rotate(-4deg); }
+  33%, 42% { --desk-reach: 1.16; transform: none; }
+  49% { --desk-reach: 2.3; transform: rotate(-32deg); }
+  54%, 76% { --desk-reach: 2.7; transform: rotate(-21deg); }
+  86% { --desk-reach: 2.32; transform: rotate(-21deg); }
+  92% { --desk-reach: 1.65; transform: rotate(-17deg); }
+}
+@keyframes land {
+  0%, 43%, 82%, 100% { --desk-reach: 1; transform: none; }
+  48% { --desk-reach: 1.6; transform: rotate(-18deg); }
+  54%, 62% { --desk-reach: 1.36; transform: none; }
+}
+@keyframes crouch {
+  0%, 100% { transform: none; }
+  19% { transform: scale(1.07,.96); }
+  42% { transform: scale(1.06,.84); }
+  49% { transform: translateY(-4px) scale(1.09,.95); }
+  55% { transform: scale(1.13,.86); }
+  63% { transform: scale(1.02,1); }
+}
+@keyframes follow {
+  0%, 100% { transform: rotate(4deg); }
+  12% { transform: translate(1px,2px) rotate(11deg); }
+  21% { transform: translate(6px,2px) rotate(9deg); }
+  33% { transform: translate(5px,-1px) rotate(2deg); }
+  43% { transform: translate(3px,6px) rotate(12deg); }
+  49% { transform: translate(17px,-3px) rotate(4deg); }
+  54% { transform: translate(25px,5px) rotate(10deg); }
+  59% { transform: translate(24px,1px) rotate(5deg); }
+  76% { transform: translate(3px,0) rotate(-2deg); }
+  84% { transform: translateY(-2px) rotate(-7deg); }
+}
+@keyframes track {
+  0%, 15%, 62%, 100% { transform: none; }
+  25%, 45% { transform: translate(.2px,-.9px); }
+  51% { transform: translate(-.6px,.3px); }
+}
+
+/* A final gust moves the leaf just before the paws land. */
+@media (prefers-reduced-motion: no-preference) {
+  .leaf { animation: drift var(--once); }
+  .outside[data-game=leaf] [data-head] { animation: stalk var(--once); }
+  .outside[data-game=leaf] [data-back] { animation: wiggle var(--once); }
+  .outside[data-game=leaf] [data-paws] { animation: spring var(--once); }
+  .outside[data-game=leaf] [data-face] [data-gaze] { animation: spot var(--once); }
+  .outside[data-game=leaf] [data-foreleg=near] { animation: pin var(--once); }
+}
+@keyframes drift {
+  0% { transform: translate(86px,4px) rotate(-45deg); opacity: 0; }
+  10% { opacity: 1; }
+  17% { transform: translate(66px,19px) rotate(18deg); }
+  35% { transform: translate(85px,38px) rotate(128deg); }
+  48%, 55% { transform: translate(59px,52px) rotate(190deg); }
+  62%, 85% { transform: translate(34px,61.5px) rotate(205deg) scale(1.25); opacity: 1; }
+  93% { transform: translate(62px,42px) rotate(246deg); }
+  100% { transform: translate(84px,33px) rotate(290deg); opacity: 0; }
+}
+@keyframes stalk {
+  0%, 100% { transform: rotate(4deg); }
+  14% { transform: translateY(-1px) rotate(-12deg); }
+  34% { transform: translateX(4px) rotate(5deg); }
+  49%, 58% { transform: translate(1px,7px) rotate(9deg); }
+  64% { transform: translate(6px,-2px) rotate(4deg); }
+  69% { transform: translate(9px,7px) rotate(13deg); }
+  76% { transform: translate(6px,4px) rotate(3deg); }
+  86% { transform: translate(6px,1px) rotate(-7deg); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: none; }
+  39% { transform: scaleY(.87); }
+  44%, 52% { transform: translateX(-2px) scaleY(1.15) skewX(5deg); }
+  48%, 56% { transform: translateX(1px) scaleY(1.04) skewX(-3deg); }
+  61% { transform: scaleY(.88); }
+  64% { transform: translate(3px,-4px) scale(1.08,1); }
+  69% { transform: translateX(7px) scale(1.08,.81); }
+  82% { transform: translateX(5px); }
+}
+@keyframes spring {
+  0%, 60%, 100% { transform: none; }
+  64% { transform: translate(4px,-11px); }
+  69%, 85% { transform: translate(7px,1px); }
+  92% { transform: translate(4px,-5px); }
+}
+@keyframes pin { 60%, 98% { --desk-reach: 1; } 67%, 86% { --desk-reach: 1.24; } }
+@keyframes spot {
+  0%, 17% { transform: translate(1.7px,-1.2px); }
+  31% { transform: translate(2px,.3px); }
+  48%, 58% { transform: translate(1.4px,1.7px); }
+  63%, 87% { transform: translate(.25px,2.2px); }
+  100% { transform: translate(1.7px,.45px); }
+}
+
+/* Reach past the cheek. The butterfly veers up before the paw arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .butterfly { animation: flutter var(--once); }
+  .wings { animation: flutterWings .19s ease-in-out infinite alternate; }
+  .outside[data-game=catch] [data-head] { animation: tilt var(--once); }
+  .outside[data-game=catch] [data-back] { animation: sit var(--once); }
+  .outside[data-game=catch] [data-foreleg=far] { animation: wave var(--once); }
+  .outside[data-game=catch] [data-face] [data-gaze] { animation: gazeUp var(--once); }
+  .outside[data-game=catch] [data-face] g[data-awake] { animation: none; }
+  .outside[data-game=catch] [data-face] [data-closed] { animation: none; }
+}
+@keyframes flutterWings { from { transform: scaleX(.39); } to { transform: scaleX(1.12); } }
+@keyframes flutter {
+  0% { transform: translate(91px,13px) rotate(12deg); opacity: 0; }
+  10% { opacity: 1; }
+  17% { transform: translate(70px,20px) rotate(-21deg); }
+  30% { transform: translate(83px,31px) rotate(21deg); }
+  40% { transform: translate(71px,36px) rotate(-16deg); }
+  49% { transform: translate(82px,25px) rotate(15deg); }
+  63% { transform: translate(65px,5px) rotate(-17deg); }
+  81% { transform: translate(37px,4px); opacity: 1; }
+  100% { transform: translate(5px,8px) rotate(-24deg); opacity: 0; }
+}
+@keyframes tilt {
+  0%, 100% { transform: rotate(4deg); }
+  19% { transform: translateX(2px) rotate(-8deg); }
+  35% { transform: translate(4px,2px) rotate(11deg); }
+  48% { transform: translate(3px,-4px) rotate(-6deg); }
+  60% { transform: translate(1px,-1px) rotate(-12deg); }
+  83% { transform: translate(-1px,1px) rotate(10deg); }
+}
+@keyframes sit { 25%, 72% { transform: none; } 47% { transform: scale(.98,1.21); } }
+@keyframes wave {
+  0%, 26%, 72%, 100% { transform: none; --desk-reach: 1; }
+  39% { transform: rotate(-24deg); --desk-reach: 1.76; }
+  46% { transform: rotate(-37deg); --desk-reach: 2.97; }
+  51% { transform: rotate(-34deg); --desk-reach: 2.71; }
+  55% { transform: rotate(-36deg); --desk-reach: 2.78; }
+}
+@keyframes gazeUp {
+  0%, 19% { transform: translate(1.8px,-1.1px); }
+  36% { transform: translate(2px,.2px); }
+  56% { transform: translate(1.6px,-1.4px); }
+  77% { transform: translate(-.3px,-2.1px); }
+  93% { transform: translate(-1.5px,-1.6px); }
+}
+
+/* Stretch, turn onto the shoulder, kick and rock back to a seated pose. */
+.belly { transform-origin: 22px 58px; }
+.nearKick { transform-origin: 11px 55px; }
+.farKick { transform-origin: 5px 49px; }
+@media (prefers-reduced-motion: no-preference) {
+  .outside[data-game=roll] [data-head] { animation: nuzzle var(--once); }
+  .outside[data-game=roll] [data-back] { animation: flop var(--once); }
+  .outside[data-game=roll][data-scene] [data-tail] { animation: sweep var(--once); }
+  .outside[data-game=roll] [data-shadow] { animation: spread var(--once); transform-origin: 32px 64px; }
+  .outside[data-game=roll] [data-foreleg] { animation: fold var(--once); }
+  .outside[data-game=roll] [data-foreleg=near] { --fold: -106deg; --slide: -6px; }
+  .outside[data-game=roll] [data-foreleg=far] { --fold: -128deg; --slide: -8px; }
+  .belly { animation: rock var(--once); }
+  .nearKick { animation: pedal var(--once); }
+  .farKick { animation: kick var(--once); }
+  .outside[data-game=roll] [data-face] [data-closed] { animation: bliss var(--once); }
+  .outside[data-game=roll] [data-face] g[data-awake] { animation: relax var(--once); }
+}
+@keyframes nuzzle {
+  0%, 100% { transform: rotate(4deg); }
+  16% { transform: translate(10px,7px) rotate(7deg); }
+  27% { transform: translate(7px,7px) rotate(25deg); }
+  38%, 70% { transform: translate(-3px,4px) rotate(67deg) scale(.91); }
+  48%, 62% { transform: translate(-4px,3px) rotate(82deg) scale(.88); }
+  55% { transform: translate(-3px,4px) rotate(69deg) scale(.91); }
+  81% { transform: translate(6px,7px) rotate(26deg); }
+  91% { transform: translate(3px,3px) rotate(-6deg); }
+}
+@keyframes flop {
+  0%, 100% { opacity: 1; transform: none; }
+  15% { transform: scale(1.14,1.2); }
+  25%, 84% { transform: scale(1.1,.84); opacity: 1; }
+  34%, 76% { transform: scale(1.16,.64); opacity: 0; }
+}
+@keyframes rock {
+  0%, 24%, 85%, 100% { transform: scale(.63,.64); opacity: 0; }
+  33%, 76% { opacity: 1; transform: scale(.94,.91); }
+  42%, 57%, 69% { transform: rotate(4deg) scale(1.04,.93); }
+  49%, 64% { transform: rotate(-3deg) scale(1,1.1); }
+}
+@keyframes spread { 34%, 76% { transform: translateX(-8px) scaleX(1.23); } }
+@keyframes sweep {
+  0%, 100% { transform: none; }
+  19% { transform: rotate(21deg); }
+  34%, 78% { transform: translate(-5px,5px) rotate(-19deg); }
+  52%, 67% { transform: translate(-5px,4px) rotate(8deg); }
+}
+@keyframes fold {
+  0%, 96%, 100% { transform: none; --desk-reach: 1; }
+  16% { transform: translateX(5px); --desk-reach: 1.8; }
+  26%, 83% { transform: translateX(3px) rotate(-19deg); --desk-reach: 1.16; }
+  38%, 72% { transform: translate(var(--slide),-6px) rotate(var(--fold)); --desk-reach: .9; }
+  49%, 64% { transform: translate(var(--slide),-9px) rotate(var(--fold)); --desk-reach: .76; }
+}
+@keyframes pedal { 33%, 54%, 74% { transform: rotate(-9deg); } 42%, 62% { transform: rotate(21deg); } }
+@keyframes kick { 30%, 43%, 62%, 78% { transform: rotate(-12deg); } 52%, 69% { transform: rotate(24deg); } }
+@keyframes bliss { 0%, 23%, 91%, 100% { opacity: 0; } 27%, 87% { opacity: 1; } }
+@keyframes relax { 0%, 23%, 91%, 100% { opacity: 1; } 27%, 87% { opacity: 0; } }

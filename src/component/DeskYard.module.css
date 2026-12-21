@@ -1,0 +1,13 @@
+.yard { pointer-events: none; }
+.leave { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: arrive .3s ease-out; }
+  .leave { animation: arrive .3s ease-in reverse; }
+  .yard :is(path, stop) { transition: fill .55s ease, stop-color .55s ease; }
+  .flies { animation: glow 4.6s ease-in-out infinite alternate; }
+  .rain { animation: shower .9s linear infinite; }
+}
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shower { from { transform: translate(2px,-4px); opacity: .1; } 50% { opacity: .8; } to { transform: translate(-2px,8px); opacity: 0; } }
+@keyframes glow { 0% { opacity: .16; transform: translate(-3px,4px); } 60% { opacity: 1; } 100% { opacity: .4; transform: translate(3px,-3px); } }

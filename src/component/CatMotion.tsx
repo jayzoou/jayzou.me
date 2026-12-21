@@ -50,6 +50,7 @@ export default class CatMotion extends Component<Props> {
       return style.transform !== transform || style.rotate !== rotate || style.translate !== translate || style.scale !== scale
     })
     for (const { part, transform, rotate, translate, scale } of changed) {
+      if (!part.isConnected) continue
       const blend = part.animate([{ transform, rotate, translate, scale, offset: 0 }], {
         duration: 220, easing: 'ease-out',
       })
@@ -58,6 +59,6 @@ export default class CatMotion extends Component<Props> {
   }
 
   render() {
-    return <g ref={this.body}>{this.props.children}</g>
+    return <g ref={this.body} data-rig="">{this.props.children}</g>
   }
 }

@@ -7,6 +7,9 @@ import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
 import { deskEnvironment } from '../lib/deskEnvironment'
+import { yardScene } from '../lib/deskYard'
+import { useYardPlay } from '../lib/useDeskMotion'
+import { BallKey } from './CatYardPlay'
 import { useDeskWeather } from '../lib/useDeskWeather'
 import { useWorkStretch } from '../lib/useWorkStretch'
 import { ExploreActive, sharePrefix } from '../lib/explore/entry'
@@ -63,18 +66,34 @@ function useWake(pose: RestPose | undefined, coding: boolean) {
   return !!phase && coding && !pose
 }
 
-function CatControls({ open, now, working, task, listening, glancing, activity, pose, weather, stretch }: {
+function CatControls({ open, now, working, task, listening, glancing, activity, pose, weather, stretch, connected }: {
   open: boolean; now: number; working: boolean; task?: HomeTask; listening: boolean; glancing: boolean; activity: DeskActivity; pose?: RestPose
   weather?: DeskWeather
   stretch: boolean
+  connected: boolean
 }) {
   const cat = useRef<SVGSVGElement>(null)
   const [side, setSide] = useState<PetSide>('middle')
   const [attention, setAttention] = useState<CatAction>()
   const light = useMemo(() => deskEnvironment(now, working, weather?.daylight), [now, working, weather?.daylight])
   const waking = useWake(pose, working && !task)
+  const area = !working && !listening && !pose && !waking && !stretch ? yardScene(light, weather?.sky) : undefined
+  const [settled, setSettled] = useState(false)
+  // Wait for a healthy stream or snapshot. Never take a disconnect for the
+  // end of work, or move an already idle cat indoors just for a reconnect.
+  const eligible = !!area
+  useEffect(() => {
+    if (!eligible) setSettled(false)
+    else if (connected) {
+      const timer = window.setTimeout(() => setSettled(true), 750)
+      return () => window.clearTimeout(timer)
+    }
+  }, [eligible, connected])
+  const yard = settled ? area : undefined
   const distracted = !!attention || glancing || !!pose || waking
-  const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(open || working || listening || distracted || stretch)
+  const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(open || working || listening || distracted || stretch, !!yard)
+  const games = useYardPlay(yard, paused || playing, !open && !distracted && !hint)
+  const kick = () => games.play('chase', cat.current)
   const stretching = useWorkStretch(working && stretch, paused || !working || distracted || !!mood || !!hint)
   const ready = useHydrated()
   const state = playing ? 'playing' : 'hint'
@@ -100,11 +119,15 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
   return <div className={s.play} ref={target} data-paused={paused || undefined} role="group" aria-label="和阿橘玩">
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
-      aria-label="摸摸阿橘的头" onClick={event => pet(petSide(cat.current, event))}>
+      aria-label="摸摸阿橘的头" onClick={event => {
+        if (yard && event.target instanceof Element && event.target.hasAttribute('data-yard-hit')) kick()
+        else pet(petSide(cat.current, event))
+      }}>
       <DeskCat ref={cat} paused={paused} side={side} attention={mood ? undefined : attention} open={open} working={working} listening={listening} stretching={stretching}
-        room={{ light, sky: weather?.sky }}
+        room={{ light, sky: weather?.sky }} yard={yard && (games.turn ?? {})}
         rest={waking ? 'wake' : pose} task={task} activity={activity} mood={mood} hint={hint} glance={glancing && !mood} />
     </button>
+    {yard && <BallKey kick={kick} />}
     <div className={s.actions}>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'pet' ? state : undefined}
         onPointerEnter={event => look('pet', event.pointerType)} onPointerLeave={() => setAttention(undefined)}
@@ -122,7 +145,7 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
 
 function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeather }) {
   const location = useLocation()
-  const { items, now, working: coding, task, track, pose, stretch } = useActivity()
+  const { items, now, working: coding, task, track, pose, stretch, connected } = useActivity()
   const working = coding || !!task
   const [open, setOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
@@ -142,7 +165,7 @@ function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeat
     details.current.querySelector('summary')?.focus()
   }}>
     <CatControls open={open} now={now} working={working} task={task} listening={!!track} glancing={glancing}
-      activity={latest.kind} pose={pose} weather={weather} stretch={stretch} />
+      activity={latest.kind} pose={pose} weather={weather} stretch={stretch} connected={connected} />
     <details ref={details} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>
         {working || track ? <DeskStatus working={working} task={task} track={track} /> : <span>

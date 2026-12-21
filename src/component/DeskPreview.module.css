@@ -39,6 +39,8 @@
 .guide { text-align: center; font-size: .8125rem; color: #c7c1b5; margin-top: .45rem; }
 .examples { display: grid; grid-template-columns: repeat(4, 1fr); margin: .75rem auto 0; gap: .4rem; max-width: 29rem; }
 .examples button { min-height: 34px; padding: .25rem 0; color: #f6d4a5; font-size: .8125rem; background: #332e28; border-color: #55483a; }
+.examples button:disabled { opacity: .5; }
+.games { display: flex; justify-content: center; gap: .35rem; flex-wrap: wrap; margin-top: .65rem; }
 .replays { grid-template-columns: repeat(6, 1fr); }
 @media (max-width: 480px) {
   .replays { grid-template-columns: repeat(3, 1fr); }

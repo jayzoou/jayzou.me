@@ -520,7 +520,7 @@ test('the hanging plant and season change together at Beijing midnight without i
 
 test('the winter window shows only the lit moon, mirrored across the cycle, and the current plant', async ({ page }) => {
   const room = page.locator('#activity [data-room]')
-  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0' }, json: [] }))
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0', 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '晴天', artist: '歌手' })) }, json: [] }))
   let fullArea = 0
   for (const [day, phase, plant, fraction] of [
     ['24', 'full', 'bloom', 1], ['09', 'new', 'leaves', 0],
@@ -571,7 +571,7 @@ test('the winter window shows only the lit moon, mirrored across the cycle, and 
 
 test('the weekend toy is put away at Beijing midnight before a makeup Sunday without changing activity', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-30T23:59:45+08:00') })
-  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0' }, json: [] }))
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0', 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '晴天', artist: '歌手' })) }, json: [] }))
   await page.goto('/')
   const cat = page.locator('#activity svg[data-scene]')
   const room = cat.locator('[data-room]')
@@ -847,7 +847,7 @@ test('waking starts at the sleeping head pose and never replays after sitting up
 })
 
 test('network loss and a quiet stream cannot put the cat to sleep or declare work', async ({ page }) => {
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-12-21T10:00:00+08:00') })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   let headers: Record<string, string> = { 'x-codex-working': '0', 'x-cat-pose': 'nap' }
   await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
@@ -1152,7 +1152,7 @@ test('interaction or reduced motion cancels a work stretch, and listening alone 
 
 test('music stays on the desk through work and play and clears independently of Codex and the timeline', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 660 })
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-12-21T10:00:00+08:00') })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const first = { title: '星空 🎧', artist: '甲 / 乙' }
   const second = { title: 'VeryLongTitle'.repeat(9), artist: 'A Very Long Artist / Another Artist' }
@@ -1224,13 +1224,16 @@ test('music stays on the desk through work and play and clears independently of 
 })
 
 test('the desk follows the newest event, with live coding taking priority', async ({ page }) => {
-  await page.clock.install()
+  const monday = new Date()
+  monday.setUTCDate(monday.getUTCDate() + (8 - monday.getUTCDay()) % 7 + 7)
+  monday.setUTCHours(4, 0, 0, 0)
+  await page.clock.install({ time: monday })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   let kind = ''
   let working = false
   await page.route('**/api/activity', route => route.fulfill({
     headers: { 'x-codex-working': working ? '1' : '0' },
-    json: kind ? [{ kind, repo: 'DeskDemo', at: Date.now() - 1000 }] : [],
+    json: kind ? [{ kind, repo: 'DeskDemo', at: monday.getTime() - 1000 }] : [],
   }))
   await Promise.all([page.waitForResponse('**/api/activity'), page.goto('/')])
   const desk = page.locator('#activity')
@@ -1325,7 +1328,7 @@ test('the cat follows the hovered action without moving its label or counting a 
 })
 
 test('the desk invites twice without writing data, then leaves the visitor alone', async ({ page }) => {
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-12-21T10:00:00+08:00') })
   let writes = 0
   await page.route('**/api/desk-cat/interact', route => { writes++; return route.fulfill({ json: {} }) })
   await page.goto('/')

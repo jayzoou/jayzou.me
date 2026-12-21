@@ -4,8 +4,10 @@ import { festivalNames, specialNames } from '../lib/deskCalendar'
 import { deskClock as clock, deskEnvironment, periods } from '../lib/deskEnvironment'
 import { skyNames, type DeskWeather, type Sky } from '../../shared/deskWeather'
 import { useDeskWeather } from '../lib/useDeskWeather'
-import { microLabels, usePreviewMood } from '../lib/usePreviewMood'
-import { useDeskVisibility } from '../lib/useDeskMotion'
+import { microLabels, usePreviewMood, yardLabels } from '../lib/usePreviewMood'
+import { canPlay, yardScene } from '../lib/deskYard'
+import { BallKey } from './CatYardPlay'
+import { useDeskVisibility, useYardPlay } from '../lib/useDeskMotion'
 import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
 import { useWorkStretch } from '../lib/useWorkStretch'
 import MotionReview, { type Clip } from './MotionReview'
@@ -14,10 +16,16 @@ import NaturePreview from './NaturePreview'
 import s from './DeskPreview.module.css'
 
 const scenes = {
+  yard: '空闲 · 跟随日历',
   reading: '看书页', coding: '键盘踩奶', writing: '写博客', testing: '测试', deploying: '部署',
   gardening: '看蝴蝶', sending: '纸飞机', listening: '听歌', stretch: '伸懒腰', yarn: '玩毛线球', nap: '趴睡',
 }
 const examples = [
+  { label: '周末小院', scene: 'yard', day: '2026-06-27', minute: 930, sky: 'clear', music: false },
+  { label: '国庆小院', scene: 'yard', day: '2026-10-05', minute: 930, sky: 'clear', music: false },
+  { label: '黄昏小院', scene: 'yard', day: '2026-06-27', minute: 1070, sky: 'clear', music: false },
+  { label: '夏夜萤火虫', scene: 'yard', day: '2026-06-27', minute: 1260, sky: 'clear', music: false },
+  { label: '雨天门廊', scene: 'yard', day: '2026-06-27', minute: 840, sky: 'drizzle', music: false },
   { label: '雨天拨球', scene: 'yarn', day: '2026-03-24', minute: 930, sky: 'rain', music: false },
   { label: '午后听歌', scene: 'listening', day: '2026-06-24', minute: 930, sky: 'clear', music: true },
   { label: '圣诞小睡', scene: 'nap', day: '2026-12-25', minute: 1230, sky: 'snow', music: false },
@@ -78,6 +86,14 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   const occasion = labels.join(' · ') || (kind === 'makeup' ? '调休补班' : kind === 'weekend' ? '周末' : '平日')
   const period = periods.find(p => p.id === light.period)
 
+  const yard = scene === 'yard' ? yardScene(light, sky) : undefined
+  const games = useYardPlay(yard, paused || !!mood || !!review)
+  const kick = () => games.play('chase', cat.current)
+  const game = games.turn?.action
+  const yardName = kind === 'holiday' ? '假日小院' : '周末小院'
+  const yardTitle = game ? yardLabels[game] : yard === 'porch' ? '门廊' : yardName
+  const roomTitle = stretching ? '伏低前伸' : waking ? '睡醒抬头' : scene === 'yard' ? '室内看书' : scenes[scene]
+
   function today(now: number) {
     const [date, time] = clock.format(now).split(' ')
     const [hour, mins] = time.split(':').map(Number)
@@ -95,7 +111,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
     }
     update()
     motion.addEventListener('change', update)
-    document.title = '阿橘的小房间 · 动作与环境预览'
+    document.title = '阿橘 · 动作与环境预览'
     return () => {
       motion.removeEventListener('change', update)
       document.title = previous
@@ -159,7 +175,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
     simulate()
     choose(scene)
     const action = waking ? 'wake' : stretching ? 'work' : rest === 'nap' ? 'scene' : rest
-    setReview(clip ?? mood ?? action ?? 'scene')
+    setReview(clip ?? mood ?? game ?? (yard ? 'ball' : action) ?? 'scene')
   }
 
   function previewStretch() {
@@ -177,7 +193,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   }
 
   return <main className={s.panel}>
-    <header><Cat aria-hidden /><h1>阿橘的小房间</h1>
+    <header><Cat aria-hidden /><h1>{yard ? '阿橘的' + yardName : '阿橘的小房间'}</h1>
       {import.meta.env.DEV ? <a href="/?desk=compare">版本对比</a> : <span>本地预览</span>}
       <button onClick={() => { today(snapshot?.at ?? Date.now()); setSelection('live'); choose('reading'); setScale('large'); setMusic(false); setPace('标准') }}>
         <RotateCcw size={15} aria-hidden />{snapshot ? '重置预览' : '回到此刻'}
@@ -192,17 +208,29 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
         </div>
       </div>
       {review ? <MotionReview initial={review} paused={paused} size={scale} pace={pace} exit={() => setReview(undefined)}
-        portrait={{ working, task, activity, listening, rest, side, room: { light, sky } }} /> : <>
+        portrait={{ working, task, activity, listening, rest, side, room: { light, sky }, yard: yard && {} }} /> : <>
         <div className={s.frame} data-size={scale} data-pace={pace}>
           <button className={s.touch} aria-label="摸摸阿橘的头" aria-disabled={!!mood}
-            onClick={event => pet(petSide(cat.current, event))}>
+            onClick={event => {
+              if (yard && event.target instanceof Element && event.target.hasAttribute('data-yard-hit')) kick()
+              else pet(petSide(cat.current, event))
+            }}>
             <DeskCat key={replay} ref={cat} paused={paused} side={side} mood={mood} working={working} listening={listening} stretching={stretching}
-              task={task} activity={activity} rest={waking ? 'wake' : rest} room={{ light, sky }} />
+              task={task} activity={activity} rest={waking ? 'wake' : rest} room={{ light, sky }} yard={yard && (games.turn ?? {})} />
           </button>
+          {yard && <BallKey kick={kick} />}
         </div>
-        <div className={s.caption}>{day} · 北京时间 · {stretching ? '伏低前伸' : waking ? '睡醒抬头' : scenes[scene]}{working && listening && ' · 听歌'}{light.lamp && ' · 暖灯'}
+        <div className={s.caption}>{day} · 北京时间 · {yard ? yardTitle : roomTitle}{working && listening && ' · 听歌'}{light.lamp && ' · 暖灯'}
           {!reduced && <button className={s.slow} onClick={() => inspect()}>慢放检查</button>}
         </div>
+        {yard && <>
+          <div className={s.guide}>点红色小球，阿橘会扑过去把球勾回来。</div>
+          {!reduced && <div className={s.examples} role="group" aria-label="小院玩耍">
+            {(['ball', 'leaf', 'catch', 'roll'] as const).map(id => <button key={id} aria-pressed={game === id}
+              disabled={!!mood || !canPlay(yard, id)}
+              onClick={() => games.play(id)}>{yardLabels[id]}</button>)}
+          </div>}
+        </>}
         <NaturePreview day={day} light={light} pick={pickDate} playing={playing === 'month'} toggle={() => {
           if (playing === 'month') setPlaying(false)
           else {

@@ -19,7 +19,7 @@ function Foreleg({ near }: { near: boolean }) {
 
 export function Body() {
   return <>
-    <ellipse cx="31" cy="63.5" rx="29" ry="2.3" fill="#281711" opacity=".25" />
+    <ellipse data-shadow="" cx="31" cy="63.5" rx="29" ry="2.3" fill="#281711" opacity=".25" />
     <g className={s.tail} data-tail="" data-joint="">
       <path d="M15 52C6.5 57.5-.25 56.5-4.125 53" stroke="#f5a623" strokeWidth="8" />
       <g className={s.tip} data-tail-tip="" data-joint="">
@@ -41,7 +41,7 @@ export function Body() {
 }
 
 export function Paws({ stretching, tucked }: { stretching: boolean; tucked: boolean }) {
-  return <g data-stretch-paws={stretching || undefined} className={s.paws} data-joint="">
+  return <g data-paws="" data-stretch-paws={stretching || undefined} className={s.paws} data-joint="">
     <Foreleg near={false} />
     <Foreleg near />
     {tucked && <g className={s.bib}>

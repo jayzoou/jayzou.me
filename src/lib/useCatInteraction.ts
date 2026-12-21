@@ -40,7 +40,7 @@ async function record(action: CatAction, signal: AbortSignal) {
   if (isCatResult(data, action)) return data
 }
 
-function useInvitation(paused: boolean) {
+function useInvitation(paused: boolean, outside: boolean) {
   const shown = useRef(0)
   const [hint, setHint] = useState<CatAction>()
   useEffect(() => {
@@ -58,20 +58,20 @@ function useInvitation(paused: boolean) {
       hide = window.setTimeout(() => setHint(undefined), 2600)
       if (shown.current < catActions.length) timer = window.setTimeout(invite, 20_000)
     }
-    timer = window.setTimeout(invite, shown.current ? 20_000 : 4000)
+    timer = window.setTimeout(invite, shown.current ? 20_000 : outside ? 9000 : 4000)
     return clear
-  }, [paused])
+  }, [paused, outside])
   return paused ? undefined : hint
 }
 
-export function useCatInteraction(pauseHints: boolean) {
+export function useCatInteraction(pauseHints: boolean, outside = false) {
   const exploring = useContext(ExploreActive)
   const [turn, setTurn] = useState<{ action: CatAction }>()
   const [mood, setMood] = useState<CatAction>()
   const [message, setMessage] = useState('')
   const { target, visibility } = useDeskVisibility()
   const paused = visibility === 'hidden' || exploring
-  const hint = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible')
+  const hint = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible', outside)
   const times = useRef({ pet: 0, feed: 0 })
   const playing = !!mood
 

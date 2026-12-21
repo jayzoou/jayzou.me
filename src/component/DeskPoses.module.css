@@ -58,7 +58,7 @@
 
   /* These local shifts precede the neck. Yield to window and ball tracking,
      the shared one-shot gestures, and any visitor interaction. */
-  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=glint], [data-micro=butterfly], [data-micro=yawn], [data-micro=pencil], [data-scene=yarn]) [data-face]:not([data-reaction=window]) [data-gaze] {
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=glint], [data-micro=butterfly], [data-micro=yawn], [data-micro=pencil], [data-scene=yarn], [data-game]) [data-face]:not([data-reaction=window]) [data-gaze] {
     animation: glance var(--cycle) ease-out infinite;
   }
   .lively:not([data-stretching], [data-scene=wake]):is([data-scene=reading], [data-scene=writing]) {
@@ -70,12 +70,12 @@
   .lively:not([data-stretching], [data-scene=wake])[data-scene=gardening] { --eye-x: -.65px; --eye-y: -1.1px; }
   /* Blink when the ball has settled, well clear of both contacts. */
   .lively[data-scene=yarn] { --blink-time: calc(var(--yarn-time) / 2); --blink-delay: 3.7s; }
-  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=wash], [data-micro=loaf]) [data-head] > :not([data-sleepy]) {
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=wash], [data-micro=loaf], [data-game]) [data-head] > :not([data-sleepy]) {
     --blink: var(--blink-time, 6.7s) var(--blink-delay, 0s) ease-in-out infinite;
   }
   .lively :where([data-face] clipPath ellipse) { animation: blink var(--blink); }
   .lively :where(g[data-closed]) { animation: lids var(--blink); }
-  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-working], [data-micro]) [data-gaze] circle:nth-child(-n+2) {
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-working], [data-micro], [data-game]) [data-gaze] circle:nth-child(-n+2) {
     animation: dilate var(--cycle) ease-in-out infinite;
   }
 }

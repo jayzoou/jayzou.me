@@ -13,7 +13,7 @@ function snapshotTrack(header: string | null) {
 // requests for older deployments, buffered proxies and disconnected streams.
 export function watchActivity(
   onProjects: (projects: ProjectActivity[], failed: boolean) => void,
-  onPresence: (presence: DeskPresence) => void,
+  onPresence: (presence?: DeskPresence) => void,
 ) {
   let current: AbortController | undefined
   let retry: number | undefined
@@ -22,7 +22,7 @@ export function watchActivity(
     window.clearTimeout(retry)
     current?.abort()
     current = undefined
-    onPresence({ working: false })
+    onPresence()
   }
 
   async function connect(stream: boolean) {
@@ -89,7 +89,7 @@ export function watchActivity(
     } catch {
       controller.abort()
       if (current !== controller) return
-      onPresence({ working: false })
+      onPresence()
       if (!stream) onProjects([], true)
       retry = window.setTimeout(() => void connect(!stream), stream ? 1000 : 15_000)
     } finally {

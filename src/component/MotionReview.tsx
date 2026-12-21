@@ -3,7 +3,8 @@ import { Fish, Pause, Play, StepBack, StepForward } from 'lucide-react'
 import { alignContact, playDuration, setFishOrigin } from '../lib/catMotion'
 import { microDuration, type Micro } from '../lib/useDeskMotion'
 import { stretchDuration } from '../lib/useWorkStretch'
-import { microLabels } from '../lib/usePreviewMood'
+import { canPlay, yardDuration, yardScene, type YardAction } from '../lib/deskYard'
+import { microLabels, yardLabels } from '../lib/usePreviewMood'
 import { deskEnvironment } from '../lib/deskEnvironment'
 import DeskCat from './DeskCat'
 import s from './DeskPreview.module.css'
@@ -13,9 +14,10 @@ const clips = {
   wake: ['睡醒', 2200], stretch: ['伸展', stretchDuration], yarn: ['拨球', 10000], work: ['久坐伸展', stretchDuration],
 } as const
 const Portrait = memo(DeskCat)
-export type Clip = keyof typeof clips | Micro
+export type Clip = keyof typeof clips | Micro | YardAction
 const frameTime = 1000 / 60
 const summer = { light: deskEnvironment(Date.parse('2026-06-24T15:30:00+08:00'), false), sky: 'clear' } as const
+const saturday = { light: deskEnvironment(Date.parse('2026-06-27T15:30:00+08:00'), false), sky: 'clear' } as const
 const midnight = { light: deskEnvironment(Date.parse('2026-03-24T01:30:00+08:00'), true), sky: 'clear' } as const
 
 // Only mounted in the local simulator. Drive the actual CSS timelines.
@@ -32,13 +34,16 @@ export default function MotionReview({ portrait, size, pace, exit, initial, paus
   const [speed, setSpeed] = useState(initial in microDuration ? 1 : .5)
   const [playing, setPlaying] = useState(true)
   const micro = clip in microDuration ? clip as Micro : undefined
-  const duration = micro ? microDuration[micro] : clips[clip as keyof typeof clips][1]
+  const game = clip in yardDuration ? clip as YardAction : undefined
+  const duration = game ? yardDuration[game] : micro ? microDuration[micro] : clips[clip as keyof typeof clips][1]
   const frame = Math.round(time / frameTime)
   const mood = clip === 'feed' || clip === 'pet' ? clip : undefined
-  const rest = micro || clip === 'work' ? micro === 'dream' || micro === 'knead' ? 'nap' : undefined
+  const rest = game || micro || clip === 'work' ? micro === 'dream' || micro === 'knead' ? 'nap' : undefined
     : clip === 'wake' || clip === 'yarn' || clip === 'stretch' ? clip : portrait.rest
   const yawn = micro === 'yawn'
-  const room = micro === 'glint' || micro === 'butterfly' ? summer
+  const yard = portrait.room && yardScene(portrait.room.light, portrait.room.sky)
+  const keepYard = yard && game && canPlay(yard, game)
+  const room = game ? keepYard ? portrait.room : saturday : micro === 'glint' || micro === 'butterfly' ? summer
     : yawn && !portrait.room?.light.yawn ? midnight : portrait.room
   const setting = yawn ? '凌晨工作' : rest ? '趴睡' : micro === 'pencil' ? '写博客' : room === summer ? '夏日晴窗' : '书桌旁'
 
@@ -102,11 +107,12 @@ export default function MotionReview({ portrait, size, pace, exit, initial, paus
   return <>
     <div className={s.frame} data-size={size} data-pace={pace}>
       <Portrait {...portrait} key={clip} ref={cat} side={side} review={micro ?? 'scene'} room={room}
-        task={micro === 'pencil' ? 'writing' : rest || (micro && !yawn) ? undefined : portrait.task}
+        yard={game ? { action: game } : mood || clip === 'scene' ? portrait.yard : undefined}
+        task={micro === 'pencil' ? 'writing' : game || rest || (micro && !yawn) ? undefined : portrait.task}
         activity={micro ? 'article' : portrait.activity} rest={rest} mood={mood}
         stretching={clip === 'work'}
-        working={micro ? yawn || micro === 'pencil' : clip === 'work' || clip === 'wake' || (!rest && portrait.working)}
-        listening={(!micro || yawn) && clip !== 'stretch' && clip !== 'yarn' && portrait.listening} />
+        working={game ? false : micro ? yawn || micro === 'pencil' : clip === 'work' || clip === 'wake' || (!rest && portrait.working)}
+        listening={!game && (!micro || yawn) && clip !== 'stretch' && clip !== 'yarn' && portrait.listening} />
     </div>
     <div className={s.review} role="group" aria-label="逐帧检查">
       <div className={s.scrub}>
@@ -125,6 +131,10 @@ export default function MotionReview({ portrait, size, pace, exit, initial, paus
           aria-pressed={clip === id} onClick={() => play(id)}>
           {id === 'feed' && <Fish size={14} />}{clips[id][0]}
         </button>)}
+      </div>
+      <div className={s.games} role="group" aria-label="小院玩耍">
+        {(Object.keys(yardLabels) as YardAction[]).map(id =>
+          <button key={id} aria-pressed={clip === id} onClick={() => play(id)}>{yardLabels[id]}</button>)}
       </div>
       <div className={s.micro} role="group" aria-label="自然微动作">
         {(Object.keys(microLabels) as Micro[]).map(id =>

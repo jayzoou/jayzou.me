@@ -13,13 +13,17 @@ import CatOutfit, { type Outfit } from './CatOutfit'
 import MusicNotes from './MusicNotes'
 import { stretchStyle } from '../lib/useWorkStretch'
 import { microDuration, useDeskMotion, type Micro } from '../lib/useDeskMotion'
-import DeskRoom, { type RoomProps } from './DeskRoom'
+import type { RoomProps } from './DeskRoom'
+import { yardDuration, type YardPlay } from '../lib/deskYard'
+import DeskBackdrop from './DeskYard'
+import { Belly, YardToys } from './CatYardPlay'
+import yardStyles from './CatYardPlay.module.css'
 import { Book, Checklist, DeskLamp, Garden, Laptop, Launch, Notebook, PaperPlane, RecordPlayer } from './DeskScenes'
 import s from './DeskCat.module.css'
 
 export type DeskActivity = 'article' | ProjectActivity['kind']
 export type HomeTask = DeskTask | 'writing'
-const Room = memo(DeskRoom)
+const Backdrop = memo(DeskBackdrop)
 
 const scenes = {
   article: 'reading', created: 'gardening', push: 'sending', updated: 'sending', release: 'launch',
@@ -31,6 +35,7 @@ interface DeskCatProps {
   attention?: CatAction
   open?: boolean
   room?: RoomProps
+  yard?: YardPlay & { micro?: Micro }
   // Keep the clock, gaze and foreground independent of the chosen framing.
   frame?: { viewBox: string; backdrop?: ReactNode }
   working: boolean
@@ -49,8 +54,10 @@ interface DeskCatProps {
 
 // Leave room for the pupil and its highlight inside each eye.
 const lookAt = (x: number, y: number) => gaze(x, y, { radius: 2.35, rotation: 0, shift: 1.8 })
+// For airborne toys the animation moves both pupils from their own centres.
+const tracking = gaze(32, 36, { radius: 0, rotation: 0, shift: 0 })
 
-export default function DeskCat({ ref, attention, open = false, room, frame, portrait = room && !frame ? 'D' : undefined, working, task, rest: requestedRest, listening, stretching, activity, mood, side = 'middle', hint, glance, paused = false, review }: DeskCatProps) {
+export default function DeskCat({ ref, attention, open = false, room, yard, frame, portrait = room && !frame ? 'D' : undefined, working, task, rest: requestedRest, listening, stretching, activity, mood, side = 'middle', hint, glance, paused = false, review }: DeskCatProps) {
   const lively = !!portrait && portrait !== 'A'
   const face = useRef<SVGGElement>(null)
   const muzzle = useRef<SVGGElement>(null)
@@ -66,9 +73,11 @@ export default function DeskCat({ ref, attention, open = false, room, frame, por
   }, [rest, mood])
   const sleeping = rest === 'nap'
   const stretch = mood ? undefined : stretching ? 'work' : rest === 'stretch' && !settled ? 'rest' : undefined
-  const scene = rest ?? task ?? (working ? 'coding' : listening ? 'listening' : activity && scenes[activity])
+  const scene = rest ?? task ?? (working ? 'coding' : listening ? 'listening' : yard ? 'yard' : activity && scenes[activity])
+  const outside = scene === 'yard'
+  const game = outside && !mood ? yard?.action : undefined
   const viewBox = frame?.viewBox ?? (room ? '-24 -4 164 74' : '-14 0 128 74')
-  const backdrop = frame ? frame.backdrop : room && <Room {...room} />
+  const backdrop = frame ? frame.backdrop : room && <Backdrop {...room} outside={outside} instant={!!review || paused} />
   const background = backdrop ?? <path d="M-10 66H111" stroke="#997654" strokeWidth="3" />
   const lamp = room?.light.lamp
   const weather = room?.sky
@@ -82,35 +91,39 @@ export default function DeskCat({ ref, attention, open = false, room, frame, por
   const spot = !covered && side === 'middle' ? 'crown' : !covered && side.endsWith('-ear') ? 'ear' : 'cheek'
   const right = side.startsWith('right')
   const busy = stretch || mood || hint || attention || glance
-  const automatic = room && !paused && !frame && !review && !busy && !open && (!rest || sleeping)
+  const automatic = room && !outside && !paused && !frame && !review && !busy && !open && (!rest || sleeping)
   const sunny = weather === 'clear' && !room?.light.night
   const butterfly = room?.light.season === 'summer' && !room.light.night && (!weather || sunny || weather === 'clouds')
   const detail = room?.light.yawn ? 'yawn' : working || listening || rest ? undefined
     : butterfly ? 'butterfly' : sunny ? 'glint' : undefined
   const idle = useDeskMotion(automatic ? scene : undefined, detail, listening)
-  const micro = review ? review === 'scene' ? undefined : review : idle
+  const micro = review ? review === 'scene' ? undefined : review : outside ? yard?.micro : idle
   const sleepy = micro === 'yawn'
   const squint = micro === 'wash' || micro === 'loaf' || micro === 'blink'
   const focused = squint || micro === 'glint' || micro === 'butterfly' || micro === 'pencil'
-  const style: CSSProperties & { '--micro'?: string; '--play-time'?: string } = mood
+  const style: CSSProperties & { '--micro'?: string; '--play-time'?: string; '--game'?: string; '--kick'?: number } = mood
     ? { '--play-time': playDuration + 'ms' }
+    : game ? { '--game': yardDuration[game] + 'ms', '--kick': yard?.from ?? 0 }
     : micro ? { '--micro': microDuration[micro] + 'ms' } : stretching ? stretchStyle : {}
-  const reaction = rest || busy || open || sleepy || focused ? undefined
+  const reaction = outside || rest || busy || open || sleepy || focused ? undefined
     : rainy(weather) || weather === 'snow' ? 'window'
     : sunny ? 'sun'
     : weather === 'overcast' || weather === 'fog' ? 'cloud' : undefined
   const laptop = !scene || scene === 'coding' || scene === 'sending' || scene === 'wake'
   // Isolated ear, paw and tail twitches start and end at rest. No full
   // skeleton snapshot is needed unless the gesture is interrupted.
-  const motion = [scene, stretch, listening, reaction, hint, mood, focused || sleepy ? micro : ''].join('/')
+  const motion = [scene, game, stretch, listening, reaction, hint, mood, focused || sleepy ? micro : ''].join('/')
   const pose = attention ? lookAt(attention === 'pet' ? 0 : 96, 110)
     : glance ? lookAt(80, 132) : feeding ? lookAt(78, 58)
     : petting ? lookAt(spot === 'crown' ? 32 : right ? 64 : 0, spot === 'cheek' ? 39 : 6)
+    : game === 'catch' || game === 'leaf' ? tracking : outside ? lookAt(63, 57)
     : scene === 'yarn' ? lookAt(80, 52) : scene === 'gardening' ? lookAt(80, 28)
     : scene === 'testing' ? lookAt(73, 49) : scene === 'deploying' ? lookAt(76, 22)
     : scene === 'writing' ? lookAt(59, 70) : scene === 'reading' ? lookAt(51, 58) : scene === 'sending' || scene === 'launch' ? lookAt(88, 24)
     : working ? lookAt(68, 58) : lookAt(81, 49)
-  return <svg ref={ref} className={lively ? `${s.cat} ${poses.lively}` : s.cat} data-portrait={portrait} data-scene={scene} data-attention={attention} data-working={working && !mood || undefined} data-open={open || undefined}
+  const classes = [s.cat, lively && poses.lively, outside && yardStyles.outside].filter(Boolean).join(' ')
+  return <svg ref={ref} className={classes} data-portrait={portrait} data-scene={scene} data-attention={attention} data-working={working && !mood || undefined} data-open={open || undefined}
+    data-game={game}
     data-stretching={stretch} style={style} data-music={listening || undefined} data-paused={paused || undefined}
     data-micro={micro} data-ambient={!!room && !frame || undefined}
     data-pet={petting ? side : undefined} data-rub={petting ? spot === 'crown' ? 'middle' : right ? 'right' : 'left' : undefined}
@@ -124,6 +137,7 @@ export default function DeskCat({ ref, attention, open = false, room, frame, por
     </g>}
     <CatMotion pose={motion} paused={paused || !!review}>
       <Body />
+      {game === 'roll' && <Belly />}
       <g className={s.gesture} data-head="" data-joint="">
         <g className={s.head} data-joint="" data-glance={glance || undefined} data-sleepy={sleepy || undefined}
           data-squint={squint || (!!stretch && !mood) || undefined}>
@@ -162,6 +176,7 @@ export default function DeskCat({ ref, attention, open = false, room, frame, por
         {scene === 'sending' && <PaperPlane />}
       </g>
       {scene === 'yarn' && <Yarn />}
+      {outside && <YardToys action={game} />}
       <Paws stretching={!!stretch} tucked={micro === 'loaf'} />
     </CatMotion>
     {laptop && <g className={s.screen} data-screen="" transform="translate(15 0) scale(.86 1)"><Laptop working={working} /></g>}
