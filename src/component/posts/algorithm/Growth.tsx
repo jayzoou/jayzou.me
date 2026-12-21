@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Lab, Slider } from './Kit'
 import { count } from './count'
 
-const sizes = [4, 10, 100, 1000, 10000]
+const sizes = [4, 8, 10, 100, 1000, 10000]
 
 function Footprint({ n, shape }: { n: number; shape: number }) {
   const side = Math.min(n, 100)
@@ -23,6 +23,7 @@ export function Scale() {
   const [n, set] = useState(4)
   const [paired, pair] = useState(false)
   const values = [n, n * (n + 1) / 2, n * n]
+  const rows = n <= 10 ? n : 4
   return <Lab title="放大订单和商品表">
     <Slider label="订单和商品各有" values={sizes} value={n} change={set} />
     <div className="al-ticks">{sizes.map(size => <button key={size} aria-pressed={n === size} onClick={() => set(size)}>{count(size)}</button>)}</div>
@@ -37,13 +38,14 @@ export function Scale() {
       <button aria-expanded={paired} onClick={() => pair(!paired)}>{paired ? '收起拼图' : '三角形有多少格？'}</button>
     </div>
     {paired && <div className="al-puzzle">
-      <svg viewBox="0 0 100 80" aria-label="两个相同的十格三角形拼成四行五列" role="img">
+      <svg viewBox={`0 0 ${20 * (rows + 1)} ${20 * rows}`} aria-label={`两个相同的阶梯拼成 ${rows} 行 ${rows + 1} 列`} role="img">
         {[0, 1].map(i => <g key={i} fill={i ? '#93caff' : '#86dfbc'}>
-          {Array.from({ length: 16 }, (_, k) => k % 4 <= Math.floor(k / 4) &&
-            <rect key={k} x={20 * (k % 4) + 1} y={20 * Math.floor(k / 4) + 1} width="18" height="18" rx="3" />)}
+          {Array.from({ length: rows * rows }, (_, k) => k % rows <= Math.floor(k / rows) &&
+            <rect key={k} x={20 * (k % rows) + 1} y={20 * Math.floor(k / rows) + 1} width="18" height="18" rx="3" />)}
         </g>)}
       </svg>
-      <div>复制一份，转半圈，刚好拼成一个长方形。<br />4 行 × 5 列，取一半就是 10 格。
+      <div>复制一份，转半圈，刚好拼成一个长方形。<br />
+        {n === rows ? `${rows} 行 × ${rows + 1} 列，取一半就是 ${values[1]} 格。` : '图中用 4 行示意，按所选数量计算。'}
         <strong>{count(n)} × {count(n + 1)} ÷ 2 = {count(values[1])}</strong>
       </div>
     </div>}
@@ -75,7 +77,7 @@ export function Multiply() {
 
 const curves = [
   { name: '1', color: '#d8bbff', value: () => 1, tip: '只读第一项。数组再长，也只读一次。' },
-  { name: 'log₂ n', color: '#e6d985', value: Math.log2, tip: '每轮排除一半。数据翻倍，只多一轮。', next: 'binary_search' },
+  { name: 'log₂ n', color: '#e6d985', value: Math.log2, tip: '二分查找每轮排除约一半。数据翻倍，最坏情况只多一轮。', next: 'binary_search' },
   { name: 'n', color: '#86dfbc', value: (n: number) => n, tip: '从头到尾读一遍，数据翻倍，次数也翻倍。' },
   { name: '2n', color: '#8ac6ff', value: (n: number) => 2 * n, tip: '再读一遍，工作量多了一倍，仍按线性增长。' },
   { name: 'n log₂ n', color: '#f99cbb', value: (n: number) => n * Math.log2(n), tip: '归并排序一层层合并，每层处理全部数据。' },
@@ -101,7 +103,7 @@ export function Growth() {
     } else if (shown.length > 1) set(shown.filter(k => k !== i))
   }
   return <Lab title="增长曲线">
-    <div className="al-caption">操作次数 ↑<span>纵轴上限 {format(peak)}</span></div>
+    <div className="al-caption">函数值 ↑<span>纵轴上限 {format(peak)}</span></div>
     <svg className="al-plot" viewBox="0 0 320 159" role="img" aria-label="横轴为数据量，纵轴为工作量，移动滑块查看选中曲线的数值">
       {[10, 41, 72, 103, 134].map(v => <path key={v} d={'M10 ' + v + 'h300'} stroke="#ffffff1a" />)}
       <path d={'M' + x(n) + ' 6V134'} stroke="#ffffff88" strokeDasharray="3 3" />

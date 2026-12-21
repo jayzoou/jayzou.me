@@ -172,7 +172,7 @@
   .paper, .note h2 { animation: appear .32s var(--ease-reveal); }
   .wire path { animation: trace .3s ease-out; }
   .cats button svg:nth-child(2) { animation: pop .38s var(--ease-spring); }
-  .guide button:active { scale: var(--press-scale); }
+  .guide button:enabled:active { scale: var(--press-scale); }
   @media (hover: none) {
     .brand [data-pin=cat] svg { transition: transform .26s var(--ease-spring); }
   }

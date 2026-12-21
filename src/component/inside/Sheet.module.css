@@ -14,20 +14,44 @@ html:has(.sheet[open]) { overflow: hidden; }
 .sheet header, .form footer { justify-content: space-between; }
 .sheet header { position: sticky; top: 0; background: #232321; padding: 8px 0; z-index: 1; }
 .sheet header h2 { font-size: 20px; font-weight: 650; }
-.sheet button, .actions button, .record a { min-height: 44px; font-size: 14px; }
-.sheet header button { width: 44px; justify-content: center; margin-right: -10px; }
-.actions { gap: 14px; }
-.actions button { display: inline-flex; align-items: center; color: var(--color-muted); gap: 5px; }
-.actions button:first-child, .actions button:hover, .sheet header button:hover { color: var(--color-brand); }
+.sheet button, .actions > button, .record a { min-height: 44px; font-size: 14px; }
+/* Keep the full tap target while the visible highlight hugs the label. */
+button.tool {
+  position: relative; isolation: isolate; min-height: 44px; padding-inline: 10px; border-radius: var(--radius-control);
+  white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  transition: color .16s ease, scale var(--motion-release) ease-out;
+}
+.tool::before {
+  content: ''; position: absolute; inset: 5px 0; z-index: -1; pointer-events: none;
+  border-radius: inherit; transition: background-color .16s ease;
+}
+.sheet header .tool { width: 44px; flex: none; justify-content: center; margin-right: -10px; }
+.sheet header .tool::before { inset: 6px; }
+.actions { gap: 4px; margin-inline-end: -8px; }
+.actions > button { display: inline-flex; align-items: center; color: var(--color-muted); gap: 5px; }
+.actions > button:first-child, .tool:focus-visible { color: var(--color-brand); }
+.tool:focus-visible { outline-offset: -2px; }
+.tool:focus-visible::before { background-color: var(--wash); }
+@media (hover: hover) {
+  .tool:enabled:hover { color: var(--color-brand); }
+  .tool:enabled:hover::before { background-color: var(--wash); }
+  .tabs [aria-pressed=false]:hover { color: var(--color-bright); }
+  .tabs [aria-pressed=false]:hover::before { background-color: #ffffff0c; }
+}
+.tool:enabled:active { transition-duration: var(--motion-press); }
+.tool:enabled:active::before { background-color: var(--color-press); transition-duration: 0s; }
 .form p, .record p, .sheet small { line-height: 1.65; font-size: 13px; color: var(--color-muted); }
 .form label { display: block; margin: 16px 0; }
 .form label small { float: right; font: 12px/22px var(--font-code); }
 .form input { width: 100%; margin-top: 5px; font-size: 16px; color: var(--color-bright); background: #181817; border-radius: 9px; border: 1px solid var(--line); padding: 10px; }
 .form input:focus { outline: 1px solid var(--color-brand); }
+.form footer .tool, .tabs { margin-inline-start: -8px; }
 .form footer button:last-child { padding: 0 16px; background: var(--color-brand); color: #291d12; border-radius: 9px; font-weight: 600; }
+.form footer button[type=submit]:enabled:active { filter: brightness(.92); }
 .form button:disabled { opacity: .45; }
-.tabs { gap: 18px; margin-top: 8px; }
+.tabs { gap: 4px; margin-top: 8px; }
 .tabs [aria-pressed=true] { color: var(--color-brand); }
+.tabs [aria-pressed=true]::before { background-color: var(--wash); box-shadow: inset 0 0 0 1px #ff995458; }
 .record dl, .record pre { min-height: 175px; background: #1a1a19; padding: 14px; border-radius: 12px; margin: 4px 0 12px; }
 .record pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.7 var(--font-code); }
 .record dl { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 9px; align-items: center; }
@@ -37,7 +61,8 @@ html:has(.sheet[open]) { overflow: hidden; }
 @media (max-width: 760px) {
   .sheet { width: 100%; max-height: 94dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; }
   .sheet > div { padding-inline: 16px; }
-  .actions button { font-size: 13px; }
+  button.tool { padding-inline: 8px; }
+  .actions > button { font-size: 13px; }
 }
 @media (max-height: 620px) {
   .sheet { max-height: 98dvh; }

@@ -3,7 +3,7 @@ import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson
 import TreeWalk, { WalkCompare, Nearest, ReadDiagram } from '../../../src/component/posts/algorithm/TreeWalk'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 树遍历
+# 同一棵树，两种遍历顺序
 
 <LabPage>
 
@@ -52,9 +52,9 @@ function bfs(root, visit) {
 
 </TreeWalk>
 
-在真实 DOM 里，`children` 只列出子元素。这里把文字放在所属元素里看，文字本身不另算一步。选「这篇文章」时，两段正文分别标作 p₁ 和 p₂。第 3 步，深度优先先读第一段里的 strong，广度优先先读第二段 p₂。
+在真实 DOM 里，`children` 只列出子元素。这里把文字放在所属元素里看，文字本身不另算一步。选「这篇文章」时，两段正文分别标作 p₁ 和 p₂。第 3 步可以读第一段里的 strong，也可以读第二段 p₂。
 
-要先读完页头，就选 **logo**。从 header 进去，把 logo、nav 都读完，再回到 page 读 main。这种顺着一条路走到底、走完再回来的办法叫**深度优先遍历**，也叫 DFS。
+回到示例网页。要先读完页头，就选 **logo**。从 header 进去，把 logo、nav 都读完，再回到 page 读 main。这种顺着一条路走到底、走完再回来的办法叫**深度优先遍历**，也叫 DFS。
 
 像[统计部门人数](/posts/algorithm/recursion/)一样，每个节点都能把同一件事交给孩子。page 是根，logo、nav、article 这些没有孩子的节点叫叶子。把每个节点都访问一遍，就是遍历。
 
@@ -67,9 +67,9 @@ function walk(node, visit) {
 
 这里先访问自己，再处理孩子，叫先序遍历。要计算整个文件夹的大小，就得先知道子目录有多大。把 `visit(node)` 挪到循环后面，等孩子都处理完再访问自己，就成了后序遍历。
 
-<Heading2 id="challenge-tree">如果先列出网页大纲呢？</Heading2>
+<Heading2 id="challenge-tree">按层列出网页大纲</Heading2>
 
-要把页面的顶层结构先列出来，读过 header，接下来就得读 **main**。等这两个都列完，才轮到里面的内容。这样一层走完再走下一层，叫**广度优先遍历**，也叫 BFS。
+要先列出顶层结构，读完 header 就该读同层的 **main**，再去读它们各自的子元素。这样一层走完再走下一层，叫**广度优先遍历**，也叫 BFS。
 
 <Heading2 id="heading-2">为什么一个用栈，一个用队列？</Heading2>
 
@@ -78,7 +78,7 @@ function walk(node, visit) {
 - **深度优先**用栈。把 nav、logo 依次压到 main 上面，最后放的 logo 先出来。孩子倒着放，读出来刚好从左到右。
 - **广度优先**用队列。把 logo、nav 依次加到 main 后面。先来的 main 先出来。
 
-<Heading2 id="comparison-tree">同一棵树，走到同一步</Heading2>
+<Heading2 id="comparison-tree">对照两种遍历的访问顺序</Heading2>
 
 <WalkCompare />
 
@@ -90,16 +90,18 @@ function walk(node, visit) {
 
 如果访问每个节点只做固定的事，两种走法看完 $n$ 个节点都要 $O(n)$ 时间。递归深度优先的栈空间取决于树高。上面的显式栈最坏会存 $O(n)$ 个待访问节点，队列用 `head` 往后走，保留了用过的位置，最多也占 $O(n)$ 空间。
 
-<Heading2 id="heading-3">找最近的错误，用哪种？</Heading2>
+<Heading2 id="heading-3">找离根节点最近的错误</Heading2>
 
 <Nearest />
 
-假如 main 和 logo 都报了错。深度优先第三步就能发现 logo，可它在第三层。广度优先第三步发现 main，离根只有一条边。
+假如 main 和 logo 都报了错。深度优先第三步就能发现 logo，可它在第三层。广度优先第三步发现 main，离根只有一条边。两种走法都只读了三个节点，找到的却是不同的错误。
 
-<Heading2 id="heading-4">为什么能一找到就停？</Heading2>
+<Heading2 id="heading-4">广度优先为什么能提前停下？</Heading2>
 
 按层走时，第三层的任何节点都排在第二层的所有节点后面。如果距离按经过的边数算，广度优先遇到的第一个错误一定在最近的一层。
 
-<Takeaway answers={['决定先处理一个分支，还是先处理同一层','孩子的次序明确，找最近时按经过的边数算距离','按层找最近的错误，命中后可以提前停下','用栈记住未走完的分支，或用队列保存接下来要走的节点']} next="tree_binary" question="如果只想找 7，能不能跳过整片分支？" />
+要列出最近一层的**所有**错误，就得读完这一层。假设 header 也报错，读到它就停会漏掉旁边的 main。继续检查同层剩下的节点，轮到下一层之前停下，就不必再查 logo 了。
+
+<Takeaway items={[['先读分支','深度优先。读到 header，接着读它里面的 logo。'],['先读同层','广度优先。读到 header，接着读旁边的 main。']]} next="tree_binary" />
 
 </LabPage>

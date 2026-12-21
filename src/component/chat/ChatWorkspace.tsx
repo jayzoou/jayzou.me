@@ -4,12 +4,11 @@ import { useKeyboardViewport } from '../../lib/useKeyboardViewport'
 import './chat.css'
 import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, FileSearch, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, FolderGit2, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { siteQuestion } from '../../../shared/ai/siteTool'
 import { publicSource, useReadingIndex } from '../../lib/ai/readingIndex'
 import { getArticle } from '../../content/catalog'
 import { ChatRequestError, createChatTransport, messageArticles, messageSchemas } from '../../lib/ai/client'
@@ -45,7 +44,8 @@ function PlainReply({ trace, id, part, text }: { trace?: ChatTrace; id: string; 
 
 const prompts = [
   { text: '介绍一下 Jay 的技术背景', icon: UserRound },
-  { text: '有哪些关于闭包的文章？', icon: FileSearch },
+  { text: '有哪些值得一读的文章？', icon: BookOpen },
+  { text: 'Jay 做过哪些有趣的项目？', icon: FolderGit2 },
 ]
 
 function studyReferences(plan: Study, version?: string) {
@@ -497,9 +497,6 @@ const ChatWorkspace = () => {
           onClick={() => suggest(text)}>
           <Icon size={16} aria-hidden />{text}
         </button>)}
-        <button type="button" disabled={!ready || resetting} onClick={() => suggest(siteQuestion)}>
-          <BookOpen size={16} aria-hidden />{siteQuestion}
-        </button>
       </div>}
     </div>
     <span className="sr-only" role="status">{notice}</span>

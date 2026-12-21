@@ -47,7 +47,7 @@ function payload(key: string, e: SdkExperiment) {
 const previous = import.meta.glob<[string,string][][]>('/pages/posts/ai/streaming/**/*.txt', { query:'?lesson', import:'default' })
 const course: PanoramaCourse<SdkExperiment> = {
   id:'sdk', project:'interview-coach · ai@7.1.1', title:'AI SDK 全景教程', revision:sdkRevision, helpPath:sdkHelpPath,
-  intro:<>AI SDK 把模型输出变成页面上的消息。<strong>用面试教练试一遍查题、评分和保存。</strong></>,
+  intro:<>面试教练回复「你好青梧」，聊天气泡里只有文字。换成「出道题」，页面还得显示查题进度和题卡。<strong>AI SDK 把这些内容分成了不同的消息部件。</strong></>,
   paths:sdkPaths, initialView, selectNode, encodeView, decodeView, payload,
   lanes:path => lanes.filter(l => path.nodes.some(n => n.lane === l.id)),
   label:view => labels[view.path],

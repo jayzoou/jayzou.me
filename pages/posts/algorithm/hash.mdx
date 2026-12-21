@@ -3,11 +3,11 @@ import { LabPage, Takeaway, Aliases } from '../../../src/component/posts/algorit
 import DeliveryPages from '../../../src/component/posts/algorithm/DeliveryPages'
 import Buckets from '../../../src/component/posts/algorithm/Buckets'
 
-# Map 与 Set
+# Map 与 Set，重复订单该留哪一条？
 
 <LabPage>
 
-<Heading2 id="heading-1" className="al-first">两页都有 A02，该留哪条？</Heading2>
+<Heading2 id="heading-1" className="al-first">两页订单，同一个 A02</Heading2>
 
 <DeliveryPages>
 
@@ -37,11 +37,11 @@ const result = [...byId.values()]
 
 第一页的 A02 还在等发货，第二页的 A02 已经寄出。直接拼接得到四行，可仓库只接了三笔订单。重试第二页还会再添两行。
 
-<Heading2 id="deduplicate-orders">Set 只回答「见过吗」</Heading2>
+<Heading2 id="deduplicate-orders">用 Set 记下见过的订单号</Heading2>
 
 <Aliases ids={[11,14]} />
 
-每读一行，先看编号在不在集合里。没见过就留下，再把编号写进 Set。按页码读，两次 A02 只留下第一次的「待发货」。**行数对了，状态还不对。**
+每读一行，先查 Set。没见过这个编号，就保留订单，把编号写进集合。按页码读，两次 A02 只留下第一次的「待发货」。**行数对了，状态还不对。**
 
 两次请求各自创建的对象，即使字段完全一样，引用也不同。`new Set(orders)` 会把它们当成两条。要按订单号去重，存进去的应该是 `order.id`。
 
@@ -56,38 +56,45 @@ new Set([a, a]).size       // 1
 new Set([a.id, b.id]).size // 1
 ```
 
-第一行和第二行各创建了一个对象。把同一个对象放进去两次，集合里才只有一个对象。取出两个编号再存，比较的就是两个字符串。
+`a` 和 `b` 是两个不同的对象。把同一个 `a` 放进去两次，集合里就只剩一个。取出编号再存，比较的就是两个字符串。
 
 </details>
 
-<Heading2 id="heading-6">Map 还能回答「它是什么」</Heading2>
+<Heading2 id="heading-6">用 Map 按编号保存整条订单</Heading2>
 
 <Aliases ids={[3,7,10,12]} />
 
-在[总纲](/posts/algorithm/algorithm_analysis/#heading-14)里，商品编号对应名字。现在把订单号当成键，整条记录当成值。第二次 `set('A02', order)` 会更新原位置的值，A02 仍排在 A01 和 A03 之间。
+在[给四条订单补商品名](/posts/algorithm/algorithm_analysis/#heading-14)的例子里，商品编号对应名字。现在把订单号当成键，整条记录当成值。第二次 `set('A02', order)` 会更新原位置的值，A02 仍排在 A01 和 A03 之间。
 
 <Heading3 id="heading-27">同样三行，为什么状态不同？</Heading3>
 
 <Aliases ids={[28,29,30]} />
 
-Set 配合跳过规则保留先到的一条，Map 反复写入保留最后到的一条。切换两种方法，盯住 A02 就能看出差别。
+切换两种写法，盯住 A02。遇到重复编号就跳过，留下的是先到的「待发货」。每次都写入 Map，留下的是后到的「已发货」。
 
-<Heading2 id="heading-22">重复时，到底要做什么？</Heading2>
+<Heading2 id="heading-22">勾选列表和查询订单的区别</Heading2>
 
 <Aliases ids={[24,25,4,26,35]} />
 
-勾选列表只关心哪些编号被选中，用 Set。打开订单需要查发货进度，用 Map。两种方法都得先想清楚，哪些记录算同一条。
+勾选列表只关心哪些编号被选中，用 Set。打开订单需要查发货进度，用 Map。两种写法都拿订单号认同一笔订单，区别在于要不要保留编号对应的内容。
 
 <Heading3 id="heading-36">最后到的不一定最新</Heading3>
 
 <Aliases ids={[37,38,39,40]} />
 
-勾上「让旧请求晚到」。v2 先到，v1 后到，直接覆盖就会退回「待发货」。若服务端给每笔订单的修改分配递增版本号，更新前比较版本，就能保留较新的记录。没有可靠版本时，需要先约定冲突规则。
+勾上「让旧请求晚到」。同一笔 A02，v1 是「待发货」，v2 是「已发货」。先别重试，只看两条记录都到齐的那一刻。
+
+| 到达顺序 | Set 跳过重复编号 | Map 每次覆盖 | Map 只接受更高版本 |
+| --- | --- | --- | --- |
+| v1 先到 | 待发货 | 已发货 | 已发货 |
+| v2 先到 | 已发货 | 待发货 | 已发货 |
+
+前两种写法各有一次碰巧选对了。想让先后顺序不影响结果，还需要服务端给每笔订单的修改分配递增版本号。没有可靠版本时，得先约定冲突规则。
 
 <details className="al-extra">
 <summary>如果分别收到 v2、v1、v2，哪次需要写入？</summary>
 
-第一次，还没有这笔订单，写入 v2。第二次，版本倒退，跳过 v1。第三次，版本没变，跳过重试的 v2。最后列表里只有一条 A02，只写入过一次。这个规则要求同一版本对应同样的内容。
+只在第一次写入 v2。随后到的 v1 比它旧，重试的 v2 和它相同，两次都跳过。这个规则要求同一版本对应同样的内容。
 
 ```js
 function merge(byId, incoming) {
@@ -99,21 +106,21 @@ function merge(byId, incoming) {
 
 </details>
 
-<Heading3 id="heading-18">查得快，代价在哪里？</Heading3>
+<Heading3 id="heading-18">哈希表按编号找抽屉</Heading3>
 
 <Aliases ids={[19,20,21]} />
 
-把编号映射到抽屉，查找时先算出抽屉号，通常只用检查少量记录。下面只用末位数字演示哈希表，实际引擎可以有不同实现。
+用哈希表查订单，可以想象成按编号找抽屉。这里用编号的末位数字当抽屉号，实际引擎可以有不同的实现。
 
-<Heading3 id="heading-8">A12 也进 2 号抽屉，怎么办？</Heading3>
+<Heading3 id="heading-8">A02 和 A12 落进了同一个抽屉</Heading3>
 
 <Buckets />
 
 <Aliases ids={[9,13,41]} />
 
-A02 和 A12 落进同一个抽屉叫**哈希冲突**。仍要比较完整的键，不能因为末位一样就覆盖。假如所有编号都挤进同一个抽屉，逐条核对又会变慢。
+两个不同的键落到了同一个位置，这叫**哈希冲突**。打开 2 号抽屉后，还得比较完整的订单号，才能分清 A02 和 A12。假如所有编号都挤进同一个抽屉，逐条核对又会变慢。
 
-<Heading3 id="heading-32">同一张表还能记什么？</Heading3>
+<Heading3 id="heading-32">把订单号换成搜索词，统计词频</Heading3>
 
 <Aliases ids={[15,16,17,33,34]} />
 
@@ -138,6 +145,6 @@ for (const word of words) {
 
 按单次查表和更新平均 $O(1)$ 估算，合并 $n$ 条记录平均花 $O(n)$ 时间。去掉输入和输出，只要记录 $k$ 个不同编号，就要额外使用 $O(k)$ 空间。
 
-<Takeaway answers={['合并重复订单，留下正确状态','用稳定的编号认出同一笔订单','每来一条都重扫已保留的列表','为不同编号留空间，约定更新规则']} next="array" question="相同编号已经挨在一起，还需要记住所有编号吗？" />
+<Takeaway items={[['只查重','把订单号放进 Set。'],['还要看状态','用 Map 按订单号取出记录。'],['旧请求晚到','比较版本号，保留较新的一条。']]} next="array" />
 
 </LabPage>

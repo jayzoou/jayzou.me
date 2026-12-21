@@ -88,7 +88,7 @@ export function Panorama({ home, modal }: Props) {
     }
   }
 
-  if (!visible.length) return home?.matches(category.articles[0]) ? null : <p role="status">没有匹配的文章，试试其他关键词。</p>
+  if (!visible.length) return null
   return <nav ref={nav} className="am-map" aria-label="算法全景图" data-knowledge-exclude="">
     <div className="am-top">
       <strong>{filtering ? '匹配的实验' : '想省掉哪一步？'}</strong>

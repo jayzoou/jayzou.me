@@ -2,11 +2,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { normalizeRoute, pagePathToRoute } from '../../src/lib/pageRoutes.ts'
 
-export function auditCatalog({ root, categories }) {
+export function auditCatalog({ root, categories, seriesCatalog = {} }) {
   const errors = []
   const ids = new Set()
   const categoryPaths = new Set()
   const articles = new Map()
+  const seriesCategories = new Map()
   for (const category of categories) {
     if (!category.id || ids.has(category.id)) errors.push(`catalog: missing or duplicate category id ${category.id}`)
     ids.add(category.id)
@@ -20,6 +21,17 @@ export function auditCatalog({ root, categories }) {
         (article.status === 'reserved' && /^\/posts\/[\w/-]+(?: [\w-]+)+$/.test(article.path))
       if (!validPath || articles.has(route)) errors.push(`catalog: invalid or duplicate article path ${article.path}`)
       if (!article.title?.trim() || !article.description?.trim()) errors.push(`catalog: ${route} needs a title and description`)
+      if (article.series) {
+        const { id, topic } = article.series
+        const definition = seriesCatalog[id]
+        if (!definition?.title?.trim() || !definition.description?.trim() || !topic?.trim()) {
+          errors.push(`catalog: invalid series or topic for ${route}`)
+        }
+        if (seriesCategories.has(id) && seriesCategories.get(id) !== category.id) {
+          errors.push(`catalog: series ${id} spans multiple categories`)
+        }
+        seriesCategories.set(id, category.id)
+      }
       if (!['published', 'planned', 'reserved'].includes(article.status)) errors.push(`catalog: invalid status for ${route}`)
       if (article.status === 'reserved' && !article.reason?.trim()) errors.push(`catalog: reserved page ${route} needs a reason`)
       const standalone = route === category.path

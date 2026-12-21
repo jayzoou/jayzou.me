@@ -1,6 +1,6 @@
 import { useHydrated } from './useHydrated'
 import { useSearchParams } from 'react-router-dom'
-import { categories, type Article, type Category } from '../content/catalog'
+import { categories, seriesCatalog, type Article, type Category } from '../content/catalog'
 
 export interface ArticleRow {
   article: Article
@@ -16,7 +16,9 @@ export function articleMatcher(query: string) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
   return ({ article, category }: ArticleRow) => {
+    const series = article.series && seriesCatalog[article.series.id]
     const text = [category.label, article.title, article.description, ...(article.searchTerms ?? []),
+      series?.title, ...(series?.searchTerms ?? []), article.series?.topic,
       article.featured?.summary, article.experiment?.method, article.experiment?.condition]
       .join(' ').toLowerCase()
     return terms.every(term => text.includes(term))

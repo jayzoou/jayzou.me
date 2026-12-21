@@ -14,6 +14,7 @@ import PacketSheet from './PacketSheet'
 import ComparisonLab from './ComparisonLab'
 import CapabilityLab, { Switches } from './CapabilityLab'
 import s from './SiteFlow.module.css'
+import sheet from './Sheet.module.css'
 
 const phases = [
   ['publish', '发布文章', '发布时生成网页，parse5 另存章节。点 SidePages 对比首屏。'],
@@ -58,7 +59,7 @@ export function Fork({ draft }: { draft: Manuscript }) {
         <small>发给阿橘的内容 · 本地模拟</small><p>“我刚才点了几个赞？”</p>
         <small>阿橘的回答</small>
         <p>我能查到《{draft.title}》里的文字。你刚才在浏览器里点的赞没有随问题发过来，我不知道具体数字。</p>
-        <button onClick={() => show('record')}>对照章节资料 <ArrowRight size={15}/></button>
+        <button className={sheet.tool} onClick={() => show('record')}>对照章节资料 <ArrowRight size={15}/></button>
       </div>
     </Sheet>}
   </>

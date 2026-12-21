@@ -30,7 +30,8 @@ function evaluate(name, search) {
   const falseHits = absent.filter(q => search(knowledge, q).length)
   const cold = times.shift()
   times.sort((a, b) => a - b)
-  console.log(name, { first, sections, excerpts, falseHits, coldMs: cold.toFixed(2), p50Ms: times[11].toFixed(2), p95Ms: times[21].toFixed(2) })
+  const percentile = p => times[Math.ceil(times.length * p) - 1].toFixed(2)
+  console.log(name, { first, sections, excerpts, falseHits, coldMs: cold.toFixed(2), p50Ms: percentile(.5), p95Ms: percentile(.95) })
   return { sections, excerpts, falseHits }
 }
 function findArticle(path) {
@@ -40,7 +41,8 @@ function findArticle(path) {
 }
 evaluate('keywords', searchArticles)
 const results = evaluate('sections', retrieve)
-assert.ok(results.sections >= 22 && results.excerpts >= 22, 'Need supporting passages for at least 22/26')
+const minimum = questions.length - 4
+assert.ok(results.sections >= minimum && results.excerpts >= minimum, `Need supporting passages for at least ${minimum}/${questions.length}`)
 assert.deepEqual(results.falseHits, [])
 
 // Check the actual evidence selected for the model, not just the top three candidates.

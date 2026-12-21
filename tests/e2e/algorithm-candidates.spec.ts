@@ -119,7 +119,7 @@ test('the candidates branch opens on the current article, pauses playback and sw
   await press(page, '全景图')
   await map.getByRole('link', { name: /单调队列/ }).click()
   await expect(page.getByRole('region', { name: '最高销售额' })).toBeVisible()
-  await page.getByRole('link', { name: /如果成绩永不过期/ }).click()
+  await page.getByRole('link', { name: /换个问题 · 堆与 Top K.*找前三名，为什么用小顶堆？/ }).click()
   await expect(page.getByRole('region', { name: '保留前 K 名' })).toBeVisible()
   await expect(page).toHaveURL(/algorithm\/heap\/$/)
 })

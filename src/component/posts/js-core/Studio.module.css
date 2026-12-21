@@ -11,12 +11,16 @@
   display: grid; align-content: center; min-height: 3.25em; text-wrap: balance;
   margin: var(--space-xs) auto; line-height: 1.55;
 }
+.code { display: grid; gap: 2px; margin: var(--space-sm) auto; width: fit-content; text-align: left; }
+.code code { font-size: clamp(.8rem, 4.3cqw, 1rem); padding: 2px 8px; }
+.actions[hidden] { display: none; }
+.again { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: var(--space-xs); margin-bottom: var(--space-xs); }
 .actions { flex-wrap: wrap; justify-content: center; }
 .actions button { justify-content: center; gap: var(--space-2xs); }
 .actions :global(.js-primary) {
-  min-width: 9em; color: #352719; background: var(--color-brand); font-weight: 600;
+  min-width: 6em; color: #352719; background: var(--color-brand); font-weight: 600;
 }
-.actions .reset { border-color: transparent; background: transparent; color: var(--color-muted); }
+
 .roll {
   display: flex; gap: 3%; align-items: center; padding: 5% 2.5%;
   border-radius: var(--radius); background: #393731;
@@ -31,28 +35,19 @@
 .print strong { color: #383129; }
 .roll .print small { display: block; color: #5d5346; margin-top: .15em; font-size: max(.75rem, .87em); }
 @media (max-height: 740px) {
-  .camera .bar { display: none; }
   .camera { margin-block: var(--space-sm); }
 }
 @container (max-width: 350px) {
+  .camera .bar { font-size: .75rem; }
   .actions { gap: var(--space-2xs); }
   .actions button { padding-inline: 6px; font-size: .8125rem; }
-  .actions .reset svg { display: none; }
   .roll { padding-block: 8%; }
 }
 @media (scripting: enabled) {
   .static { display: none; }
 }
 @media (scripting: none) {
-  .camera, .bench, .finder { display: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .camera[data-step="1"] .stage { animation: shutter .35s ease-out; }
-  .camera .print { animation: develop .5s backwards; }
-  .print:nth-child(2) { animation-delay: .13s; }
-  .print:nth-child(3) { animation-delay: .26s; }
-  @keyframes shutter { from { filter: brightness(2.5); } }
-  @keyframes develop { from { opacity: 0; translate: 0 6px; } }
+  .camera .actions, .camera .bar span:last-child, .bench, .finder { display: none; }
 }
 
 .bench { padding: var(--space-sm); }
@@ -95,6 +90,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .paper { transition: transform .36s ease-in-out; }
+  .frame[data-shot=true] { animation: shutter .35s ease-out; }
+  @keyframes shutter { from { filter: brightness(1.8); } }
 }
 .pair {
   display: grid; grid-template-columns: 1fr 1fr; gap: 5%; margin: 0 auto var(--space-md);

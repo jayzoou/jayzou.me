@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Choices, Lab } from './Reading'
 
-const positions = ['外层', '二号棚内'] as const
+const positions = ['外层', '函数内'] as const
 const declarations = ['不声明', 'var', 'let', 'const'] as const
 
 export function Lookup() {
   const [defined, setDefined] = useState<typeof positions[number]>('外层')
-  const [called, setCalled] = useState<typeof positions[number]>('二号棚内')
+  const [called, setCalled] = useState<typeof positions[number]>('函数内')
   const current = '阿橘'
   const look = () => current
   function read() {
@@ -23,7 +23,7 @@ export function Lookup() {
       {defined === '外层' && <samp>look = () =&gt; current</samp>}
       {called === '外层' && <samp>look()</samp>}
       <div className="js-scope">
-        二号棚 <b data-lit={!inaccessible && defined !== '外层'}>current = 芝麻</b>
+        函数内 <b data-lit={!inaccessible && defined !== '外层'}>current = 芝麻</b>
         {defined !== '外层' && <samp>look = () =&gt; current</samp>}
         {called !== '外层' && <samp>look()</samp>}
       </div>

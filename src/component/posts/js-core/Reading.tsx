@@ -1,11 +1,12 @@
 import '../../lab/lab.css'
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
-import { lessonMode } from '../event-loop/lessonMode'
+import { lessonMode, seriesMode } from '../event-loop/lessonMode'
 import Button from '../../ui/Button'
 import styles from './Reading.module.css'
 
 export function Reading({ children }: { children: ReactNode }) {
-  const [enabled, setEnabled] = useState(true)
+  const local = useState(true)
+  const [enabled, setEnabled] = useContext(seriesMode) ?? local
   useLayoutEffect(() => {
     if (new URLSearchParams(window.location.search).get('mode') !== 'read') return
     setEnabled(false)
@@ -16,7 +17,7 @@ export function Reading({ children }: { children: ReactNode }) {
       if (window.location.hash === hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [setEnabled])
   function switchMode(value: boolean) {
     const url = new URL(window.location.href)
     if (value) url.searchParams.delete('mode')

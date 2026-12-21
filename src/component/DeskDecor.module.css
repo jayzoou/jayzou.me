@@ -1,0 +1,19 @@
+@media (prefers-reduced-motion: no-preference) {
+  .sway { animation: sway 3.7s ease-in-out infinite alternate; }
+  .willow { transform-origin: 12px -16px; animation: sway 6s ease-in-out infinite alternate; }
+  .burst { animation: burst 3.8s -1.3s ease-out infinite; }
+  .lights { animation: glint 1.8s ease-in-out alternate infinite; }
+  .flame { animation: flicker .85s ease-in-out alternate infinite; }
+  .balloons { animation: float 4s ease-in-out alternate infinite; }
+  .ribbon { animation: ripple 2.4s ease-in-out alternate infinite; }
+}
+@keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes burst {
+  0% { transform: scale(.3); opacity: .45; }
+  17%, 62% { transform: scale(1); opacity: 1; }
+  86%, 100% { transform: scale(1.12); opacity: 0; }
+}
+@keyframes glint { to { opacity: .48; } }
+@keyframes flicker { to { transform: skewX(-9deg) scale(.9, .77); } }
+@keyframes float { to { transform: translate(-2px, -3px); } }
+@keyframes ripple { to { transform: translate(1px, 2px); } }

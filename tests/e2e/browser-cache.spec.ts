@@ -1,0 +1,40 @@
+import { expect, test } from './fixtures'
+
+const path = '/posts/frontend/cache/'
+
+test('同一个价格副本在第 59 秒、第 60 秒和改价后走不同路径', async ({ page }) => {
+  await page.goto('/posts/frontend/')
+  await page.getByRole('link', { name: /^浏览器缓存省掉了哪一步/ }).click()
+  await expect(page).toHaveURL(path)
+  const lab = page.getByRole('region', { name: '第二次取价格' })
+  const press = (name: string) => lab.getByRole('button', { name, exact: true }).click()
+  await press('改成 15 元')
+  await expect(lab).toContainText('没有网络请求')
+  await expect(lab.getByRole('status')).toContainText('页面读到 12 元')
+  await lab.getByRole('slider', { name: '经过时间' }).press('ArrowRight')
+  await expect(lab).toContainText('If-None-Match: "v1"')
+  await expect(lab).toContainText('200 · 新正文')
+  await expect(lab.getByRole('status')).toContainText('页面读到 15 元')
+  await press('仍是 12 元')
+  await expect(lab).toContainText('304 · 无正文')
+  await expect(lab.getByRole('status')).toContainText('页面读到 12 元')
+  await press('跳到第 59 秒')
+  await expect(lab).toContainText('没有网络请求')
+  await press('跳到第 60 秒')
+  await expect(lab).toContainText('304 · 无正文')
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+})
+
+test('直接阅读保留响应对照，切回实验后可以独立操作', async ({ page }) => {
+  await page.goto(path + '?mode=read#heading-3')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const lab = page.getByRole('region', { name: '第二次取价格' })
+  await expect(lab).toBeHidden()
+  await expect(page.getByText('把服务器价格改成 15 元', { exact: false })).toBeHidden()
+  await expect(page.locator('#heading-3')).toBeInViewport()
+  await expect(page.getByRole('row').filter({ hasText: '返回 304' })).toContainText('200，12 元')
+  await page.getByRole('button', { name: '交互阅读', exact: true }).click()
+  await expect(lab).toBeVisible()
+  await lab.getByRole('button', { name: '跳到第 60 秒' }).click()
+  await expect(lab).toContainText('304 · 无正文')
+})

@@ -155,6 +155,16 @@
 .article-neighbors a[rel=next] { text-align: right; }
 .article-neighbors a:is(:hover, :focus-visible) { background: var(--color-raised); color: var(--color-brand); }
 .article-neighbors a:active, .article-back:active { background: var(--color-press); transition-duration: 0ms; }
+.series-end { display: grid; font-size: var(--text-control); margin-bottom: var(--space-xs); }
+.series-end a {
+  display: flex; gap: var(--space-sm); align-items: center; min-height: var(--control-height);
+  padding-block: var(--space-xs); text-wrap: pretty; line-height: 1.55;
+}
+.series-end a:first-child { width: fit-content; color: var(--color-muted); }
+.series-end a + a { border-top: 1px solid var(--color-border); color: var(--color-bright); }
+.series-end a span { flex: none; color: var(--color-muted); }
+.series-end a span:last-child { margin-left: auto; }
+.series-end a:is(:hover, :focus-visible) { color: var(--color-brand); }
 .article-back { display: inline-flex; align-items: center; min-height: var(--control-height); }
 .article-back:is(:hover, :focus-visible) { color: var(--color-brand); }
 .article-neighbors span, .article-back { font-size: var(--text-control); }

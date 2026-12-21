@@ -40,7 +40,7 @@ function payload(name: string, e: StreamExperiment) {
 
 const course: PanoramaCourse<StreamExperiment> = {
   id: 'streaming', title: '流式对话全景教程', project: '流式聊天', revision: streamRevision, helpPath: streamHelpPath,
-  intro: <>模型每写好一小段，网页就能显示一小段。<strong>SSE 用一条 HTTP 响应，接连送来这些片段。</strong></>,
+  intro: <>一条 HTTP 响应里，SSE 接连送来「你好」「青」「梧」。<strong>屏幕上都写着「你好青梧」了，追问时怎么还会忘了代号？</strong></>,
   paths: streamPaths, initialView, selectNode, encodeView, decodeView, payload,
   code: import.meta.glob<[string, string][][]>('/pages/posts/ai/streaming/**/*.txt', { query: '?lesson', import: 'default' }),
   build: ['proxy','generate','relay','send','decode','frame','delta','paint','finish','commit','record','session','trim','follow',

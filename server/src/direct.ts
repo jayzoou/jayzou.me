@@ -3,7 +3,9 @@ import type { UIMessageChunk } from 'ai'
 import { contractVersion, type Knowledge, type Profile, type Source } from '../../shared/ai/contracts.js'
 import { type ReportTrace } from '../../shared/ai/trace.js'
 import { exploreSite, site } from '../../shared/explore/site.js'
+import { featuredProjects } from '../../src/content/projects.js'
 import { lookup } from './chatTrace.js'
+import { articleSource } from './knowledge.js'
 import { siteIntent } from './siteContext.js'
 import type { SiteId } from '../../shared/ai/siteTool.js'
 
@@ -38,6 +40,21 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
   const text = query.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[。!?.]+$/, '').replace(/^(?:请)?(?:帮我|给我)?/, '')
   if (/^(你好|您好|hi|hello|嗨|你是谁|阿橘你好)$/.test(text)) return () =>
     answer('你好，我是阿橘，Jay 的 AI 向导。可以告诉我你想学什么，或者先[浏览文章](/posts/)。')
+  if (text === '有哪些值得一读的文章') {
+    const articles = knowledge.articles
+      .flatMap(article => article.featuredOrder === undefined ? [] : [{ article, order: article.featuredOrder }])
+      .sort((a, b) => a.order - b.order)
+      .slice(0, 5)
+      .map(({ article }) => ({ ...articleSource(article), version: knowledge.version }))
+    if (!articles.length) return () => answer('可以先[浏览全部文章](/posts/)，也可以告诉我你想学什么。')
+    return () => answer('可以从 Jay 精选的这几篇读起。你也可以告诉我感兴趣的主题，我再帮你找。', {
+      toolName: 'recommendArticles', input: { query: '精选文章' }, output: { articles },
+    })
+  }
+  if (text === 'jay做过哪些有趣的项目') {
+    const projects = featuredProjects.map(project => '- **' + project.title + '**　' + project.description)
+    return () => answer(projects.join('\n') + '\n\n去[项目页](/projects/)看源码和在线体验。')
+  }
   if (/^(?:我想)?(?:看看|查看|打开|有哪些|有什么|你有哪些|你有什么|带我看)(?:你的|你做的|本站的?|jay的)?(?:项目|作品)(?:页|列表)?$/.test(text))
     return () => answer('Jay 的作品、源码和在线体验都在[项目页](/projects/)。')
   if (/^(?:介绍一下jay的技术背景|查看jay的公开简介|看看jay的简介)$/.test(text))

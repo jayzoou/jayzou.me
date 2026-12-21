@@ -1,39 +1,220 @@
-import { getArticle, getCategory } from './catalog.ts'
+import { getArticle, getArticleEntry, getSeries, type SeriesId } from './catalog.ts'
 import { skillDirections, type SkillDirection } from './skillDirections.ts'
 
-type SkillReference = { category: string } | { article: string }
+type Resource = { label: string } & (
+  | { article: string; anchor?: string }
+  | { series: SeriesId }
+  | { spot: string }
+  | { item: string }
+  | { project: string }
+  | { demo: '/ask/#explore=reply-demo' | '/posts/algorithm/?branch=all' | '/uses/?tool=codex' }
+)
 
 export interface SkillTopic {
   id: string
   label: string
   description: string
-  reference?: SkillReference
+  featured?: boolean
+  resources: readonly [Resource, Resource, ...Resource[]]
+  related: { id: string; reason: string }
+}
+
+function seriesResource(series: SeriesId) {
+  return { series, label: getSeries(series).title }
 }
 
 export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = {
   frontend: [
-    { id: 'html', label: 'HTML', description: '用语义化标签组织页面结构，让内容在不同设备上都能阅读。' },
-    { id: 'css', label: 'CSS', description: '用 CSS 实现响应式布局、界面状态与过渡动效。' },
-    { id: 'javascript', label: 'JavaScript', description: '从作用域、闭包和原型，读到异步与事件循环。', reference: { article: '/posts/js_core' } },
-    { id: 'vue', label: 'Vue', description: '从购物车的一次点击，看懂 Vue 怎样更新页面。', reference: { article: '/posts/vue' } },
-    { id: 'react', label: 'React', description: '本站使用 React 构建静态页面、文章里的交互练习和对话界面。' },
-    { id: 'browser', label: '浏览器', description: '从购物车的一次位移，理解布局、绘制与合成。', reference: { article: '/posts/frontend/rendering' } },
+    {
+      id: 'html', label: 'HTML', description: '给购物车加一罐汽水，页面上哪一个节点变了？',
+      resources: [
+        { article: '/posts/frontend/click-to-screen', anchor: 'heading-5', label: '拆开眼前的购物车' },
+        { spot: 'inspector', label: '观察数量节点的变化' },
+      ],
+      related: { id: 'vue', reason: '谁把新数量写进了 DOM？' },
+    },
+    {
+      id: 'css', label: 'CSS', description: '文章放进窄栏，目录和插图怎么排？',
+      resources: [
+        { spot: 'responsive', label: '收窄文章，看目录换位' },
+        { spot: 'images', label: '取消图片占位，再加载插图' },
+        { item: 'words', label: '英语句子里的词怎样换位' },
+      ],
+      related: { id: 'browser', reason: '布局变了，哪些地方要重画？' },
+    },
+    {
+      id: 'javascript', label: 'JavaScript', featured: true, description: '给阿橘点的赞，怎么翻页就跑到了另一只猫身上？',
+      resources: [
+        { article: '/posts/js_core', label: '给阿橘换围巾，找回点错的赞' },
+        { spot: 'components', label: '用闭包让两只猫各自计数' },
+        { article: '/posts/design_patterns', anchor: 'heading-10', label: '用策略模式计算小店运费' },
+      ],
+      related: { id: 'react', reason: '同一个按钮连加三次会怎样？' },
+    },
+    {
+      id: 'vue', label: 'Vue', description: '数量已经加一，为什么页面上还是原来的数？',
+      resources: [
+        { article: '/posts/vue', anchor: 'heading-8', label: '回放购物车的一次点击' },
+        { spot: 'click', label: '对比 nextTick 前后的读数' },
+      ],
+      related: { id: 'browser', reason: 'DOM 已经更新，什么时候能看见？' },
+    },
+    {
+      id: 'react', label: 'React', featured: true, description: '同一个按钮里连加三次，为什么只多了一罐？',
+      resources: [
+        { article: '/posts/frontend/react-for-vue', anchor: 'heading-1', label: '动手写一次加三罐' },
+        { spot: 'editor', label: '改一行 TSX，再运行' },
+        { article: '/posts/frontend/react-for-vue', anchor: 'heading-6', label: '读懂一个 Agent 对话框' },
+      ],
+      related: { id: 'sse', reason: '气泡里的文字怎样逐段传来？' },
+    },
+    {
+      id: 'browser', label: '浏览器', featured: true, description: '服务器改了价，页面怎么还显示 12 元？',
+      resources: [
+        { article: '/posts/frontend/cache', label: '把缓存从第 59 秒拨到第 60 秒' },
+        { article: '/posts/frontend/rendering', label: '看布局、绘制与合成' },
+        { article: '/posts/frontend/click-to-screen', label: '慢放一次点击到画面的过程' },
+      ],
+      related: { id: 'web-performance', reason: '怎样让浏览器更早发现脚本？' },
+    },
+    {
+      id: 'static-generation', label: '静态生成', description: 'React 还没接手，为什么文章已经能读了？',
+      resources: [
+        { spot: 'hydrate', label: '对照接管前后的网页' },
+        { project: 'sidepages', label: 'SidePages 的本站迁移实测' },
+        { spot: 'playwright', label: '检查页面上的按钮能不能点' },
+      ],
+      related: { id: 'web-performance', reason: '生成网页后还能提前请求什么？' },
+    },
+    {
+      id: 'web-performance', label: '性能优化', description: '同一批脚本，能让浏览器更早开始下载吗？',
+      resources: [
+        { spot: 'preload', label: '开关预加载，对比请求顺序' },
+        { project: 'assettally', label: 'AssetTally 的本站优化实测' },
+        { project: 'webprobe', label: '用 WebProbe 核对发布基线' },
+      ],
+      related: { id: 'static-generation', reason: '预加载提示写进了哪份 HTML？' },
+    },
   ],
   backend: [
-    { id: 'node', label: 'Node.js', description: '本站用 Node.js 运行 API，并在构建时导出文章知识快照。' },
-    { id: 'hono', label: 'Hono', description: '本站用 Hono 组织对话、文章导读和练习点拨的接口。' },
-    { id: 'sse', label: 'SSE', description: '实现流式回复，处理停止生成、断流和重试。', reference: { article: '/posts/ai/llm-sse-streaming-chat' } },
+    {
+      id: 'sse', label: 'SSE', featured: true, description: '阿橘的回复和首页的项目动态，怎样一段段传到浏览器？',
+      resources: [
+        { article: '/posts/ai/llm-sse-streaming-chat', anchor: 'stream-bytes', label: '把一个汉字拆成两次接收' },
+        { spot: 'activity', label: '看首页怎样收到项目更新' },
+        { spot: 'stream', label: '追踪阿橘的流式回复' },
+      ],
+      related: { id: 'rag', reason: '回复里引用的原文是怎么找到的？' },
+    },
+    {
+      id: 'node', label: 'Node.js', featured: true, description: '一篇静态文章，怎样变成阿橘能查到的资料？',
+      resources: [
+        { spot: 'knowledge', label: '跟着文章进入知识库' },
+        { item: 'cost', label: '看 SQLite 怎样记录模型用量' },
+      ],
+      related: { id: 'rag', reason: '有了资料，怎么找到相关段落？' },
+    },
+    {
+      id: 'hono', label: 'Hono', description: '收到一条消息，服务端如何确认它符合约定？',
+      resources: [
+        { item: 'contracts', label: '看 Hono 路由和消息校验' },
+        { spot: 'activity', label: '同一个接口怎样返回快照和推送' },
+      ],
+      related: { id: 'api-reliability', reason: '同一个请求来了两次怎么办？' },
+    },
+    {
+      id: 'api-reliability', label: 'API 可靠性', featured: true, description: '网络慢时重复提交，怎样避免同一个请求执行两次？',
+      resources: [
+        { item: 'rate', label: '看限流与重复请求处理' },
+        { article: '/posts/ai/llm-sse-to-ai-sdk', anchor: 'heading-6', label: '两个标签页同时保存，谁会覆盖谁？' },
+        { item: 'cost', label: '一次模型调用怎样预留额度' },
+      ],
+      related: { id: 'hono', reason: '请求进入服务时先检查什么？' },
+    },
   ],
   ai: [
-    { id: 'ai-apps', label: 'AI 应用开发', description: '从流式对话到 AI SDK、知识检索和 Agent 的工程实践。', reference: { category: 'ai' } },
-    { id: 'rag', label: 'RAG', description: '用本站文章比较分块、混合检索与重排的效果。', reference: { article: '/posts/ai/rag-knowledge-base' } },
-    { id: 'agent-mcp', label: 'Agent / MCP', description: '跟着实战观察 Agent 循环、护栏和 MCP server 如何配合。', reference: { article: '/posts/ai/agent-loop-guardrails-mcp' } },
+    {
+      id: 'model-basics', label: '模型原理', featured: true, description: '只给阿橘开的猫门，怎么换个坐垫就认错了？',
+      resources: [
+        { article: '/posts/ai/how-ai-learns', anchor: 'heading-3', label: '亲手训练一扇猫门' },
+        seriesResource('how-ai-works'),
+      ],
+      related: { id: 'agent-mcp', reason: '模型写出代码后，谁来执行？' },
+    },
+    {
+      id: 'ai-apps', label: 'AI 应用开发', description: '一句提问怎样变成一条带原文出处的回复？',
+      resources: [
+        { demo: '/ask/#explore=reply-demo', label: '回放阿橘的一次回复' },
+        seriesResource('ai-development'),
+      ],
+      related: { id: 'react', reason: '消息怎样显示在对话框里？' },
+    },
+    {
+      id: 'rag', label: 'RAG', featured: true, description: '检索结果只留前三条，回答需要的证据还在吗？',
+      resources: [
+        { article: '/posts/ai/rag-knowledge-base', anchor: 'heading-4', label: '对比混合检索前后的排名' },
+        { spot: 'bm25', label: '阿橘怎样从本站找到原文' },
+      ],
+      related: { id: 'agent-mcp', reason: '让助手自己决定何时查资料' },
+    },
+    {
+      id: 'agent-mcp', label: 'Agent / MCP', featured: true, description: '模型想继续调用工具，谁能让它停下来？',
+      resources: [
+        { article: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'agent-steps', label: '把步数上限从 2 改成 3' },
+        { item: 'mcp', label: '看 MCP 工具回放的来源' },
+      ],
+      related: { id: 'ai-collaboration', reason: '怎样验收助手交付的结果？' },
+    },
+    {
+      id: 'ai-collaboration', label: 'AI 协作', description: '先把自己的猜测告诉 AI，会影响它的判断吗？',
+      resources: [
+        { article: '/posts/ai/codex-independent-judgment', label: '换一句猜测，对照 Codex 的判断' },
+        { project: 'ai-frontend-workflow', label: '看 AI 协作与验收流程' },
+        { spot: 'codex', label: '工作台怎样得知 Codex 在忙' },
+        { demo: '/uses/?tool=codex', label: '我的 Codex 工作约定' },
+      ],
+      related: { id: 'agent-mcp', reason: '助手能执行哪些操作？' },
+    },
   ],
   algorithm: [
-    { id: 'data-structures', label: '算法与数据结构', description: '从复杂度分析出发，阅读数组、链表、树和查找等专题。', reference: { category: 'algorithm' } },
-    { id: 'binary-search', label: '二分查找', description: '在有序数据中查找左右边界，并验证重复值和空区间。', reference: { article: '/posts/algorithm/binary_search' } },
-    { id: 'map-set', label: 'Map 与 Set', description: '用分页订单比较两个集合在去重和更新上的用途。', reference: { article: '/posts/algorithm/hash' } },
+    {
+      id: 'algorithm-design', label: '算法设计', featured: true, description: '想看最多场，和想看最喜欢的几场，第一张票该怎么选？',
+      resources: [
+        seriesResource('algorithm-ideas'),
+        { article: '/posts/algorithm/dynamic-programming', anchor: 'heading-3', label: '把民谣改成 6 分，哪些结果会变？' },
+      ],
+      related: { id: 'data-structures', reason: '换成安排文件上传，怎么排队？' },
+    },
+    {
+      id: 'data-structures', label: '数据结构', description: '有 20 个文件，一次只能传 3 个，怎么安排先后？',
+      resources: [
+        { demo: '/posts/algorithm/?branch=all', label: '按问题挑选数据结构实验' },
+        { article: '/posts/algorithm/algorithm_analysis', label: '给四条订单补上商品名' },
+        { article: '/posts/algorithm/stack_practice', label: '让第二个文件先上传完' },
+      ],
+      related: { id: 'algorithm-design', reason: '想多看几场节目，怎么选？' },
+    },
+    {
+      id: 'binary-search', label: '二分查找', featured: true, description: '筛选商品价格和高亮当前章节，都用到了查找边界的办法。',
+      resources: [
+        { article: '/posts/algorithm/binary_search', anchor: 'heading-4', label: '圈出 100 到 200 元的商品' },
+        { spot: 'toc', label: '目录怎么知道我读到哪一节？' },
+      ],
+      related: { id: 'browser', reason: '图片加载后，标题为什么会下移？' },
+    },
+    {
+      id: 'map-set', label: 'Map 与 Set', featured: true, description: '同一笔订单出现两次，应该留下哪条发货状态？',
+      resources: [
+        { article: '/posts/algorithm/hash', label: '让旧请求晚到，观察 A02' },
+        { article: '/posts/algorithm/array', label: '换成有序数组原地去重' },
+      ],
+      related: { id: 'binary-search', reason: '有序数组还能帮你跳过哪些数？' },
+    },
   ],
+}
+
+export function featuredSkills(id: SkillDirection['id']) {
+  return skillTopics[id].filter(topic => topic.featured)
 }
 
 export function getSkillSelection(id: string | null): { direction?: SkillDirection; topic?: SkillTopic } {
@@ -45,16 +226,36 @@ export function getSkillSelection(id: string | null): { direction?: SkillDirecti
   return {}
 }
 
-export function getSkillDestination(topic: SkillTopic) {
-  const reference = topic.reference
-  if (!reference) return undefined
-  if ('category' in reference) {
-    const category = getCategory(reference.category)
-    if (!category.articles.some(article => article.status === 'published')) return undefined
-    return { path: category.path, label: category.label, action: '查看系列' }
+export function skillResource(resource: Resource) {
+  if ('article' in resource) {
+    const article = getArticle(resource.article)
+    if (article?.status !== 'published') throw new Error('Unavailable skill article: ' + resource.article)
+    return { kind: '原文实验', path: article.path + '/' + (resource.anchor ? '#' + resource.anchor : '') }
   }
-  const article = getArticle(reference.article)
-  if (!article) throw new Error(`Unknown article for skill ${topic.id}: ${reference.article}`)
-  if (article.status !== 'published') return undefined
-  return { path: article.path, label: article.title, action: '阅读文章' }
+  if ('series' in resource) {
+    const series = getSeries(resource.series)
+    const first = series.members[0]
+    const category = first && getArticleEntry(first.path)?.category
+    if (!category) throw new Error('Empty skill series: ' + series.id)
+    return { kind: '系列', path: category.path + '/#series-' + series.id, series }
+  }
+  if ('project' in resource) return { kind: '项目', path: '/projects/#project-' + resource.project }
+  if ('spot' in resource) return { kind: '本站幕后', path: '/inside/?spot=' + resource.spot }
+  if ('item' in resource) return { kind: '实现与源码', path: '/inside/?item=' + resource.item + '#parts' }
+  return { kind: '站内体验', path: resource.demo }
+}
+
+// Guided lessons supply their own section anchors.
+export function getSkillDestination(topic: SkillTopic) {
+  const reading = topic.resources.find(resource => 'article' in resource)
+  const article = reading && getArticle(reading.article)
+  if (article?.status === 'published') return { path: article.path, label: article.title }
+}
+
+export function skillsForArticle(pathname: string) {
+  const article = getArticle(pathname)
+  if (article?.status !== 'published') return []
+  return Object.values(skillTopics).flat().filter(topic => topic.resources.some(resource =>
+    ('article' in resource && resource.article === article.path) ||
+    ('series' in resource && resource.series === article.series?.id)))
 }

@@ -1,0 +1,51 @@
+.subtitle { color: var(--color-brand); }
+.records { margin-block: var(--space-lg); font-size: var(--text-lab); overflow-wrap: anywhere; }
+.records summary { color: var(--color-brand); cursor: pointer; padding-block: var(--space-xs); }
+.records dl { margin: 0; padding: var(--space-md); border-radius: var(--radius); background: var(--color-surface); }
+.records dt { font-weight: 600; color: var(--color-bright); }
+.records dd { margin: var(--space-xs) 0 0; white-space: pre-wrap; }
+.records dd + dt { margin-top: var(--space-lg); border-top: 1px solid var(--color-border); padding-top: var(--space-md); }
+.kit {
+  margin-block: var(--space-lg);
+  padding-inline: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.kit details { border-bottom: 1px solid var(--color-border); }
+.kit summary, .kit > a {
+  padding-block: var(--space-sm);
+  color: var(--color-bright);
+  font-weight: 500;
+  cursor: pointer;
+}
+.kit summary::marker { color: var(--color-brand); }
+.kit > a { display: block; color: var(--color-brand); text-decoration: underline; text-underline-offset: .22em; }
+.kit summary:hover, .kit details[open] summary { color: var(--color-brand); }
+.kit details > p { margin: var(--space-xs) 0; }
+.kit :global(.code-block) { margin: var(--space-xs) 0 var(--space-md); }
+.kit pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.panel { display: grid; gap: var(--space-xs); grid-template-columns: minmax(0, 1fr); }
+.panel > strong { font-size: var(--text-row); }
+.votes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(2px, 1cqi, 7px);
+  margin-block: var(--space-xs);
+}
+.votes span {
+  display: flex;
+  justify-content: space-around;
+  padding-block: var(--space-xs);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-brand);
+  background: var(--color-mark);
+  color: var(--color-brand);
+}
+.result { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-xs); }
+.result strong { font-size: var(--text-section); color: var(--color-brand); }
+.panel input { margin: 0; width: 100%; min-height: 36px; accent-color: var(--color-brand); cursor: pointer; }
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xs); }
+.choices button { padding-inline: var(--space-2xs); }

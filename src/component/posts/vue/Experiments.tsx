@@ -57,7 +57,7 @@ export function Dependencies() {
     <div className="vl-note" aria-live="polite">{paused ? '现在的数据应显示 ¥' + total(data) + '。试着修改数量，再恢复通知。' :
       last ? products[last] + '变了。' + (reads(last) ? '小计读过这个值，需要重新计算。' :
         last === 'name' ? '只有问候用到昵称，小计不用重算。' : '当前用的是' + products[price] + '，小计没有订阅这个价格。') :
-        '小计只读取数量和' + products[price] + '。点一下' + (sale ? '原价' : '特价') + '试试。'}</div>
+        '这次算小计用的是数量和' + products[price] + '。点一下' + (sale ? '原价' : '特价') + '试试。'}</div>
     <button aria-pressed={paused} onClick={() => { pause(!paused); render(data); mark(undefined) }}>{paused ? '恢复通知' : '断开通知'}</button>
   </Lab>
 }

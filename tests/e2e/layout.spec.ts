@@ -53,6 +53,7 @@ test('navigation stays on one line and touch controls are reachable on a narrow 
     expect(brand.y + brand.height / 2).toBeCloseTo(nav.y + nav.height / 2, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
     if (path === '/skills/' && isMobile) {
+      await page.getByRole('button', { name: '图谱', exact: true }).click()
       const toolbar = page.getByRole('group', { name: '画布操作' })
       const buttons = toolbar.getByRole('button')
       await expect(buttons).toHaveCount(4)
@@ -106,7 +107,7 @@ test('keyboard readers can skip the header and reach every category without side
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: '技术文章' })).toBeFocused()
   const categories = page.getByRole('navigation', { name: '文章分类' }).getByRole('link')
-  await expect(categories).toHaveCount(6)
+  await expect(categories).toHaveCount(7)
   for (const link of await categories.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
@@ -129,6 +130,8 @@ test('only published articles need the reader, and formula styles follow math ac
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   expect(resources).not.toContain(reader)
   expect(resources.some(url => /\/katex-.*\.css$/.test(url))).toBe(false)
+  await page.getByRole('link', { name: /^全部 \d+ 篇/ }).click()
+  await page.getByRole('searchbox').fill('Map 与 Set')
   await page.getByRole('link', { name: /^Map 与 Set/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Map')
   await expect(page.locator('main .katex-mathml').first()).toHaveCSS('position', 'absolute')

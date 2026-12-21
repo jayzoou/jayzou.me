@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { serve } from '@hono/node-server'
 import { DefaultChatTransport, readUIMessageStream, type UIMessageChunk } from 'ai'
 import { createApp as runtimeApp } from '../src/app.js'
@@ -25,6 +28,18 @@ const app = createApp({ profile, knowledge: staticKnowledgeStore(knowledge), del
 const json = (data: unknown, headers: Record<string, string> = {}): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) })
 const messages = (query: string): PortfolioMessage[] => [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: query }] }]
 
+test('weather is public, independent of presence and optional for offline installations', async () => {
+  const reading = { sky: 'rain', at: Date.now(), daylight: true, celsius: 19, stale: false } as const
+  const site = runtimeApp({ profile, knowledge: staticKnowledgeStore(knowledge) }, { ...config, AI_USAGE_DB: ':memory:' },
+    undefined, async () => [], { weather: async () => reading })
+  const response = await site.request('/api/desk-weather?city=other')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(response.headers.get('set-cookie'), null)
+  assert.deepEqual(await response.json(), reading)
+  assert.equal((await app.request('/api/desk-weather')).status, 204)
+})
+
 async function reply(query: string, api = '/api/chat', body: Record<string, unknown> = {}, targetApp = app) {
   const transport = new DefaultChatTransport<PortfolioMessage>({
     api: `http://local${api}`, body,
@@ -44,6 +59,161 @@ async function reply(query: string, api = '/api/chat', body: Record<string, unkn
   return result
 }
 
+test('Codex status is one uncached bit for the local development API only', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'jay-presence-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const folder = join(home, 'jayzou-presence')
+  await mkdir(join(folder, 'active'), { recursive: true })
+  await writeFile(join(folder, 'enabled'), '')
+  await writeFile(join(folder, 'active', 'a'.repeat(64) + '-' + 'b'.repeat(64)), '')
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  const check = (env: NodeJS.ProcessEnv, origin = 'http://localhost:5000') => {
+    const cfg = readConfig({ CODEX_HOME: home, AI_USAGE_DB: ':memory:', AI_ENABLED: 'false',
+      ALLOWED_ORIGINS: 'http://localhost:5000,https://jayzou.me', ...env })
+    return runtimeApp(context, cfg, createFixtureService(context), async () => [])
+      .request('/api/activity', { headers: { Origin: origin } })
+  }
+  const result = await check({ NODE_ENV: 'development' })
+  assert.equal(result.headers.get('x-codex-working'), '1')
+  assert.equal(result.headers.get('cache-control'), 'private, no-store')
+  assert.equal(result.headers.has('set-cookie'), false)
+  assert.deepEqual(await result.json(), [])
+  for (const response of [await check({}), await check({ NODE_ENV: 'production' }),
+    await check({ NODE_ENV: 'development', HOST: '0.0.0.0' }),
+    await check({ NODE_ENV: 'development' }, 'https://jayzou.me')]) {
+    assert.equal(response.headers.has('x-codex-working'), false)
+  }
+})
+
+test('a long writing session exposes only a temporary stretch header and music alone cannot sustain it', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-21T12:00:00+08:00') })
+  let writing = true
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  const cfg = readConfig({ NODE_ENV: 'development', CODEX_HOME: '/nonexistent', AI_USAGE_DB: ':memory:', AI_ENABLED: 'false' })
+  const dev = runtimeApp(context, cfg, createFixtureService(context), async () => [], {
+    writing: () => writing, music: async () => ({ title: '蓝色', artist: '乐队' }),
+  })
+  let elapsed = 0
+  let response = await dev.request('/api/activity')
+  while (!response.headers.has('x-cat-stretch') && elapsed < 50 * 60) {
+    t.mock.timers.tick(15_000)
+    elapsed += 15
+    response = await dev.request('/api/activity')
+  }
+  assert.ok(elapsed >= 40 * 60)
+  assert.equal(response.headers.get('x-cat-stretch'), '1')
+  assert.deepEqual(await response.json(), [])
+  const remote = await dev.request('/api/activity', { headers: { 'x-activity-public': '1' } })
+  assert.equal(remote.headers.has('x-cat-stretch'), false)
+  writing = false
+  const music = await dev.request('/api/activity')
+  assert.ok(music.headers.has('x-netease-track'))
+  assert.equal(music.headers.has('x-cat-stretch'), false)
+})
+
+test('only local development readers can request music, writing and testing, independently of Codex hooks', async () => {
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  let samples = 0
+  const track = { title: '蓝色', artist: '乐队' }
+  const cfg = readConfig({ NODE_ENV: 'development', CODEX_HOME: '/nonexistent', AI_USAGE_DB: ':memory:',
+    AI_ENABLED: 'false', ALLOWED_ORIGINS: 'http://localhost:5000,https://jayzou.me' })
+  const dev = runtimeApp(context, cfg, createFixtureService(context), async () => [], {
+    music: async () => { samples++; return track }, writing: () => { samples++; return true },
+    testing: async () => { samples++; return true },
+  })
+  for (const response of [
+    await dev.request('/api/activity', { headers: { Origin: 'https://jayzou.me' } }),
+    await dev.request('/api/activity', { headers: { 'x-activity-public': '1' } }),
+    await dev.request('http://example.com/api/activity'),
+  ]) {
+    assert.equal(response.headers.has('x-netease-track'), false)
+    assert.equal(response.headers.has('x-blog-writing'), false)
+    assert.equal(response.headers.has('x-desk-task'), false)
+  }
+  assert.equal(samples, 0)
+  const local = await dev.request('/api/activity', { headers: { Origin: 'http://localhost:5000' } })
+  assert.deepEqual(JSON.parse(decodeURIComponent(local.headers.get('x-netease-track') ?? '')), track)
+  assert.equal(local.headers.get('x-codex-working'), '0')
+  assert.equal(local.headers.get('x-blog-writing'), '1')
+  assert.equal(local.headers.get('x-desk-task'), 'testing')
+  assert.equal(samples, 3)
+  assert.equal(local.headers.get('cache-control'), 'private, no-store')
+  assert.deepEqual(await local.json(), [])
+})
+
+test('cat poses stay on loopback, carry no idle time and yield to a live task', async () => {
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  const cfg = readConfig({ NODE_ENV: 'development', CODEX_HOME: '/nonexistent', AI_USAGE_DB: ':memory:', AI_ENABLED: 'false' })
+  let calls = 0
+  let testing = false
+  const api = runtimeApp(context, cfg, createFixtureService(context), async () => [], {
+    rest: async busy => { calls++; return busy ? undefined : 'nap' },
+    testing: async () => testing,
+  })
+  const remote = await api.request('/api/activity', { headers: { 'x-activity-public': '1' } })
+  assert.equal(remote.headers.has('x-cat-pose'), false)
+  assert.equal(calls, 0)
+  const local = await api.request('/api/activity')
+  assert.equal(local.headers.get('x-cat-pose'), 'nap')
+  assert.equal(local.headers.get('cache-control'), 'private, no-store')
+  assert.deepEqual(await local.json(), [])
+  testing = true
+  const active = await api.request('/api/activity')
+  assert.equal(active.headers.has('x-cat-pose'), false)
+  assert.equal(active.headers.get('x-desk-task'), 'testing')
+})
+
+test('one live subscription follows local activity and keeps shared and production streams public', { timeout: 8000 }, async t => {
+  const home = await mkdtemp(join(tmpdir(), 'jay-stream-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const folder = join(home, 'jayzou-presence')
+  const marker = join(folder, 'active', 'a'.repeat(64) + '-' + 'b'.repeat(64))
+  await mkdir(join(folder, 'active'), { recursive: true })
+  await writeFile(join(folder, 'enabled'), '')
+  const context = { profile, knowledge: staticKnowledgeStore(knowledge), delayMs: 0 }
+  const server = (mode: string) => runtimeApp(context, readConfig({
+    CODEX_HOME: home, NODE_ENV: mode, AI_ENABLED: 'false', AI_USAGE_DB: ':memory:',
+    ALLOWED_ORIGINS: 'http://localhost:5000,https://jayzou.me',
+  }), createFixtureService(context), async () => [])
+  const dev = server('development')
+  const connection = new AbortController()
+  const deadline = setTimeout(() => connection.abort(), 7000)
+  t.after(() => clearTimeout(deadline))
+  async function subscribe(target: typeof dev, headers: Record<string, string>) {
+    const response = await target.request('/api/activity', {
+      signal: connection.signal, headers: { Accept: 'text/event-stream', ...headers },
+    })
+    assert.match(response.headers.get('content-type') ?? '', /^text\/event-stream/)
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/)
+    assert.equal(response.headers.has('set-cookie'), false)
+    assert.equal(response.headers.has('x-codex-working'), false)
+    assert.ok(response.body)
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    t.after(() => reader.cancel())
+    return async () => {
+      const result = await reader.read()
+      return result.value ?? 'closed'
+    }
+  }
+  const read = await subscribe(dev, { Origin: 'http://localhost:5000' })
+  assert.match(await read(), /^:/)
+  assert.equal(await read(), 'data: {"projects":[]}\n\n')
+  assert.equal(await read(), 'data: {"working":false}\n\n')
+  await writeFile(marker, '')
+  assert.equal(await read(), 'data: {"working":true}\n\n')
+  const publicEvents = []
+  for (const next of [await subscribe(dev, { Origin: 'https://jayzou.me' }),
+    await subscribe(dev, { 'x-activity-public': '1' }), await subscribe(server('production'), {})]) {
+    const first = await next()
+    assert.equal(first.startsWith(':') ? await next() : first, 'data: {"projects":[]}\n\n')
+    publicEvents.push(next())
+  }
+  await rm(marker)
+  assert.equal(await Promise.race([read(), ...publicEvents]), 'data: {"working":false}\n\n')
+  connection.abort()
+  assert.deepEqual(await Promise.all([...publicEvents, read()]), ['closed', 'closed', 'closed', 'closed'])
+})
+
 test('health and origin policy are explicit', async () => {
   const response = await app.request('/health', { headers: { Origin: 'http://localhost:5000' } })
   assert.equal(response.status, 200)
@@ -57,6 +227,7 @@ test('article exercise help accepts a known question and checks its published so
   const request = { exercise: 'order', action: 'hint', messages: messages('我以为 C 在 B 前') }
   assert.equal((await app.request(api, json(request))).status, 404)
   assert.equal((await app.request(api, json({ ...request, exercise: 'unknown' }))).status, 400)
+  assert.equal((await app.request(api, json({ ...request, action: 'unknown' }))).status, 400)
   assert.equal((await app.request(api, json({ ...request, messages: messages('答'.repeat(601)) }))).status, 400)
   const source = {
     path: eventLoopPath, title: '事件循环', category: 'JS 核心', description: '浏览器事件循环',

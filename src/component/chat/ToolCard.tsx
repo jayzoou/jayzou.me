@@ -32,7 +32,7 @@ const renderers: Record<string, ToolRenderer> = {
     return <section className="ai-card" aria-label={labels[section]}>
       <strong>{profile.name} · {labels[section]}</strong>
       {section === 'overview' ? <p>{profile.intro}</p> : items.length ? <ul>{items.map(item => <li key={item}>{item}</li>)}</ul> : <p>这部分履历尚未配置，暂时无法提供具体信息。</p>}
-      <div className="ai-card-links">{profile.links.map(link => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
+      <div className="ai-card-links">{section === 'overview' && <Link to="/skills/">查看技能图谱 →</Link>}{profile.links.map(link => <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div>
     </section>
   },
   'tool-recommendArticles': (part, pending, onReference, index, onStudy) => {

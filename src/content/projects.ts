@@ -24,11 +24,15 @@ const webProbe = {
   links: [github('jayzoou/WebProbe/blob/main/docs/v3-release-quality.md', '发布流程'), github('jayzoou/WebProbe')],
 } as const satisfies Project
 
-const englishWorkbench = {
-  id: 'sentence-workbench',
-  title: '句间',
-  description: '练习英文回译和写作，逐条接受 AI 批注，随时回看上一稿。',
-  links: [github('jayzoou/learn-english-with-ai')],
+const assetTally = {
+  id: 'assettally',
+  title: 'AssetTally',
+  description: '在 Vite 构建时优化图片和加载顺序，用浏览器对比下载量和首屏耗时。',
+  links: [
+    { label: '官网', href: 'https://jayzoou.github.io/AssetTally/zh/', primary: true },
+    github('jayzoou/AssetTally'),
+    npmPackage('assettally'),
+  ],
 } as const satisfies Project
 
 export const sidePages = {
@@ -43,7 +47,8 @@ export const sidePages = {
 } as const satisfies Project
 
 export const siteMigration = github('jayzoou/jayzou.me/blob/main/docs/sidepages-migration.md', '本站迁移实测')
-export const featuredProjects = [webProbe, englishWorkbench, sidePages] as const
+export const assetBenchmark = github('jayzoou/jayzou.me/blob/main/docs/assettally.md', '本站优化实测')
+export const featuredProjects = [webProbe, sidePages, assetTally] as const
 
 export const projectGroups: readonly { id: string; title: string; projects: readonly Project[] }[] = [
   {
@@ -60,6 +65,12 @@ export const projectGroups: readonly { id: string; title: string; projects: read
           github('jayzoou/jayzou.me/tree/main/src', '前端源码'),
           github('jayzoou/jayzou.me/tree/main/server', '后端源码'),
         ],
+      },
+      {
+        id: 'sentence-workbench',
+        title: '句间',
+        description: '练习英文回译和写作，逐条接受 AI 批注，随时回看上一稿。',
+        links: [github('jayzoou/learn-english-with-ai')],
       },
       {
         id: 'asklol',

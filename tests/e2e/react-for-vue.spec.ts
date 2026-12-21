@@ -38,6 +38,7 @@ test('enter from Vue, run the two counters, and apply the fix to a response', as
   await page.goto('/posts/vue/#heading-5')
   await page.getByRole('link', { name: '把这笔订单交给 React 试试' }).click()
   await expect(page).toHaveURL(path + '#heading-1')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('会 Vue，怎么写 React？')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me' + path)
   await expect(page.locator('main h2')).toHaveCount(7)

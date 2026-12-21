@@ -3,6 +3,7 @@ import { expect, test } from './fixtures'
 
 const base = '/posts/algorithm/'
 const url = base + 'algorithm_analysis/'
+const title = '从四条订单看时间复杂度'
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
 async function press(lab: Locator | Page, ...names: string[]) {
@@ -12,7 +13,7 @@ async function press(lab: Locator | Page, ...names: string[]) {
 async function open(page: Page, href = url) {
   await page.goto(href)
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('算法的底层逻辑')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
 }
 
 test.afterEach(async ({ page }) => {
@@ -53,10 +54,14 @@ test('run, pause and inspect a comparison, then change only the inputs and reuse
 test('the growth comparison distinguishes input dimensions, scaling and maintenance costs', async ({ page }) => {
   await open(page)
   const scale = region(page, '放大订单和商品表')
+  await press(scale, '8')
+  await expect(scale.getByRole('status')).toContainText('每件一次36')
+  await press(scale, '三角形有多少格？')
+  await expect(scale.getByRole('img')).toHaveAccessibleName('两个相同的阶梯拼成 8 行 9 列')
+  await expect(scale).toContainText('8 × 9 ÷ 2 = 36')
   await scale.getByRole('slider').press('End')
   await expect(scale.getByRole('status')).toContainText('50,005,000')
   await expect(scale.getByRole('status')).toContainText('100,000,000')
-  await press(scale, '三角形有多少格？')
   await expect(scale).toContainText('10,000 × 10,001 ÷ 2 = 50,005,000')
   const bars = region(page, '工作量翻几倍')
   await press(bars, '数据 ×10')
@@ -85,13 +90,17 @@ test('the problem map reaches all thirteen independent experiments and the menu 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('算法实验室')
   const map = page.getByRole('navigation', { name: '算法全景图' })
   const search = page.getByRole('searchbox')
-  const intro = page.getByRole('link', { name: /算法的底层逻辑/ })
+  const intro = page.getByRole('link', { name: title })
   await search.fill('双指针')
   await expect(map.getByRole('link', { name: /数组去重/ })).toBeVisible()
   await search.fill('渐近记号')
   await expect(intro).toBeVisible()
   await expect(map).toBeHidden()
+  await search.fill('算法的底层逻辑')
+  await expect(intro).toBeVisible()
   await search.fill('')
+  await expect(intro).toBeHidden()
+  await page.getByText(/选读 · 算法分析/).click()
   await expect(intro).toHaveAttribute('href', url)
   await expect(map.getByRole('link')).toHaveCount(2)
   await press(map,'展开全部')
@@ -99,7 +108,7 @@ test('the problem map reaches all thirteen independent experiments and the menu 
   const paths = await map.getByRole('link').evaluateAll(links => links.map(a => a.getAttribute('href')))
   expect(new Set(paths).size).toBe(13)
   await intro.click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('算法的底层逻辑')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
   await page.getByRole('link', { name: '算法全景图 ↓' }).click()
   await expect(page.locator('#heading-26')).toBeInViewport()
   await map.getByRole('button', { name: /留下候选/ }).click()
@@ -123,6 +132,7 @@ test('lab map pauses playback, stays on the current branch and lets readers chan
   const trigger = page.getByRole('button', { name: '全景图', exact: true })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: '算法全景图' })
+  await expect(dialog.getByRole('link', { name: title })).toHaveAttribute('href', url)
   await expect(dialog.getByRole('link', { name: /双指针/ })).toHaveAttribute('aria-current', 'page')
   await expect(dialog.getByRole('button', { name: /避免重算/ })).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')

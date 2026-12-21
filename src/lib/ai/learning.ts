@@ -26,7 +26,9 @@ export function stepsFor(plan: Study): Step[] {
     steps.push({ article, relation, reason, task: task?.[2] ?? article.description,
       anchor: task ? 'heading-' + task[plan.practice ? 1 : 0] : '' })
   }
-  const series = getArticleEntry(target.path)?.category.articles.filter(a => a.status === 'published') ?? []
+  const category = getArticleEntry(target.path)?.category
+  const series = category?.articles.filter(a => a.status === 'published'
+    && (!category.supplement || a.series?.id === target.series?.id)) ?? []
   const position = series.indexOf(target)
   if (plan.level === 'beginner' && limit > 1 && !plan.practice) {
     const edge = bridges.find(([from, to]) => to === slug(target.path)

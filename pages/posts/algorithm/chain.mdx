@@ -4,7 +4,7 @@ import LruCache from '../../../src/component/posts/algorithm/LruCache'
 import Links from '../../../src/component/posts/algorithm/Links'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
-# 链表与 LRU
+# 用 Map 和双向链表实现 LRU 缓存
 
 <LabPage>
 
@@ -29,11 +29,11 @@ function put(key, value) {
 
 </LruCache>
 
-小店只缓存三件商品，已经按顺序存了 A、B、C。刚刚又看了一次 A，现在想把 D 也放进去。两种策略都只做一件事，删掉最左边的商品。**差别在于读 A 时，要不要把它挪到最右边。**
+小店的缓存只放得下三件商品。按顺序存入 A、B、C，顾客又看了一眼 A，接着点开 D。两边都要删掉最左边的商品给 D 腾地方。**留意刚才读 A 的那一步，只有一边把 A 挪到了最右边。**
 
-<Heading2 id="challenge-chain">刚用过的也被淘汰了</Heading2>
+<Heading2 id="challenge-chain">按进入顺序淘汰，刚读过的 A 也得走</Heading2>
 
-按进入顺序，最先来的 A 先离开。这就是 FIFO。按最近使用顺序，读完 A，队伍变成 B、C、A。最左边是最久没用的 B，轮到它离开。
+FIFO 按进入顺序淘汰。读 A 不改变队伍，存 D 时就轮到 A 离开。按最近使用顺序，读完 A，队伍变成 B、C、A。最左边是最久没用的 B，轮到它离开。
 
 每次淘汰最久没有使用的一项，叫作 LRU。哪怕 B 昨天被读了一百次，只要它最后一次被读的时间最早，还是会被淘汰。**最近用过和经常用是两个问题。**
 
@@ -41,7 +41,7 @@ JavaScript 的 `Map` 会记住插入顺序。只更新已有的键，它还留�
 
 <Heading2 id="heading-2">把中间的 B 挪到最后</Heading2>
 
-在数组 A、B、C、D 中抽走 B，C 和 D 都得往前挪一格。如果 B 后面有一万项，就得挪一万项。能不能只让 A 和 C 直接连起来？
+同样是 A、B、C，这回读的是 B。按最近使用顺序，读完应该变成 A、C、B。把三个编号紧挨着存在数组里，抽走 B，要把 C 往前挪一格才能填上空位。假如 B 后面有一万项，保持原有顺序就得挪一万项。能不能只让 A 和 C 直接连起来？
 
 <Links>
 
@@ -71,6 +71,8 @@ function append(node, tail) {
 用两个固定的空节点 `head` 和 `tail` 夹住商品。这样即使摘的是第一件，也有前一位可以接手。再把 B 接到 C 和新端之间，原来的 A、C 都不用搬家。
 
 **已经拿到节点**时，摘下、接回只改固定几个引用，花 $O(1)$ 时间。如果还要从头找 B，最坏要走完整条链。所以让 [Map](/posts/algorithm/hash/) 按编号保存节点本身，链表只管维护顺序。
+
+再读 B，`Map` 找到的还是刚才那个节点。它和谁相邻变了，节点本身没变，索引自然不用改。要是存数组下标，B 和 C 的下标就都得更新。
 
 <details className="al-extra">
 <summary>把 Map 和双向链表接成完整缓存</summary>
@@ -119,7 +121,7 @@ function makeCache(capacity) {
 
 按 Map 平均常数成本估算，读写平均都是 $O(1)$。容量为 $k$ 时，索引和节点占用 $O(k)$ 空间。
 
-<Heading2 id="comparison-chain">同样存 D，谁还能读到 A？</Heading2>
+<Heading2 id="comparison-chain">存入 D 之后，再读一次 A</Heading2>
 
 | 同一组操作 | 按进入顺序 | 按最近使用 |
 | --- | --- | --- |
@@ -130,14 +132,14 @@ function makeCache(capacity) {
 
 <Heading2 id="heading-3">只读一次，顺序也要变吗？</Heading2>
 
-第一次读 A，两边都能拿到值。把更新顺序的操作删掉，光检查这次读取看不出问题。等到缓存满了再存 D，刚读过的 A 就会消失。
+第一次读 A，两种策略都命中，光核对返回值看不出差别。等存入 D 再读 A，才能检验上一次读取有没有更新顺序。
 
 换成先读 C。它本来就在最右边，读完也不用改变顺序，两边这次都淘汰 A。也可以选「自由操作」，试试连续存两次同一件商品。更新已有键不会多占一个位置。
 
-<Heading2 id="heading-4">等到缓存满了，才知道谁该留下</Heading2>
+<Heading2 id="heading-4">淘汰策略要看接下来的访问顺序</Heading2>
 
-LRU 假设近期访问过的内容更可能再用到。若下一次恰好要读 B，这次反倒是 FIFO 命中。淘汰策略是否合适，取决于接下来的访问习惯。
+LRU 假设近期访问过的内容更可能再用到。刚才存入 D，LRU 留下了 A，FIFO 留下了 B。下一次要是读 B，命中的反倒是 FIFO。
 
-<Takeaway answers={['缓存满了，快速找到最久没用的一项','命中和写入都要更新最近使用顺序','遍历找节点，以及搬动后面的元素','保存索引和前后引用，并保持两者一致']} next="stack_advanced" question="如果只留下还在等升温的日期，一天能解决几天的等待？" />
+<Takeaway items={[['读到 A','用 Map 找到节点，把它移到最近使用的一端。'],['更新 A','改掉原节点的值，也要更新位置。'],['满了再存 D','从另一端移走最久没用的节点，在 Map 中删掉对应的键。']]} next="stack_advanced" />
 
 </LabPage>

@@ -13,9 +13,9 @@ test('the combined article includes anchored explanations and worked answers in 
   const response = await request.get(path)
   expect(response.ok()).toBe(true)
   const body = await response.text()
-  expect(body).toContain('简明JavaScript')
+  expect(body).toContain('简明 JavaScript')
   expect(body).toContain('A → B → C → D → F → E')
-  for (let index = 0; index <= 23; index++) expect(body).toContain(`id="heading-${index}"`)
+  for (let index = 0; index <= 25; index++) expect(body).toContain(`id="heading-${index}"`)
 })
 
 test('readers can predict, step through and run the two browser queues', async ({ page }, testInfo) => {

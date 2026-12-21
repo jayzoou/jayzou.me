@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { skillDirections } from '../../content/skillDirections'
-import { skillTopics } from '../../content/skills'
+import { featuredSkills, skillTopics } from '../../content/skills'
 import { skillsPath } from '../../lib/pageRoutes'
 import { skillCurve } from '../../lib/skillCurve'
 import { useExploreTarget } from '../../lib/explore/targets'
 import styles from './SkillPreview.module.css'
-
-const previewLimit = 3
 
 function branchPaths(origin: DOMRect, cards: DOMRect[], frame: DOMRect) {
   const [first, second] = cards
@@ -79,17 +77,18 @@ export default function SkillPreview() {
     </Link>
     <ul className={styles.directions} ref={directions}>
       {skillDirections.map((direction, index) => {
-        const topics = skillTopics[direction.id]
+        const topics = featuredSkills(direction.id)
+        const extra = skillTopics[direction.id].length - topics.length
         const branchUrl = `${skillsPath}?skill=${direction.id}`
         return <li key={direction.id} className={styles.branch} data-direction={direction.id}>
           {paths[index] && <span aria-hidden="true" className={styles.arrivalBorder} />}
           <Link className={styles.direction} to={branchUrl}>{direction.label}<span aria-hidden="true">→</span></Link>
           <ul className={styles.topics} aria-label={`${direction.label}技能预览`}>
-            {topics.slice(0, previewLimit).map(topic => <li key={topic.id}>
+            {topics.map(topic => <li key={topic.id}>
               <Link className={styles.topic} to={`${skillsPath}?skill=${topic.id}`}>{topic.label}</Link>
             </li>)}
-            {topics.length > previewLimit && <li>
-              <Link className={styles.topic} to={branchUrl} aria-label={`查看全部${direction.label}技能`}>...</Link>
+            {extra > 0 && <li>
+              <Link className={styles.topic} to={branchUrl} aria-label={`查看全部${direction.label}技能`}>+{extra}</Link>
             </li>}
           </ul>
         </li>

@@ -1,9 +1,9 @@
-import { BookOpen, Maximize, Minus, Plus } from 'lucide-react'
+import { Maximize, Minus, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import Button from '../ui/Button'
 import { siteMetadata } from '../../content/catalog'
 import type { SkillDirection } from '../../content/skillDirections'
-import { getSkillDestination, type SkillTopic } from '../../content/skills'
+import { skillTopics, type SkillTopic } from '../../content/skills'
 import { curve, getSkillLayout, type Point, type Size } from '../../lib/skillLayout'
 import { useSkillCamera } from './useSkillCamera'
 import { useExploreTarget } from '../../lib/explore/targets'
@@ -25,7 +25,7 @@ function SkillConnections({ layout, size, direction, topic }: {
     {compact && lowerBranch && <path d={`M0 ${root.y} V${lowerBranch.y - 18}`} />}
     {branches.map(branch => {
       const from = compact && branch.lower ? { x: 0, y: branch.y - 18 } : root
-      return <path key={branch.id} data-direction={branch.id} data-active={branch.id === direction?.id || undefined}
+      return <path key={branch.id} data-direction={branch.id} data-active={branch.id === direction?.id || (topic && branch.topics.some(item => item.id === topic.id)) || undefined}
         d={curve(from, branch, compact)} />
     })}
     {branches.map(branch => {
@@ -89,7 +89,7 @@ export default function SkillCanvas({ viewport, direction, topic, select }: {
     </div>
     <div className={styles.stage} ref={viewport} role="region" aria-label="技能图谱画布" aria-describedby="skill-map-controls"
       style={compact ? { height: bounds.bottom - bounds.top + 36 } : undefined}
-      tabIndex={0} data-touch-pan={touchPan || undefined} data-overview={!direction || undefined}
+      tabIndex={0} data-touch-pan={touchPan || undefined}
       onPointerDown={camera.pointerDown} onPointerMove={camera.pointerMove} onPointerUp={camera.pointerEnd}
       onPointerCancel={camera.pointerEnd} onLostPointerCapture={camera.pointerEnd}
       onClickCapture={event => {
@@ -117,23 +117,22 @@ export default function SkillCanvas({ viewport, direction, topic, select }: {
         <SkillConnections layout={layout} size={size} direction={direction} topic={topic} />
         <span className={styles.root} style={boxStyle(layout.root)}>{siteMetadata.name}</span>
         {layout.branches.map(branch => <button type="button" className={styles.branch} key={branch.id}
-          style={boxStyle(branch)} data-direction={branch.id} aria-expanded={branch.topics.length > 0}
+          style={boxStyle(branch)} data-direction={branch.id} aria-expanded={direction?.id === branch.id} aria-label={branch.label}
           aria-pressed={direction?.id === branch.id}
           onClick={() => select(direction?.id === branch.id ? undefined : branch.id)}>
-          {branch.label}
+          {branch.label}<span>{skillTopics[branch.id].length}</span>
         </button>)}
         {layout.branches.flatMap(branch => branch.topics.map((item, index) => {
-          const destination = getSkillDestination(item)
           const style = {
             ...boxStyle(item),
             '--open-x': `${(branch.x - item.x) * .18}px`,
             '--open-y': `${(branch.y - item.y) * .18}px`,
             animationDelay: `${Math.min(index, 6) * 24}ms`,
           }
-          return <button type="button" className={styles.topic} key={item.id} data-direction={branch.id}
+          return <button type="button" className={styles.topic} key={item.id} data-direction={branch.id} data-skill={item.id}
             style={style}
             aria-pressed={item.id === topic?.id} onClick={() => select(item.id)}>
-            {item.label}{destination && <BookOpen className={styles.topicMark} size={14} aria-hidden />}
+            {item.label}
           </button>
         }))}
       </div>

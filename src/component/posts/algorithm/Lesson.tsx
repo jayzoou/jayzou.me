@@ -10,6 +10,7 @@ import { mapOpen, type usePlayer } from './usePlayer'
 import './experiments.css'
 
 const category = getCategory('algorithm')
+const overview = category.articles.find(a => a.status === 'published' && !a.experiment && !a.series)
 
 export function LabPage({ children }: { children: ReactNode }) {
   const [open, set] = useState(false)
@@ -19,7 +20,7 @@ export function LabPage({ children }: { children: ReactNode }) {
       {open && <LessonMap title="算法全景图" dismiss={() => set(false)}>
         <div className="map-links">
           <Link to={category.path + '/'}>{category.page?.title ?? category.label}</Link>
-          <Link to={category.articles[0].path + '/'}>回到总纲</Link>
+          {overview && <Link to={overview.path + '/'}>{overview.title}</Link>}
         </div>
         <Panorama modal />
       </LessonMap>}
@@ -61,13 +62,13 @@ export function Aliases({ ids }: { ids: number[] }) {
   return <>{ids.map(id => <span className="al-anchor" id={'heading-'+id} key={id}/>)}</>
 }
 
-export function Takeaway({ answers, next, question }: { answers: string[]; next: string; question: string }) {
+export function Takeaway({ items, next }: { items: [string, string][]; next: string }) {
   const article = category.articles.find(a => a.path.endsWith('/'+next))
   return <>
-    <dl className="ax-recap">{['要解决什么', '前提是什么', '省掉了什么', '付出的代价'].map((label,i) =>
-      <div key={label}><dt>{label}</dt><dd>{answers[i]}</dd></div>)}</dl>
+    <dl className="ax-recap">{items.map(([label, value]) =>
+      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {article && <Link className="ax-next" to={article.path+(article.experiment ? '/' : '/#heading-26')}>
-      <span>{article.experiment ? '换个问题 · '+article.experiment.method : article.title} ↗</span>{question}
+      <span>{article.experiment ? '换个问题 · '+article.experiment.method : '回到算法全景图'} ↗</span>{article.title}
     </Link>}
   </>
 }

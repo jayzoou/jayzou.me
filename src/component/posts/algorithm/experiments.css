@@ -11,7 +11,14 @@
 @media (max-width: 640px) and (max-height: 740px) {
   .prose:has(> .ax-recap) { padding-top: var(--space-2xs); }
   .prose:has(> .ax-recap) > .article-category:has(+ h1) { float: left; margin: 0 var(--space-sm) 0 0; }
-  .prose:has(> .ax-recap) > h1 { display: flex; align-items: center; min-height: var(--control-height); }
+  .prose:has(> .ax-recap) > h1 {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+    font-size: clamp(var(--text-section), 7vw, var(--text-title));
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 }
 @media (max-width: 360px) {
   .prose:has(> .ax-recap) .ax-sales { height: 132px; }

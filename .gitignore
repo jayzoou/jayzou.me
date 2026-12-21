@@ -12,3 +12,4 @@ test-results/
 !.env.example
 
 .ai-usage.sqlite*
+.desk-cat.sqlite*

@@ -11,7 +11,7 @@ import type { ExploreRequest } from '../../lib/explore/entry'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { features, type Feature, type FeatureId } from '../../../shared/explore/features'
-import { getSkillDestination, skillTopics } from '../../content/skills'
+import { skillsForArticle } from '../../content/skills'
 import { askPath, normalizeRoute, skillsPath } from '../../lib/pageRoutes'
 import { createExperiment } from '../../lib/explore/experiment'
 import { targets, type Target, type Readings } from '../../lib/explore/targets'
@@ -117,8 +117,7 @@ function FeatureList({ mounted, choose, guide, inspect, article, close }: { clos
   const path = normalizeRoute(pathname)
   const assistant = path === normalizeRoute(askPath)
   const post = getArticle(pathname)
-  const topic = Object.values(skillTopics).flat().find(t => t.reference && 'article' in t.reference &&
-    normalizeRoute(t.reference.article) === normalizeRoute(pathname) && getSkillDestination(t))
+  const topics = skillsForArticle(pathname)
   const here = post?.status === 'published'
   const inside = assistant ? { to: '/inside/?spot=stream', title: '阿橘是怎么回答问题的？' }
     : here ? { to: '/inside/?spot=highlight', title: '这样的文章是怎么做的？' }
@@ -147,7 +146,7 @@ function FeatureList({ mounted, choose, guide, inspect, article, close }: { clos
     </button>
     {here && articleEntry}
     {assistant && chatEntry}
-    {topic && <Link to={skillsPath + '?skill=' + topic.id}>在技能图谱中查看 {topic.label} →</Link>}
+    {topics.map(topic => <Link key={topic.id} to={skillsPath + '?skill=' + topic.id}>在技能图谱中查看 {topic.label} →</Link>)}
     {features.map((feature, index) => {
       const instances = mounted.filter(t => t.feature === feature.id)
       return <div key={feature.id}>

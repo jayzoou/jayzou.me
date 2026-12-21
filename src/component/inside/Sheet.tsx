@@ -20,7 +20,7 @@ export default function Sheet({ title, close, children }: {
     onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === e.currentTarget) close() }}>
     <div>
-      <header><h2>{title}</h2><button type="button" aria-label="关闭" onClick={close}><X size={19}/></button></header>
+      <header><h2>{title}</h2><button className={s.tool} type="button" aria-label="关闭" onClick={close}><X size={19}/></button></header>
       {children}
     </div>
   </dialog>

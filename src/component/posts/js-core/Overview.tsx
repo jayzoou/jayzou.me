@@ -89,7 +89,7 @@ export function FurtherReading({ children }: { children: ReactNode }) {
   }, [hash])
   return <div className="js-more" ref={group}>
     <div className="js-between" data-knowledge-exclude="">
-      <strong>选读 · 照相馆里的四个问题</strong>
+      <strong>选读 · 再往下看</strong>
       <MapLink />
     </div>
     {children}

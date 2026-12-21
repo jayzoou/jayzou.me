@@ -135,7 +135,7 @@ test('the three tutorials open their stage and return to the same passage', asyn
     const entry = page.getByRole('link', { name: new RegExp(text) })
     await entry.scrollIntoViewIfNeeded()
     await entry.click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('一次点击是怎样变成画面的')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('一次点击后的三个时刻')
     await expect(page.getByRole('status').filter({ hasText: moment })).toBeInViewport()
     await press(page, '返回 ' + back + ' 教程')
     await expect(page).toHaveURL('/posts/' + path)

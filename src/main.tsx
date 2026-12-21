@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom'
-import Layout from './component/Layout'
+import Layout, { NavigationStatus } from './component/Layout'
 import { NotFound, RouteError } from './component/RouteFallback'
 import { getArticleEntry } from './content/catalog'
 import { normalizeRoute, pagePathToRoute } from './lib/pageRoutes'
@@ -38,7 +38,7 @@ export function createSite(path: string, Page?: ComponentType, reader?: Reader) 
   const children = import.meta.env.SSR ? (initial ? [initial] : []) : browserRoutes(path, initial)
   const routes = [{
     path: '/', element: <Layout />, errorElement: <RouteError />, children,
-    hydrateFallbackElement: import.meta.env.DEV ? <p>正在打开页面…</p> : undefined,
+    hydrateFallbackElement: import.meta.env.DEV ? <NavigationStatus loadingPath={path} /> : undefined,
   }]
   const router = import.meta.env.SSR
     ? createMemoryRouter(routes, { initialEntries: [path] })

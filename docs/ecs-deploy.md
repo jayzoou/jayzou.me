@@ -31,6 +31,8 @@ sudo systemctl enable --now jayzou-api-deploy.timer
 
 ## 验收、暂停与回滚
 
+首页「正在部署」来自主机上安装的 `/usr/local/sbin/deploy-jayzou-api`。已有主机需按上面的安装步骤更新这个脚本。新脚本在持有发布锁、准备安装运行依赖后到切换、健康检查或回滚结束期间维护空文件 `/srv/jayzou/.deploying`。确认 API 账号能查看此文件的元数据即可，无需赋予写权限。标记读写失败不阻断发布。单独运行 `--check` 或等待静态站更新时不会产生标记。
+
 - GitHub 的检查结论与生产部署结论分别在 Actions 和 `sudo journalctl -u jayzou-api-deploy.service` 查看。成功切换后可请求 `https://myapi.jayzou.me/health`，并用浏览器验证一次真实聊天。
 - 下载或校验失败时，生产链接仍指向当前版本。部署通过原脚本安装运行依赖并原子切换 `current`，检查本机健康和 Nginx 的 HTTPS 状态。新版启动失败或健康检查不符时，原脚本恢复上一版链接并重启旧服务。ECS 在切换前记录工作流运行编号。同次失败切换不会被 timer 反复尝试。需要重试时使用 Project checks → Run workflow，选 main 生成一个新的检查运行。
 - 暂停自动发布可运行 `sudo systemctl disable --now jayzou-api-deploy.timer`。这会取消后续定时触发。查看本次 oneshot 是否仍在运行可用 `sudo systemctl status jayzou-api-deploy.service`。

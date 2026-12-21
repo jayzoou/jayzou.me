@@ -35,6 +35,7 @@ export const knowledgeSchema = z.object({
   version: z.string().min(1),
   articles: z.array(z.object({
     path: localPath, title: text, description: z.string().max(4000), category: text,
+    featuredOrder: z.number().optional(),
     activities: z.array(activitySchema).optional(),
     sections: z.array(z.object({ anchor: z.string().regex(/^[\w-]*$/), heading: text, text: z.string().max(30000) })),
   })),

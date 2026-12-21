@@ -4,19 +4,51 @@
 
 ## 首页与全部文章
 
-[首页](/)展示三篇精选，点精选右侧的篇数或导航栏「文章」进入[文章索引](/posts/)。索引按分类收录已发布文章，包括单页教程。点分类缩小范围，输入关键词查找标题、摘要、分类或算法实验条件。多个词用空格分隔，例如[在算法中查找订单与发货](/posts/?category=algorithm&q=订单+发货)。筛选条件保存在网址中，可以刷新或分享。
+点首页问候语旁的[问阿橘](/ask/)，可以找文章、了解 Jay 的技术背景，或看看他做过的项目。选一个快捷问题会先填入草稿，确认发送后才会提问。读完精选文章列表，也可以从页底进入同一个对话。
+
+在首页点阿橘或「摸一摸」可以摸头，点「喂鱼干」可以给它一条小鱼干。第一次摸头或喂鱼时，阿橘会告诉你是第几个这么做的人。再做同一个动作，它会说出最新的累计人数。两种动作各自按浏览器里的随机标识去重，首次互动时才保存标识。换浏览器或清除站点数据后可能重复计算。开启站内临时对话或无法保存标识时，阿橘只在本机回应。详见[互动与计数](./docs/architecture.md#首页阿橘互动)。
+
+点工作台右侧的标题或箭头展开[最近动态](/#activity)，再点「查看动态时间线」进入[独立时间线](/activity/)。首页最多展示五条。时间线按北京时间倒序排列，可以筛选[文章](/activity/?source=articles)和 [GitHub](/activity/?source=github)，从文章返回时保留筛选和阅读位置。每篇文章和每个项目各展示最近一次变动。
+
+文章日期来自已发布正文的 Git 提交，随站点构建更新，可能早于上线。博客 API 缓存公开 GitHub 动态约五分钟，获取新数据后直接推送到已打开的页面。GitHub 数据可能延迟，不需要令牌。接口暂时不可用时，静态页面仍能浏览文章。
+
+本机开发时，首页和时间线上的阿橘会随 Codex 状态开始或停止敲键盘。默认只在本机显示，历史里不留记录。系统开启减少动态效果后只切换状态提示。在 macOS 上运行一次 `npm run codex:presence`，然后在 Codex CLI 的 `/hooks` 中核对并信任指向 `jayzou-presence/report.mjs` 的五项用户级 Hook。所有项目共用。按下文配置开发环境并运行 `npm run dev`，打开本机首页即可。可用 `npm run codex:presence -- --remove` 取消注册。详见[本机 Codex 工作状态](./docs/architecture.md#本机-codex-工作状态)。
+
+首页阿橘的房间按北京时间、节假日和深圳天气变换窗景。运行 `npm run dev`，在终端显示的本机地址后加 `/?desk=room`，例如 [本地环境预览](http://localhost:5000/?desk=room)。默认查看深圳当前天气，可手动切换晴、阴、雨、雪等窗景，拖动时间轴、播放一天、搭配动作与听歌。点「深圳实况」恢复跟随。预览面板仅限本机开发，不读取或写入真实工作状态，不进入生产构建。点节日按钮可跳到对应日期，也能预览春节遇上生日、国庆遇上中秋。
+
+窗外春天飘花瓣，夏天有蝴蝶和萤火虫，秋天落枫叶，冬天有松枝红果。晴夜和多云夜晚能看到随日期盈亏的月亮。吊盆每月从新芽长到开花。预览面板可点选四季、八种月相和五个成长阶段，点「播放整月」可连续查看每天晚上九点的变化。详见[四季、月相和绿植](./docs/architecture.md#四季月相和绿植)。
+
+阿橘周末穿休闲装，官方补班日换回日常装。全国七类节假日、圣诞节、2 月 17 日阿橘生日和 3 月 30 日博客周年各有装饰。2025 至 2027 年按国务院办公厅公布的放假和调休安排切换。后续年份需在公告发布后补充当年日历。日期只影响房间和穿戴，不改变工作、听歌、休息或动态记录。
+
+天气来自 [Open-Meteo](https://open-meteo.com/en/docs) 的当前模型估算，由博客 API 按固定的深圳坐标查询，约每 15 分钟刷新，无需访客定位。服务端设置 `DESK_WEATHER=false` 并重启可关闭。天气不可用时回到普通昼夜窗景，仍可手动模拟。详见[房间与本地预览](./docs/architecture.md#房间与本地预览)。
+
+在 Mac 上运行 `brew install media-control` 后重启 `npm run dev`，本机首页就能跟随网易云音乐显示歌名和歌手。阿橘戴着耳机摇头、摆尾，用 Codex 工作时戴着耳机敲键盘。点「最近动态」还能看完整的长歌名。暂停或退出后恢复原有场景，歌曲不进入动态列表和时间线。在 `server/.env` 设置 `NETEASE_MUSIC=false` 并重启 API 可关闭本机读取。
+
+连续收到工作信号约 40～50 分钟后，阿橘会抬起双爪伸懒腰，再左右活动肩膀，约 6 秒后继续原来的工作。单独听歌时有黑胶唱片、音符和打拍子的小爪子，边工作边听时动作更轻。节拍由动画模拟，不采集音频。打开本地环境预览，点「久坐伸展」可直接试看，也可以用「听歌律动」「边听边工作」对照三档模拟节拍。详见[工作时的伸展](./docs/architecture.md#工作时的伸展)。
+
+本机开发服务运行期间，保存 `pages/posts/` 下的 MDX 正文，首页会显示「正在写博客」。阿橘拿起笔写字，听歌时仍戴耳机，深夜会开灯。每次保存都会把写作状态延长至五分钟后，随后恢复当前活动。工作台不展示草稿信息，写作状态不进入动态时间线。设置 `BLOG_WRITING=false` 并重启开发 API 可关闭监听。
+
+在本仓库运行 `npm run check`、`npm run check:quick`、`npm run check:base` 或 `npm run test:api` 等测试命令，阿橘会拿放大镜检查清单。ECS 进入 API 发布阶段时，阿橘会按下火箭发射键。单独构建、推送和部署预检都不会显示「正在部署」。这两个状态只出现在首页，不展示命令、日志和结果。详见[测试与部署](./docs/architecture.md#正在测试与部署)。
+
+在 Mac 上打开本机开发首页，没有工作或音乐时，阿橘会随着连续空闲伸懒腰、玩毛线球，最后趴下睡觉。打盹后恢复 Codex 工作时，它会先揉揉眼睛再敲键盘。只有阿橘的画面变化，首页和时间线不显示人的离开时间、空闲时长或作息。电脑休眠和断网都不会触发睡觉。设置 `CAT_REST=false` 并重启开发 API 可关闭[阿橘的休息动作](./docs/architecture.md#阿橘的休息动作)。
+
+可选的[线上状态同步](./docs/architecture.md#线上-codex-工作状态)独立于本机预览。部署支持相应状态的 API 和网站后，在本仓库运行 `npm run codex:sync -- enable --music --writing --testing` 可公开 Codex 工作状态、正在播放的网易云歌曲、写作和测试状态。后三个选项按需保留，均省略时仅同步 Codex。休息动作默认不公开，另加 `--rest` 才会同步。访客可以观察动作变化。原有登录任务不会自动增加新的同步项。用 `npm run codex:sync` 查看模式，`npm run codex:sync -- disable` 停止同步。登录任务无需保持开发服务运行。部署信号由 [ECS 发布脚本](./docs/ecs-deploy.md)提供。
+
+[首页](/)点系列名从第一篇读起，也可以直接挑一篇精选。点总篇数或导航栏「文章」进入[文章索引](/posts/)。每个系列按阅读顺序排列，同分类的独立文章单列。点分类缩小范围，输入关键词查找系列名、标题、摘要、分类或算法实验条件。多个词用空格分隔，例如[在算法中查找订单与发货](/posts/?category=algorithm&q=订单+发货)。筛选条件保存在网址中，可以刷新或分享。
 
 键盘浏览时，按 Tab 可找到「跳到正文」。手机上，技术分类分行显示，可以直接点选。
 
-从首页或索引打开文章，点文首的「返回精选」或「返回全部文章」回到原条目。想带着问题阅读，可以点[问阿橘](/ask/)，也可以点文章中的「问阿橘」带上章节。
+点文首左侧的返回链接，可以回到刚才打开文章的位置。点系列名查看完整目录。即使在系列里翻了几篇，返回时仍会保留原来的搜索词。想带着问题阅读，可以点[问阿橘](/ask/)，也可以点文章中的「问阿橘」带上章节。
 
 ## 技能图谱、项目和在用
 
-在[技能图谱](/skills/)里点方向聚焦分支，点技能看说明。带书本图标的技能有相关阅读。切换到「列表」会定位到当前选择，点「返回总览」可重新展开所有方向。手机默认可以直接上下滚动，开启「触屏手势」后可拖动画布和双指缩放，再点一次恢复页面滚动。
+打开[技能图谱](/skills/)，电脑先显示每个方向的三项代表技能，点方向可展开全部。手机默认打开「速览」，点方向和技能就能切换内容。「列表」按方向列出所有技能，顶部可以直接跳到其他方向。三种视图都能复制当前技能的链接。
 
-在[项目页](/projects/)可以放大 WebProbe 的发布中心截图、查看[发布检查流程](https://github.com/jayzoou/WebProbe/blob/main/docs/v3-release-quality.md)，也可以在句间的批注示例中接受或撤销一次修改。示例在本地运行，不调用模型。[SidePages](/projects/#project-sidepages) 卡片提供[官网](https://jayzoou.github.io/sidepages/)和[本站迁移实测](./docs/sidepages-migration.md)。
+试试从[二分查找](/skills/?skill=binary-search)打开本站目录的实现，或从[算法设计](/skills/?skill=algorithm-design)选择一篇实验。阅读系列时可以翻篇，再点「返回技能图谱」回到原来的技能。手机切到「图谱」时仍可上下滚动页面，开启「触屏手势」后可拖动画布和双指缩放。
 
-从[在线体验](/projects/#applications)进入[阿橘的回复回放](/ask/#explore=reply-demo)，从[工程实践](/projects/#dev-tools)进入[两个标签页同时保存的实验](/posts/ai/llm-sse-to-ai-sdk/#heading-6)。分类栏会随滚动标出当前分组。[开源组件](/projects/#frontend-libraries)下方可展开早期项目和相关 npm 包。
+在[项目页](/projects/)可以放大 WebProbe 的发布中心截图、查看[发布检查流程](https://github.com/jayzoou/WebProbe/blob/main/docs/v3-release-quality.md)。[AssetTally](/projects/#project-assettally) 和 [SidePages](/projects/#project-sidepages) 卡片分别展示本站的[预加载优化实测](./docs/assettally.md)和[静态生成迁移记录](./docs/sidepages-migration.md)。
+
+从[在线体验](/projects/#applications)进入[阿橘的回复回放](/ask/#explore=reply-demo)，或展开[句间](/projects/#project-sentence-workbench)的「体验批注」，在本地接受或撤销一次修改。从[工程实践](/projects/#dev-tools)进入[两个标签页同时保存的实验](/posts/ai/llm-sse-to-ai-sdk/#heading-6)。分类栏会随滚动标出当前分组。[开源组件](/projects/#frontend-libraries)下方可展开早期项目和相关 npm 包。
 
 [在用页](/uses/)按分类列出日常工具。打开 [Codex](/uses/?tool=codex) 可以读到全局工作约定，顺着相关链接进入技能图谱、项目和文章。选中工具后点「复制链接」即可分享当前条目。清单来自 [jayzoou/setup](https://github.com/jayzoou/setup)，[同步方式](./docs/architecture.md#在用清单)见架构说明。
 
@@ -32,9 +64,18 @@
 
 在 [Vue 的点击回放](/posts/vue/#heading-8) 中，点「播放」观察一次点击如何更新页面。拖动进度条或点两侧箭头会暂停回放。进度条获得焦点后，也可以用方向键逐步查看，用 Home 和 End 跳到开头和结尾。
 
-## 算法的底层逻辑
+## 六场演出里的四种算法思路
 
-[算法实验室](/posts/algorithm/)按五类问题展示 13 个实验。可以搜「订单」「双指针」「最高」或直接展开分支。分类页会在网址中保留关键词和分支。
+[算法实验室](/posts/algorithm/)的四篇文章共用一张节目单。每篇只做一个实验，也可以[直接阅读](/posts/algorithm/divide-and-conquer/?mode=read)。
+
+1. [分治](/posts/algorithm/divide-and-conquer/)　两份通知已经各自排好。抄走话剧，再看魔术要跟谁比。
+2. [贪心](/posts/algorithm/greedy/)　点魔术换掉话剧，把相声也加进来。只换第一张票，后面的行程还能照旧吗？
+3. [回溯](/posts/algorithm/backtracking/)　看话剧，再退一步。换成不看话剧，比较看不看魔术的两组排法。
+4. [动态规划](/posts/algorithm/dynamic-programming/)　民谣从 8 分改到 6 分，哪几行也变了？再试 7 分。
+
+### 从四条订单看时间复杂度
+
+在算法目录展开「选读 · 算法分析与数据结构」，可以读四条订单的例子，或按五类问题找 13 个实验。也可以直接搜「订单」「双指针」「最高」。分类页会在网址中保留关键词和分支。
 
 - [Map 与 Set](/posts/algorithm/hash/) 合并订单，让旧请求晚到，再比较版本。
 - [双指针](/posts/algorithm/array/) 亲手决定写入还是跳过，打乱数组验证前提。
@@ -54,7 +95,7 @@
 
 从[算法实验室](/posts/algorithm/)打开[四条订单](/posts/algorithm/algorithm_analysis/)。试试「苹果畅销」，把苹果移到第一位，再[放大到一万条](/posts/algorithm/algorithm_analysis/#heading-6)。在[索引实验](/posts/algorithm/algorithm_analysis/#heading-18)里查十批订单，看看商品改名会多出哪些工作。
 
-可以[直接阅读](/posts/algorithm/algorithm_analysis/?mode=read)，也可以从[算法全景图](/posts/algorithm/algorithm_analysis/#heading-26)按问题进入 13 个独立实验。计数方式和旧链接兼容见[教程说明](./docs/architecture.md#算法的底层逻辑)。
+可以[直接阅读](/posts/algorithm/algorithm_analysis/?mode=read)，也可以从[算法全景图](/posts/algorithm/algorithm_analysis/#heading-26)按问题进入 13 个独立实验。计数方式和旧链接兼容见[教程说明](./docs/architecture.md#从四条订单看时间复杂度)。
 
 ## 会 Vue，怎么写 React？
 
@@ -72,45 +113,93 @@
 
 切到[深度版](/posts/frontend/react-for-vue/?level=deep#heading-6)，停止后重新生成，再试试让旧片段迟到。切到 B 问「三罐多少钱？」后，回到 A 看回复。练习、源码和自测都使用本地数据。仅在源码窗口里主动提交 AI 追问时调用站内助手，附上章节引用、文件和行号、选中行与这次问题。练习消息和草稿不参与提问。工具栏的分享按钮只复制章节和版本。
 
-## 一次点击是怎样变成画面的
+<a id="一次点击是怎样变成画面的"></a>
 
-在「文章 → 前端开发」打开[一次点击是怎样变成画面的](/posts/frontend/click-to-screen/)。加一罐汽水，点「放慢刚才的点击」，跟着三个数字看 JavaScript、Vue 和浏览器分别做了什么。试试[让 DOM 比画面快一步](/posts/frontend/click-to-screen/?replay=click.1-2.3#heading-2)、[一次加三罐](/posts/frontend/click-to-screen/#heading-3)和[找回「结算中」](/posts/frontend/click-to-screen/#heading-4)。
+## 一次点击后的三个时刻
+
+在「文章 → 前端开发」打开[一次点击后的三个时刻](/posts/frontend/click-to-screen/)。加一罐汽水，点「放慢刚才的点击」，跟着三个数字看 JavaScript、Vue 和浏览器分别做了什么。试试[让 DOM 比画面快一步](/posts/frontend/click-to-screen/?replay=click.1-2.3#heading-2)、[一次加三罐](/posts/frontend/click-to-screen/#heading-3)和[找回「结算中」](/posts/frontend/click-to-screen/#heading-4)。
 
 数据、元素文字和组件更新次数由 Vue 3 计数器在本机测量。画面与订单等待采用教学示意。「分享这一刻」复制当前实验和停留位置，也可以[直接阅读](/posts/frontend/click-to-screen/?mode=read)。
 
 在[拆开眼前这个元素](/posts/frontend/click-to-screen/#heading-5)里点「拆开这个数字」，再加一罐。点树里的节点可以找出对应的商品名、数字和按钮。点「带到树遍历实验」，把数量和进度带过去。在[第 3 步](/posts/algorithm/tree/?dom=soda.5.dfs.3#heading-1)切换走法，看看先遇到数字还是按钮。
 
-## 浏览器的底层逻辑
+<a id="浏览器的底层逻辑"></a>
+
+<a id="浏览器渲染网页时做了什么"></a>
+
+## 从 HTML 到像素，浏览器的渲染流程
 
 从「文章 → 前端开发」打开[阿橘的购物车](/posts/frontend/rendering/)。加到第三罐，试试「让按钮留在原地」。点「透视购物车」查看 DOM、样式、布局和绘制，或打开全景图，跟着一帧画面找到每个实验。还可以[调整脚本加载顺序](/posts/frontend/rendering/#heading-11)、[修好小店](/posts/frontend/rendering/#heading-15)，或[直接阅读](/posts/frontend/rendering/?mode=read)。
 
-几何位置和读写耗时在本机测量。解析、图层、加载顺序和屏幕回放使用教学示例。详见[浏览器教程说明](./docs/architecture.md#浏览器的底层逻辑)。
+几何位置和读写耗时在本机测量。解析、图层、加载顺序和屏幕回放使用教学示例。详见[浏览器教程说明](./docs/architecture.md#从-html-到像素浏览器的渲染流程)。
 
-## 设计模式的底层逻辑
+<a id="设计模式的底层逻辑"></a>
+
+## 八种设计模式的选择与组合
 
 从「文章 → 设计模式」进入[阿橘的小店](/posts/design_patterns/)。换一家供货商，再试试改运费、加小料和订阅订单。[交换缓存与日志的位置](/posts/design_patterns/#heading-5)，然后在[综合实验](/posts/design_patterns/#heading-6)里自己组合查询流程。所有订单和查询都在本地模拟。也可以切换到[直接阅读](/posts/design_patterns/?mode=read)。
 
-## 简明JavaScript
+<a id="简明javascript"></a>
 
-从「文章 → JS 核心」打开[简明JavaScript](/posts/js_core/)。给阿橘拍照，换芝麻坐上凳子，再给镜头外的阿橘换条围巾。先看三张原片，再翻到背面读代码、选择凳子上的猫和阿橘的围巾颜色。在[相册](/posts/js_core/#heading-23)亲手决定什么时候翻页和收到回复，对比点击时记住对象和回复时再看两种写法。试试在回复前翻走再翻回来。最后看看相框和取景器里的猫。
+## 简明 JavaScript
 
-实验在本地运行。[直接阅读](/posts/js_core/?mode=read)会展示三张成片。文末可以按四个问题展开选读，或从点赞一节起用「一个赞里的 JavaScript」拆解代码、跳转到对应实验，还可以[给照片填名字，比较页面写入与显示](/posts/js_core/#heading-14)，或[让两只猫的点赞回复倒着到达](/posts/js_core/#heading-20)。在文章索引里搜旧标题或选读主题也能找到本文。旧链接会自动打开对应章节，详见[架构说明](./docs/architecture.md#简明javascript)。
+从「文章 → JavaScript」打开[简明 JavaScript](/posts/js_core/)。给阿橘换围巾、换镜头里的猫，看哪行代码变了。按快门更新相框，翻看三张照片，对比保存文字、对象和函数的结果。在[闭包一节](/posts/js_core/#heading-25)查看开头两个按钮的实际点击次数。在[相册](/posts/js_core/#heading-23)亲手决定什么时候翻页和收到回复，对比点击时记住对象和回复时再看两种写法。试试在回复前翻走再翻回来。
 
-## Vue 的底层逻辑
+实验在本地运行。[直接阅读](/posts/js_core/?mode=read)会展示三张成片。文末可以按四个问题展开选读，或从点赞一节起用「一个赞里的 JavaScript」拆解代码、跳转到对应实验，还可以[给照片填名字，比较页面写入与显示](/posts/js_core/#heading-14)，或[让两只猫的点赞回复倒着到达](/posts/js_core/#heading-20)。在文章索引里搜旧标题或选读主题也能找到本文。旧链接会自动打开对应章节，详见[架构说明](./docs/architecture.md#简明-javascript)。
+
+<a id="vue-的底层逻辑"></a>
+
+## Vue 是怎么更新页面的？
 
 从「文章 → Vue」进入[阿橘的小店](/posts/vue/)。点加号跟着小计读全景图，试试[把拿铁移到最前](/posts/vue/#heading-4)和[同步连加三次](/posts/vue/#heading-5)。七章实验和结尾回放都在本页完成，旧链接会打开对应章节。
 
 <a id="英语语法的底层逻辑"></a>
 
-## 英语语法的逻辑
+<a id="英语语法的逻辑"></a>
 
-从「文章 → 英语学习」打开[单页教程](/posts/english/grammar/)。先拿掉 is，看看读到 sofa 能不能停下来。再[加回一段话](/posts/english/grammar/#heading-2)，让室友知道三只猫里该抱哪只。试试[移动 that](/posts/english/grammar/#heading-3)，对比「我知道这件事」和「我认识这只猫」。在[第四章](/posts/english/grammar/#heading-4)写一句英文问室友谁买的鱼，替阿橘改掉那句让猫洗碗的话。
+<a id="英语长句怎么拆又怎么写"></a>
+
+## 把英语长句拆开读，再合起来写
+
+从「文章 → 英语语法」打开[单页教程](/posts/english/grammar/)。先拿掉 is，看看读到 sofa 能不能停下来。再[加回一段话](/posts/english/grammar/#heading-2)，让室友知道三只猫里该抱哪只。试试[移动 that](/posts/english/grammar/#heading-3)，对比「我知道这件事」和「我认识这只猫」。在[第四章](/posts/english/grammar/#heading-4)写一句英文问室友谁买的鱼，替阿橘改掉那句让猫洗碗的话。
 
 在[厨房监控](/posts/english/grammar/#heading-5)里把直播切成回放，对照 is eating 和 was eating。点带下划线的动词看每个词的作用。换成[从鱼说起](/posts/english/grammar/#heading-6)，试试怎样保留时间。最后[搭回长句](/posts/english/grammar/#heading-7)，先判断会议日期，按需拆解邮件。读完乘车通知，自己写一句英文回朋友，再展开参考说法。
 
-也可以[直接阅读](/posts/english/grammar/?mode=read)。选读区保留句型、从句和动词表。练习草稿只留在当前页面，切换模式可以接着写，刷新或离开文章后不保留。练习不会发送、保存到服务器或自动评分。实现和旧链接迁移见[架构说明](./docs/architecture.md#英语语法的逻辑)。
+也可以[直接阅读](/posts/english/grammar/?mode=read)。选读区保留句型、从句和动词表。练习草稿只留在当前页面，切换模式可以接着写，刷新或离开文章后不保留。练习不会发送、保存到服务器或自动评分。实现和旧链接迁移见[架构说明](./docs/architecture.md#把英语长句拆开读再合起来写)。
+
+<a id="ai-为什么这么聪明"></a>
+
+## 语言模型靠预测下文，怎么还能推理？
+
+[AI 通识](/posts/ai-basics/)里的《AI 答对了，靠的是什么？》共四篇。[我试着晚一点告诉 Codex 我的猜测](/posts/ai/codex-independent-judgment/)可以单独读。用文首的「预测、训练、注意力、编程」切换文章。选好「直接阅读」，顺着系列导航、篇内链接或页尾翻篇，仍可直接读到实验结论。
+
+从「文章 → AI 通识」打开[通识第一篇](/posts/ai/why-ai-is-smart/)。交换两只猫的凳子，试试[八句话接龙](/posts/ai/why-ai-is-smart/#heading-3)。再[训练接句子的小模型](/posts/ai/why-ai-is-smart/#heading-4)，比较第 2、10、14、60 轮的答案。看[逐块生成和遮挡](/posts/ai/why-ai-is-smart/#heading-5)，试试换语序和挡住「芝麻」有什么区别。
+
+[改一笔找票草稿](/posts/ai/why-ai-is-smart/#heading-6)，再[揭开第一步](/posts/ai/why-ai-is-smart/#heading-7)对照找票模型的预测。两个小模型都在本机训练。[运费程序](/posts/ai/why-ai-is-smart/#heading-8)是手写的教学示例，改店规或只改程序，比较四张订单的应收与实收。[黑白棋](/posts/ai/why-ai-is-smart/#heading-10)按棋规演示。也可以[直接阅读](/posts/ai/why-ai-is-smart/?mode=read)。复现方法见[实验说明](./docs/architecture.md#ai-通识)。
+
+<a id="没有人教它规则它是怎么学会的"></a>
+
+## 猫门认的是阿橘，还是坐垫？
+
+[通识第二篇](/posts/ai/how-ai-learns/)从猫门认错阿橘讲起。[从第 2 轮走到第 3 轮](/posts/ai/how-ai-learns/#heading-3)，看蓝垫上的阿橘还能不能进门。[试探下坡方向](/posts/ai/how-ai-learns/#heading-4)，[倒推再验证](/posts/ai/how-ai-learns/#heading-5)，试试断开或反接 B 到出口的线。最后[换本练习册](/posts/ai/how-ai-learns/#heading-6)考同一张图。也可[直接阅读](/posts/ai/how-ai-learns/?mode=read)。
+
+<a id="一句话进入-ai-之后发生了什么"></a>
+
+<a id="两层注意力怎样从一句话里找出鱼"></a>
+
+## 「鱼」在两层注意力里绕了个弯
+
+[通识第三篇](/posts/ai/how-attention-works/)拿鱼和冰箱考一个两层的小模型，从词块编号跟到答案，再看[怎样接着写](/posts/ai/how-attention-works/#heading-7)。[改「它」左右的词](/posts/ai/how-attention-works/#heading-2)，[挡一条线](/posts/ai/how-attention-works/#heading-3)，再[回放 60 轮训练](/posts/ai/how-attention-works/#heading-4)，看鱼的份额怎样变化。[交换 K、替换 V](/posts/ai/how-attention-works/#heading-5)后，分别试试删掉「它」和线索。各实验独立展开，训练结果共用。[直接阅读](/posts/ai/how-attention-works/?mode=read)保留路线图和实验结果。
+
+<a id="ai-是怎么学会写代码甚至自己干活的"></a>
+
+## AI 写完代码，谁来运行和改错？
+
+[通识第四篇](/posts/ai/how-ai-follows-instructions/)拿 22 行例子[训练小模型写判断条件](/posts/ai/how-ai-follows-instructions/#heading-1)。[逐块写出一行程序](/posts/ai/how-ai-follows-instructions/#heading-2)，擦掉冒号看看第一笔变成了什么，再[教另一个模型发试算请求](/posts/ai/how-ai-follows-instructions/#heading-3)。[接上工具，暂扣小票](/posts/ai/how-ai-follows-instructions/#heading-4)，看看软件收到的结果什么时候才能被模型用上。对比[允许修改和只读](/posts/ai/how-ai-follows-instructions/#heading-5)，再给[第五张小票](/posts/ai/how-ai-follows-instructions/#heading-6)挑个金额，看看买多少钱的鱼才能测出两份程序的差别。对照三张实收 11 元的小票，揭开金额和程序，看看同一个建议能修好哪一张。文末选读保留鱼虾示范与偏好学习实验。小模型在本机训练，页面按受限规则试账，不写入实际文件。[直接阅读](/posts/ai/how-ai-follows-instructions/?mode=read)保留实验结果。
 
 ## AI Agent 全景教程
+
+[AI 应用开发](/posts/ai/)里的《从流式对话到 AI Agent》从手写流式对话讲起，依次介绍 AI SDK、RAG 和 Agent。可以[从第一篇开始](/posts/ai/llm-sse-streaming-chat/)，也可以按需跳读。
 
 打开[手写 AI Agent](/posts/ai/agent-loop-guardrails-mcp/)，在第二轮比较模型提出的四个请求和已经执行的两个工具。到「什么时候停」把步数上限从 2 调到 3，再试「工具从哪来」的 R10 和「报告凭什么」的「改错数字」。
 
@@ -198,7 +287,7 @@
 技能图谱在输入框上方。可以直接提问，也可以用下方快捷入口填入问题。「编辑后重问」同样先填入草稿，已有输入时可以追加、替换或保留原文。手机回车换行，点箭头发送。电脑 Enter 发送，Shift + Enter 换行。
 
 - 发送「有哪些关于闭包的文章？」会通过站内接口检索，首篇显示章节，其余文章按原顺序收起。点击「围绕本节提问」可选定章节，移除引用后下一轮不带入旧问题。点问题旁的铅笔可以修改后重问，保留原答案。
-- 也可以直接描述问题，例如「为什么两个点赞按钮的数字会一起变？」从《简明JavaScript》的出处卡进入闭包实验，给阿橘和芝麻分别点赞。追问「那关掉文章呢？」可定位到同篇讲垃圾回收的段落。点回答里的「【1】」能跳到核对过的原文章节。
+- 也可以直接描述问题，例如「为什么两个点赞按钮的数字会一起变？」从《简明 JavaScript》的出处卡进入闭包实验，给阿橘和芝麻分别点赞。追问「那关掉文章呢？」可定位到同篇讲垃圾回收的段落。点回答里的「【1】」能跳到核对过的原文章节。
 - 对推荐列表可以问「第二篇讲了什么？」或「前两篇有何不同？」。指代不清时助手会请你选一篇。说「不要卡片」只看文字。点原文章节标题旁的「问阿橘」可带着章节回到输入框，确认发送前不会调用模型。
 - 发送「这个网站是怎么做的？」或「讲讲闭包，推荐相关文章」可观察需要模型讲解的路径。站点探索卡优先展示一个操作，「更多探索」可看其他入口。「拆开看看」里的「AI 助手」会区分站内直达和模型请求。
 
@@ -341,7 +430,7 @@ React 19、TypeScript strict、Vite 8.4.4、React Router 7、MDX、UnoCSS。文�
 
 ```text
 pages/                     MDX 正文与文章资源，路径决定 URL
-src/content/catalog.ts     分类、文章顺序、发布状态与页面元数据
+src/content/catalog.ts     分类、系列、文章顺序、发布状态与页面元数据
 src/main.tsx               为静态渲染与浏览器接管创建路由
 src/component/             布局、通用分类列表与交互组件
 src/component/explore/     探索界面、独立实验和源码入口
@@ -375,6 +464,7 @@ SidePages 在构建时从 MDX 逐页生成 HTML，构建时写入当前页及静
 - `pages/Index.mdx` 对应 `/`；分类 `Index.mdx` 对应目录 URL；普通文章保留现有 URL，静态主机可将其重定向到末尾带 `/` 的目录。
 - 新增文章时，在 `src/content/catalog.ts` 对应分类添加 path、title、description 和 status。列表、导航、目录判断与页面信息自动读取目录，不再单独维护分类数组。
 - `published` 必须有非空 MDX；`planned` 保留待写选题，不创建正文或链接；`reserved` 仅保留已有空白 URL，需注明原因且标记 noindex。
+- 独立文章省略 `series`。系列文章填写 `series: { id: 'how-ai-works', topic: '预测' }` 这样的归属和短标题。系列名与简介在 `seriesCatalog` 里写一次，篇序与总篇数从已发布文章派生。
 - 新增分类时，登记目录并创建使用通用 `CategoryPage` 的 `Index.mdx`。完整示例见架构说明。
 - 图片放在所属分类的 `assets/` 中，用相对路径引用。代码块注明语言，数学公式使用现有 MDX 语法。
 - 文章文件、目录状态不一致或遗漏元数据会导致校验失败。重命名文章必须检查所有引用。

@@ -42,7 +42,7 @@ function payload(key:string,e:State) {
 const coach = import.meta.glob<[string,string][][]>('/pages/posts/ai/sdk/app/api/chat/route.ts.txt',{ query:'?lesson',import:'default' })
 const course: PanoramaCourse<State> = {
   id:'agent', title:'AI Agent 全景教程', revision:agentRevision, helpPath:agentHelpPath, project:'scripts/agent-lab',
-  intro:<>Agent 是能根据工具结果决定下一步的程序。<strong>跟它查一次组件仓库，看看它怎么读文件、何时停手、凭什么下结论。</strong></>,
+  intro:<>让 Agent 查一个组件仓库。工具扫过 55 个条目，返回 50 个候选，报告初稿却写了 54。<strong>哪个数能填进「共有多少个组件」？</strong></>,
   paths:agentPaths, initialView, selectNode, encodeView, decodeView, payload, build:agentNodes,
   lanes:path=>lanes.filter(l=>path.nodes.some(n=>n.lane===l.id)),
   branches:path=>path.id==='loop'?branches:undefined,

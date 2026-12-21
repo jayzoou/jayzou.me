@@ -241,7 +241,7 @@ test('read in chunks and distinguish the different jobs of sleep', async ({ page
   await advance('再顺着读一次')
   await expect(line).toHaveText('I found the cat')
 
-  await page.locator('summary').filter({ hasText: 'sleeping 有时' }).click()
+  await page.locator('summary').filter({ hasText: 'sleeping 在三个句子里' }).click()
   const sleep = page.getByRole('region', { name: '同一个 sleep' })
   const lineWithSleep = sleep.locator('[lang=en]')
   const highlighted = lineWithSleep.locator('b')

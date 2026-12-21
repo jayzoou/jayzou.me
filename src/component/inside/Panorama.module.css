@@ -117,6 +117,7 @@
 .bar button { margin-left: auto; color: var(--gold); font-size: 13px; min-height: 44px; flex: none; }
 .compare, .transmit { width: 100%; justify-content: space-between; }
 .transmit button, .picker a, .citation a { color: var(--gold); min-height: 44px; font-size: 13px; }
+.transmit button { margin-inline-end: -8px; }
 .picker a { margin-left: 5px; }
 .picker button:disabled { opacity: .5; }
 .bubble { padding: 10px 14px; border-radius: 4px 14px 14px; background: #ffffff0a; min-height: 5em; width: 100%; }
@@ -189,11 +190,21 @@ html:has(.tour) { overflow-anchor: none; }
 .controls > * { min-height: 46px; }
 .tour .controls > :last-child { background: var(--gold); color: #291d12; border: none; font-weight: 600; }
 .controls button:disabled { opacity: .48; cursor: default; }
+.likes button, .page .switch, .picker button, .controls > * {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .16s ease, color .16s ease, filter .16s ease, scale var(--motion-release) ease-out;
+}
 @media (hover: hover) {
-  .items button:hover, .visual button:hover, .controls button:enabled:first-child:hover { background: #ffffff0c; color: var(--gold); }
-  .steps button:hover, .info a:hover { color: var(--color-bright); }
+  .items button:hover, .controls button:enabled:first-child:hover,
+  .likes button:enabled:hover, .page .switch:enabled:hover, .picker button:enabled:not([aria-pressed=true]):hover {
+    background: #ffffff0c; color: var(--gold);
+  }
+  .steps button:not([aria-current]):hover, .info a:hover { color: var(--color-bright); }
   .controls > :last-child:hover { filter: brightness(1.08); }
 }
+.likes button:enabled:active, .page .switch:enabled:active, .picker button:enabled:active,
+.controls > :not(:disabled):active { filter: brightness(1.22); transition-duration: var(--motion-press); }
+.controls > :last-child:active { filter: brightness(.92); }
 @media (prefers-reduced-motion: no-preference) {
   .rail[data-flow]::before {
     content: ''; position: absolute; left: 0; top: -2px; width: 5px; height: 5px; background: currentColor;
@@ -202,8 +213,8 @@ html:has(.tour) { overflow-anchor: none; }
   .page:has([data-packet="0"]) .rail[data-flow]::before { animation-name: back; }
   @keyframes travel { 0% { opacity: 0; } 25%,75% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
   @keyframes back { 0% { opacity: 0; } 25%,75% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
-  .tour .editorBar button:first-child { animation: suggest 1.8s ease-out; }
-  @keyframes suggest { 30% { background: #ffb45218; box-shadow: 0 0 0 4px #ffb45218; } }
+  .tour .editorBar button[aria-haspopup=dialog]::before { animation: suggest 1.8s ease-out; }
+  @keyframes suggest { 30% { box-shadow: inset 0 0 0 18px #ffb45218; } }
   .wire path { stroke-dasharray: 1; animation: draw .36s ease-out; }
   .likes[data-waiting] button:first-child { animation: tryPress 1s .4s ease-in-out; }
   .delta mark, .bubble mark { animation: receive .45s ease-out; }

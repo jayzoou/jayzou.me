@@ -51,12 +51,16 @@ finish() {
       status=1
     fi
   fi
+  rm -f -- "$root/.deploying" || true
   rm -rf -- "$work"
   exit "$status"
 }
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# Only the actual, locked API switch is visible. Never fail a release for the desk.
+touch "$root/.deploying" || true
 
 if [[ ! -e "$release" ]]; then
   install -d -m 0755 "$work/release/api"

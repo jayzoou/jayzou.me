@@ -5,7 +5,7 @@ const lesson = '/posts/vue/'
 test('Vue category opens the shop directly and its map connects to working experiments', async ({ page, isMobile }) => {
   await page.goto('/posts/ai/')
   await page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'Vue', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Vue 的底层逻辑', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Vue 是怎么更新页面的？', level: 1 })).toBeVisible()
   await expect(page.locator('main .article-category a')).toHaveCount(0)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/posts/vue/')
   const lab = (name: string) => page.getByRole('region', { name, exact: true })
@@ -62,7 +62,7 @@ test('Vue keeps local drafts by product identity and reports real DOM updates an
   await page.goto(lesson + '#heading-4')
   const latte = page.getByLabel('拿铁备注')
   await latte.fill('加奶')
-  await page.getByText('把拿铁移到最前').click()
+  await page.getByRole('button', { name: '把拿铁移到最前', exact: true }).click()
   await expect(latte).toHaveValue('少冰')
   await page.getByText('用下标', { exact: true }).click()
   await expect(latte).toHaveValue('少冰')

@@ -8,6 +8,19 @@ import { askPath, normalizeRoute } from '../lib/pageRoutes'
 import { ReadingIndex, useReadingIndex } from '../lib/ai/readingIndex'
 import { SetGuideActivity, type GuideActivity } from '../lib/ai/guideActivity'
 
+export function NavigationStatus({ loadingPath }: { loadingPath?: string }) {
+  const [slowPath, setSlowPath] = useState<string>()
+  useEffect(() => {
+    if (!loadingPath) return
+    const timer = window.setTimeout(() => setSlowPath(loadingPath), 800)
+    return () => { clearTimeout(timer); setSlowPath(undefined) }
+  }, [loadingPath])
+
+  return <div className="navigation-status" role="status">
+    {loadingPath && slowPath === loadingPath && <span className="sr-only">正在打开页面…</span>}
+  </div>
+}
+
 const Layout = () => {
   const { pathname, hash, key, search, state } = useLocation()
   const navigate = useNavigate()
@@ -68,20 +81,13 @@ const Layout = () => {
   const navigation = useNavigation()
   const destination = navigation.location?.pathname
   const loadingPath = destination && normalizeRoute(destination) !== normalizeRoute(pathname) ? destination : undefined
-  const [slowPath, setSlowPath] = useState<string>()
   const entry = getArticleEntry(pathname)
   const published = entry?.article.status === 'published' ? entry : undefined
   const readingIndex = useReadingIndex(!!published)
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
-  const [transition, setTransition] = useState({ path: pathname, key: 0 })
-  if (transition.path !== pathname) setTransition({ path: pathname, key: transition.key + 1 })
-
-  useEffect(() => {
-    if (!loadingPath) return
-    const timer = window.setTimeout(() => setSlowPath(loadingPath), 200)
-    return () => { clearTimeout(timer); setSlowPath(undefined) }
-  }, [loadingPath])
+  const [transition, setTransition] = useState({ path: pathname, previous: '', key: 0 })
+  if (transition.path !== pathname) setTransition({ path: pathname, previous: transition.path, key: transition.key + 1 })
 
   useEffect(() => {
     document.getElementById('root')?.setAttribute('data-hydrated', 'true')
@@ -103,7 +109,7 @@ const Layout = () => {
     ? <ReadingIndex.Provider value={readingIndex}><Outlet key={published.article.path} context={entering} /></ReadingIndex.Provider>
     : <div className="content-container">
         <main key={transition.key} id="page-content" tabIndex={-1} className={`page-content ${pageClass}`} data-entering={entering || undefined}>
-          <Outlet />
+          <Outlet context={transition.previous} />
         </main>
       </div>
 
@@ -111,7 +117,7 @@ const Layout = () => {
     <ExploreActive.Provider value={!!request}>
       <div className={`site-layout${assistant ? ' site-layout-ask' : ''}`}>
         <NavBar activity={assistant && !request ? activity : 'idle'} />
-        <div className="navigation-status" role="status">{loadingPath && slowPath === loadingPath && <span>正在打开页面…</span>}</div>
+        <NavigationStatus loadingPath={loadingPath} />
         <SetGuideActivity.Provider value={setActivity}>
           {content}
         </SetGuideActivity.Provider>

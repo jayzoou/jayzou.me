@@ -1,5 +1,5 @@
 import { skillDirections, type SkillDirection } from '../content/skillDirections'
-import { skillTopics } from '../content/skills'
+import { featuredSkills, skillTopics } from '../content/skills'
 import { skillCurve, type Point } from './skillCurve'
 export type { Point } from './skillCurve'
 export interface Size { width: number; height: number }
@@ -14,7 +14,7 @@ export function getSkillLayout(direction: SkillDirection | undefined, width: num
   const outerColumn = Math.min(286, (width - topicWidth - 24) / 2)
   const column = compact ? topicWidth / 2 + 7 : 126
   const root: Box = { x: 0, y: compact && direction ? -160 : 0, width: 112, height: compact ? 48 : 62 }
-  const topicCounts = skillDirections.map(item => skillTopics[item.id].length)
+  const topicCounts = skillDirections.map(item => featuredSkills(item.id).length)
   const topRows = Math.max(1, ...topicCounts.slice(0, 2))
   const bottomRows = Math.max(1, ...topicCounts.slice(2))
   const rowSpacing = compact ? 49 : 52
@@ -27,7 +27,7 @@ export function getSkillLayout(direction: SkillDirection | undefined, width: num
       ? (compact ? (lower ? -44 : -98) : (lower ? 76 : -76))
       : (compact ? 76 + (lower ? topRows * rowSpacing + branchGap : 0)
         : (lower ? 1 : -1) * ((lower ? topRows - 1 : bottomRows - 1) * rowSpacing + branchGap) / 2)
-    const items = !direction || direction.id === item.id ? skillTopics[item.id] : []
+    const items = !direction ? featuredSkills(item.id) : direction.id === item.id ? skillTopics[item.id] : []
     const topics = items.map((topic, position) => ({
       ...topic,
       x: compact ? (direction ? (position % 2 === 0 ? -column : column) : x) : side * outerColumn,

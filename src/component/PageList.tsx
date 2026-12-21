@@ -10,7 +10,8 @@ export default function PageList({ category }: { category: Category }) {
     <form className="article-search" role="search" onSubmit={event => event.preventDefault()}>
       <SearchField label={`筛选${category.label}文章`} value={query} placeholder="筛选文章" onChange={onSearch} />
     </form>
+    {!query.trim() && <p className="category-description">{category.description}</p>}
     {query.trim() && <p className="article-search-results" role="status">{rows.length ? `找到 ${rows.length} 篇文章` : '没有匹配的文章，试试其他关键词。'}</p>}
-    {rows.length > 0 && <ArticleRows label="已发布文章" rows={rows} />}
+    {rows.length > 0 && <ArticleRows variant="category" searching={!!query.trim()} label="已发布文章" rows={rows} />}
   </div>
 }

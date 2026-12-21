@@ -167,7 +167,7 @@ test('a real retrieval shares public scores without the question, answer or a se
   expect(contents).not.toMatch(/privateQuestion|excerpt|messages|toolCallId/)
   await reopen(page, link)
   await expect(panel).toContainText('分享的检索副本')
-  await expect(panel).toContainText('简明JavaScript')
+  await expect(panel).toContainText('简明 JavaScript')
   await expect(panel).toContainText('试算 1 篇')
   expect(sent).toHaveLength(1)
 })

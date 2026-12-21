@@ -1,0 +1,17 @@
+.notes { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .chord, .gold, .pink {
+    animation: rise calc(6 * var(--beat)) ease-in-out infinite;
+  }
+  .chord { animation-delay: calc(-2 * var(--beat)); }
+  .gold { animation-delay: calc(-4 * var(--beat)); --drift: 6px; }
+  .pink { --drift: 4px; }
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(5px) rotate(-16deg) scale(.48); }
+  15% { opacity: 1; transform: rotate(5deg) scale(1.06); }
+  32% { transform: translate(-2px, -3px) rotate(-7deg) scale(.9); }
+  50% { transform: translate(0, -8px) rotate(8deg); }
+  68% { opacity: .95; transform: translate(var(--drift, -4px), -12px) rotate(-8deg) scale(.9); }
+  100% { opacity: 0; transform: translate(var(--drift, -6px), -21px) rotate(10deg) scale(.55); }
+}

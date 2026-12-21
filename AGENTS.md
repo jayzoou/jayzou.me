@@ -6,6 +6,12 @@
 - 使用 `.nvmrc` 指定的 Node 与 npm 10；安装用 `npm ci`，只维护 package-lock.json。
 - 查看工作区并保留用户已有改动。避免无关重命名、文章改写和依赖升级。
 
+## 为本站写文章
+
+- `jay-blog: project` 仅对本仓库的站内文章生效。确认根 `package.json` 的 `name` 为 `jayzou.me`，且存在 `src/content/catalog.ts` 与 `pages/posts/`。在本项目中要求写博文默认写入本站。明确要独立稿、仅借鉴本站风格或目标是其他项目时跳过本节。
+- 新写、改写或审阅本站文章及配套交互前，先读 [文章指南](docs/article-guide.md) 和 [交互组件指南](docs/interaction-guide.md)。先查目录、同类文章与可用组件，再决定怎样写、是否需要交互。
+- 完整新稿按 `$jay-blog` 流程交付站内正文、目录项和必要的组件，试读及私有审稿页按文章指南补充站内检查。`$jay-blog-writing` 仍负责文风。仅要求提纲、局部修改或审阅时遵守本次范围，不自动扩成整篇或发布。
+
 ## 内容与代码边界
 
 - `pages/` 放正文与文章资源，`src/component/` 放 React 组件，`src/lib/` 放共享逻辑，`src/types/` 放必要类型。

@@ -11,5 +11,5 @@ const config = readConfig({ NODE_ENV: 'production', PORT, ALLOWED_ORIGINS, BAILI
 const index = await loadKnowledgeIndex(KNOWLEDGE_FILE, true)
 const knowledge = new KnowledgeStore(index, dirname(KNOWLEDGE_FILE))
 const profile = await loadProfile(PROFILE_FILE)
-const app = createApp({ knowledge, profile }, config, createFixtureService({ knowledge, profile, delayMs: 25 }))
+const app = createApp({ knowledge, profile }, config, createFixtureService({ knowledge, profile, delayMs: 25 }), async () => [])
 serve({ fetch: app.fetch, hostname: config.HOST, port: config.PORT })

@@ -1,4 +1,4 @@
-import { getArticleEntry } from '../content/catalog'
+import { getArticleEntry, startsFeaturedSeries } from '../content/catalog'
 import { articlesPath, normalizeRoute } from './pageRoutes'
 
 export interface ArticleListOrigin {
@@ -16,6 +16,8 @@ export function readArticleListOrigin(state: unknown, categoryPath?: string): Ar
   const entry = getArticleEntry(origin.articlePath)
   if (entry?.article.status !== 'published' || (categoryPath && entry.category.path !== categoryPath)) return
   const path = normalizeRoute(origin.path)
-  if (path !== entry.category.path && path !== normalizeRoute(articlesPath) && !(path === '/' && entry.article.featured)) return
+  if (path === '/') {
+    if (!entry.article.featured && !startsFeaturedSeries(entry.article)) return
+  } else if (path !== entry.category.path && path !== normalizeRoute(articlesPath)) return
   return { path: path === normalizeRoute(articlesPath) ? articlesPath : path, search: origin.search, articlePath: entry.article.path }
 }

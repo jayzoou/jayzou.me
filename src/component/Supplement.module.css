@@ -1,0 +1,7 @@
+.extra { margin-top: var(--space-md); }
+.extra > summary {
+  padding-block: var(--space-sm); color: var(--color-text); font-size: var(--text-control);
+  cursor: pointer; min-height: var(--control-height);
+}
+.extra > summary:is(:hover, :focus-visible) { color: var(--color-brand); }
+:global(.chapter-list .chapter-topic), .extra > summary span { color: var(--color-muted); font-size: var(--text-caption); white-space: nowrap; }

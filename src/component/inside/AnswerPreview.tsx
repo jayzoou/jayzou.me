@@ -8,6 +8,7 @@ import { edited, sampleQuestion, streamParts, type Manuscript } from './manuscri
 import { Fork } from './SiteFlow'
 import { useTrial } from './useTrial'
 import s from './Panorama.module.css'
+import sheet from './Sheet.module.css'
 
 export type Change = (values: Record<string, string>) => void
 
@@ -33,7 +34,7 @@ function Stream({ text, sample }: { text: string; sample: string }) {
   return <>
     <div className={s.transmit} data-packet={received % 2}>
       <small>text-delta {received} / {parts.length}</small>
-      <button aria-expanded={raw} onClick={() => showRaw(!raw)}>{raw ? '收起事件' : '看 SSE 事件'}</button>
+      <button className={sheet.tool} aria-expanded={raw} onClick={() => showRaw(!raw)}>{raw ? '收起事件' : '看 SSE 事件'}</button>
     </div>
     {!raw && <div className={s.delta}>服务端发来 <mark key={received}>{delta}</mark></div>}
     {raw && <code className={s.packet}>data: {JSON.stringify({ type: 'text-delta', id: 'a', delta })}</code>}

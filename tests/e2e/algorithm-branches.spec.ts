@@ -103,7 +103,7 @@ test('split branch runs from the first call to the panorama, with no locked sect
   await expect(dialog.getByRole('link',{ name:/递归/ })).toHaveAttribute('aria-current','page')
   await press(dialog,'关闭全景图')
   await expect(calls.getByRole('button',{ name:'自动' })).toBeVisible()
-  await page.getByRole('link',{ name:/把部门换成网页元素/ }).click()
+  await page.getByRole('link',{ name:/换个问题 · 树遍历.*同一棵树，两种遍历顺序/ }).click()
   await expect(page.getByRole('region',{ name:'找最近的错误' })).toBeVisible()
   await press(page,'全景图')
   await dialog.getByRole('link',{ name:/二叉搜索树/ }).click()

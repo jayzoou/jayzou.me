@@ -1,6 +1,6 @@
 import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { categories } from '../src/content/catalog.ts'
+import { categories, featuredOrder } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
 import { agentPath, agentNodes } from '../shared/ai/agentLesson.ts'
 import { sdkNodes, sdkPath } from '../shared/ai/sdkLesson.ts'
@@ -25,7 +25,7 @@ const groups = await Promise.all(categories.map(async category => ({
         text: [node.plain, node.technical, node.tip.question, node.tip.answer].join('\n') })
     }
     return { path, title: article.title, description: article.description, category: category.label,
-      sections, activities: activityIndex(html, path, sections, activities) }
+      featuredOrder: featuredOrder(article), sections, activities: activityIndex(html, path, sections, activities) }
   })),
 })))
 const articles = groups.flatMap(group => group.articles)

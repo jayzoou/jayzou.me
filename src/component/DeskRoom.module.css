@@ -1,0 +1,37 @@
+.room { pointer-events: none; }
+.butterfly { transform: translate(108px, 18px); }
+.fall { transform: translate(87px, 12px); }
+@media (prefers-reduced-motion: no-preference) {
+  .room rect, .room path, .room stop {
+    transition: fill .55s ease, stroke .55s ease, stop-color .55s ease;
+  }
+  .stars { animation: glint 5s ease-in-out infinite; }
+  .clouds { animation: drift 23s ease-in-out infinite alternate; }
+  .vine { animation: sway 7s ease-in-out infinite alternate; }
+  .fall { animation: fall 9s ease-in-out infinite; }
+  .fireflies { animation: glow 5s ease-in-out infinite alternate; }
+  .butterfly { animation: flutter 8s ease-in-out infinite alternate; }
+}
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes fall {
+  0%, 85%, 100% { opacity: 0; }
+  0% { transform: translate(78px, -5px) rotate(-12deg); }
+  18%, 70% { opacity: 1; }
+  32% { transform: translate(93px, 8px) rotate(-65deg); }
+  58% { transform: translate(88px, 17px) rotate(20deg); }
+  85%, 100% { transform: translate(114px, 40px) rotate(-45deg); }
+}
+@keyframes glow {
+  0% { transform: translate(1px, 3px); opacity: .35; }
+  40% { transform: translate(-3px, -3px); }
+  70% { opacity: .85; }
+  100% { transform: translate(4px, -6px); opacity: .2; }
+}
+@keyframes flutter {
+  0% { transform: translate(80px, 10px) rotate(12deg) scale(.6); }
+  35% { transform: translate(102px, 24px) rotate(30deg) scale(.8); }
+  62% { transform: translate(115px, 16px) rotate(-15deg) scale(.62); }
+  100% { transform: translate(131px, 22px) rotate(10deg) scale(.76); }
+}
+@keyframes glint { 55% { opacity: .32; } }
+@keyframes drift { from { transform: translateX(-6px); } to { transform: translateX(8px); } }

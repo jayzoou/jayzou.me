@@ -1,7 +1,7 @@
-import { Activity, ArrowRight, ArrowUpRight, Check, FileCode2, Languages, Undo2 } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, Check, FileCode2, Gauge, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { earlyProjects, featuredProjects, projectGroups, projectProfiles, siteMigration, type Project } from '../content/projects'
+import { assetBenchmark, earlyProjects, featuredProjects, projectGroups, projectProfiles, siteMigration, type Project } from '../content/projects'
 import webProbeScreenshot from '../../pages/projects/assets/webprobe-release-center.webp'
 import { currentSection, observePagePosition } from '../lib/observePagePosition'
 import { useHydrated } from '../lib/useHydrated'
@@ -31,7 +31,7 @@ function SentenceExample() {
   const [accepted, setAccepted] = useState(false)
   return <div className={styles.example} role="group" aria-label="句间批注示例">
     <div>
-      <span className={styles.note}>批注示例<span> · 第三人称单数</span></span>
+      <span className={styles.note}>第三人称单数</span>
       <div className={styles.sentence} lang="en" aria-live="polite" aria-atomic="true">
         She {!accepted && <><del>write</del> </>}<ins>writes</ins> daily.
       </div>
@@ -43,11 +43,19 @@ function SentenceExample() {
   </div>
 }
 
+function AssetExample() {
+  return <a className={styles.report} href={assetBenchmark.href} target="_blank" rel="noopener noreferrer">
+    <span className={styles.note}>{assetBenchmark.label} <ArrowUpRight size={15} aria-hidden /></span>
+    <span className={styles.result}><span className={styles.detail}>10 页新增 </span>27 条预加载提示</span>
+    <span className={styles.detail}>模拟手机上，《简明 JavaScript》的 React 接管提前约 50 ms。</span>
+  </a>
+}
+
 function MigrationExample() {
-  return <a className={styles.migration} href={siteMigration.href} target="_blank" rel="noopener noreferrer">
+  return <a className={styles.report} href={siteMigration.href} target="_blank" rel="noopener noreferrer">
     <span className={styles.note}>{siteMigration.label} <ArrowUpRight size={15} aria-hidden /></span>
     <span className={styles.files}>pages/Index.mdx <ArrowRight size={16} aria-hidden /> dist/index.html</span>
-    <span>35 页网址不变<span>，少生成 35 个临时 TSX 文件。</span></span>
+    <span>35 页网址不变<span className={styles.detail}>，少生成 35 个临时 TSX 文件。</span></span>
   </a>
 }
 
@@ -121,7 +129,11 @@ function ProjectList({ projects }: { projects: readonly Project[] }) {
           </div>
           <div className={styles.destinations}>
             <ProjectLinks links={project.links} titleId={titleId} />
-            {project.packages && <details className={styles.packages}>
+            {project.id === 'sentence-workbench' && <details className={styles.extra}>
+              <summary>体验批注</summary>
+              <SentenceExample />
+            </details>}
+            {project.packages && <details className={styles.extra}>
               <summary>相关 npm 包</summary>
               <ProjectLinks links={project.packages} titleId={titleId} />
             </details>}
@@ -134,7 +146,7 @@ function ProjectList({ projects }: { projects: readonly Project[] }) {
 
 const showcases = {
   webprobe: { Icon: Activity, Preview: WebProbeScreenshot },
-  'sentence-workbench': { Icon: Languages, Preview: SentenceExample },
+  assettally: { Icon: Gauge, Preview: AssetExample },
   sidepages: { Icon: FileCode2, Preview: MigrationExample },
 }
 

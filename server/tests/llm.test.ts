@@ -383,6 +383,7 @@ test('clear navigation, public lookup and clarification skip the provider withou
   for (const [question, answer] of [
     ['你好', '阿橘'], ['介绍一下 Jay 的技术背景', 'showResumeSection'], ['看看你的项目', '/projects/'], ['第二篇讲了什么？', '找不到'], ['打开 RAG 检索实验', 'exploreSite'],
     ['带我探索 AI 工程', '预览路线'],
+    ['有哪些值得一读的文章？', '/posts/'], ['Jay 做过哪些有趣的项目？', 'SidePages'],
     ['有哪些关于闭包的文章？', 'recommendArticles'], ['找防抖文章', '没有找到'], ['如何联系 Jay？', 'showResumeSection'],
   ] as const) {
     const response = await app.request('/api/chat', json({ trace: true, messages: [message(question)] }))

@@ -20,11 +20,11 @@ const ingest: RagNode[] = [
     id: 'upload', lane: 'client', column: 0, label: '选择文档', name: 'FormData', payload: 'form',
     tip: { question: '同名文件重新上传，会多出一份吗？', step: 2,
       answer: '这个项目用文件名算文档 ID。同名的《图书馆指南》上传成功后会替换旧版。想保留两版，可以先给文件名加上日期。' },
-    plain: '把分散的资料交给问答系统，先从一份指南开始。', technical: '选中文件后，用 FormData 的 file 字段上传。请求体保留原始文件。',
+    plain: '先上传《图书馆指南》，待会儿用它查周日的闭馆时间。', technical: '选中文件后，用 FormData 的 file 字段上传。请求体保留原始文件。',
     example: '图书馆指南.md → /api/upload', counter: '只传文件名，服务端拿不到正文。',
     focus: [35, 37], initial: 0,
     steps: [
-      lesson('上传文件', 'app/upload/page.tsx', 35, 42, '把文件放进表单。先检查 HTTP 状态，再开始消费进度流。'),
+      lesson('上传文件', 'app/upload/page.tsx', 35, 42, '提交表单后，先检查 HTTP 状态，再逐条读取处理进度。'),
       lesson('接收文件', 'app/api/upload/route.ts', 12, 26, '路由取出 file，检查体积和扩展名，拒绝空文件。'),
       lesson('确定文档 ID', 'lib/ingest/pipeline.mjs', 43, 49, '对规范化后的文件名计算哈希，取前 24 位作为 docId。'),
     ],
@@ -33,7 +33,7 @@ const ingest: RagNode[] = [
     id: 'validate', lane: 'service', column: 0, label: '检查文件', name: '校验上传', payload: 'file',
     tip: { question: '浏览器已限制了文件类型，后端还要检查吗？', step: 0,
       answer: '请求可以绕过上传页面。后端会检查文件是否为空、是否超过 10 MiB，再检查扩展名。把图片改名为 .pdf 仍可能通过这一关，解析时才会发现问题。' },
-    plain: '后端先确认收到的是一份能处理的文件。', technical: '解析 multipart 表单，检查文件类型、空文件、大小与扩展名。通过后才进入解析。',
+    plain: '后端先检查文件大小和扩展名。文件内容能不能读出来，还要看下一步。', technical: '解析 multipart 表单，检查文件类型、空文件、大小与扩展名。通过后才进入解析。',
     example: 'Markdown · 不超过 10 MiB → 接受', counter: '空文件会收到 400。超过 10 MiB 则返回 413。',
     focus: [13, 16], initial: 0,
     steps: [
@@ -86,7 +86,7 @@ const ingest: RagNode[] = [
     id: 'store', lane: 'database', column: 3, label: '保存原文', name: '写入数据', payload: 'embedding',
     tip: { question: '为什么先算完所有向量，再删除旧文档？', step: 2,
       answer: '如果最后一批编码失败，旧版还在。等全部向量就绪，删除和写入才一起放进事务，哪一步失败都能回滚。' },
-    plain: '同一行放正文、出处和向量，这样找到向量时就能取到原文。', technical: '先在事务中删除旧版本，再分批插入。全部成功后提交，抛错则回滚。',
+    plain: '每个片段的正文、出处和向量存在同一行，查到片段就能回看原文。', technical: '先在事务中删除旧版本，再分批插入。全部成功后提交，抛错则回滚。',
     example: 'chunks · content + metadata + embedding', counter: '先提交删除，再插入时失败，旧文档也会消失。',
     focus: [114, 117], initial: 1,
     steps: [
@@ -99,7 +99,7 @@ const ingest: RagNode[] = [
     id: 'schema', lane: 'vector', column: 3, label: '保存向量', name: '向量列', payload: 'done',
     tip: { question: '从 1024 维换到 768 维，只改模型名够吗？', step: 0,
       answer: '还要改编码函数的维度检查、迁移数据库的向量列和对应索引，再用新模型重新编码文档。直接截掉旧向量的后 256 个数，得不到新模型的结果。' },
-    plain: '同一条记录里有一列专门放向量。查询时数据库就能比较它们。', technical: '在 chunks 表声明 vector 列。余弦距离对应 vector_cosine_ops。这里展示表定义，上一节点的 INSERT 同时写入此列。',
+    plain: '查询时，数据库用这一列里的向量找出和问题相近的片段。', technical: '在 chunks 表声明 vector 列。余弦距离对应 vector_cosine_ops。这里展示表定义，上一节点的 INSERT 同时写入此列。',
     example: 'chunks.embedding → vector(1024)', counter: '更换到 768 维模型时，原来的 1024 维列无法直接接收结果。',
     focus: [7, 10], initial: 0,
     steps: [
@@ -111,7 +111,7 @@ const ingest: RagNode[] = [
     id: 'progress', lane: 'client', column: 4, label: '显示进度', name: '进度事件', payload: '',
     tip: { question: '进度流断了，能确定文档没存上吗？', step: 0,
       answer: '也可能数据库已经提交，只是最后一条完成消息没送到。先查库确认，别仅凭连接断开就判断成败。' },
-    plain: '文件传完还要等待处理。等保存成功，页面才显示完成。', technical: '读取响应流并逐帧解析进度。stage 为 error 时中止，done 才表示成功。',
+    plain: '上传进度走完后，页面还会显示编码和保存的进度。', technical: '读取响应流并逐帧解析进度。stage 为 error 时中止，done 才表示成功。',
     example: '上传 → 编码 → 保存 → 完成', counter: '网络连接关闭不代表写入成功，还要确认收到了 done。',
     focus: [57, 60], initial: 0,
     steps: [
@@ -126,7 +126,7 @@ const answer: RagNode[] = [
     id: 'question', lane: 'client', column: 0, label: '提交问题', name: '发送请求', payload: 'question',
     tip: { question: '页面还留着上一轮，为什么「那周六呢」可能搜不准？', step: 0,
       answer: 'kb-qa 的聊天页只发送最后一个问题。检索时看不到前一句，补成「图书馆周六几点关门」更容易找对。教程里的阿橘另有对话记忆。' },
-    plain: '把你写下的问题交给后端。这个示例每次只发送最后一个问题。', technical: 'DefaultChatTransport 从最后一条用户消息中拼接文本，校验后发给 /api/chat。原页面只传 question。',
+    plain: '页面上能看到整段对话，后端每次只收到最后一个问题。', technical: 'DefaultChatTransport 从最后一条用户消息中拼接文本，校验后发给 /api/chat。原页面只传 question。',
     example: '{ question: "图书馆周日几点关门？" }', counter: '只追问「那周六呢？」，后端看不到上一轮提到的图书馆。',
     focus: [55, 58], initial: 0,
     steps: [
@@ -175,7 +175,7 @@ const answer: RagNode[] = [
   {
     id: 'retrieve', anchor: 'rag-retrieve', lane: 'vector', column: 2, label: '查找片段', name: '向量检索', payload: 'hit',
     tip: { question: '排在第一的片段，一定能回答问题吗？', step: 1,
-      answer: '这条查询按距离排序，没设最低相似度。试着移除周日资料，周六就能排第一，可它仍然回答不了周日几点闭馆。' },
+      answer: '先移除周日资料。周六那段还能排第一，因为这里按距离排序，没有设最低相似度。把周日资料放回来，再核对排在前面的片段里，哪一段同时写了「周日」和闭馆时间。' },
     plain: '数据库把意思最接近问题的片段排在前面。你可以决定保留前几条。', technical: '按余弦距离升序排列。第四个绑定参数 k 控制最多取回多少行。用已排好的样本试算。',
     example: '', counter: '周六和周日都很像问题。多拿一段可能补足信息，也可能带来干扰。',
     focus: [45, 47], initial: 1,
@@ -215,7 +215,7 @@ const answer: RagNode[] = [
     tip: { question: '为什么先看到来源，过一会儿才看到答案？', step: 2,
       answer: '检索完成就能把来源发给页面。模型还要读材料、生成文字。即使生成中断，页面也可能已经收到来源。' },
     plain: '答案写出一小段就发回一小段，页面可以边收边显示。', technical: 'writer.merge 把模型返回的文本流并入已有的 UI 消息流。来源事件已在生成之前发出。',
-    example: 'data-sources → text-delta → finish', counter: '已经看到来源，生成仍可能中断。收到了来源不能当作整次问答成功。',
+    example: 'data-sources → text-delta → finish', counter: '即使生成中断，页面也可能已经列出了来源。',
     focus: [81, 85], initial: 0,
     steps: [
       lesson('合并事件', 'app/api/chat/route.ts', 81, 95, '分开处理生成失败和外层流失败，最后创建响应。'),
@@ -243,7 +243,7 @@ const verify: RagNode[] = [
     id: 'capture', lane: 'script', column: 0, label: '读取记录', name: '来源事件', payload: 'sources',
     tip: { question: '收到第一条来源，就算等到了第一个字吗？', step: 1,
       answer: '评测会记两个时间。第一条来源到达时记一次，第一段非空回答出现时再记一次。两者相差很大时，值得单独看生成阶段。' },
-    plain: '保存当时收到了哪些资料、写出了哪些文字，后面可以反复检查。', technical: '评测脚本分别处理 data-sources 与 text-delta。这里回看示例，不发起新请求。',
+    plain: '把检索结果和回答一起保存，事后就能对照原文查错。', technical: '评测脚本分别处理 data-sources 与 text-delta。这里回看示例，不发起新请求。',
     example: '来源列表 + 回答文本 → 一条记录', counter: '只保存最后一行回答，事后无法判断是没查到，还是读错了。',
     focus: [66, 70], initial: 1,
     steps: [
@@ -256,7 +256,7 @@ const verify: RagNode[] = [
     tip: { question: '答案被拆在两段里，还算找齐了吗？', step: 0,
       answer: '可以。评测先核对文件、标题路径和对应的原文，再把覆盖的区间合起来。两段刚好接上就算找齐，中间缺几个字也不算。' },
     plain: '把找到的段落和标准答案需要的原文对照，看关键信息有没有找齐。', technical: '先核对文件和标题路径，再按字符偏移比较原文，合并所有匹配区间。',
-    example: '需要「周日」和「17:00」 → 对照开放时间', counter: '找到 17:00 却没有周日，仍然缺少适用日期。',
+    example: '需要「周日」和「17:00」 → 对照开放时间', counter: '只查到周六的时间，回答就得说明缺了什么。「这份资料只查到周六的开放时间，周日几点关门还不知道。」',
     focus: [152, 156], initial: 0,
     steps: [
       lesson('对照原文', 'scripts/eval-rag.mjs', 141, 160, '先核对来源身份和正文区间，再判断所有区间能否完整覆盖证据。'),
@@ -267,8 +267,8 @@ const verify: RagNode[] = [
     id: 'number', lane: 'script', column: 2, label: '检查引用', name: '编号校验', payload: 'citations',
     tip: { question: '同一个 [1] 用了三次，算几个有效引用？', step: 0,
       answer: '脚本在每条回答里先去重，再检查编号。三次 [1] 只检查一次。这个数字看不出三句话是否都得到了原文支持。' },
-    plain: '检查回答用了哪些编号，每个编号都能打开一条资料吗？', technical: '收集来源编号，用正则从回答里提取引用。编号存在只代表引用有效，还要人工核对含义。',
-    example: '回答引用 [1] → 来源中找到编号 1', counter: '编号可以打开，打开后却是周六，程序仍然会认为该编号存在。',
+    plain: '把回答里出现的编号逐一对回本轮的来源列表。', technical: '收集来源编号，用正则从回答里提取引用。编号存在只代表引用有效，还要人工核对含义。',
+    example: '回答引用 [1] → 来源中找到编号 1', counter: '即使 [1] 指向周六的资料，编号检查也会通过。',
     focus: [179, 182], initial: 0,
     steps: [
       lesson('解析编号', 'scripts/eval-rag.mjs', 178, 187, '用集合去重，再检查每个编号能否在本轮对应到来源。'),
@@ -291,7 +291,7 @@ const verify: RagNode[] = [
     tip: { question: '资料都找齐了，答案为什么还会断在半句？', step: 0,
       answer: '先看结束原因。如果是 length，说明生成达到了长度上限。可以缩短回答或调整输出预算，多取几段资料解决不了截断。' },
     plain: '没找到资料、资料看错了、回答没写完，需要分别处理。', technical: '解析流的结束事件。达到输出上限标为 truncated，记录已有的来源，供后续判断。',
-    example: '示例故障 · finishReason = length → 回答被截断', counter: 'Q08 的资料已齐，回答却因输出上限而中断。继续多取几段解决不了它。',
+    example: '示例故障 · finishReason = length → 回答被截断', counter: 'Q08 的资料已齐，回答却因输出上限而中断。这时要检查输出预算。',
     focus: [44, 48], initial: 0,
     steps: [
       lesson('解析结束信号', 'scripts/eval-rag.mjs', 43, 55, '流正常结束时也需要区分截断、错误和成功。'),

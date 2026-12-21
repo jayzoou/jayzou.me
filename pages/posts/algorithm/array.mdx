@@ -4,11 +4,11 @@ import TwoPointers, { Inward, SumPair } from '../../../src/component/posts/algor
 import ArticleImage from '../../../src/component/ArticleImage'
 import twoPointersSvg from './assets/two-pointers.svg'
 
-# 双指针
+# 用双指针给有序数组原地去重
 
 <LabPage>
 
-<Heading2 id="heading-1" className="al-first">有序数组，第二个 1 怎么办？</Heading2>
+<Heading2 id="heading-1" className="al-first">遇到第二个 1</Heading2>
 
 <TwoPointers>
 
@@ -44,25 +44,27 @@ console.log(result.length)     // 4
 console.log(exportRows.length) // 7
 ```
 
-把页面交给 `result` 只会改变页面读取的数据。用上面实验里的读写指针改写 `values`，再读取 `exportRows.length`，才会得到 4。若其他地方需要保留原样，另存一份反而合适。
+让列表改读 `result`，导出功能用的仍是原来的 `values`。用上面实验里的读写指针改写 `values`，再读取 `exportRows.length`，才会得到 4。若其他地方需要保留原样，另存一份反而合适。
 
 </details>
 
-<Heading2 id="heading-2">读到 2，写到哪里？</Heading2>
+<Heading2 id="heading-2">读指针向前走，写指针等新数</Heading2>
 
-蓝色的**读指针**每次前进一格。绿色的**写指针**停在下一个空位，只有保留一个新数才前进。第一个 1 留下，第二个 1 跳过。轮到 2 时，就把它写进第二格。
+蓝色的**读指针**每次前进一格。绿色的**写指针**停在下一格可以写入的位置，只有保留一个新数才前进。第一个 1 留下，第二个 1 跳过。轮到 2 时，就把它写进第二格。
 
-为什么不会盖掉还没读到的数？每读一项，最多写一项。写指针最多追平读指针。写指针之前是已经去重的结果，两个指针中间的旧值可以随时覆盖。读完把数组截短，剩下的就是答案。
+这时数组是 `[1, 2, 2, 2, 3, 4, 4]`。怎么反倒多了一个 2？看写指针，它已经移到第三格。**只有它左边的 `[1, 2]` 算结果**，第三格刚读完，第四格还没读。接下来再读到 2，只和结果末尾的 2 比就够了。
 
-<Heading2 id="comparison-array">同一份数据，13 次和 6 次</Heading2>
+每读一项，最多写一项，所以写指针最多追平读指针，碰不到还没读过的数。两个指针之间的旧值都可以覆盖。最后把数组长度改成写指针的下标，去重就完成了。
+
+<Heading2 id="comparison-array">同一组数，比较次数从 13 降到 6</Heading2>
 
 另存结果，每次用 `includes` 顺序找，七轮分别比较 0、1、1、2、2、3、4 次，共 13 次。全是不同的数时，时间会增长到 $O(n^2)$。快慢指针只和最后留下的数比，七项比六次，时间 $O(n)$，额外空间 $O(1)$。
 
 **打乱顺序**再试。两个 1 被拆开，第二个 1 又被留下了。无序且要保留第一次出现的顺序，可以用 [Set](/posts/algorithm/hash/)。如果先排序，还得算上排序成本。
 
-<Heading2 id="heading-3">对撞指针，怎样判断回文？</Heading2>
+<Heading2 id="heading-3">用对撞指针判断回文</Heading2>
 
-判断 `level` 是不是回文，把一个下标放在开头，一个放在末尾。两端都是 l，就一起往里走，再比 e 和 e。**这两个下标越走越近**，相遇或交错就检查完了。遇到一对不同的字母就能提前停下。
+刚才两个下标都往右走。判断 `level` 是不是回文时，让它们从两端出发。两端都是 l，就一起往里走，再比 e 和 e。**这两个下标越走越近**，相遇或交错就检查完了。遇到一对不同的字母就能提前停下。
 
 <Inward />
 
@@ -90,11 +92,11 @@ function isPalindrome(word) {
 
 <Heading2 id="heading-4">两数之和，为什么能放心跳过 1？</Heading2>
 
-在排好序的 1、3、5、8 中找两个和为 11 的数。两头加起来只有 9，下一步可以排除谁？
+在排好序的 1、3、5、8 中找两个和为 11 的数。先把两端的 1 和 8 加起来，只得到 9。
 
 <SumPair />
 
-1 加上最大的 8 都不够，换谁也不够。左边移到 3，刚好得到 11。反过来，和太大时，最大数连最小的搭档都嫌大，可以排除最大数。
+1 加上最大的 8 都不够，换谁也不够。左边移到 3，刚好得到 11。同理，如果两端的和已经超过目标值，最大的数和谁相加都会超，可以排除右端。
 
 <details className="al-extra">
 <summary>找到一对就停，没找到怎么办？</summary>
@@ -116,6 +118,6 @@ function pair(values, target) {
 
 </details>
 
-<Takeaway answers={['让原数组只留下不同的数','相同的值已经排在一起','反复扫描留下的数，也省一份数组','会改动原数组，乱序时不能直接用']} next="sliding_window" question="如果两个下标之间是一段连续的日子，能复用昨天的结果吗？" />
+<Takeaway items={[['数组有序','新读到的数只需和最后留下的数比较。'],['允许改原数组','用写指针记住下一处空位，读完后截短数组。'],['保留原数据','另存一份结果，别动原数组。']]} next="sliding_window" />
 
 </LabPage>

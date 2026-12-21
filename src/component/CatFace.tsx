@@ -4,8 +4,8 @@ import { lookAt, type CatPose } from '../lib/catMotion'
 type Parts = Record<'leftPupil' | 'rightPupil' | 'leftShine' | 'rightShine', Ref<SVGCircleElement>> & { face: Ref<SVGGElement> }
 const neutral = lookAt(32, 36, { radius: 0, rotation: 0, shift: 0 })
 
-export default function CatFace({ parts, hovered = false, blink = false, pose = neutral }: {
-  parts?: Parts; hovered?: boolean; blink?: boolean; pose?: CatPose
+export default function CatFace({ parts, hovered = false, blink = false, sleeping = false, pose = neutral }: {
+  parts?: Parts; hovered?: boolean; blink?: boolean; sleeping?: boolean; pose?: CatPose
 }) {
   const { left, right, faceShift } = pose
   const eyeTransition = 'opacity 0.2s ease'
@@ -35,7 +35,7 @@ export default function CatFace({ parts, hovered = false, blink = false, pose = 
       <ellipse cx="32" cy="36" rx="25" ry="22" fill="#f5a623" />
       <ellipse cx="32" cy="38" rx="18" ry="15" fill="#ffe0b2" />
 
-      <g style={{ opacity: hovered || blink ? 0 : 1, transition: eyeTransition }}>
+      <g data-awake="" style={{ opacity: hovered || blink || sleeping ? 0 : 1, transition: eyeTransition }}>
         <ellipse cx="22" cy="32" rx="5.5" ry="6" fill="white" />
         <ellipse cx="42" cy="32" rx="5.5" ry="6" fill="white" />
         <circle ref={parts?.leftPupil} cx={left.x} cy={left.y} r="3" fill="#1a1a2e" />
@@ -43,14 +43,15 @@ export default function CatFace({ parts, hovered = false, blink = false, pose = 
         <circle ref={parts?.leftShine} cx={left.x + 1.5} cy={left.y - 1.5} r="1.2" fill="white" opacity="0.9" />
         <circle ref={parts?.rightShine} cx={right.x + 1.5} cy={right.y - 1.5} r="1.2" fill="white" opacity="0.9" />
       </g>
-      <g style={{ opacity: hovered || blink ? 1 : 0, transition: eyeTransition }}>
+      <g data-closed="" transform={sleeping ? 'translate(0 66) scale(1 -1)' : undefined}
+        style={{ opacity: hovered || blink || sleeping ? 1 : 0, transition: eyeTransition }}>
         <path d="M17 33 Q22 27 27 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M37 33 Q42 27 47 33" stroke="#1a1a2e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
       </g>
 
       <g ref={parts?.face} transform={`translate(${faceShift.x} ${faceShift.y})`}>
         <ellipse cx="32" cy="40" rx="2" ry="1.5" fill="#ff8a80" />
-        <path d="M28 42 Q32 46 36 42" stroke="#c97a30" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+        <path data-awake="" d="M28 42 Q32 46 36 42" stroke="#c97a30" strokeWidth="1.2" fill="none" strokeLinecap="round" />
         <path d="M32 40 L32 42" stroke="#c97a30" strokeWidth="1" strokeLinecap="round" />
         <line x1="14" y1="37" x2="4" y2="35" stroke="#c97a30" strokeWidth="0.8" strokeLinecap="round" />
         <line x1="14" y1="40" x2="4" y2="41" stroke="#c97a30" strokeWidth="0.8" strokeLinecap="round" />

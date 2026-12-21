@@ -78,7 +78,7 @@ test('step three is comparable at 320px, and quantity, strategy and position tra
   await expect(inspect).toContainText('BFS · 3 / 4')
   await expect(page.locator('.dt-row b')).toHaveText('5')
   await page.goBack()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('一次点击是怎样变成画面的')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('一次点击后的三个时刻')
   await expect(inspect).toContainText('BFS · 3 / 4')
   await expect(page.locator('.dt-row b')).toHaveText('5')
   await link.click()

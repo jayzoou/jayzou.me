@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { Choices, Lab, Results } from './Reading'
-
-function createLike() {
-  let count = 0
-  return () => ++count
-}
+import { createCounter } from './counter'
 
 const names = { A: '阿橘', B: '芝麻' }
 
 function counters() {
-  const a = createLike()
-  const b = createLike()
+  const a = createCounter()
+  const b = createCounter()
   return { A: a, B: b }
 }
 const modes = ['每次重建', '共用一个', '各自保存'] as const
@@ -27,7 +23,7 @@ export function Counters() {
     end(false)
   }
   function hit(id: 'A' | 'B') {
-    const counter = mode === modes[0] ? createLike() : mode === modes[1] ? pair.A : pair[id]
+    const counter = mode === modes[0] ? createCounter() : mode === modes[1] ? pair.A : pair[id]
     const n = counter()
     display(mode === modes[1] ? { A: n, B: n } : { ...values, [id]: n })
   }
@@ -43,7 +39,7 @@ export function Counters() {
       {mode === modes[2] && <button onClick={() => end(!ended)}>{ended ? '收起引用关系' : '看函数返回后'}</button>}
       <button onClick={() => restart(mode)}>重置计数</button>
     </div>
-    {ended && <div className="js-source">调用栈 createLike 已返回<br />阿橘的按钮 → like → count = {values.A}<br />芝麻的按钮 → like → count = {values.B}</div>}
+    {ended && <div className="js-source">调用栈 createCounter 已返回<br />阿橘的按钮 → like → count = {values.A}<br />芝麻的按钮 → like → count = {values.B}</div>}
   </Lab>
 }
 

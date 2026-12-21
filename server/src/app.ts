@@ -36,6 +36,15 @@ import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
 import { articleSource, resolveSources, searchArticles } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
+import { createProjectFeed } from './activity.js'
+import { codexWorking } from './codexPresence.js'
+import { createPublicPresence } from './publicPresence.js'
+import { activityPath, isTrack, poseHeader, publicActivityHeader, restPoses, stretchHeader, taskHeader, trackHeader, workingHeader, writingHeader, type DeskPresence, type RestPose, type Track } from '../../shared/activity.js'
+import { createActivityStream } from './activityStream.js'
+import { createWorkStretch } from './workStretch.js'
+import { deskCatPath } from '../../shared/deskCat.js'
+import { weatherPath, type DeskWeather } from '../../shared/deskWeather.js'
+import { catRequest, createCatCounter } from './deskCat.js'
 import { retrieve } from './retrieval.js'
 import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActions, eventLoopExercises, eventLoopExerciseIds, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
@@ -51,6 +60,18 @@ const chatRequest = z.object({
 })
 const insightRequest = z.object({ articlePath: z.string().regex(/^\/posts\/[\w/-]+\/?$/) })
 const eventLoopHelpRequest = chatRequest.extend({ exercise: z.enum(eventLoopExerciseIds), action: z.enum(eventLoopActions) })
+const deskPresence = z.strictObject({
+  working: z.boolean(), writing: z.literal(true).optional(), task: z.literal('testing').optional(), track: z.custom<Track>(isTrack).optional(),
+}).refine(value => value.writing || value.task || value.track)
+  .or(z.strictObject({ working: z.literal(false), pose: z.enum(restPoses) }))
+
+function decodePresence(body: string) {
+  if (body === '0' || body === '1') return body
+  try {
+    const value = deskPresence.safeParse(JSON.parse(body)).data
+    if (value && JSON.stringify(value) === body) return value
+  } catch { return }
+}
 
 async function jsonBody(request: Request): Promise<unknown> {
   if (!request.headers.get('content-type')?.includes('application/json')) throw new HTTPException(415, { message: '请使用 application/json。' })
@@ -115,7 +136,15 @@ function initBudget(config: Config) {
   catch { console.warn('AI ledger unavailable. Local content only.') }
 }
 
-export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService)) {
+export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService),
+  projectFeed = createProjectFeed(), localDesk: {
+    music?: () => Promise<Track | undefined>
+    writing?: () => boolean
+    testing?: () => Promise<boolean>
+    deploying?: () => Promise<boolean>
+    rest?: (busy: boolean) => Promise<RestPose | undefined>
+    weather?: () => Promise<DeskWeather | undefined>
+  } = {}) {
   const factory = service ?? createLiveService(context, config)
   const budget = initBudget(config)
   const insights = new InsightCache(config.AI_INSIGHTS_CACHE_SIZE)
@@ -163,6 +192,36 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     }, c.req.raw.signal, () => job?.turn.release())
   }
   const app = new Hono<Env>()
+  const { presenceFolder, CODEX_PRESENCE_PUBLIC_KEY: publicKey } = config
+  const published = publicKey ? createPublicPresence(publicKey) : undefined
+  const stretches = createWorkStretch()
+  async function readPresence(): Promise<DeskPresence | undefined> {
+    if (published) {
+      // Only the server's own switch can claim deployment, never a Mac submission.
+      const deploying = await localDesk.deploying?.()
+      const state = published.read()
+      if ((state.working || state.writing || state.task) && stretches.visible()) state.stretch = true
+      return deploying ? { ...state, pose: undefined, task: 'deploying' } : state
+    }
+    if (!presenceFolder) return
+    const [working, track, testing, deploying] = await Promise.all([
+      codexWorking(presenceFolder), localDesk.music?.(), localDesk.testing?.(), localDesk.deploying?.(),
+    ])
+    const writing = localDesk.writing?.() || undefined
+    const task = deploying ? 'deploying' : testing ? 'testing' : undefined
+    const busy = !!(working || writing || task)
+    stretches.sample(busy, 25_000)
+    if (working === undefined && !localDesk.music && !localDesk.writing && !localDesk.testing && !localDesk.deploying && !localDesk.rest) return
+    const pose = await localDesk.rest?.(busy || !!track)
+    return { working: working ?? false, writing, track, task, pose, stretch: stretches.visible() || undefined }
+  }
+  const subscribe = createActivityStream(projectFeed, published || presenceFolder ? readPresence : undefined)
+  const interact = createCatCounter(config)
+  function clientAddress(c: Context<Env>) {
+    const peer = c.env ? getConnInfo(c).remote.address : undefined
+    const forwarded = c.req.header('X-Real-IP')
+    return peer && peer === config.AI_TRUSTED_PROXY && forwarded && isIP(forwarded) ? forwarded : peer ?? 'local'
+  }
   app.use('*', async (c, next) => {
     c.set('requestId', randomUUID())
     c.header('X-Request-Id', c.get('requestId'))
@@ -170,15 +229,76 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (origin && !isAllowedOrigin(origin, config)) return c.json({ error: { code: 'ORIGIN_DENIED', message: '来源未被允许。', requestId: c.get('requestId') } }, 403)
     await next()
   })
-  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After'] }))
+  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader, trackHeader, writingHeader, taskHeader, poseHeader, stretchHeader] }))
+  // Independent of chat identity, cookies, usage records and model calls.
+  app.post(activityPath + '/presence', bodyLimit({ maxSize: 2048 }), async c => {
+    c.header('Cache-Control', 'no-store')
+    if (!published) return c.body(null, 404)
+    if (c.req.header('Origin')) return c.body(null, 403)
+    if (c.req.header('Content-Type') !== 'text/plain' || !c.req.header('Content-Length')
+      || c.req.header('Transfer-Encoding') || new URL(c.req.url).search) return c.body(null, 400)
+    const value = decodePresence(await c.req.text())
+    if (!value) return c.body(null, 400)
+    if (!published.publish(c.req.header('Authorization'), value)) return c.body(null, 403)
+    // Only an accepted update can advance the clock, never polling a cached status.
+    const state = published.read()
+    stretches.sample(!!(state.working || state.writing || state.task), typeof value === 'string' ? 45_000 : 15_000)
+    c.header('X-Presence-Version', '2')
+    c.header('X-Presence-Writing', '1')
+    c.header('X-Presence-Testing', '1')
+    c.header('X-Presence-Rest', '1')
+    return c.body(null, 204)
+  })
+  // Public, read-only and shared. Visiting the home page never creates an AI session.
+  app.get(activityPath, async c => {
+    const origin = c.req.header('Origin')
+    const local = !c.req.header(publicActivityHeader)
+      && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(c.req.url).hostname)
+      && (!origin || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin))
+    const visible = !!published || local
+    c.header('Vary', 'Accept')
+    if (c.req.method === 'GET' && c.req.header('Accept') === 'text/event-stream') {
+      const stream = subscribe(c.req.raw.signal, visible)
+      if (stream) {
+        c.header('Content-Type', 'text/event-stream; charset=utf-8')
+        c.header('Cache-Control', 'private, no-store, no-transform')
+        c.header('X-Accel-Buffering', 'no')
+        return c.body(stream)
+      }
+    }
+    const projects = await projectFeed()
+    const presence = visible ? await readPresence() : undefined
+    c.header('Cache-Control', presence ? 'private, no-store' : 'public, max-age=60')
+    if (presence) c.header(workingHeader, presence.working ? '1' : '0')
+    if (presence?.writing) c.header(writingHeader, '1')
+    if (presence?.task) c.header(taskHeader, presence.task)
+    if (presence?.pose) c.header(poseHeader, presence.pose)
+    if (presence?.stretch) c.header(stretchHeader, '1')
+    if (presence?.track) c.header(trackHeader, encodeURIComponent(JSON.stringify(presence.track)))
+    return c.json(projects)
+  })
+  app.get(weatherPath, async c => {
+    c.header('Cache-Control', 'no-store')
+    const weather = await localDesk.weather?.()
+    return weather ? c.json(weather) : c.body(null, 204)
+  })
+  app.post(deskCatPath, bodyLimit({ maxSize: 256 }), async c => {
+    c.header('Cache-Control', 'private, no-store')
+    if (!c.req.header('Origin')) throw new HTTPException(403, { message: '缺少请求来源。' })
+    const request = catRequest.parse(await jsonBody(c.req.raw))
+    try {
+      return c.json(interact(request, clientAddress(c)))
+    } catch (error) {
+      if (error instanceof Throttled) throw error
+      console.warn('Desk cat counter unavailable', c.get('requestId'))
+      throw new HTTPException(503, { message: '暂时无法统计互动人数。' })
+    }
+  })
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (budget) {
-      const peer = c.env ? getConnInfo(c).remote.address : undefined
-      const forwarded = c.req.header('X-Real-IP')
-      const address = peer && peer === config.AI_TRUSTED_PROXY && forwarded && isIP(forwarded) ? forwarded : peer ?? 'local'
       try {
-        const identity = budget.identify(address, getCookie(c, 'jay_ai'))
+        const identity = budget.identify(clientAddress(c), getCookie(c, 'jay_ai'))
         if (identity.cookie) setCookie(c, 'jay_ai', identity.cookie, {
           path: '/api', maxAge: config.AI_SESSION_SECONDS, httpOnly: true,
           sameSite: 'Lax', secure: config.NODE_ENV === 'production',

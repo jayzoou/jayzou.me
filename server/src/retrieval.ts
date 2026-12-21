@@ -20,6 +20,7 @@ function words(value: string) {
   const tokens: string[] = []
   // ICU splits several common Chinese programming terms into single characters.
   const normalized = value.normalize('NFKC').toLowerCase()
+    .replace(/\bvue3\b/g, 'vue 3')
     .replace(/([a-z_$][\w$]*)\s*\.\s*([a-z_$][\w$]*)/g, '$1 $2 $1_$2 ')
     .replace(/(主动|被动)语态/g, ' $1 ')
     .replace(/左右边界/g, '左边界 右边界')

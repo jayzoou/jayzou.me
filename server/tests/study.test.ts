@@ -43,14 +43,20 @@ test('every selectable topic has a finite, unique route to published articles on
   }
 })
 
-test('algorithm goals start at the overview, with specific experiments and legacy plans still reachable', () => {
+test('algorithm goals start at the series, with specific experiments and legacy plans still reachable', () => {
   const plan = studyRequest('我想学算法')?.plan
   assert.ok(plan)
-  assert.equal(plan.target, '/posts/algorithm/algorithm_analysis')
-  assert.equal(stepsFor(plan)[1]?.article.path, '/posts/algorithm/hash')
+  assert.equal(plan.target, '/posts/algorithm/divide-and-conquer')
+  assert.deepEqual(stepsFor({ ...plan, minutes: 30 }).map(s => s.article.series?.topic), ['分治', '贪心', '回溯', '动态规划'])
+  for (const topic of ['分治', '贪心', '回溯', '动态规划']) {
+    const direct = studyRequest('我想学' + topic + '算法')?.plan
+    assert.ok(direct)
+    assert.equal(stepsFor(direct).find(step => step.relation === '重点')?.article.series?.topic, topic)
+  }
   for (const [old, topic, section] of [['frequency_count', '频率计数', 'heading-30'], ['asymptotic_notation', '渐近记号', 'heading-31']]) {
     const resumed = studySchema.parse({ ...plan, target: '/posts/algorithm/' + old })
-    assert.equal(resumed.target, plan.target)
+    assert.equal(resumed.target, '/posts/algorithm/algorithm_analysis')
+    assert.equal(stepsFor(resumed)[1]?.article.path, '/posts/algorithm/hash')
     assert.equal(stepsFor(resumed)[0]?.anchor, section)
     const direct = studyRequest('我想学' + topic)?.plan
     assert.ok(direct)

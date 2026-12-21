@@ -24,7 +24,7 @@ const checks: Lane[] = [
 
 const course: PanoramaCourse<Experiment> = {
   id: 'rag', title: 'RAG 全景教程', project: 'kb-qa', revision, helpPath: ragHelpPath,
-  intro: <>RAG 让 AI <strong>先查资料，再根据查到的内容回答问题。</strong></>,
+  intro: <>图书馆周日几点关门？搜到的第一条资料写的却是周六。RAG 让 AI 先查资料再回答，<strong>可排在最前面的那条，未必答得了这道题。</strong></>,
   initialView, encodeView, decodeView, selectNode, paths, code, payload,
   build: buildOrder.flatMap(id => ragNodes.filter(n => n.id === id)),
   lanes: path => path.id === 'verify' ? checks : lanes,

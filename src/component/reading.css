@@ -11,12 +11,6 @@
   letter-spacing: -.03em;
 }
 .reading-home h1 span { color: var(--color-brand); }
-.reading-home > p {
-  margin: var(--space-xs) 0 0;
-  line-height: var(--leading-reading);
-  color: var(--color-muted);
-  text-wrap: balance;
-}
 .reading-home .page-list, .article-index .page-list { margin-top: var(--space-xl); }
 .reading-line, .index-heading, .reading-ask {
   display: flex;
@@ -44,7 +38,11 @@
   transition: translate var(--motion-panel);
 }
 :is(.reading-line a, .reading-ask, .index-empty a):is(:hover, :focus-visible) span:last-child { translate: 3px; }
-.reading-home .row-category { color: var(--color-muted); font-size: var(--text-control); }
+.reading-home .article-row { padding-block: var(--space-sm); }
+.reading-home .article-row h3 { display: inline; }
+.featured-position { color: var(--color-muted); font-size: var(--text-caption); margin-left: var(--space-xs); white-space: nowrap; }
+.reading-home .row-count { white-space: nowrap; }
+.reading-home :is(.row-count, .row-category) { color: var(--color-muted); font-size: var(--text-control); }
 .reading-ask {
   margin-top: 1.5rem;
   padding: var(--space-md) var(--space-lg);
@@ -68,58 +66,46 @@
   gap: var(--space-2xs);
 }
 .index-filters button {
-  display: inline-flex;
   gap: var(--space-2xs);
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  padding-inline: var(--space-xs);
+  padding-inline: var(--space-2xs);
   border: 0;
-  border-radius: var(--radius-control);
   color: var(--color-muted);
   background: transparent;
-  font-size: var(--text-control);
-  transition: color var(--motion-tap), background-color var(--motion-tap);
 }
-.index-filters span { font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
-@media (hover: hover) {
-  .index-filters button:hover { background: var(--color-surface); color: var(--color-bright); }
-}
-.index-filters button[aria-pressed=true] { color: var(--color-brand); background: var(--color-mark); font-weight: 600; }
-.index-filters button:active { background: var(--color-press); }
+.index-count { font-size: .75rem; font-variant-numeric: tabular-nums; opacity: .8; }
 .index-result, .index-empty { color: var(--color-muted); font-size: var(--text-control); }
-.index-result { margin: var(--space-lg) 0 0; }
+.index-result { margin: 0; }
+.index-result, .article-index .sr-only + .page-list { margin-top: var(--space-sm); }
 .index-empty p { margin: var(--space-xs) 0 var(--space-md); }
 .index-empty a { margin-left: var(--space-md); }
 @media (max-width: 640px) {
   .reading-home { padding-top: var(--space-lg); }
   .reading-home .row-category { display: none; }
+  .reading-home .row-count { font-size: var(--text-caption); }
   .reading-home .page-list, .article-index .page-list { margin-top: var(--space-lg); }
   .reading-ask { padding: var(--space-sm); gap: var(--space-xs); }
   .article-index { padding-top: var(--space-sm); }
   .index-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
   .index-heading form, .index-heading .search-field { width: 100%; }
   .index-filters { margin-top: var(--space-sm); }
+  .index-result, .article-index .sr-only + .page-list { margin-top: var(--space-xs); }
   .reading-home .article-row p { text-wrap: balance; }
 }
 .article-index .index-result + .page-list { margin-top: var(--space-xs); }
 .article-index { container-type: inline-size; }
-@container (width < 41rem) {
+@container (width < 43rem) {
   .index-filters {
     display: grid;
-    grid-template-columns: .9fr 1.2fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .index-filters button { padding-inline: var(--space-2xs); }
 }
 @container (width < 22rem) {
   .index-filters button { font-size: var(--text-caption); }
-  .index-filters span { display: none; }
-  .index-result { margin-top: var(--space-sm); }
+  .index-count { display: none; }
 }
 @media (max-height: 660px) and (max-width: 640px) {
   .reading-home { padding-top: 0; padding-bottom: var(--space-xs); }
   .reading-home .page-list, .reading-ask { margin-top: var(--space-md); }
-  .reading-home .article-row { padding-block: var(--space-sm); }
 }
 .index-footer {
   display: flex;

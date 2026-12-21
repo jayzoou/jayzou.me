@@ -15,8 +15,8 @@ export function EditManuscript({ draft, save }: EditProps) {
   }
   const selected = presets.findIndex(item => item.title === draft.title && item.body === draft.body)
   return <div className={s.actions}>
-    <button onClick={() => setOpen(true)} aria-haspopup="dialog"><PencilLine size={15}/>改原稿</button>
-    <button onClick={() => apply(presets[(selected + 1) % presets.length])}><Shuffle size={14}/>换一份</button>
+    <button className={s.tool} onClick={() => setOpen(true)} aria-haspopup="dialog"><PencilLine size={15}/>改原稿</button>
+    <button className={s.tool} onClick={() => apply(presets[(selected + 1) % presets.length])}><Shuffle size={14}/>换一份</button>
     {open && <Sheet title="改一份自己的原稿" close={() => setOpen(false)}>
       <Editor draft={draft} save={apply}/>
     </Sheet>}
@@ -38,7 +38,7 @@ function Editor({ draft, save }: { draft: Manuscript; save: (value: Pick<Manuscr
       <input aria-label="一句正文" required maxLength={40} value={body} onChange={e => setBody(e.target.value)}/>
     </label>
     <footer>
-      <button type="button" onClick={() => { setTitle(original.title); setBody(original.body) }}>还原示例</button>
+      <button className={s.tool} type="button" onClick={() => { setTitle(original.title); setBody(original.body) }}>还原示例</button>
       <button disabled={!title.trim() || !body.trim()} type="submit"><Check size={16}/>用这份原稿</button>
     </footer>
   </form>
@@ -51,8 +51,8 @@ export function RecordSheet({ draft, close }: { draft: Manuscript; close: () => 
     <div className={s.record}>
       <p>构建时，parse5 解析静态 HTML，按标题提取正文，跳过按钮。读者后来点的赞也不会写进资料。</p>
       <div className={s.tabs}>
-        <button aria-pressed={!html} onClick={() => setHtml(false)}>章节资料</button>
-        <button aria-pressed={html} onClick={() => setHtml(true)}>网页 HTML</button>
+        <button className={s.tool} aria-pressed={!html} onClick={() => setHtml(false)}>章节资料</button>
+        <button className={s.tool} aria-pressed={html} onClick={() => setHtml(true)}>网页 HTML</button>
       </div>
       {html ? <pre>{htmlFor(draft)}</pre> : <dl>
         <dt>来源</dt><dd>{local ? '我的原稿 · 仅本地演示' : '简明 JavaScript · 原文节选'}</dd>

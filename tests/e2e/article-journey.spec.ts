@@ -36,7 +36,7 @@ test('follow a real heading from its MDX line to the static document, live box a
   await expect(button(view, '编译')).toHaveAttribute('aria-current', 'step')
   await press(view, '下一步 · 静态页')
   const actual = await list.locator('code').first().innerText()
-  expect(actual).toBe('<h1 id="heading-0">一次点击是怎样变成画面的</h1>')
+  expect(actual).toBe('<h1 id="heading-0">一次点击后的三个时刻</h1>')
   expect(html).toContain(actual)
   await press(view, '下一步 · 浏览器')
   await expect(list).toContainText('静态页接管')

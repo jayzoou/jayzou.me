@@ -27,6 +27,18 @@ export const questions = [
   ['从句简化后 After washing the dishes 是谁洗碗？', 'english/grammar', { 4: '主语 the cat' }],
   ['频率计数是什么意思？', 'algorithm/algorithm_analysis', { 30: '选定一步关键操作' }],
   ['时间复杂度 O(n) 是什么意思？', 'algorithm/algorithm_analysis', { 31: '都按线性增长' }],
+  ['只看棋谱的 Othello-GPT 怎么知道棋盘状态？', 'ai/why-ai-is-smart', { 10: '干预模型内部与某个格子有关的表示' }],
+  ['找票模型练习题全对，为什么四次交换还会猜错？', 'ai/why-ai-is-smart', { 7: '把学到的本事用在新题上' }],
+  ['反向传播和梯度下降各干什么？', 'ai/how-ai-learns', { 5: '它负责算坡度' }],
+  ['为什么换了坐垫，猫门就认错了阿橘？', 'ai/how-ai-learns', { 6: '屁股底下，全是红垫' }],
+  ['因果掩码为什么不让它看到后面的词？', 'ai/how-attention-works', { 2: '只许看自己和左边' }],
+  ['自注意力里换掉鱼的 V 会怎样？', 'ai/how-attention-works', { 5: '偷偷递给它虾的两个数' }],
+  ['监督微调时拿什么当标准？', 'ai/how-ai-follows-instructions', { 3: '拿我希望它交出来的回答当标准' }],
+  ['直接偏好优化为什么要留一份底稿？', 'ai/how-ai-follows-instructions', { 6: '得跟原来的比，才知道这一票把天平往哪边推了多少' }],
+  ['节目单归并排序中的分治怎么理解？', 'algorithm/divide-and-conquer', { 2: '一张卡自己就是一张排好序的节目单' }],
+  ['选最早散场的节目，为什么能放心贪心？', 'algorithm/greedy', { 2: '朋友原来赶得上的第二场' }],
+  ['回溯擦掉话剧时还要恢复什么？', 'algorithm/backtracking', { 2: '你得把时间也从 15:00 拨回去' }],
+  ['每人最多看两场，为什么要记住剩余名额？', 'algorithm/dynamic-programming', { 4: '行号和剩余名额' }],
 ]
 // No published evidence or permission to invent a reference.
 export const absent = ['如何做红烧肉？', 'Kotlin 协程有哪些文章？', 'Rust 借用检查器', '明天天气如何？', '巴黎旅游路线',

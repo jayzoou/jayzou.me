@@ -10,7 +10,7 @@ test('projects page groups destinations and lets readers browse featured and ear
 
   const featured = page.getByRole('region', { name: '精选项目' })
   await expect(page.getByRole('heading', { name: '精选项目', exact: true })).toHaveCount(0)
-  const featuredNames = ['WebProbe', '句间', 'SidePages']
+  const featuredNames = ['WebProbe', 'SidePages', 'AssetTally']
   await expect(featured.getByRole('heading', { level: 2 })).toHaveText(featuredNames)
   for (const name of featuredNames) {
     await expect(page.getByRole('article', { name, exact: true })).toHaveCount(1)
@@ -62,13 +62,18 @@ test('projects page groups destinations and lets readers browse featured and ear
   } else await page.keyboard.press('Escape')
   await expect(preview).toBeHidden()
   await expect(enlarge).toBeFocused()
+  const assetTally = featured.getByRole('article', { name: 'AssetTally' })
   if (isMobile) {
-    await expect(featured.getByRole('article', { name: '句间' })).toBeInViewport({ ratio: 1 })
+    await expect(assetTally).toBeInViewport({ ratio: 1 })
     await expect(featured.getByRole('article', { name: 'SidePages' })).toBeInViewport({ ratio: 1 })
   }
   await expect(webProbe.getByRole('link', { name: '发布流程' })).toHaveAttribute('href', 'https://github.com/jayzoou/WebProbe/blob/main/docs/v3-release-quality.md')
   await expect(webProbe.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/WebProbe')
-  await expect(featured.getByRole('article', { name: '句间' }).getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/learn-english-with-ai')
+  await expect(assetTally).toHaveId('project-assettally')
+  await expect(assetTally.getByRole('link', { name: '官网' })).toHaveAttribute('href', 'https://jayzoou.github.io/AssetTally/zh/')
+  await expect(assetTally.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/AssetTally')
+  await expect(assetTally.getByRole('link', { name: 'npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/assettally')
+  await expect(assetTally.getByRole('link', { name: /本站优化实测/ })).toHaveAttribute('href', 'https://github.com/jayzoou/jayzou.me/blob/main/docs/assettally.md')
   const sidePages = featured.getByRole('article', { name: 'SidePages', exact: true })
   await expect(sidePages).toHaveId('project-sidepages')
   await expect(sidePages.getByRole('list').getByRole('link')).toHaveText(['官网', 'GitHub', 'npm'])
@@ -134,8 +139,13 @@ test('the sample edit is reversible and the site replay opens without submitting
   page.on('request', request => {
     if (request.method() === 'POST') calls.push(request.url())
   })
-  await page.goto('/projects/')
-  const example = page.getByRole('group', { name: '句间批注示例' })
+  await page.goto('/projects/#project-sentence-workbench')
+  const sentence = page.getByRole('region', { name: '在线体验' }).getByRole('article', { name: '句间' })
+  await expect(sentence).toBeInViewport({ ratio: 1 })
+  await expect(sentence.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/jayzoou/learn-english-with-ai')
+  const example = sentence.getByRole('group', { name: '句间批注示例' })
+  await expect(example).toBeHidden()
+  await sentence.getByText('体验批注', { exact: true }).click()
   await expect(example.getByRole('deletion')).toHaveText('write')
   await example.getByRole('button', { name: '接受修改' }).click()
   await expect(example).toContainText('She writes daily.')
