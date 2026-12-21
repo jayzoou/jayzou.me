@@ -86,8 +86,12 @@ const Layout = () => {
   const readingIndex = useReadingIndex(!!published)
   const isPostPage = pathname.startsWith('/posts')
   const pageClass = !isPostPage ? '' : entry ? 'prose' : 'catalog-content'
-  const [transition, setTransition] = useState({ path: pathname, previous: '', key: 0 })
-  if (transition.path !== pathname) setTransition({ path: pathname, previous: transition.path, key: transition.key + 1 })
+  const [transition, setTransition] = useState({ path: pathname, previous: '', key: 0, animate: false })
+  // scrollIntoView includes the entry translation. Keep an anchored article still
+  // from the first layout, even if its hash later changes on the same page.
+  if (transition.path !== pathname) setTransition({
+    path: pathname, previous: transition.path, key: transition.key + 1, animate: !(published && hash),
+  })
 
   useEffect(() => {
     document.getElementById('root')?.setAttribute('data-hydrated', 'true')
@@ -104,7 +108,7 @@ const Layout = () => {
     } else robots?.remove()
   }, [pathname])
 
-  const entering = transition.key > 0
+  const entering = transition.animate
   const content = published
     ? <ReadingIndex.Provider value={readingIndex}><Outlet key={published.article.path} context={entering} /></ReadingIndex.Provider>
     : <div className="content-container">

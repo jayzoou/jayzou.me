@@ -321,6 +321,7 @@ test('列表返回恢复实际打开的技能、焦点和分享链接', async ({
   const vue = list.getByRole('link', { name: /回放购物车的一次点击/ })
   await vue.click()
   await expect(page).toHaveURL(/\/posts\/vue\/#heading-8$/)
+  await expect(page.locator('main #heading-8')).toContainText('回到最初的那次点击')
   await page.goBack()
   await expect(vue).toBeFocused()
   await expect(vue).toBeInViewport({ ratio: 1 })

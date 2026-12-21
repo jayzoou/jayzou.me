@@ -36,6 +36,10 @@ test('a learning plan stays local, tracks the chapter and resumes after a reload
   await expect(page).toHaveURL(/js_core\/#heading-2$/)
   const progress = page.getByLabel('学习进度', { exact: true })
   await expect(progress).toBeVisible()
+  // Check the final reading position, not a frame during the route transition.
+  await page.locator('main').evaluate(async main => {
+    await Promise.allSettled(main.getAnimations().map(animation => animation.finished))
+  })
   await expect.poll(() => page.locator('#heading-2').evaluate(el =>
     Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)))).toBeLessThan(2)
   await progress.getByRole('button', { name: '完成本步' }).click()
