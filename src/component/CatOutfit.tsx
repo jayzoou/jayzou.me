@@ -1,4 +1,3 @@
-import type { DeskCalendar } from '../lib/deskCalendar'
 import { Headphones } from './DeskScenes'
 
 function SantaHat() {
@@ -21,8 +20,10 @@ function PartyHat() {
 }
 
 // Keep ears and whiskers clear. The music notes also work without headphones.
-export default function CatOutfit({ calendar, listening }: { calendar?: DeskCalendar; listening?: boolean }) {
-  if (calendar?.special === 'christmas') return <SantaHat />
-  if (calendar?.special === 'birthday') return <PartyHat />
-  return listening ? <Headphones /> : null
+export type Outfit = 'christmas' | 'birthday' | 'headphones'
+
+export default function CatOutfit({ kind }: { kind: Outfit }) {
+  if (kind === 'christmas') return <SantaHat />
+  if (kind === 'birthday') return <PartyHat />
+  return <Headphones />
 }

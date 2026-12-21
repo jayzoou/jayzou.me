@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 
-const duration = 6000
-export const stretchStyle: CSSProperties & { '--stretch-time': string } = { '--stretch-time': duration + 'ms' }
+export const stretchDuration = 6000
+export const stretchStyle: CSSProperties & { '--stretch-time': string } = { '--stretch-time': stretchDuration + 'ms' }
 
 // A cue can span multiple snapshots. Play once on its rising edge. The preview
 // uses increasing numbers to replay the same gesture without sending a cue.
@@ -16,7 +16,7 @@ export function useWorkStretch(cue: boolean | number, interrupted: boolean) {
     if (!active) return
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
     const stop = () => setActive(false)
-    const timer = window.setTimeout(stop, duration)
+    const timer = window.setTimeout(stop, stretchDuration)
     motion.addEventListener('change', stop)
     document.addEventListener('visibilitychange', stop)
     return () => {

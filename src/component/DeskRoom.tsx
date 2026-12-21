@@ -58,14 +58,13 @@ export default function DeskRoom({ light, sky, enclosed = false }: RoomProps & {
         <rect x="57" y="-13" width="81" height="54" fill={url('sky')} />
         {!covered && <g transform={`translate(${orbX} ${orbY})`}>
           {night && moon ? <g data-moon={moon.phase}>
-            <circle r="14" fill="#c1d4e8" opacity={moon.lit * .14} />
-            <DeskMoon lit={moon.lit} waning={moon.degrees > 180} shadow={top} />
+            <DeskMoon lit={moon.lit} waning={moon.degrees > 180} glow />
           </g> : <g>
             <circle r="13" fill="#fce8b0" opacity=".2" />
             <circle data-sun="" r="6.5" fill="#ffeec6" />
           </g>}
         </g>}
-        {!covered && (night ? <path className={s.stars} d="M66-1h.1m14-5h.1m6 11h.1m12-11h.1m34 6h.1" stroke="#f8ecd1" strokeWidth="2" />
+        {!covered && (night ? <path className={s.stars} d="M66-1h.1M80-6h.1M86 5h.1M100-6h.1M134-5h.1" stroke="#f8ecd1" strokeWidth="2" />
           : <path className={s.clouds} d="M60 6q3-7 9-5 6-13 15-1 8-2 10 6Z" fill="#e8f3ef" opacity=".62" />)}
         <path d="M56 26 74 12 89 20 103 13 124 24 140 15V43H56" fill={night ? '#3c4964' : '#7895a6'} />
         <path d="M55 24H72V17H79V28H85L89 10 93 28H102V21H110V30H116V24H125V18H133V25H140V44H55" fill={night ? '#242d42' : '#466177'} />

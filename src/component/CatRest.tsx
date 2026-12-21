@@ -3,7 +3,7 @@ import s from './CatRest.module.css'
 // The paw slides on the desk independently of the lengthening foreleg.
 function Foreleg({ near }: { near: boolean }) {
   return <g transform={near ? 'translate(21 60)' : 'translate(36 59)'}>
-    <g className={near ? s.near : s.far} data-joint="">
+    <g className={near ? s.near : s.far} data-foreleg={near ? 'near' : 'far'} data-joint="">
       <g className={s.leg} data-joint="">
         <path d="M1-6Q5-4 13-3V3Q4 5 0 2Q-3-4 1-6Z" fill={near ? '#ffb339' : '#e99b35'} />
       </g>
@@ -44,7 +44,11 @@ export function Paws({ stretching, tucked }: { stretching: boolean; tucked: bool
   return <g data-stretch-paws={stretching || undefined} className={s.paws} data-joint="">
     <Foreleg near={false} />
     <Foreleg near />
-    {tucked && <path className={s.bib} d="M19 58Q22 51 43 54L54 58Q56 65 34 64Q19 65 19 58" fill="#ffe0b2" />}
+    {tucked && <g className={s.bib}>
+      <path d="M23 58Q24 54 35 55Q45 54 49 59Q49 64 36 64Q23 64 23 58" fill="#ffcb8a" />
+      <path d="M26 56Q34 59 45 56Q46 61 38 62L35 61L31 62Q26 60 26 56" fill="#ffe0b2" />
+      <path d="M27 56Q35 59 44 56" stroke="#eaaa66" strokeWidth=".8" />
+    </g>}
   </g>
 }
 

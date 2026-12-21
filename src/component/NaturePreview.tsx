@@ -58,9 +58,9 @@ export default function NaturePreview({ day, light, pick, playing, toggle }: {
       月相
       {moonPhases.map((phase, i) => <button key={phase} aria-label={names[i]} title={names[i]}
         onClick={() => pick(moonExample(day, i), true)} aria-pressed={phase === moon.phase}>
-        <svg width="19" height="19" viewBox="-9 -9 18 18" aria-hidden="true">
+        {phase === 'new' ? '朔' : <svg width="19" height="19" viewBox="-10 -10 20 20" aria-hidden="true">
           <DeskMoon lit={(1 - Math.cos(i * Math.PI / 4)) / 2} waning={i > 4} />
-        </svg>
+        </svg>}
       </button>)}
     </div>
     <div className={s.choices} role="group" aria-label="绿植成长">

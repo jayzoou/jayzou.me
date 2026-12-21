@@ -37,8 +37,9 @@ export function deskEnvironment(now: number, working: boolean, daylight?: boolea
   return {
     period: period.id, night, calendar: deskCalendar(day),
     ...deskNature(day, now),
-    orbX: 115 + 12 * Math.sin((progress - .5) * Math.PI),
-    orbY: (night ? 6 : 15) - (night ? 6 : 14) * Math.sin(progress * Math.PI),
+    // Keep both tips of a crescent inside the right pane, clear of the skyline.
+    orbX: (night ? 117 : 115) + (night ? 8 : 12) * Math.sin((progress - .5) * Math.PI),
+    orbY: (night ? 3 : 15) - (night ? 4 : 14) * Math.sin(progress * Math.PI),
     lamp: working && (hour >= 22 || hour < 6),
     yawn: working && hour < 6,
   }

@@ -21,14 +21,19 @@ export function lookAt(mx: number, my: number, settings = catDefaults) {
 }
 export type CatPose = ReturnType<typeof lookAt>
 
-export type PetSide = 'left' | 'middle' | 'right'
+export const playDuration = 1500
+export type PetSide = 'left' | 'middle' | 'right' | 'left-ear' | 'right-ear'
 
 // Resolve the click in the moving face's local space. Keyboard activation and
 // the separate pet button both give a gentle stroke between the ears.
 export function petSide(cat: SVGSVGElement | null, event: Pick<MouseEvent, 'detail' | 'clientX' | 'clientY'>): PetSide {
   const matrix = cat?.querySelector<SVGGElement>('[data-face]')?.getScreenCTM()
   if (!matrix || !event.detail) return 'middle'
-  const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+  if (y >= 5 && y < 23) {
+    if (x > 8 && x < 24) return 'left-ear'
+    if (x > 40 && x < 56) return 'right-ear'
+  }
   return x < 27 ? 'left' : x > 37 ? 'right' : 'middle'
 }
 
@@ -44,12 +49,18 @@ export function setFishOrigin(cat: SVGSVGElement | null, button: HTMLButtonEleme
   cat.style.setProperty('--fish-start', start.x + 'px, ' + start.y + 'px')
 }
 
-// The muzzle and the flying fish live on opposite sides of the desk props.
-export function aimTreat(food: SVGGElement, mouth: SVGGElement) {
-  const root = food.ownerSVGElement?.getScreenCTM()
-  const anchor = mouth.getScreenCTM()
+// The overlay is painted above the desk props. Resolve its target inside the
+// moving head in the root SVG's coordinates, also when inspecting a single frame.
+export function alignContact(overlay: SVGGElement, target: SVGGElement) {
+  const root = overlay.ownerSVGElement?.getScreenCTM()
+  const anchor = target.getScreenCTM()
   if (!root || !anchor) return
   const point = root.inverse().multiply(anchor)
-  food.style.setProperty('--bite-x', point.e + 'px')
-  food.style.setProperty('--bite-y', point.f + 'px')
+  if (overlay.hasAttribute('data-hand')) {
+    const { a, b, c, d, e, f } = point
+    overlay.setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`)
+  } else {
+    overlay.style.setProperty('--bite-x', point.e + 'px')
+    overlay.style.setProperty('--bite-y', point.f + 'px')
+  }
 }

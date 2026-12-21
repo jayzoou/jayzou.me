@@ -1,0 +1,124 @@
+.hand, .fish, .bite { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the hand attached to the face. Only the palm slides along the fur. */
+  .hand { animation: arrive var(--play-time) ease-out both; }
+  .palm { animation: rub var(--play-time) ease-in-out both; }
+  .hand[data-hand=crown] .palm { animation-name: stroke; }
+  [data-rub=left] { --side: -1; }
+  [data-rub=right] { --side: 1; }
+  [data-rub=middle] { --side: -.45; }
+  [data-pet] [data-head] > [data-joint] { animation: nuzzle var(--play-time) ease-in-out both; }
+  [data-pet]:not([data-scene=nap]) g[data-awake] { opacity: 1; }
+  [data-pet]:not([data-scene=nap]) [data-face] clipPath ellipse { animation: soften var(--play-time) ease-in-out both; }
+  [data-pet]:not([data-scene=nap]) g[data-closed] { animation: contented var(--play-time) step-end both; }
+  [data-pet] [data-ear] { --angle: -9deg; animation: fold var(--play-time) ease-in-out both; }
+  [data-pet] [data-ear=right] { --angle: 9deg; }
+  [data-rub=left] [data-ear=left] { --angle: -17deg; }
+  [data-rub=right] [data-ear=right] { --angle: 17deg; }
+  [data-pet][data-scene=nap] [data-head] > [data-joint] { animation-name: nestle; }
+  [data-pet][data-scene=nap] [data-ear] { animation-name: twitch; }
+
+  /* 70% of the flight is the first bite, 45% of the whole interaction. */
+  .fish { animation: offer calc(.64 * var(--play-time)) ease-in-out both; }
+  .snack { animation: eat calc(.64 * var(--play-time)) ease-in-out both; }
+  .bite { animation: nibble var(--play-time) ease-in-out both; }
+  [data-mood=feed] path[data-awake] { animation: smile var(--play-time) ease-in-out both; }
+  [data-mood=feed] [data-head] > [data-joint] { animation: chew var(--play-time) ease-in-out both; }
+  [data-mood=feed] [data-gaze] { animation: follow var(--play-time) ease-in-out both; }
+  [data-mood=feed]:not([data-scene=nap]) [data-face] clipPath ellipse { animation: blink var(--play-time) ease-in-out both; }
+  [data-mood=feed]:not([data-scene=nap]) g[data-closed] { animation: savor var(--play-time) step-end both; }
+  [data-mood=feed][data-scene=nap] { --sniff: -3.5px; }
+  [data-mood=feed][data-scene=nap] g[data-awake] { opacity: 1; }
+  [data-mood=feed][data-scene=nap] [data-face] clipPath ellipse { animation: peek var(--play-time) ease-in-out both; }
+  [data-mood=feed][data-scene=nap] g[data-closed] { animation: drowsy var(--play-time) step-end both; }
+}
+@keyframes arrive {
+  0%, 95%, 100% { opacity: 0; }
+  14%, 78% { opacity: 1; }
+}
+@keyframes stroke {
+  0%, 100% { transform: translate(9px, -6px) rotate(8deg); }
+  18%, 57% { transform: translate(4px, -.5px) rotate(3deg); }
+  35%, 72% { transform: translate(-2px, .5px) rotate(-2deg); }
+  80% { transform: translate(-2px, -1px); }
+}
+@keyframes rub {
+  0%, 100% { transform: translate(12px, 2px) rotate(9deg); }
+  20%, 51% { transform: translate(.7px, -2px); }
+  35%, 65% { transform: translate(-.6px, 1px) rotate(-5deg); }
+  78% { transform: translate(1px, -1px); }
+}
+@keyframes nuzzle {
+  0%, 8%, 100% { transform: none; }
+  19% { transform: translate(calc(1px * var(--side)), -1.5px) rotate(calc(3deg * var(--side))); }
+  34% { transform: translate(calc(3.6px * var(--side)), -3px) rotate(calc(10deg * var(--side))); }
+  48% { transform: translate(calc(1.2px * var(--side)), -.4px) rotate(calc(4deg * var(--side))); }
+  64% { transform: translate(calc(3px * var(--side)), -2.5px) rotate(calc(8deg * var(--side))); }
+  82% { transform: translateY(-1px) rotate(calc(2deg * var(--side))); }
+}
+@keyframes nestle {
+  33% { transform: translate(calc(1px * var(--side)), -1px) rotate(calc(3deg * var(--side))); }
+  65% { transform: translateY(.4px); }
+}
+@keyframes fold {
+  0%, 12%, 100% { transform: none; }
+  31%, 64% { transform: rotate(var(--angle)) scaleY(.8); }
+  48%, 78% { transform: rotate(calc(.55 * var(--angle))) scaleY(.93); }
+}
+@keyframes twitch { 28%, 56% { transform: rotate(var(--angle)) scaleY(.92); } }
+@keyframes soften {
+  0%, 14%, 88%, 100% { ry: 6px; animation-timing-function: ease-in; }
+  22%, 77% { ry: 0; animation-timing-function: ease-out; }
+}
+@keyframes contented { 0%, 77%, 100% { opacity: 0; } 22% { opacity: 1; } }
+
+@keyframes offer {
+  0% { opacity: 0; transform: translate(var(--fish-start, 96px, 94px)) rotate(0deg) scale(.55) translateX(-13px); }
+  10% { opacity: 1; }
+  30% { transform: translate(73px, 58px) rotate(14deg) scale(.8); }
+  48%, 56% { transform: translate(calc(var(--bite-x) + 10px), calc(var(--bite-y) + 2px)) rotate(6deg) scale(.74); }
+  70%, 100% { transform: translate(var(--bite-x), var(--bite-y)) rotate(0deg) scale(.73); }
+  98% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes eat {
+  0%, 70% { transform: none; }
+  84% { transform: translateX(-14px); }
+  100% { transform: translateX(-27px); }
+}
+@keyframes follow {
+  0% { transform: translate(-.65px, .85px); }
+  29%, 40% { transform: translate(-.25px, .1px); }
+  50%, 72% { transform: translate(-1px, .55px); }
+  100% { transform: none; }
+}
+@keyframes chew {
+  0%, 100% { transform: none; }
+  16% { transform: translate(1px, var(--sniff, -1.3px)) rotate(2deg); }
+  29% { transform: translate(2.7px, .3px) rotate(4deg); }
+  36% { transform: translate(1.5px, -.6px) rotate(2deg); }
+  45% { transform: translate(4px, 1.5px) rotate(5deg); }
+  53% { transform: translate(1.5px, -.6px) rotate(2deg); }
+  60% { transform: translate(2.2px, .9px) rotate(3deg); }
+  67%, 82% { transform: translate(.5px, -1px) rotate(-1deg); }
+  74% { transform: translate(1px, .5px) rotate(1deg); }
+}
+@keyframes blink {
+  0%, 38%, 68%, 100% { ry: 6px; animation-timing-function: ease-in; }
+  45%, 61% { ry: 0; animation-timing-function: ease-out; }
+}
+@keyframes savor { 0%, 61%, 100% { opacity: 0; } 45% { opacity: 1; } }
+@keyframes peek {
+  0%, 12%, 44%, 100% { ry: 0; animation-timing-function: ease-out; }
+  22%, 37% { ry: 4.7px; animation-timing-function: ease-in; }
+}
+@keyframes drowsy { 0%, 44%, 100% { opacity: 1; } 12% { opacity: 0; } }
+@keyframes nibble {
+  0%, 39%, 66%, 100% { opacity: 0; transform: scaleY(.1); }
+  44%, 49%, 59% { opacity: 1; transform: none; }
+  54%, 63% { opacity: 1; transform: scaleY(.42); }
+}
+@keyframes smile {
+  0%, 39%, 66%, 100% { opacity: 1; }
+  44%, 63% { opacity: 0; }
+}

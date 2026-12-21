@@ -6,7 +6,7 @@ interface Props {
   children: ReactNode
 }
 
-type Frame = { part: SVGGElement; transform: string; rotate: string; translate: string }
+type Frame = { part: SVGGElement; transform: string; rotate: string; translate: string; scale: string }
 
 // Read the displayed pose before React replaces the CSS animations. A single
 // starting keyframe blends into the new, still-running animation. A second
@@ -35,8 +35,8 @@ export default class CatMotion extends Component<Props> {
     const body = this.body.current
     if (!body || previous.paused || this.props.paused || previous.pose === this.props.pose || document.hidden || !this.motion?.matches) return []
     return Array.from(body.querySelectorAll<SVGGElement>('[data-joint]'), part => {
-      const { transform, rotate, translate } = getComputedStyle(part)
-      return { part, transform, rotate, translate }
+      const { transform, rotate, translate, scale } = getComputedStyle(part)
+      return { part, transform, rotate, translate, scale }
     })
   }
 
@@ -45,12 +45,12 @@ export default class CatMotion extends Component<Props> {
     if (!frames.length) return
     this.cancel()
     // Finish all style reads before installing the first effect.
-    const changed = frames.filter(({ part, transform, rotate, translate }) => {
+    const changed = frames.filter(({ part, transform, rotate, translate, scale }) => {
       const style = getComputedStyle(part)
-      return style.transform !== transform || style.rotate !== rotate || style.translate !== translate
+      return style.transform !== transform || style.rotate !== rotate || style.translate !== translate || style.scale !== scale
     })
-    for (const { part, transform, rotate, translate } of changed) {
-      const blend = part.animate([{ transform, rotate, translate, offset: 0 }], {
+    for (const { part, transform, rotate, translate, scale } of changed) {
+      const blend = part.animate([{ transform, rotate, translate, scale, offset: 0 }], {
         duration: 220, easing: 'ease-out',
       })
       this.blends.push(blend)

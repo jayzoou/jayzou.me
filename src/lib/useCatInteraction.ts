@@ -3,6 +3,7 @@ import { catActions, deskCatPath, isCatResult, visitorPattern, type CatAction, t
 import { isPrivateChat } from './ai/chatPrivacy'
 import { apiUrl } from './apiUrl'
 import { ExploreActive } from './explore/entry'
+import { playDuration } from './catMotion'
 import { useDeskVisibility } from './useDeskMotion'
 
 const visitorKey = 'jay-desk-cat-v1'
@@ -63,18 +64,16 @@ function useInvitation(paused: boolean) {
   return paused ? undefined : hint
 }
 
-export type CatMood = CatAction | 'chewing' | 'happy'
-
 export function useCatInteraction(pauseHints: boolean) {
   const exploring = useContext(ExploreActive)
   const [turn, setTurn] = useState<{ action: CatAction }>()
-  const [mood, setMood] = useState<CatMood>()
+  const [mood, setMood] = useState<CatAction>()
   const [message, setMessage] = useState('')
   const { target, visibility } = useDeskVisibility()
   const paused = visibility === 'hidden' || exploring
   const hint = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible')
   const times = useRef({ pet: 0, feed: 0 })
-  const playing = !!mood && mood !== 'happy'
+  const playing = !!mood
 
   function play(action: CatAction) {
     if (playing) return
@@ -90,9 +89,7 @@ export function useCatInteraction(pauseHints: boolean) {
     const { action } = turn
     const controller = new AbortController()
     const { signal } = controller
-    const chew = action === 'feed' ? window.setTimeout(() => setMood('chewing'), 550) : undefined
-    const finish = window.setTimeout(() => setMood('happy'), 1200)
-    const resume = window.setTimeout(() => setMood(undefined), 1700)
+    const finish = window.setTimeout(() => setMood(undefined), playDuration)
     const deadline = window.setTimeout(() => controller.abort(), 2600)
     let hide = window.setTimeout(() => setMessage(''), 2600)
     let reveal: number | undefined
@@ -105,11 +102,11 @@ export function useCatInteraction(pauseHints: boolean) {
       reveal = window.setTimeout(() => {
         setMessage(countReply(result))
         hide = window.setTimeout(() => setMessage(''), 2800)
-      }, Math.max(0, 1200 - (performance.now() - started)))
+      }, Math.max(0, playDuration - 300 - (performance.now() - started)))
     }).catch(() => {})
     return () => {
       controller.abort()
-      for (const timer of [chew, finish, resume, deadline, reveal, hide]) window.clearTimeout(timer)
+      for (const timer of [finish, deadline, reveal, hide]) window.clearTimeout(timer)
     }
   }, [turn])
 

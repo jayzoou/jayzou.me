@@ -60,22 +60,27 @@ test('the cat blinks at the visitor, licks its paw, wipes a cheek, and yields to
   await expect(page.getByRole('button', { name: '摸摸阿橘的头' })).toBeEnabled()
   await page.clock.fastForward(1800)
   await expect(cat).toHaveAttribute('data-micro', 'blink')
-  const eyes = await cat.locator('g[data-awake]').evaluate(el => {
-    const motion = el.getAnimations()[0]
-    motion.pause()
-    return [0, 800, 1900].map(time => {
-      motion.currentTime = time
-      return Number(getComputedStyle(el).opacity)
+  const eyes = await cat.locator('[data-head]').evaluate(el => {
+    const motions = el.getAnimations({ subtree: true })
+    const open = el.querySelector('g[data-awake]')!
+    const closed = el.querySelector('g[data-closed]')!
+    const lid = el.querySelector('[data-lids] ellipse')!
+    for (const motion of motions) motion.pause()
+    return Array.from({ length: 115 }, (_, i) => {
+      for (const motion of motions) motion.currentTime = i * 1000 / 60
+      const pupil = Number(getComputedStyle(open).opacity) * parseFloat(getComputedStyle(lid).ry)
+      return { pupil, line: Number(getComputedStyle(closed).opacity) }
     })
   })
-  expect(eyes).toEqual([1, 0, 1])
+  expect([eyes[0].pupil, eyes[48].pupil, eyes[114].pupil]).toEqual([6, 0, 6])
+  expect(eyes.every(({ pupil, line }) => pupil > 0 ? line === 0 : line === 1)).toBe(true)
   for (let i = 0; i < 40 && await cat.getAttribute('data-micro') !== 'wash'; i++) await page.clock.fastForward(600)
   await expect(cat).toHaveAttribute('data-micro', 'wash')
   expect(writes).toEqual([])
   const frames = await cat.evaluate(el => {
     const svg = el as SVGSVGElement
     const motions = svg.getAnimations({ subtree: true })
-    const point = (selector: string) => new DOMPoint().matrixTransform(svg.getScreenCTM()!.inverse()
+    const point = (selector: string, x = 0) => new DOMPoint(x, 0).matrixTransform(svg.getScreenCTM()!.inverse()
       .multiply(svg.querySelector<SVGGElement>(selector)!.getScreenCTM()!))
     return Array.from({ length: 253 }, (_, i) => {
       for (const a of motions) {
@@ -83,16 +88,18 @@ test('the cat blinks at the visitor, licks its paw, wipes a cheek, and yields to
         a.currentTime = i * 1000 / 60
       }
       const paw = point('[data-paw=near]')
+      const wrist = point('[data-foreleg=near] > g:first-child', 13)
       const mouth = point('[data-muzzle]')
       const support = point('[data-paw=far]')
-      return { x: paw.x, y: paw.y, gap: Math.hypot(mouth.x - paw.x, mouth.y - paw.y), support: support.y }
+      return { x: paw.x, y: paw.y, gap: Math.hypot(mouth.x - paw.x, mouth.y - paw.y), support: support.y,
+        separation: Math.hypot(wrist.x - paw.x, wrist.y - paw.y) }
     })
   })
   expect(frames[56].gap).toBeLessThan(9)
   expect(frames[113].x).toBeLessThan(frames[56].x - 10)
   expect(frames[113].y).toBeLessThan(frames[56].y - 10)
   expect(frames.at(-1)!.y).toBeCloseTo(frames[0].y)
-  expect(frames.every((p, i) => Math.abs(p.support - frames[0].support) < .01 &&
+  expect(frames.every((p, i) => p.separation < .01 && Math.abs(p.support - frames[0].support) < .01 &&
     (!i || Math.hypot(p.x - frames[i - 1].x, p.y - frames[i - 1].y) < 2))).toBe(true)
   await page.getByRole('button', { name: '摸一摸阿橘' }).press('Enter')
   await expect(cat).toHaveAttribute('data-mood', 'pet')
@@ -142,6 +149,111 @@ test('the pencil waits for paw contact and stays under the toes through the push
   expect(sample[6].gap).toBeGreaterThan(4)
 })
 
+test('midnight writing leaves room for both a pencil tap and a single yawn, then resumes blinking', async ({ page }) => {
+  const at = Date.parse('2026-03-24T01:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers = { 'x-blog-writing': '1', 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '夜曲', artist: '甲' })) }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=writing]')
+  await expect(cat.locator('[data-headphones]')).toBeVisible()
+  const actions: string[] = []
+  let previous: string | null = null
+  for (let i = 0; i < 45; i++) {
+    await page.clock.fastForward(1000)
+    const action = await cat.getAttribute('data-micro')
+    if (action && action !== previous) actions.push(action)
+    if (action === 'yawn') {
+      await expect(cat.locator('[data-yawn]')).toHaveCount(1)
+      await expect(cat.locator('[data-pencil]')).toHaveCSS('animation-name', 'none')
+    }
+    if (previous === 'yawn' && !action) {
+      await expect(cat.locator('[data-yawn]')).toHaveCount(0)
+      await expect(cat.locator('[data-lids] ellipse').first()).not.toHaveCSS('animation-name', 'none')
+    }
+    previous = action
+  }
+  expect(actions.filter(action => action === 'yawn')).toHaveLength(1)
+  expect(actions).toContain('pencil')
+  expect(actions).not.toContain('tip')
+  await expect(cat.locator('[data-notes=work]')).toBeVisible()
+})
+
+test('the D portrait meets the hand at the forehead or the selected ear', async ({ page, isMobile }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=coding]')
+  await expect(cat).toHaveAttribute('data-portrait', 'D')
+  for (const [x, side] of [[16, 'left-ear'], [48, 'right-ear'], [32, 'middle']] as const) {
+    if (side === 'middle') await page.getByRole('button', { name: '摸摸阿橘的头' }).press('Enter')
+    else {
+      const point = await cat.locator('[data-face]').evaluate((el, x) => {
+        const p = new DOMPoint(x, 16).matrixTransform((el as SVGGElement).getScreenCTM()!)
+        return { x: p.x, y: p.y }
+      }, x)
+      if (isMobile) await page.touchscreen.tap(point.x, point.y)
+      else await page.mouse.click(point.x, point.y)
+    }
+    await expect(cat).toHaveAttribute('data-pet', side)
+    await expect(cat.locator('[data-hand]')).toHaveAttribute('data-hand', side === 'middle' ? 'crown' : 'ear')
+    for (const time of [510, 960]) {
+      await cat.evaluate((svg, t) => {
+        for (const part of Array.from(svg.querySelectorAll('[data-head], [data-palm]'))) {
+          for (const motion of part.getAnimations({ subtree: true })) {
+            motion.pause()
+            motion.currentTime = t
+          }
+        }
+      }, time)
+      await page.clock.runFor(48)
+      const tip = await cat.evaluate(svg => {
+        const face = svg.querySelector<SVGGElement>('[data-face]')!.getScreenCTM()!
+        const hand = svg.querySelector<SVGGElement>('[data-palm]')!
+        const { x, y } = new DOMPoint(0, 0).matrixTransform(face.inverse().multiply(hand.getScreenCTM()!))
+        const reply = svg.closest('#activity')!.querySelector('[role=status]')!.getBoundingClientRect()
+        return { x, y, gap: hand.getBoundingClientRect().top - reply.bottom }
+      })
+      expect(tip.gap).toBeGreaterThan(0)
+      expect(Math.abs(tip.x - (side === 'middle' ? 25 : x < 32 ? 12 : 52))).toBeLessThan(4)
+      expect(Math.abs(tip.y - (side === 'middle' ? 16 : 21))).toBeLessThan(3)
+    }
+    await page.clock.fastForward(1800)
+    await expect(cat.locator('[data-hand]')).toHaveCount(0)
+  }
+})
+
+test('a new track during a stroke does not move the hand onto the headphones', async ({ page }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers: Record<string, string> = { 'x-codex-working': '0', 'x-desk-task': 'testing' }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene]')
+  await expect(cat).toHaveAttribute('data-scene', 'testing')
+  await page.clock.fastForward(4500)
+  await page.getByRole('button', { name: '摸摸阿橘的头' }).press('Enter')
+  const hand = cat.locator('[data-hand]')
+  await expect(hand).toHaveAttribute('data-hand', 'crown')
+  headers['x-netease-track'] = encodeURIComponent(JSON.stringify({ title: '星空', artist: '甲' }))
+  await page.clock.fastForward(700)
+  await expect(cat).toHaveAttribute('data-music', 'true')
+  await expect(hand).toHaveAttribute('data-hand', 'crown')
+  await expect(cat.locator('[data-headphones]')).toHaveCount(0)
+  await page.clock.fastForward(1000)
+  await expect(hand).toHaveCount(0)
+  await expect(cat.locator('[data-headphones]')).toBeVisible()
+})
+
 test('petting either cheek follows the touch, keeps the headphones and never sends coordinates', async ({ page, isMobile }) => {
   const at = Date.parse('2026-03-24T15:00:00+08:00')
   await page.clock.install({ time: new Date(at) })
@@ -167,6 +279,7 @@ test('petting either cheek follows the touch, keeps the headphones and never sen
     if (isMobile) await page.touchscreen.tap(point.x, point.y)
     else await page.mouse.click(point.x, point.y)
     await expect(cat).toHaveAttribute('data-mood', 'pet')
+    await expect(cat.locator('[data-hand]')).toHaveAttribute('data-hand', 'cheek')
     await expect(cat.locator('[data-vinyl]')).toBeVisible()
     expect(await cat.locator('[data-vinyl]').evaluate(el => el.getAnimations()[0].playState)).toBe('running')
     positions.push(await face.evaluate(el => {
@@ -183,8 +296,46 @@ test('petting either cheek follows the touch, keeps the headphones and never sen
   expect(positions[1]).toBeGreaterThan(positions[0] + 3)
   await page.getByRole('button', { name: '摸摸阿橘的头' }).press('Enter')
   await expect(cat).toHaveAttribute('data-pet', 'middle')
+  await expect(cat.locator('[data-hand]')).toHaveAttribute('data-hand', 'cheek')
   await expect.poll(() => requests.length).toBe(3)
   expect(requests).toEqual(Array(3).fill(['action', 'visitorId']))
+})
+
+test('the fingertips meet the right cheek clear of the laptop screen', async ({ page }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers = { 'x-codex-working': '1', 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '晴天', artist: '甲' })) }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=coding]')
+  await expect(cat.locator('[data-headphones]')).toBeVisible()
+  await cat.click()
+  await expect(cat).toHaveAttribute('data-rub', 'right')
+  for (const time of [350, 510, 720, 960, 1100]) {
+    await cat.evaluate((svg, ms) => {
+      for (const part of Array.from(svg.querySelectorAll('[data-head], [data-palm]'))) {
+        for (const animation of part.getAnimations({ subtree: true })) {
+          animation.pause()
+          animation.currentTime = ms
+        }
+      }
+    }, time)
+    // Let the live contact tracker follow the paused head.
+    await page.clock.runFor(32)
+    const touching = await cat.evaluate(svg => {
+      const palm = svg.querySelector<SVGGElement>('[data-palm]')!
+      const cheek = svg.querySelector<SVGEllipseElement>('[data-face] > ellipse')!
+      const screen = svg.querySelector<SVGPathElement>('[data-screen] path')!
+      const tip = new DOMPoint(0, -2).matrixTransform(palm.getScreenCTM()!)
+      const local = tip.matrixTransform(screen.getScreenCTM()!.inverse())
+      return cheek.isPointInFill(tip.matrixTransform(cheek.getScreenCTM()!.inverse())) &&
+        !screen.isPointInFill(local) && !screen.isPointInStroke(local)
+    })
+    expect(touching, `fingertip at ${time}ms`).toBe(true)
+  }
 })
 
 test('a snack ends an idle stretch once, and petting a sleeping cat leaves the hat on the desk', async ({ page }) => {
@@ -201,16 +352,28 @@ test('a snack ends an idle stretch once, and petting a sleeping cat leaves the h
   await page.getByRole('button', { name: '给阿橘一条小鱼干' }).press('Enter')
   await expect(cat.locator('[data-stretch-paws]')).toHaveCount(0)
   await page.clock.fastForward(600)
-  const lick = cat.locator('[data-lick]')
-  const visibility = await lick.evaluate(el => {
+  await expect(cat.locator('[data-lick]')).toHaveCount(0)
+  const visibility = await cat.locator('[data-bite]').evaluate(el => {
     const motion = el.getAnimations()[0]
     motion.pause()
-    return [600, 1050, 1190].map(time => {
+    return [400, 700, 1210].map(time => {
       motion.currentTime = time
       return Number(getComputedStyle(el).opacity)
     })
   })
   expect(visibility).toEqual([0, 1, 0])
+  const offsetX = await cat.locator('[data-snack]').evaluate(el => {
+    const slide = el.getAnimations()[0]
+    slide.pause()
+    return [650, 810, 960].map(time => {
+      slide.currentTime = time
+      return new DOMMatrix(getComputedStyle(el).transform).e
+    })
+  })
+  expect(offsetX[0]).toBe(0)
+  expect(offsetX[1]).toBeLessThan(-10)
+  expect(offsetX[1]).toBeGreaterThan(-20)
+  expect(offsetX[2]).toBeLessThan(-26)
   await page.clock.fastForward(1200)
   await expect(cat.locator('[data-fish], [data-lick], [data-stretch-paws]')).toHaveCount(0)
   headers['x-cat-pose'] = 'nap'
@@ -220,6 +383,7 @@ test('a snack ends an idle stretch once, and petting a sleeping cat leaves the h
   await expect(cat).toHaveAttribute('data-mood', 'pet')
   await expect(cat.locator('[data-head] [data-hat]')).toHaveCount(0)
   await expect(cat.locator('[data-bedside] [data-hat=santa]')).toBeVisible()
+  await expect(cat.locator('[data-hand]')).toHaveCount(1)
   await expect(cat.locator('g[data-awake]')).toHaveCSS('opacity', '0')
   await expect(cat.locator('[data-curled]')).toBeVisible()
 })
@@ -354,12 +518,16 @@ test('the hanging plant and season change together at Beijing midnight without i
   await expect(page.locator('#activity ul')).not.toContainText(/新芽|垂藤|月相|满月/)
 })
 
-test('the winter window shows opposite lit halves in the two quarters and different growth stages', async ({ page }) => {
+test('the winter window shows only the lit moon, mirrored across the cycle, and the current plant', async ({ page }) => {
   const room = page.locator('#activity [data-room]')
   await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0' }, json: [] }))
-  for (const [day, phase, plant] of [
-    ['09', 'new', 'leaves'], ['17', 'first-quarter', 'vine'], ['20', 'waxing-gibbous', 'bud'], ['30', 'last-quarter', 'bloom'],
-  ]) {
+  let fullArea = 0
+  for (const [day, phase, plant, fraction] of [
+    ['24', 'full', 'bloom', 1], ['09', 'new', 'leaves', 0],
+    ['13', 'waxing-crescent', 'vine', .17], ['17', 'first-quarter', 'vine', .53],
+    ['20', 'waxing-gibbous', 'bud', .83], ['27', 'waning-gibbous', 'bloom', .83],
+    ['30', 'last-quarter', 'bloom', .53], ['04', 'waning-crescent', 'sprout', .18],
+  ] as const) {
     await page.clock.setFixedTime(new Date('2026-12-' + day + 'T21:00:00+08:00'))
     await page.goto('/')
     await expect(room.locator('[data-foliage="winter"]')).toBeVisible()
@@ -367,14 +535,37 @@ test('the winter window shows opposite lit halves in the two quarters and differ
     await expect(room.locator('[data-sun], [data-sunlight]')).toHaveCount(0)
     const moon = room.locator('[data-moon]')
     await expect(moon).toHaveAttribute('data-moon', phase)
-    if (phase === 'new') await expect(moon.locator('path')).toHaveCount(0)
-    if (!phase.endsWith('quarter')) continue
-    const litSide = await moon.evaluate(group => {
-      const disc = group.getBoundingClientRect()
-      const lit = group.querySelector('path')!.getBoundingClientRect()
-      return lit.left + lit.width / 2 > disc.left + disc.width / 2 ? 'right' : 'left'
+    // Render the actual moon against transparency. Count opaque pixels, including
+    // any accidental dark disc, but ignore the faint halo around the lit limb.
+    const { left, right, center } = await moon.evaluate(async group => {
+      const svg = new XMLSerializer().serializeToString(group)
+      const image = new Image()
+      image.src = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20" width="100" height="100">' + svg + '</svg>')
+      await image.decode()
+      const ctx = document.createElement('canvas').getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, 100, 100)
+      let left = 0, right = 0
+      for (let i = 0; i < 10000; i++) {
+        if (data[i * 4 + 3] < 128) continue
+        if (i % 100 < 50) left++
+        else right++
+      }
+      return { left, right, center: data[5050 * 4 + 3] }
     })
-    expect(litSide).toBe(phase === 'first-quarter' ? 'right' : 'left')
+    const area = left + right
+    if (phase === 'full') {
+      fullArea = area
+      expect(center).toBe(255)
+      expect(Math.abs(left - right)).toBeLessThan(20)
+    } else if (phase === 'new') expect(area).toBe(0)
+    else {
+      const waxing = phase.startsWith('waxing') || phase === 'first-quarter'
+      expect(right > left).toBe(waxing)
+      if (phase.endsWith('crescent')) expect(center).toBeLessThan(32)
+    }
+    expect(Math.abs(area / fullArea - fraction), phase).toBeLessThan(.04)
   }
 })
 
@@ -612,6 +803,49 @@ test('rest changes only the portrait, yields to play, then wakes for a real Code
   await expect(page.locator('main [data-scene="nap"]')).toHaveCount(0)
 })
 
+test('waking starts at the sleeping head pose and never replays after sitting up', async ({ page }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers: Record<string, string> = { 'x-codex-working': '0', 'x-cat-pose': 'nap' }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene]')
+  const landmarks = () => cat.evaluate(el => {
+    const svg = el as SVGSVGElement
+    const head = svg.querySelector<SVGGElement>('[data-head]')!
+    for (const animation of head.getAnimations()) {
+      animation.pause()
+      // Inspect the resting pose even after the short scene blend ends.
+      animation.currentTime = animation instanceof CSSAnimation ? 0 : 300
+    }
+    const face = svg.querySelector<SVGGElement>('[data-face]')!
+    const matrix = svg.getScreenCTM()!.inverse().multiply(face.getScreenCTM()!)
+    return [14, 58].flatMap(y => {
+      const point = new DOMPoint(32, y).matrixTransform(matrix)
+      return [point.x, point.y]
+    })
+  })
+  await expect(cat).toHaveAttribute('data-scene', 'nap')
+  const asleep = await landmarks()
+  headers['x-codex-working'] = '1'
+  await page.clock.fastForward(5200)
+  await expect(cat).toHaveAttribute('data-scene', 'wake')
+  const start = await landmarks()
+  start.forEach((value, i) => expect(value).toBeCloseTo(asleep[i], 1))
+  headers['x-codex-working'] = '0'
+  await page.clock.fastForward(15_200)
+  await expect(cat).toHaveAttribute('data-scene', 'nap')
+  delete headers['x-cat-pose']
+  await page.clock.fastForward(5200)
+  await expect(cat).not.toHaveAttribute('data-scene', 'nap')
+  headers['x-codex-working'] = '1'
+  await page.clock.fastForward(10_200)
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  await expect(cat.locator('[data-curled]')).toHaveCount(0)
+})
+
 test('network loss and a quiet stream cannot put the cat to sleep or declare work', async ({ page }) => {
   await page.clock.install()
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -649,6 +883,8 @@ test('testing and deployment take turns above writing and never become timeline 
   const cat = desk.locator('svg[data-scene]')
   await expect(summary).toContainText('正在测试')
   await expect(cat.locator('[data-lamp]')).toBeVisible()
+  await expect(cat.locator('[data-yawn]')).toHaveCount(0)
+  for (let i = 0; i < 32 && await cat.getAttribute('data-micro') !== 'yawn'; i++) await page.clock.fastForward(1000)
   await expect(cat.locator('[data-yawn]')).toHaveCount(1)
   const checks = cat.locator('[data-checklist]')
   await expect(checks).toBeVisible()
@@ -659,6 +895,7 @@ test('testing and deployment take turns above writing and never become timeline 
   headers['x-desk-task'] = 'deploying'
   await page.clock.fastForward(6000)
   await expect(summary).toContainText('正在部署')
+  await expect(cat.locator('[data-yawn]')).toHaveCount(0)
   await expect(summary).toContainText('夜曲')
   await expect(summary).toContainText('乐手')
   await expect(checks).toHaveCount(0)
@@ -777,13 +1014,25 @@ test('the home desk follows Beijing nights, including music, interaction and day
   await page.clock.fastForward('02:00:00')
   await expect(headphones).toBeVisible()
   await expect(lamp).toBeVisible()
-  await expect(yawn).toHaveCSS('opacity', '0')
+  await expect(yawn).toHaveCount(0)
+  await desk.locator('summary').click()
+  const lids = cat.locator('[data-lids] ellipse').first()
+  const blink = () => lids.evaluate(el => el.getAnimations().some(a => a.playState === 'running' &&
+    a.effect?.getTiming().iterations === Infinity))
+  await expect.poll(blink).toBe(true)
+  for (let i = 0; i < 32 && await cat.getAttribute('data-micro') !== 'yawn'; i++) await page.clock.fastForward(1000)
+  await expect(yawn).toHaveCount(1)
+  expect(await blink()).toBe(false)
+  await expect(cat.locator('[data-foreleg=near]')).toHaveCSS('animation-name', 'none')
   // The simulated clock drives JS timers. Seek the CSS animation independently.
-  await yawn.evaluate(el => {
+  const timing = await yawn.evaluate(el => {
     const [motion] = el.getAnimations()
     motion.pause()
-    motion.currentTime = (motion.effect?.getTiming().delay ?? 0) + 1000
+    motion.currentTime = 1000
+    const { delay, iterations, duration } = motion.effect!.getTiming()
+    return { delay, iterations, duration }
   })
+  expect(timing).toEqual({ delay: 0, iterations: 1, duration: 2250 })
   await expect(yawn).toHaveCSS('opacity', '1')
   await cat.click()
   await expect(cat).toHaveAttribute('data-mood', 'pet')
@@ -791,8 +1040,19 @@ test('the home desk follows Beijing nights, including music, interaction and day
   await expect(lamp).toBeVisible()
   await expect(headphones).toBeVisible()
   await page.clock.fastForward(2000)
+  await expect.poll(blink).toBe(true)
+  await expect(cat.locator('[data-foreleg=near]')).not.toHaveCSS('animation-name', 'none')
+  // The interrupted yawn is on cooldown. Other gestures can still play.
+  const gestures = new Set<string>()
+  for (let i = 0; i < 40; i++) {
+    await page.clock.fastForward(1000)
+    const micro = await cat.getAttribute('data-micro')
+    if (micro) gestures.add(micro)
+  }
+  expect(gestures.has('yawn')).toBe(false)
+  expect(gestures.has('left') || gestures.has('right')).toBe(true)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(yawn).toHaveCSS('opacity', '0')
+  await expect(yawn).toHaveCount(0)
   expect(await cat.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a instanceof CSSAnimation))).toHaveLength(0)
   await expect(lamp).toBeVisible()
 

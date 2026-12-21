@@ -11,6 +11,12 @@
   .fall { animation: fall 9s ease-in-out infinite; }
   .fireflies { animation: glow 5s ease-in-out infinite alternate; }
   .butterfly { animation: flutter 8s ease-in-out infinite alternate; }
+  [data-micro=butterfly] .butterfly path { animation: wings var(--micro) ease-in-out; }
+}
+@keyframes wings {
+  0%, 100% { transform: none; }
+  14%, 36%, 58%, 80% { transform: scale(1.4, 1.25); }
+  25%, 47%, 69% { transform: scale(.8, 1.15); }
 }
 @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
 @keyframes fall {

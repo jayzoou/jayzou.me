@@ -30,9 +30,9 @@ function When({ at, now }: { at: number; now: number }) {
   return <time dateTime={iso}>{label}</time>
 }
 
-// Input can clear the nap shortly before a Codex turn starts. Only a live
-// work signal can wake the cat, never an expired pose.
-function useWake(pose: RestPose | undefined, coding: boolean, busy: boolean) {
+// A wake starts from a visible nap. Once a seated pose has replaced it,
+// a later work signal must not put the cat back on the mat.
+function useWake(pose: RestPose | undefined, coding: boolean) {
   const [phase, setPhase] = useState<'ready' | 'waking'>()
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
@@ -45,21 +45,21 @@ function useWake(pose: RestPose | undefined, coding: boolean, busy: boolean) {
     }
     if (!phase) return
     // Once play or another task has taken over, don't rewind to the nap.
-    if (!motion.matches || pose || (!coding && (busy || phase === 'waking'))) {
+    if (!motion.matches || pose || !coding) {
       clear()
       return
     }
-    if (coding && phase === 'ready') {
+    if (phase === 'ready') {
       setPhase('waking')
       return
     }
-    const timer = window.setTimeout(clear, coding ? 2200 : 15_000)
+    const timer = window.setTimeout(clear, 2200)
     motion.addEventListener('change', clear)
     return () => {
       window.clearTimeout(timer)
       motion.removeEventListener('change', clear)
     }
-  }, [pose, coding, busy, phase])
+  }, [pose, coding, phase])
   return !!phase && coding && !pose
 }
 
@@ -72,7 +72,7 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
   const [side, setSide] = useState<PetSide>('middle')
   const [attention, setAttention] = useState<CatAction>()
   const light = useMemo(() => deskEnvironment(now, working, weather?.daylight), [now, working, weather?.daylight])
-  const waking = useWake(pose, working && !task, !!task || (!working && listening))
+  const waking = useWake(pose, working && !task)
   const distracted = !!attention || glancing || !!pose || waking
   const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(open || working || listening || distracted || stretch)
   const stretching = useWorkStretch(working && stretch, paused || !working || distracted || !!mood || !!hint)

@@ -2,7 +2,7 @@
 @property --desk-reach {
   syntax: '<number>';
   inherits: true;
-  initial-value: 1.55;
+  initial-value: 1;
 }
 @property --desk-roll {
   syntax: '<number>';
@@ -18,19 +18,20 @@
 .thread { transform-origin: 53px 64px; transform: scaleX(calc(1 + var(--desk-roll, 0) / 27)); }
 .far { --extension: .34; }
 .near { --extension: .4; }
-[data-stretching=rest] :is(.far, .near) { --extension: 2; }
+.far, .near { --length: var(--desk-reach, 1); }
+.leg { transform: scaleX(var(--length)); }
+.foot { transform: translateX(calc(13px * (var(--length) - 1))); }
+[data-stretching=rest] :is(.far, .near) { --extension: .96; --shoulder: 6px; }
+[data-stretching=rest] .back { --lengthen: 1.13; }
 [data-scene=nap] :is(.back, .tail) { visibility: hidden; }
 .coil { transform-origin: 36px 60px; }
 [data-scene=nap] .paws { transform: translateX(-4px); }
 [data-scene=wake] :is(.mat, .coil), [data-mood] .nap > g:last-child, [data-scene=wake] .nap > g:last-child { opacity: 0; }
-[data-scene=yarn] .far { --length: var(--desk-reach, 1.55); }
-[data-scene=yarn] .far .leg { transform: scaleX(var(--length)); }
-[data-scene=yarn] .far .foot { transform: translateX(calc(13px * (var(--length) - 1))); }
+[data-scene=yarn] .far { --desk-reach: 1.55; }
 [data-scene=yarn]:is([data-mood=pet], [data-mood=feed]) .far { --length: 1.2; --lift: 0deg; }
 @media (prefers-reduced-motion: reduce) {
-  [data-stretching=rest] .back { transform: scaleY(1.25); }
-  [data-stretching=rest] .leg { transform: scaleX(3); }
-  [data-stretching=rest] .foot { transform: translateX(26px); }
+  [data-stretching=rest] .back { transform: scale(1.13, 1.22); }
+  [data-stretching=rest] :is(.far, .near) { --desk-reach: calc(1 + var(--extension)); transform: translateX(var(--shoulder)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   :where(svg:not([data-scene=nap])) .back { animation: breathe 4.8s ease-in-out infinite; }
@@ -38,10 +39,9 @@
   [data-music] .tail { animation: sway calc(16 * var(--beat)) ease-in-out infinite; }
   [data-music]:not([data-stretching], [data-scene=wake]) .tip { animation: rhythm calc(16 * var(--beat)) calc(.32 * var(--beat)) ease-in-out infinite; }
   [data-scene=listening] .tip { --swing: 19deg; }
-  [data-scene=coding]:not([data-stretching]) :is(.near, .far) { animation: knead 7.5s ease-in-out infinite; }
-  [data-scene=coding]:not([data-stretching]) .far { animation-delay: -.45s; }
-  [data-stretching] .leg { animation: reach var(--stretch-time) ease-in-out both; }
-  [data-stretching] .foot { animation: slide var(--stretch-time) ease-in-out both; }
+  [data-scene=coding]:not([data-stretching], [data-micro=yawn]) :is(.near, .far) { animation: knead 7.5s ease-in-out infinite; }
+  [data-scene=coding]:not([data-stretching], [data-micro=yawn]) .far { animation-delay: -.45s; }
+  [data-stretching] :is(.near, .far) { animation: reach var(--stretch-time) ease-in-out both; }
   [data-stretching] .back { animation: arch var(--stretch-time) ease-in-out both; }
   [data-stretching] .tail { animation: high var(--stretch-time) ease-in-out both; }
   [data-scene=nap] .coil { animation: rest 4.6s ease-in-out infinite; }
@@ -76,19 +76,17 @@
   0%, 15%, 29%, 43%, 71%, 85%, 100% { transform: none; }
   7%, 22%, 36%, 78%, 93% { transform: translate(-.65px, -1.65px) rotate(-3deg); }
 }
-/* Both tracks share the same contact point, 13 units from the foreleg root. */
+/* Shift weight over the shoulders before sliding the paws along the desk. */
 @keyframes reach {
-  0%, 12%, 93%, 100% { transform: none; }
-  36%, 58% { transform: scaleX(calc(1 + var(--extension))); }
-}
-@keyframes slide {
-  0%, 12%, 93%, 100% { transform: none; }
-  36%, 58% { transform: translateX(calc(13px * var(--extension))); }
+  0%, 9%, 88%, 100% { transform: none; }
+  32%, 56% { transform: translateX(var(--shoulder, 0px)); }
+  0%, 12%, 93%, 100% { --desk-reach: 1; }
+  36%, 58% { --desk-reach: calc(1 + var(--extension)); }
 }
 @keyframes arch {
   0%, 100% { transform: none; }
   13% { transform: scaleY(.94); }
-  36%, 58% { transform: scaleY(1.25) skewX(3deg); }
+  36%, 58% { transform: scale(var(--lengthen, 1), 1.22) skewX(3deg); }
   80% { transform: scaleY(.96); }
 }
 @keyframes high {
@@ -99,19 +97,19 @@
 @keyframes rest { 0%, 100% { transform: scaleY(.96); } 47% { transform: scaleY(1); } }
 /* Turn behind the head. The curled side has retracted before the tail emerges. */
 @keyframes tuck {
-  0%, 28% { opacity: 1; transform: none; }
-  58% { opacity: 1; transform: scale(.29, .79); }
+  0%, 28% { opacity: 1; transform: scaleY(.96); }
+  50% { opacity: 1; }
   59%, 100% { opacity: 0; transform: scale(.29, .79); }
 }
 @keyframes rise {
-  0%, 30% { opacity: 0; transform: translateX(12px) scale(.58, .78); }
-  31% { opacity: 1; transform: translateX(12px) scale(.58, .78); }
+  0%, 28% { opacity: 0; transform: translateX(12px) scale(.58, .78); }
+  39% { opacity: 1; }
   66% { transform: scaleY(1.045); }
   100% { transform: none; }
 }
 @keyframes uncurl {
   0%, 59% { opacity: 0; transform: translateX(5px) rotate(-11deg) scale(.42); }
-  60% { opacity: 1; transform: translateX(5px) rotate(-11deg) scale(.42); }
+  66% { opacity: 1; }
   82% { transform: rotate(8deg); }
   100% { transform: none; }
 }
@@ -128,7 +126,7 @@
 @keyframes bat {
   0%, 6%, 23%, 62%, 81%, 100% { --desk-reach: 1.55; transform: none; }
   10% { --desk-reach: 1.36; transform: rotate(var(--lift, -12deg)); }
-  13%, 70.5% { --desk-reach: 1.995; transform: none; }
+  13%, 70.5% { --desk-reach: 1.957; transform: none; }
   15% { --desk-reach: 2.08; }
   67.5% { --desk-reach: 1.44; transform: rotate(var(--lift, -7deg)); }
   72% { --desk-reach: 2; }
@@ -144,15 +142,9 @@
    fixed and use a single length for the leg and wrist at every angle. */
 @media (prefers-reduced-motion: no-preference) {
   [data-micro=wash] .near, [data-micro=pencil] .far {
-    /* The registered default is the extended yarn pose. A finished one-shot
-       must instead land on the resting wrist, even before React clears it. */
-    --desk-reach: 1;
-    --length: var(--desk-reach, 1);
     animation: groom var(--micro) ease-in-out;
   }
   [data-micro=pencil] .far { animation-name: tap; }
-  :is([data-micro=wash] .near, [data-micro=pencil] .far) .leg { transform: scaleX(var(--length)); }
-  :is([data-micro=wash] .near, [data-micro=pencil] .far) .foot { transform: translateX(calc(13px * (var(--length) - 1))); }
   [data-micro=loaf] .far { animation: fold var(--micro) ease-in-out; }
   [data-micro=loaf] .near { animation: fold var(--micro) .34s ease-in-out; animation-duration: calc(var(--micro) - .34s); }
   .bib { transform-origin: 35px 57px; animation: settle var(--micro) ease-in-out; }

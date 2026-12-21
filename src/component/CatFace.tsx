@@ -4,8 +4,8 @@ import { lookAt, type CatPose } from '../lib/catMotion'
 type Parts = Record<'leftPupil' | 'rightPupil' | 'leftShine' | 'rightShine', Ref<SVGCircleElement>> & { face: Ref<SVGGElement> }
 const neutral = lookAt(32, 36, { radius: 0, rotation: 0, shift: 0 })
 
-export default function CatFace({ parts, crossfade = true, hovered = false, blink = false, sleeping = false, squint = false, pose = neutral }: {
-  parts?: Parts; crossfade?: boolean; hovered?: boolean; blink?: boolean; sleeping?: boolean; squint?: boolean; pose?: CatPose
+export default function CatFace({ parts, crossfade = true, hovered = false, blink = false, sleeping = false, clipEyes = false, pose = neutral }: {
+  parts?: Parts; crossfade?: boolean; hovered?: boolean; blink?: boolean; sleeping?: boolean; clipEyes?: boolean; pose?: CatPose
 }) {
   const lids = useId()
   const { left, right, faceShift } = pose
@@ -36,12 +36,13 @@ export default function CatFace({ parts, crossfade = true, hovered = false, blin
       <ellipse cx="32" cy="36" rx="25" ry="22" fill="#f5a623" />
       <ellipse cx="32" cy="38" rx="18" ry="15" fill="#ffe0b2" />
 
-      {squint && <defs>
-        <clipPath id={lids}>
-          <path data-lids="" d="M16 32a6 6 0 1 0 12 0a6 6 0 1 0-12 0M36 32a6 6 0 1 0 12 0a6 6 0 1 0-12 0" />
+      {clipEyes && <defs>
+        <clipPath id={lids} data-lids="">
+          <ellipse cx="22" cy="32" rx="5.5" ry="6" />
+          <ellipse cx="42" cy="32" rx="5.5" ry="6" />
         </clipPath>
       </defs>}
-      <g data-awake="" clipPath={squint ? `url(#${lids})` : undefined} style={{ opacity: hovered || blink || sleeping ? 0 : 1, transition: eyeTransition }}>
+      <g data-awake="" clipPath={clipEyes ? `url(#${lids})` : undefined} opacity={hovered || blink || sleeping ? 0 : 1} style={{ transition: eyeTransition }}>
         <ellipse cx="22" cy="32" rx="5.5" ry="6" fill="white" />
         <ellipse cx="42" cy="32" rx="5.5" ry="6" fill="white" />
         <g data-gaze="">

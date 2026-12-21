@@ -1,0 +1,136 @@
+/* D is the home portrait. The local comparison also renders B and C. */
+.lively {
+  --perch: -1.5px;
+  --tilt: 0deg;
+  --curl: 9deg;
+}
+.lively[data-portrait=C] {
+  --perch: -4px;
+  --tilt: -3deg;
+  --curl: 18deg;
+}
+.lively[data-portrait=C] [data-room] > g:has(> [data-window]) { opacity: .58; }
+.lively[data-portrait=C] [data-plant] { opacity: .6; }
+.lively[data-portrait=C] [data-sunlight] { opacity: .42; }
+.lively[data-portrait=C] [data-back] { scale: .76 1.08; translate: 5px 0; }
+.lively[data-portrait=C] [data-tail] { translate: 2px 2px; rotate: 3deg; }
+/* Keep B's shoulder width and paw anchors. Scale the whole head around
+   the neck so the ears, muzzle, hat and headphones stay attached. */
+.lively[data-portrait=D] {
+  --perch: -2.5px;
+  --tilt: -1.5deg;
+  --curl: 16deg;
+}
+.lively[data-portrait=D]:not([data-scene=nap]) [data-head] { scale: .93; }
+.lively[data-portrait=D] [data-back] { scale: 1 1.035; }
+/* Preserve the contrast of a narrow crescent at the home card's small size. */
+.lively[data-portrait=D] [data-room] > g:has(> [data-window]):not(:has([data-moon])) { opacity: .68; }
+.lively[data-portrait=D] [data-plant] { opacity: .7; }
+.lively[data-portrait=D] [data-sunlight] { opacity: .5; }
+.lively [data-tail-tip] { rotate: var(--curl); }
+.lively:not([data-scene=nap]) [data-head] {
+  translate: 0 var(--perch);
+  rotate: var(--tilt);
+}
+.lively[data-portrait]:is([data-micro=wash], [data-micro=loaf]) { --perch: 0px; --tilt: 0deg; }
+.lively:not([data-scene=nap], [data-music]) [data-ear] { scale: 1 1.08; }
+
+.lively:not([data-mood]) [data-gaze] { translate: .45px .15px; }
+.lively[data-scene=reading]:not([data-mood]) [data-gaze],
+.lively[data-scene=writing]:not([data-mood]) [data-gaze] { translate: .15px .45px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lively:not([data-stretching], [data-scene=wake]) [data-head] { transition: translate .24s ease, rotate .24s ease; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=coding] [data-head] { animation-name: focus; }
+  .lively[data-scene=coding]:not([data-stretching], [data-micro=yawn]) [data-foreleg] {
+    animation-name: type;
+    animation-timing-function: cubic-bezier(.38, .08, .4, 1);
+  }
+  .lively[data-scene=coding]:not([data-stretching], [data-micro=yawn]) [data-foreleg=far] { animation-delay: -.36s; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=listening] [data-head] { animation-name: groove; }
+  .lively:not([data-stretching], [data-scene=wake]):is([data-scene=reading], [data-scene=writing]):not([data-micro=loaf], [data-micro=wash]) [data-head] { animation-name: page; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=gardening]:not([data-micro=loaf], [data-micro=wash]) [data-head] { animation-name: spot; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=yarn] [data-head] { animation-name: stalk; }
+
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-music]) [data-tail] { animation: swish 7.5s ease-in-out infinite; }
+  .lively[data-working]:not([data-stretching], [data-scene=wake], [data-music]) [data-tail] { animation-duration: 13s; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=listening] [data-tail-tip] { --swing: 19deg; }
+
+  /* These local shifts precede the neck. Yield to window and ball tracking,
+     the shared one-shot gestures, and any visitor interaction. */
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=glint], [data-micro=butterfly], [data-micro=yawn], [data-micro=pencil], [data-scene=yarn]) [data-face]:not([data-reaction=window]) [data-gaze] {
+    animation: glance var(--cycle) ease-out infinite;
+  }
+  .lively:not([data-stretching], [data-scene=wake]):is([data-scene=reading], [data-scene=writing]) {
+    --cycle: 8s;
+    --eye-x: -1.35px;
+    --eye-y: -.25px;
+  }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=listening] { --cycle: calc(16 * var(--beat)); --eye-x: -2.25px; --eye-y: -1px; }
+  .lively:not([data-stretching], [data-scene=wake])[data-scene=gardening] { --eye-x: -.65px; --eye-y: -1.1px; }
+  /* Blink when the ball has settled, well clear of both contacts. */
+  .lively[data-scene=yarn] { --blink-time: calc(var(--yarn-time) / 2); --blink-delay: 3.7s; }
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-micro=blink], [data-micro=wash], [data-micro=loaf]) [data-head] > :not([data-sleepy]) {
+    --blink: var(--blink-time, 6.7s) var(--blink-delay, 0s) ease-in-out infinite;
+  }
+  .lively :where([data-face] clipPath ellipse) { animation: blink var(--blink); }
+  .lively :where(g[data-closed]) { animation: lids var(--blink); }
+  .lively:not([data-stretching], [data-scene=wake], [data-scene=nap], [data-mood], [data-working], [data-micro]) [data-gaze] circle:nth-child(-n+2) {
+    animation: dilate var(--cycle) ease-in-out infinite;
+  }
+}
+
+/* Short bursts, two rests, then a single last tap. Pivot around the
+   shoulder so the wrist and the entire small paw travel together. */
+@keyframes type {
+  0%, 9%, 19%, 29%, 39%, 49%, 73%, 83%, 96%, 100% { transform: none; }
+  4%, 24%, 43%, 77%, 92% { transform: rotate(-14deg) translateX(.7px); }
+  14%, 34% { transform: rotate(-9deg) translateX(.4px); }
+}
+@keyframes focus {
+  0%, 100% { transform: rotate(7deg); }
+  14%, 35% { transform: translate(.6px, .8px) rotate(8deg); }
+  46%, 52% { transform: translate(1px, 1.3px) rotate(9deg); }
+  61%, 69% { transform: translate(-.4px, -1.3px) rotate(1deg); }
+  79% { transform: translate(.8px, .8px) rotate(8deg); }
+}
+.lively[data-working] { --look-away: -.75px; }
+@keyframes glance {
+  0%, 30%, 50%, 78%, 100% { transform: none; }
+  32%, 44% { transform: translate(var(--eye-x, -.5px), var(--eye-y, .65px)); }
+  54%, 68% { transform: translate(var(--look-away, -2.6px), -1.5px); }
+  71%, 75% { transform: translate(-.25px, -.65px); }
+}
+@keyframes dilate { 0%, 48%, 79%, 100% { r: 2.9px; } 55%, 67% { r: 3.45px; } }
+@keyframes blink { 0%, 18%, 21.6%, 100% { ry: 6px; } 19.2%, 20.2% { ry: 0; } }
+@keyframes lids { 0%, 19%, 20.4%, 100% { opacity: 0; } 19.2%, 20.2% { opacity: 1; } }
+@keyframes swish {
+  0%, 15%, 44%, 100% { transform: none; }
+  27% { transform: rotate(10deg); }
+  53%, 70% { transform: rotate(-5deg); }
+  61% { transform: rotate(6deg); }
+}
+@keyframes groove {
+  0%, 100% { transform: translateY(-.5px) rotate(-7deg); }
+  12.5%, 37.5%, 62.5%, 87.5% { transform: translateY(1.6px) rotate(2deg); }
+  25%, 75% { transform: translate(1px, -.5px) rotate(10deg); }
+  50% { transform: translate(-1px, -1px) rotate(-9deg); }
+}
+@keyframes page {
+  0%, 100% { transform: rotate(5deg); }
+  22%, 41% { transform: translate(2px, 2.5px) rotate(12deg); }
+  58%, 70% { transform: translate(-1px, -2px) rotate(-5deg); }
+  84% { transform: translate(1px, 1px) rotate(7deg); }
+}
+@keyframes spot {
+  0%, 100% { transform: rotate(7deg); }
+  27%, 32% { transform: translate(2px, 1px) rotate(10deg); }
+  40%, 47% { transform: translate(3px, -2px) rotate(-10deg); }
+  61%, 74% { transform: translate(-1px, -1px) rotate(-5deg); }
+}
+@keyframes stalk {
+  0%, 42%, 61%, 96%, 100% { transform: rotate(7deg); }
+  10%, 67.5% { transform: translate(2px, 3px) rotate(13deg); }
+  20%, 27% { transform: translate(3px, -1.4px) rotate(-2deg); }
+  78%, 81% { transform: translate(2px, -.6px) rotate(2deg); }
+}

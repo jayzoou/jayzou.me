@@ -1,57 +1,77 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { Fish, Pause, Play, StepBack, StepForward } from 'lucide-react'
-import { aimTreat, setFishOrigin } from '../lib/catMotion'
+import { alignContact, playDuration, setFishOrigin } from '../lib/catMotion'
 import { microDuration, type Micro } from '../lib/useDeskMotion'
+import { stretchDuration } from '../lib/useWorkStretch'
 import { microLabels } from '../lib/usePreviewMood'
 import { deskEnvironment } from '../lib/deskEnvironment'
 import DeskCat from './DeskCat'
 import s from './DeskPreview.module.css'
 
 const clips = {
-  scene: ['当前动作', 15000], pet: ['摸头', 1200], feed: ['喂鱼', 1200],
-  wake: ['睡醒', 2200], stretch: ['伸展', 6000], yarn: ['拨球', 10000],
+  scene: ['当前动作', 15000], pet: ['摸头', playDuration], feed: ['喂鱼', playDuration],
+  wake: ['睡醒', 2200], stretch: ['伸展', stretchDuration], yarn: ['拨球', 10000], work: ['久坐伸展', stretchDuration],
 } as const
 const Portrait = memo(DeskCat)
-type Clip = keyof typeof clips | Micro
+export type Clip = keyof typeof clips | Micro
 const frameTime = 1000 / 60
-const summer = deskEnvironment(Date.parse('2026-06-24T15:30:00+08:00'), false)
+const summer = { light: deskEnvironment(Date.parse('2026-06-24T15:30:00+08:00'), false), sky: 'clear' } as const
+const midnight = { light: deskEnvironment(Date.parse('2026-03-24T01:30:00+08:00'), true), sky: 'clear' } as const
 
-// Only mounted in the local simulator. Drive the actual CSS timelines, not
-// a copy of the keyframes. Only the bite changes expression within a clip.
+// Only mounted in the local simulator. Drive the actual CSS timelines.
 export default function MotionReview({ portrait, size, pace, exit, initial, paused }: {
   portrait: ComponentProps<typeof DeskCat>; size: string; pace: string; exit: () => void
-  initial: Micro | 'scene'; paused: boolean
+  initial: Clip; paused: boolean
 }) {
   const cat = useRef<SVGSVGElement>(null)
   const fish = useRef<HTMLButtonElement>(null)
+  const tracks = useRef<CSSAnimation[]>([])
   const [clip, setClip] = useState<Clip>(initial)
   const [side, setSide] = useState(portrait.side ?? 'middle')
   const [time, setTime] = useState(0)
-  const [speed, setSpeed] = useState(initial === 'scene' ? .5 : 1)
+  const [speed, setSpeed] = useState(initial in microDuration ? 1 : .5)
   const [playing, setPlaying] = useState(true)
   const micro = clip in microDuration ? clip as Micro : undefined
   const duration = micro ? microDuration[micro] : clips[clip as keyof typeof clips][1]
   const frame = Math.round(time / frameTime)
-  const mood = clip === 'feed' ? time < 550 ? 'feed' : 'chewing' : clip === 'pet' ? 'pet' : undefined
-  const rest = micro ? micro === 'dream' || micro === 'knead' ? 'nap' : undefined
+  const mood = clip === 'feed' || clip === 'pet' ? clip : undefined
+  const rest = micro || clip === 'work' ? micro === 'dream' || micro === 'knead' ? 'nap' : undefined
     : clip === 'wake' || clip === 'yarn' || clip === 'stretch' ? clip : portrait.rest
-  const room = micro === 'glint' || micro === 'butterfly' ? { light: summer, sky: 'clear' as const } : portrait.room
+  const yawn = micro === 'yawn'
+  const room = micro === 'glint' || micro === 'butterfly' ? summer
+    : yawn && !portrait.room?.light.yawn ? midnight : portrait.room
+  const setting = yawn ? '凌晨工作' : rest ? '趴睡' : micro === 'pencil' ? '写博客' : room === summer ? '夏日晴窗' : '书桌旁'
 
+  // Discover tracks only when the portrait changes. Seeking should not
+  // traverse the scene or force a computed-style read per track per frame.
   useLayoutEffect(() => {
     const svg = cat.current
     if (!svg) return
-    if (clip === 'feed' && fish.current) setFishOrigin(svg, fish.current)
+    tracks.current = []
     for (const animation of svg.getAnimations({ subtree: true })) {
       if (animation instanceof CSSAnimation) {
         animation.pause()
         const node = animation.effect instanceof KeyframeEffect && animation.effect.target
-        animation.currentTime = node && getComputedStyle(node).animationPlayState === 'paused' ? 0 : time
+        if (node && getComputedStyle(node).animationPlayState === 'paused') animation.currentTime = 0
+        else tracks.current.push(animation)
       } else animation.cancel()
     }
-    const food = svg.querySelector<SVGGElement>('[data-fish]')
-    const mouth = svg.querySelector<SVGGElement>('[data-muzzle]')
-    if (food && mouth) aimTreat(food, mouth)
-  }, [clip, time, portrait, size, pace, side])
+    const button = fish.current
+    if (clip !== 'feed' || !button) return
+    const reposition = () => setFishOrigin(svg, button)
+    reposition()
+    window.addEventListener('resize', reposition)
+    return () => window.removeEventListener('resize', reposition)
+  }, [clip, portrait, size, pace, side])
+
+  useLayoutEffect(() => {
+    for (const animation of tracks.current) animation.currentTime = time
+    const svg = cat.current
+    if (!svg || !mood) return
+    const overlay = svg.querySelector<SVGGElement>('[data-fish], [data-hand]')
+    const anchor = svg.querySelector<SVGGElement>(clip === 'pet' ? '[data-face]' : '[data-muzzle]')
+    if (overlay && anchor) alignContact(overlay, anchor)
+  })
 
   const running = playing && time < duration
   useEffect(() => {
@@ -82,10 +102,11 @@ export default function MotionReview({ portrait, size, pace, exit, initial, paus
   return <>
     <div className={s.frame} data-size={size} data-pace={pace}>
       <Portrait {...portrait} key={clip} ref={cat} side={side} review={micro ?? 'scene'} room={room}
-        task={micro === 'pencil' ? 'writing' : rest || micro ? undefined : portrait.task}
+        task={micro === 'pencil' ? 'writing' : rest || (micro && !yawn) ? undefined : portrait.task}
         activity={micro ? 'article' : portrait.activity} rest={rest} mood={mood}
-        working={micro ? micro === 'pencil' : clip === 'wake' || (!rest && portrait.working)}
-        listening={!micro && clip !== 'stretch' && clip !== 'yarn' && portrait.listening} />
+        stretching={clip === 'work'}
+        working={micro ? yawn || micro === 'pencil' : clip === 'work' || clip === 'wake' || (!rest && portrait.working)}
+        listening={(!micro || yawn) && clip !== 'stretch' && clip !== 'yarn' && portrait.listening} />
     </div>
     <div className={s.review} role="group" aria-label="逐帧检查">
       <div className={s.scrub}>
@@ -109,11 +130,14 @@ export default function MotionReview({ portrait, size, pace, exit, initial, paus
         {(Object.keys(microLabels) as Micro[]).map(id =>
           <button key={id} aria-pressed={clip === id} onClick={() => play(id)}>{microLabels[id]}</button>)}
       </div>
-      {micro && <div className={s.guide}>{microLabels[micro]} · {rest ? '趴睡' : micro === 'pencil' ? '写博客' : room?.light === summer ? '夏日晴窗' : '书桌旁'} · 每秒 60 帧</div>}
+      {micro && <div className={s.guide}>{microLabels[micro]} · {setting} · 每秒 60 帧</div>}
       {clip === 'pet' && <div className={s.tempo}>
         <div className={s.switch} role="group" aria-label="轻抚位置">
-          {([['left', '左脸'], ['middle', '额头'], ['right', '右脸']] as const).map(([key, label]) =>
-            <button key={key} aria-pressed={side === key} onClick={() => setSide(key)}>{label}</button>)}
+          {([['left-ear', '左耳'], ['left', '左脸'], ['middle', '额头'], ['right', '右脸'], ['right-ear', '右耳']] as const).map(([key, label]) =>
+            <button key={key} aria-pressed={side === key} onClick={() => {
+              setSide(key)
+              if (time >= duration) play('pet')
+            }}>{label}</button>)}
         </div>
       </div>}
       <div className={s.tempo}>

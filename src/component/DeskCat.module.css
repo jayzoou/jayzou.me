@@ -9,7 +9,7 @@
   --stretch-time: 6s;
   --bow: 5px;
 }
-.cat[data-stretching=rest] { --bow: 20px; }
+.cat[data-stretching=rest] { --bow: 14px; --dip: 7px; }
 .cat[data-paused] * {
   animation-play-state: paused !important;
   transition: none !important;
@@ -24,8 +24,7 @@
 .mouth { transform-origin: 32px 42px; }
 .pencil { transform-origin: 55px 58px; }
 .tick { stroke-dasharray: 1; }
-.crumb, .sheet, .cloud { opacity: 0; }
-.fish, .bite, .tongue { opacity: 0; }
+.sheet, .cloud { opacity: 0; }
 .head g[data-awake] { transform-origin: 32px 32px; }
 .sheet { transform-origin: 64px 55px; }
 .butterfly { transform: translate(78px, 28px); }
@@ -33,7 +32,7 @@
 .plane { transform-origin: 84px 22px; }
 .cloud { transform-origin: 90px 63px; }
 @media (prefers-reduced-motion: reduce) {
-  .cat[data-stretching=rest] .gesture { transform: translate(var(--bow), 5px) rotate(7deg); }
+  .cat[data-stretching=rest] .gesture { transform: translate(var(--bow), var(--dip, 5px)) rotate(7deg); }
 }
 .head [data-ear] { transform-box: fill-box; transform-origin: 50% 90%; }
 @media (prefers-reduced-motion: no-preference) {
@@ -54,19 +53,15 @@
   .cat[data-scene=testing] .gesture { animation: inspect var(--cycle) ease-in-out infinite; }
   .cat:is([data-scene=launch], [data-scene=deploying], [data-scene=sending], [data-scene=gardening]) .gesture { animation: follow var(--cycle) ease-in-out infinite; }
   .cat[data-scene=listening] .gesture { animation: listen calc(16 * var(--beat)) ease-in-out infinite; }
-  .cat[data-pet]:not([data-scene=nap]) [data-ear] { --angle: -13deg; animation: soften 1.2s ease-in-out; }
-  .cat[data-pet]:not([data-scene=nap]) [data-ear]:nth-child(3) { --angle: 13deg; }
-  .cat[data-pet=left]:not([data-scene=nap]) [data-ear]:first-child { --angle: -22deg; }
-  .cat[data-pet=right]:not([data-scene=nap]) [data-ear]:nth-child(3) { --angle: 22deg; }
   .cat:not([data-ambient], [data-mood], [data-stretching]) [data-ear]:first-child { animation: twitch 9s 1.7s ease-in-out infinite; }
   .cat:not([data-ambient], [data-mood], [data-stretching], [data-scene=nap], [data-scene=wake]) .head:not([data-sleepy]) g[data-awake] { animation: blink 8.5s ease-in-out infinite; }
   .cat:not([data-ambient], [data-mood], [data-stretching], [data-scene=nap], [data-scene=wake]) .head:not([data-sleepy]) g[data-closed] { animation: close 8.5s ease-in-out infinite; }
   .head [data-reaction=sun], .cat[data-scene=listening] { --shut: 1; }
-  .head[data-sleepy] { --yawn: 45s 11.5s ease-in-out infinite; animation: stretch var(--yawn); }
-  .head[data-sleepy] [data-awake] { animation: closeEyes var(--yawn); }
-  .head[data-sleepy] g[data-awake] { animation: closeEyes var(--yawn), narrow var(--yawn); }
-  .yawn { animation: yawn var(--yawn); }
-  .mouth { animation: openMouth var(--yawn); }
+  .head[data-sleepy] { animation: stretch var(--once); }
+  .head[data-sleepy] [data-awake] { animation: closeEyes var(--micro) step-end; }
+  .head[data-sleepy] [data-lids] ellipse { animation: narrow var(--once); }
+  .yawn { animation: yawn var(--micro) step-end; }
+  .mouth { animation: openMouth var(--once); }
   .cat[data-music] .led, .equalizer path { animation: level var(--beat) ease-in-out infinite; }
   .equalizer path:nth-child(even) { animation-delay: calc(-.3 * var(--beat)); }
   .equalizer path:nth-child(3) { animation-delay: calc(-.65 * var(--beat)); }
@@ -84,40 +79,33 @@
   .flame { animation: ignite var(--cycle) ease-in-out infinite; }
   .cloud { animation: puff var(--cycle) ease-out infinite; }
   .cat[data-stretching] .gesture { animation: bow var(--stretch-time) ease-in-out both; }
-  .cat[data-stretching]:not([data-mood]) g[data-awake] { animation: squint var(--stretch-time) ease-in-out both; }
-  .cat[data-stretching]:not([data-mood]) g[data-closed] { animation: relax var(--stretch-time) ease-in-out both; }
   .cat[data-scene=nap] .gesture { animation: doze 4.6s ease-in-out infinite; }
-  .cat[data-scene=wake] .gesture { animation: wake var(--wake-time) ease-in-out both; }
-  .cat[data-scene=wake] g[data-awake] { animation: openEyes var(--wake-time) ease-out both; }
-  .cat[data-scene=wake] g[data-closed] { animation: lids var(--wake-time) ease-out both; }
-  .cat[data-scene=wake][data-mood] { --open: 0; --lids: 1; --height: 0; }
-  .cat[data-scene=wake][data-mood=feed]:not([data-chewing]) { --open: 1; --lids: 0; --height: 1; }
-  .cat[data-scene=wake]:not([data-mood]) g[data-closed] { transform: translateY(66px) scaleY(-1); }
-  .cat[data-scene=wake] :is(.props, .screen, [data-headphones], [data-notes]) { animation: appear var(--wake-time) ease-in both; }
+  .cat[data-scene=wake] .gesture {
+    animation: wake var(--wake-time) ease-in-out both, sitUp var(--wake-time) ease-in-out both;
+  }
+  .cat[data-scene=wake]:not([data-mood]) [data-lids] ellipse { animation: openEyes var(--wake-time) ease-in-out both; }
+  .cat[data-scene=wake]:not([data-mood]) g[data-awake] { animation: wakingEyes var(--wake-time) step-end both; }
+  .cat[data-scene=wake]:not([data-mood]) g[data-closed] {
+    transform: translateY(66px) scaleY(-1);
+    animation: lids var(--wake-time) step-end both;
+  }
+  .cat[data-scene=wake] :is(.props, .screen, [data-headphones], [data-hat], [data-notes]) { animation: appear var(--wake-time) ease-in both; }
   .cat[data-scene=yarn] .gesture { animation: watchBall var(--yarn-time) ease-in-out infinite; }
   .cat[data-scene=yarn] [data-gaze] { animation: trackBall var(--yarn-time) ease-in-out infinite; }
   .cat[data-scene=yarn][data-mood] [data-gaze] { animation-play-state: paused; }
   .cat[data-scene=yarn]:is([data-attention], [data-mood]) { --look: none; }
   .cat:is([data-mood], [data-stretching]):not([data-scene=listening]) .props *,
+  .cat:is([data-micro=yawn], [data-micro=glint], [data-micro=butterfly]) .gesture,
   .cat[data-mood]:not([data-scene=wake], [data-stretching]) .gesture { animation-play-state: paused; }
+  /* The laptop sits in front of the right cheek. Lift the head clear of
+     its edge before nuzzling, even if the stroke starts while waking. */
+  .cat[data-rub=right] { --offer-cheek: translate(-2px, -1.5px) rotate(-4deg); }
+  .cat[data-rub=right]:not([data-scene=wake]):has([data-screen]) .gesture {
+    animation: none;
+    transform: var(--offer-cheek);
+  }
   .cat[data-hint] .head { animation: peek 2.6s ease-in-out; }
-  .cat[data-pet] .head { --side: 0; animation: nuzzle 1.2s ease-in-out; }
-  .cat[data-pet=left] .head { --side: -1; }
-  .cat[data-pet=right] .head { --side: 1; }
-  .cat[data-pet][data-scene=nap] .head { animation-name: nestle; }
-  .cat[data-pet][data-scene=nap]:not([data-pet=right]) [data-ear]:first-child,
-  .cat[data-pet=right][data-scene=nap] [data-ear]:nth-child(3) { animation: earRub 1.2s ease-in-out; }
-  .cat[data-mood="feed"] .head { animation: chomp 1.2s ease-in-out; }
-  .cat[data-mood=feed][data-scene=nap] .head { --sniff: -4px; }
-  .cat[data-mood=feed] [data-awake] circle { animation: spotFish .55s ease-in-out both; }
-  .cat[data-mood=feed] [data-awake] circle:nth-of-type(even) { --focus-x: -2.45px; }
-  .cat[data-mood=happy]:not([data-scene=nap]) .head { transform: translateY(-1px) rotate(-3deg); }
-  .heart { animation: love 1.15s ease-out both; }
-  .fish { animation: bite .74s ease-in-out both; }
-  .bite { animation: nibble 1.2s ease-in-out both; }
-  .cat[data-mood=feed] path[data-awake] { animation: smile 1.2s ease-in-out both; }
-  .crumb { animation: crunch .24s .72s ease-out both; }
-  .tongue { animation: lick 1.2s ease-in-out both; }
+  .heart { animation: love var(--play-time) ease-out both; }
 }
 @keyframes watch {
   0%, 20%, 100% { rotate: 0deg; translate: 0; }
@@ -127,10 +115,6 @@
 @keyframes lookUp { 0%, 19%, 100% { transform: none; } 2%, 14% { transform: translate(-1.45px, -1.8px); } }
 @keyframes ponder { 0%, 13%, 100% { rotate: 0deg; } 4%, 10% { rotate: 8deg; } }
 
-@keyframes soften {
-  18%, 52% { transform: rotate(var(--angle)) scaleY(.75); }
-  73% { transform: rotate(calc(.6 * var(--angle))) scaleY(.88); }
-}
 @keyframes twitch { 0%, 49%, 56%, 100% { transform: none; } 51%, 54% { transform: rotate(-11deg); } 52% { transform: rotate(-4deg); } }
 @keyframes blink {
   0%, 48%, 53%, 76%, 92%, 100% { opacity: 1; transform: none; }
@@ -144,34 +128,30 @@
   49%, 52% { opacity: 1; }
   78%, 90% { opacity: var(--shut, 0); }
 }
-@keyframes squint {
-  0%, 16%, 80%, 100% { opacity: 1; transform: none; }
-  19.7%, 74.3% { opacity: 1; transform: scaleY(.1); }
-  20%, 74% { opacity: 0; transform: scaleY(.05); }
-}
-@keyframes relax { 0%, 19.7%, 74.3%, 100% { opacity: 0; } 20%, 74% { opacity: 1; } }
 @keyframes bow {
   0%, 100% { transform: rotate(4deg); }
   13% { transform: translate(0, -1px) rotate(-2deg); }
-  38%, 58% { transform: translate(var(--bow), 5px) rotate(7deg); }
+  38%, 58% { transform: translate(var(--bow), var(--dip, 5px)) rotate(7deg); }
   81% { transform: translate(1px, -2px) rotate(-3deg); }
 }
 @keyframes doze { 0%, 100% { transform: translate(-4px, 5px) rotate(-11deg) scale(.94); } 47% { transform: translate(-4px, 4.2px) rotate(-10deg) scale(.94); } }
+/* Keep these in a separate track. Combining them with transform in a
+   keyframe lets the CSS optimizer fold away the upright pose overrides. */
+@keyframes sitUp {
+  0%, 25% { translate: none; rotate: none; scale: none; }
+}
 @keyframes wake {
   0%, 25% { transform: translate(-4px, 5px) rotate(-11deg) scale(.94); }
   57% { transform: translate(-2px, 1px) rotate(-4deg); }
-  78% { transform: translate(0, -2px) rotate(-1deg); }
-  100% { transform: rotate(4deg); }
+  78% { transform: var(--offer-cheek, translate(0, -2px) rotate(-1deg)); }
+  100% { transform: var(--offer-cheek, rotate(4deg)); }
 }
 @keyframes openEyes {
-  0%, 27%, 52%, 55% { opacity: var(--open, 0); transform: scaleY(var(--height, .05)); }
-  28%, 51%, 56% { opacity: var(--open, 1); transform: scaleY(var(--height, .1)); }
-  37%, 45%, 65%, 100% { opacity: var(--open, 1); transform: scaleY(var(--height, 1)); }
+  0%, 28%, 52%, 56% { ry: 1.3px; animation-timing-function: ease-out; }
+  37%, 45%, 65%, 100% { ry: 6px; animation-timing-function: ease-in; }
 }
-@keyframes lids {
-  0%, 27%, 52%, 55% { opacity: var(--lids, 1); }
-  28%, 51%, 56%, 100% { opacity: var(--lids, 0); }
-}
+@keyframes wakingEyes { 0%, 52% { opacity: 0; } 28%, 56%, 100% { opacity: 1; } }
+@keyframes lids { 0%, 52% { opacity: 1; } 28%, 56%, 100% { opacity: 0; } }
 @keyframes appear { 0%, 62% { opacity: 0; } 92%, 100% { opacity: 1; } }
 @keyframes watchBall {
   0%, 46%, 61%, 96%, 100% { transform: rotate(7deg); }
@@ -184,32 +164,22 @@
   10%, 67% { transform: var(--look, translate(-.6px, .65px)); }
   23%, 28%, 79%, 81% { transform: var(--look, translate(.15px, -.6px)); }
 }
-@media (hover: none) and (prefers-reduced-motion: no-preference) {
-  /* Let the button fish flick its tail first, keeping the bite in sync. */
-  .fish { animation-delay: .14s; animation-duration: .6s; }
-}
 @keyframes peek { 16%, 80% { transform: rotate(-6deg) translateY(-2px); } }
 @keyframes stretch {
-  0%, 5%, 100% { rotate: 0deg; translate: 0; }
-  1.6%, 3% { rotate: -11deg; translate: -1px -2px; }
-  4.3% { rotate: 3deg; translate: 0 1px; }
+  0%, 100% { rotate: 0deg; translate: 0; }
+  32%, 60% { rotate: -11deg; translate: -1px -2px; }
+  86% { rotate: 3deg; translate: 0 1px; }
 }
-@keyframes closeEyes {
-  0%, .25%, 4.15%, 100% { opacity: 1; }
-  .3%, 4.1% { opacity: 0; }
-}
+@keyframes closeEyes { 0%, 83%, 100% { opacity: 1; } 6% { opacity: 0; } }
+@keyframes yawn { 0%, 83%, 100% { opacity: 0; } 6% { opacity: 1; } }
 @keyframes narrow {
-  0%, 4.45%, 100% { transform: none; }
-  .25%, 4.15% { transform: scaleY(.08); }
-}
-@keyframes yawn {
-  0%, .25%, 4.15%, 100% { opacity: 0; }
-  .3%, 4.1% { opacity: 1; }
+  0%, 90%, 100% { ry: 6px; }
+  6%, 83% { ry: 1.3px; }
 }
 @keyframes openMouth {
-  0%, 4.1%, 100% { transform: scale(.5, 0); }
-  1.7%, 2.7% { transform: scale(1.05, 1.12); }
-  3.3% { transform: scale(.85, .8); }
+  0%, 6%, 82%, 100% { transform: scale(.5, 0); }
+  34%, 54% { transform: scale(1.05, 1.12); }
+  66% { transform: scale(.85, .8); }
 }
 
 @keyframes listen {
@@ -220,64 +190,11 @@
 }
 @keyframes level { 0%, 100% { transform: scaleY(1); } 58% { transform: scaleY(.32); opacity: .65; } }
 @keyframes spin { to { transform: rotate(1turn); } }
-@keyframes nuzzle {
-  18% { transform: translate(0, -1.8px) rotate(calc(3deg * var(--side))); }
-  41% { transform: translate(calc(2px * var(--side)), -2.5px) rotate(calc(9deg * var(--side))); }
-  63% { transform: translate(calc(1.6px * var(--side)), -.4px) rotate(calc(6deg * var(--side))); }
-  83% { transform: translateY(-1.1px) rotate(calc(1deg * var(--side))); }
-}
-@keyframes nestle {
-  32% { transform: translate(calc(1px * var(--side)), -.7px) rotate(calc(3deg * var(--side))); }
-  68% { transform: translateY(.5px); }
-}
-@keyframes earRub {
-  15%, 41% { transform: rotate(-9deg) scaleY(.76); }
-  27%, 58% { transform: rotate(4deg) scaleY(.93); }
-}
 @keyframes love {
   0%, 14% { opacity: 0; transform: translate(-1px, 8px); }
   33%, 72% { opacity: 1; transform: translate(1px, 2px); }
   100% { opacity: 0; transform: translate(3px, -6px); }
 }
-@keyframes bite {
-  0% { opacity: 0; transform: translate(var(--fish-start, 96px, 94px)) scale(.55); }
-  12% { opacity: 1; }
-  31% { transform: translate(86px, 60px) rotate(12deg) scale(.88); }
-  49% { transform: translate(calc(var(--bite-x) + 19px), calc(var(--bite-y) + 4px)) rotate(6deg) scale(.82); }
-  61% { transform: translate(calc(var(--bite-x) + 17px), calc(var(--bite-y) + 3px)) rotate(3deg) scale(.82); }
-  76% { opacity: 1; transform: translate(calc(var(--bite-x) + 9px), var(--bite-y)) rotate(-6deg) scale(.72); }
-  94% { opacity: .95; transform: translate(calc(var(--bite-x) + 1px), var(--bite-y)) scale(.16); }
-  100% { opacity: 0; transform: translate(var(--bite-x), var(--bite-y)) scale(.02); }
-}
-@keyframes spotFish {
-  0%, 35% { transform: translate(-.6px, .5px); }
-  68% { transform: translate(.25px, -.55px); }
-  100% { transform: translate(var(--focus-x, -.42px), .12px); }
-}
-@keyframes nibble {
-  0%, 39%, 65%, 81%, 100% { opacity: 0; transform: scaleY(.25); }
-  47%, 57%, 73% { opacity: 1; transform: none; }
-}
-@keyframes smile {
-  0%, 39%, 65%, 81%, 98%, 100% { opacity: 1; }
-  47%, 57%, 73%, 84%, 94% { opacity: 0; }
-}
-@keyframes lick {
-  0%, 81%, 97%, 100% { opacity: 0; transform: scaleY(.1); }
-  86% { opacity: 1; transform: rotate(11deg) scaleY(.85); }
-  91% { opacity: 1; transform: rotate(66deg) scaleY(.95); }
-  94% { opacity: 1; transform: rotate(103deg) scaleY(.69); }
-}
-@keyframes chomp {
-  19% { transform: translate(1.2px, var(--sniff, -1.3px)) rotate(2deg); }
-  32% { transform: translate(2.5px, .4px) rotate(6deg); }
-  39% { transform: translate(1.6px, -.6px) rotate(4deg); }
-  51%, 71% { transform: translate(2px, 1.6px) rotate(5deg); }
-  63%, 81% { transform: translate(1px, -.8px) rotate(2deg); }
-  92% { transform: translateY(-1.2px) rotate(-2deg); }
-}
-@keyframes crunch { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
-
 @keyframes concentrate {
   0%, 100% { transform: rotate(4deg); }
   22%, 52%, 88% { transform: translateY(1px) rotate(6deg); }
@@ -379,9 +296,11 @@
   .cat[data-micro=dream] [data-whiskers] { transform-origin: 14px 38px; animation: whisk var(--once); }
   .cat[data-micro=blink] [data-gaze] { animation: meet var(--once); }
   .cat[data-micro=blink] .head { animation: greet var(--once); }
-  .cat [data-lids] { transform-origin: 32px 32px; animation: lowerLids var(--once); }
-  .cat:is([data-micro=blink], [data-micro=loaf], [data-micro=wash]) g[data-awake] { animation: softenEyes var(--once); }
-  .cat:is([data-micro=blink], [data-micro=loaf], [data-micro=wash]) g[data-closed] { animation: content var(--once); }
+  /* Only the mask closes. Switch the line and open eye on the same frame. */
+  .head[data-squint] { --close-time: var(--micro, var(--stretch-time)); }
+  .head[data-squint] [data-lids] ellipse { animation: lowerLids var(--close-time) ease-in-out both; }
+  .head[data-squint] g[data-awake] { animation: softenEyes var(--close-time) step-end both; }
+  .head[data-squint] g[data-closed] { animation: content var(--close-time) step-end both; }
   .cat[data-micro=loaf] .gesture { animation: sink var(--once); }
   .cat[data-micro=wash] .gesture { animation: bathe var(--once); }
   .groom { animation: lap var(--once); }
@@ -391,7 +310,11 @@
   .glint { animation: dance var(--once); }
   .cat[data-micro=butterfly] .head { animation: notice var(--once); }
   .cat[data-micro=butterfly] [data-gaze] { animation: glanceUp var(--once); }
+  .cat[data-micro=butterfly] [data-ear=right] { animation: perk var(--once); }
+  .cat[data-micro=butterfly] [data-tail-tip] { animation: flickTip var(--once); }
 }
+@keyframes perk { 6% { transform: rotate(14deg); } 12%, 100% { transform: none; } }
+@keyframes flickTip { 0%, 54%, 92%, 100% { transform: none; } 66% { transform: rotate(15deg); } 78% { transform: rotate(-6deg); } }
 @keyframes swivel {
   0%, 90%, 100% { transform: none; }
   19% { transform: rotate(calc(var(--turn, -1) * var(--ear-arc, 17deg))) scaleY(.86); }
@@ -405,9 +328,12 @@
   57% { transform: translateY(1.4px) rotate(-6deg); }
   82% { transform: translateY(-.6px) rotate(-4deg); }
 }
-@keyframes lowerLids { 0%, 12%, 89%, 100% { transform: none; } 22%, 74% { transform: scaleY(.04); } }
-@keyframes softenEyes { 0%, 19%, 77%, 100% { opacity: 1; } 22%, 74% { opacity: 0; } }
-@keyframes content { 0%, 18%, 78%, 100% { opacity: 0; } 21%, 75% { opacity: 1; } }
+@keyframes lowerLids {
+  0%, 13%, 84%, 100% { ry: 6px; animation-timing-function: ease-in; }
+  20%, 77% { ry: 1.3px; animation-timing-function: ease-out; }
+}
+@keyframes softenEyes { 0%, 77%, 100% { opacity: 1; } 20% { opacity: 0; } }
+@keyframes content { 0%, 77%, 100% { opacity: 0; } 20% { opacity: 1; } }
 @keyframes sink {
   0%, 100% { transform: rotate(4deg); }
   12% { transform: translate(-2px, -1px) rotate(1deg); }
@@ -437,5 +363,5 @@
   85% { transform: rotate(6deg); }
 }
 @keyframes glanceDown { 42%, 70% { transform: translate(-.7px, .18px); } }
-@keyframes notice { 23%, 70% { transform: translate(2px, -2px) rotate(-14deg); } }
-@keyframes glanceUp { 14%, 71% { transform: translate(-.1px, -2.65px); } }
+@keyframes notice { 0%, 14% { transform: none; } 38%, 70% { transform: translate(2px, -2px) rotate(-14deg); } }
+@keyframes glanceUp { 0%, 6% { transform: none; } 14%, 71% { transform: translate(-.1px, -2.65px); } }
