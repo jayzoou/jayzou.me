@@ -1,10 +1,11 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, Fish, PawPrint } from 'lucide-react'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { CatAction } from '../../shared/deskCat'
 import type { RestPose } from '../../shared/activity'
 import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
+import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
 import { deskEnvironment } from '../lib/deskEnvironment'
 import { useDeskWeather } from '../lib/useDeskWeather'
 import { useWorkStretch } from '../lib/useWorkStretch'
@@ -14,12 +15,11 @@ import { useCatInteraction } from '../lib/useCatInteraction'
 import { useHydrated } from '../lib/useHydrated'
 import DeskCat, { type DeskActivity, type HomeTask } from './DeskCat'
 import InsideLink from './InsideLink'
-import { ActivityDot, CodexStatus } from './ActivityStatus'
+import { ActivityDot } from './ActivityStatus'
+import DeskStatus, { deskTitle } from './DeskStatus'
 import { activityIcons } from './activityIcons'
 import s from './HomeActivity.module.css'
 
-const deskTitle = '阿橘 & jay 的日常'
-const taskTitles = { writing: '正在写博客', testing: '正在测试', deploying: '正在部署' }
 const date = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' })
 
 function When({ at, now }: { at: number; now: number }) {
@@ -31,22 +31,36 @@ function When({ at, now }: { at: number; now: number }) {
 }
 
 // Input can clear the nap shortly before a Codex turn starts. Only a live
-// work signal can start the rubbing animation, never an expired pose.
-function useWake(pose: RestPose | undefined, coding: boolean) {
-  const [drowsy, setDrowsy] = useState(false)
+// work signal can wake the cat, never an expired pose.
+function useWake(pose: RestPose | undefined, coding: boolean, busy: boolean) {
+  const [phase, setPhase] = useState<'ready' | 'waking'>()
   useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+    const clear = () => setPhase(undefined)
     if (pose === 'nap') {
-      const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
-      const update = () => setDrowsy(motion.matches)
+      const update = () => setPhase(motion.matches ? 'ready' : undefined)
       update()
       motion.addEventListener('change', update)
       return () => motion.removeEventListener('change', update)
-    } else if (drowsy) {
-      const timer = window.setTimeout(() => setDrowsy(false), coding ? 2200 : 15_000)
-      return () => window.clearTimeout(timer)
     }
-  }, [pose, coding, drowsy])
-  return drowsy && coding
+    if (!phase) return
+    // Once play or another task has taken over, don't rewind to the nap.
+    if (!motion.matches || pose || (!coding && (busy || phase === 'waking'))) {
+      clear()
+      return
+    }
+    if (coding && phase === 'ready') {
+      setPhase('waking')
+      return
+    }
+    const timer = window.setTimeout(clear, coding ? 2200 : 15_000)
+    motion.addEventListener('change', clear)
+    return () => {
+      window.clearTimeout(timer)
+      motion.removeEventListener('change', clear)
+    }
+  }, [pose, coding, busy, phase])
+  return !!phase && coding && !pose
 }
 
 function CatControls({ open, now, working, task, listening, glancing, activity, pose, weather, stretch }: {
@@ -55,11 +69,13 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
   stretch: boolean
 }) {
   const cat = useRef<SVGSVGElement>(null)
+  const [side, setSide] = useState<PetSide>('middle')
   const [attention, setAttention] = useState<CatAction>()
-  const waking = useWake(pose, working && !task)
+  const light = useMemo(() => deskEnvironment(now, working, weather?.daylight), [now, working, weather?.daylight])
+  const waking = useWake(pose, working && !task, !!task || (!working && listening))
   const distracted = !!attention || glancing || !!pose || waking
-  const { target, hint, mood, active, playing, play, message } = useCatInteraction(open || distracted || stretch)
-  const stretching = useWorkStretch(working && stretch, !working || distracted || !!mood || !!hint)
+  const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(open || working || listening || distracted || stretch)
+  const stretching = useWorkStretch(working && stretch, paused || !working || distracted || !!mood || !!hint)
   const ready = useHydrated()
   const state = playing ? 'playing' : 'hint'
 
@@ -69,32 +85,30 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
     }
   }
 
+  function pet(direction: PetSide) {
+    if (playing) return
+    setSide(direction)
+    play('pet')
+  }
+
   function feed(button: HTMLButtonElement) {
     if (playing) return
-    // Start the flight at the icon even when the touch target is wider.
-    const matrix = cat.current?.getScreenCTM()
-    if (matrix) {
-      const icon = button.querySelector('svg')?.getBoundingClientRect()
-      const rect = icon?.width ? icon : button.getBoundingClientRect()
-      const center = new DOMPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-      const start = center.matrixTransform(matrix.inverse())
-      cat.current?.style.setProperty('--fish-start', start.x + 'px, ' + start.y + 'px')
-    }
+    setFishOrigin(cat.current, button)
     play('feed')
   }
 
-  return <div className={s.play} ref={target} role="group" aria-label="和阿橘玩">
+  return <div className={s.play} ref={target} data-paused={paused || undefined} role="group" aria-label="和阿橘玩">
     <div className={s.bubble} role="status" aria-atomic="true">{hint ? <span aria-hidden>{message}</span> : message}</div>
     <button className={s.portrait} type="button" disabled={!ready} aria-disabled={playing}
-      aria-label="摸摸阿橘的头" onClick={() => play('pet')}>
-      <DeskCat ref={cat} attention={mood ? undefined : attention} open={open} working={working} listening={listening} stretching={stretching}
-        room={{ light: deskEnvironment(now, working, weather?.daylight), sky: weather?.sky }}
+      aria-label="摸摸阿橘的头" onClick={event => pet(petSide(cat.current, event))}>
+      <DeskCat ref={cat} paused={paused} side={side} attention={mood ? undefined : attention} open={open} working={working} listening={listening} stretching={stretching}
+        room={{ light, sky: weather?.sky }}
         rest={waking ? 'wake' : pose} task={task} activity={activity} mood={mood} hint={hint} glance={glancing && !mood} />
     </button>
     <div className={s.actions}>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'pet' ? state : undefined}
         onPointerEnter={event => look('pet', event.pointerType)} onPointerLeave={() => setAttention(undefined)}
-        aria-label="摸一摸阿橘" onClick={() => play('pet')}>
+        aria-label="摸一摸阿橘" onClick={() => pet('middle')}>
         <span><PawPrint className={s.paw} size={16} aria-hidden />摸一摸</span>
       </button>
       <button type="button" disabled={!ready} aria-disabled={playing} data-state={active === 'feed' ? state : undefined}
@@ -131,18 +145,11 @@ function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeat
       activity={latest.kind} pose={pose} weather={weather} stretch={stretch} />
     <details ref={details} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>
-        {track ? <span className={s.music} aria-live="polite" aria-atomic="true" data-working={working || undefined}>
-          <span className={s.meta}>
-            <span className={s.levels} aria-hidden><i/><i/><i/><i/></span>
-            {working ? <>{task ? taskTitles[task] : '正在用 Codex 工作'}<span className="sr-only">，正在听网易云音乐</span></> : '正在听网易云音乐'}
-          </span>
-          <bdi className={s.song} title={track.title}>{track.title}</bdi>
-          <bdi className={s.artist} title={track.artist}>{track.artist}</bdi>
-        </span> : <span data-working={working || undefined}>
-          <span className={s.meta}><ActivityDot working={working} />{working ? deskTitle : open ? overview : <>
+        {working || track ? <DeskStatus working={working} task={task} track={track} /> : <span>
+          <span className={s.meta}><ActivityDot working={false} />{open ? overview : <>
             {latest.label}{latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
           </>}</span>
-          <span className={s.headline} aria-live="polite">{task ? taskTitles[task] : coding ? <CodexStatus /> : open ? deskTitle : latest.text}</span>
+          <span className={s.headline} aria-live="polite">{open ? deskTitle : latest.text}</span>
         </span>}
         <span className={s.more}><span>{open ? '收起动态' : '最近动态'}</span><ChevronDown size={17} aria-hidden /></span>
       </summary>

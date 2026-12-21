@@ -10,7 +10,7 @@
 }
 .play, .desk summary {
   --cat-width: 10.25rem;
-  --desk-height: 9rem;
+  --desk-height: 7.5rem;
 }
 .play {
   position: absolute;
@@ -43,6 +43,9 @@
 .portrait svg { height: 100%; pointer-events: none; }
 .actions { display: flex; gap: var(--space-2xs); }
 .actions:has(:disabled) { visibility: hidden; }
+.play[data-paused] .actions *,
+.play[data-paused] + details summary *,
+.play[data-paused] + details summary *::before { animation-play-state: paused; }
 .actions button {
   padding-inline: .375rem;
   font-size: .8125rem;
@@ -103,7 +106,6 @@
   color: var(--color-muted);
   font-size: var(--text-caption);
 }
-[data-working] .headline { display: block; }
 .headline {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -115,30 +117,20 @@
   color: var(--color-bright);
 }
 .more { color: var(--color-brand); gap: var(--space-2xs); }
-.music { display: grid; min-width: 0; gap: .125rem; }
-.music .meta { line-height: 1.4; }
-.song, .artist {
+.status { display: grid; min-width: 0; gap: 5px; }
+.primary, .secondary { display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+.primary { font-size: 1rem; font-weight: 560; color: var(--color-bright); }
+.coding { flex: 1; container-type: inline-size; }
+.secondary { font-size: var(--text-caption); color: var(--color-muted); }
+.status svg { flex: none; color: var(--color-brand); }
+.primary > bdi, .track {
   display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-  line-height: 1.35;
 }
-.song { font-weight: 600; color: var(--color-bright); }
-.artist { color: var(--color-text); font-size: var(--text-caption); -webkit-line-clamp: 1; }
-.desk details[open] :is(.artist, .song) { display: block; }
-.levels { display: inline-flex; gap: 2px; height: 14px; align-items: center; }
-.levels i { background: var(--color-brand); width: 2px; height: 100%; border-radius: 2px; }
-.levels i:first-child { height: 55%; }
-.levels i:nth-child(3) { height: 75%; }
-.levels i:last-child { height: 45%; }
-@media (prefers-reduced-motion: no-preference) {
-  .levels i { animation: beat var(--music-step, 500ms) ease-in-out infinite; }
-  .levels i:nth-child(even) { animation-delay: -.15s; }
-  .levels i:nth-child(3) { animation-delay: -.325s; }
-}
-@keyframes beat { 58% { transform: scaleY(.35); } }
+.desk details[open] :is(.track, .primary > bdi) { display: block; }
 .more svg { transition: transform var(--motion-panel); }
 .desk details[open] .more svg { transform: rotate(180deg); }
 .desk ul {
@@ -231,7 +223,7 @@
   .desk .timeline:hover { background-color: var(--color-hover); }
 }
 @container (width < 32rem) {
-  .play, .desk summary { --cat-width: 9rem; --desk-height: 8.25rem; }
+  .play, .desk summary { --cat-width: 9rem; --desk-height: 7rem; }
   .actions { width: 100%; }
   .actions button { flex: 1; padding-inline: 0; }
   .actions button span { gap: .1875rem; }
@@ -246,8 +238,9 @@
     gap: var(--space-xs);
   }
   .headline { font-size: var(--text-lab); }
-  .song { font-size: var(--text-lab); }
-  [data-working] .headline { container-type: inline-size; }
+  .primary { font-size: var(--text-lab); }
+  .secondary { font-size: .8125rem; }
+  .primary, .secondary { gap: 5px; }
   .desk summary > span:not([data-working]) .headline { word-break: break-all; }
   .more span {
     position: absolute;
@@ -264,10 +257,11 @@
   .play, .desk summary { --cat-width: 8.5rem; }
   .play { padding-inline: var(--space-2xs); }
   .desk summary { gap: var(--space-2xs); padding-inline: var(--cat-width) var(--space-xs); }
-  [data-working] .headline { font-size: var(--text-control); }
+  .primary { font-size: .8125rem; }
+  .primary > [data-working] { display: none; }
+  .status, .primary, .secondary { gap: 3px; }
+  .secondary, .status .meta { font-size: .75rem; flex-wrap: nowrap; }
   .meta { flex-wrap: wrap; gap: var(--space-2xs); }
-  .music .meta { font-size: .75rem; flex-wrap: nowrap; }
-  .music .levels { flex: none; }
   .desk .headline { overflow-wrap: anywhere; }
   .desk a span svg { display: none; }
 }

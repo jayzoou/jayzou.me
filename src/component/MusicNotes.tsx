@@ -8,15 +8,15 @@ function Note({ pair, color }: { pair?: boolean; color: string }) {
   </g>
 }
 
-export default function MusicNotes({ solo, stretching }: { solo: boolean; stretching?: boolean }) {
-  // The left side stays clear of the notebook, lens, rocket and lamp at work.
+export default function MusicNotes({ solo }: { solo: boolean }) {
+  // Stay between the hanging plant and the cat, away from the lamp.
   return <g data-notes={solo ? 'solo' : 'work'} className={s.notes}
-    transform={solo ? 'translate(89 34)' : stretching ? 'translate(79 20) scale(.66)' : 'translate(3 42) scale(.72)'}>
+    transform={solo ? 'translate(86 35) scale(.82)' : 'translate(7 23) scale(.54)'}>
     <g className={s.chord}><Note pair color="#91e8ff" /></g>
-    <g transform={solo ? 'translate(16 0)' : 'translate(-9 0)'}>
+    <g transform={solo ? 'translate(16 0)' : 'translate(0 9)'}>
       <g className={s.gold}><Note color="#ffd274" /></g>
     </g>
-    {solo && <g transform="translate(12 -22)">
+    {solo && <g transform="translate(16 -17)">
       <g className={s.pink}><Note color="#ff9daf" /></g>
     </g>}
   </g>

@@ -3,6 +3,8 @@
   .chord, .gold, .pink {
     animation: rise calc(6 * var(--beat)) ease-in-out infinite;
   }
+  .notes[data-notes=work] :is(.chord, .gold) { animation: quiet calc(12 * var(--beat)) ease-in-out infinite; }
+  .notes[data-notes=work] .gold { animation-delay: calc(-6 * var(--beat)); }
   .chord { animation-delay: calc(-2 * var(--beat)); }
   .gold { animation-delay: calc(-4 * var(--beat)); --drift: 6px; }
   .pink { --drift: 4px; }
@@ -14,4 +16,17 @@
   50% { transform: translate(0, -8px) rotate(8deg); }
   68% { opacity: .95; transform: translate(var(--drift, -4px), -12px) rotate(-8deg) scale(.9); }
   100% { opacity: 0; transform: translate(var(--drift, -6px), -21px) rotate(10deg) scale(.55); }
+}
+[data-mood] .notes { opacity: .34; }
+[data-stretching] .notes { opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .notes[data-notes=work] .gold { display: none; }
+}
+/* Leave a quiet interval between notes when the cat is already busy. */
+@keyframes quiet {
+  0%, 42%, 100% { opacity: 0; }
+  0% { transform: translateY(3px) scale(.68); }
+  11%, 25% { opacity: .94; }
+  18% { transform: rotate(8deg); }
+  42%, 100% { transform: translate(2px, -11px) rotate(-8deg) scale(.78); }
 }

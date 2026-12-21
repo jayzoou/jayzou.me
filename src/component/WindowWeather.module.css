@@ -11,11 +11,11 @@
 @keyframes streak { to { transform: translate(-18px, 54px); } }
 @keyframes slide {
   0%, 100% { opacity: 0; }
-  0% { transform: translateY(-12px) scale(.45); }
+  0% { transform: translateY(-12px); }
   13%, 77% { opacity: .96; }
-  28%, 51% { transform: translateY(-3px) scale(.88); }
+  28%, 51% { transform: translateY(-3px); }
   64%, 69% { transform: translateY(2px); }
-  90%, 100% { transform: translateY(26px) scale(1.05, 1.35); }
+  90%, 100% { transform: translateY(32px); }
 }
 @keyframes fall {
   25% { transform: translate(4px, 13.5px); }

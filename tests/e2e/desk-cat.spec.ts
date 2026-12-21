@@ -1,5 +1,332 @@
 import { test, expect } from './fixtures'
 
+test('scrolling the desk away freezes the rain, the cat and the status, then resumes the same scene', async ({ page, isMobile }) => {
+  // Taller phones can fit the entire list with the desk still partly visible.
+  if (isMobile) await page.setViewportSize({ width: 375, height: 640 })
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.setFixedTime(new Date(at))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-weather', route => route.fulfill({
+    json: { sky: 'storm', at, celsius: 20, daylight: true, stale: false },
+  }))
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const cat = desk.locator('svg[data-scene=coding]')
+  await expect(cat.locator('[data-weather=storm]')).toBeVisible()
+  const running = () => desk.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length)
+  await expect.poll(running).toBeGreaterThan(0)
+  const drops = await cat.locator('[data-window]').evaluateHandle(el => el.getAnimations({ subtree: true })
+    .find(a => Number(a.effect?.getTiming().duration) < 1000 && a instanceof CSSAnimation)!)
+  await desk.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    scrollBy({ top: rect.top + rect.height / 3, behavior: 'instant' })
+  })
+  await expect(desk).toBeInViewport({ ratio: .5 })
+  await expect(desk).not.toBeInViewport({ ratio: .95 })
+  expect(await drops.evaluate(a => a.playState)).toBe('running')
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+  await expect(desk).not.toBeInViewport()
+  await expect.poll(running).toBe(0)
+  const held = await drops.evaluate(async a => {
+    await a.ready
+    return a.currentTime
+  })
+  await expect(cat).not.toHaveAttribute('data-micro')
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  expect(await drops.evaluate(async a => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return a.currentTime
+  })).toBe(held)
+  await desk.scrollIntoViewIfNeeded()
+  await expect.poll(() => drops.evaluate(a => a.playState)).toBe('running')
+  await expect.poll(() => drops.evaluate(a => Number(a.currentTime))).toBeGreaterThan(Number(held))
+})
+
+test('the cat blinks at the visitor, licks its paw, wipes a cheek, and yields to a real touch', async ({ page }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ json: [] }))
+  const writes: string[] = []
+  await page.route('**/api/desk-cat/interact', route => {
+    writes.push(route.request().postDataJSON().action)
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene]')
+  await expect(cat).toBeInViewport()
+  await expect(page.getByRole('button', { name: '摸摸阿橘的头' })).toBeEnabled()
+  await page.clock.fastForward(1800)
+  await expect(cat).toHaveAttribute('data-micro', 'blink')
+  const eyes = await cat.locator('g[data-awake]').evaluate(el => {
+    const motion = el.getAnimations()[0]
+    motion.pause()
+    return [0, 800, 1900].map(time => {
+      motion.currentTime = time
+      return Number(getComputedStyle(el).opacity)
+    })
+  })
+  expect(eyes).toEqual([1, 0, 1])
+  for (let i = 0; i < 40 && await cat.getAttribute('data-micro') !== 'wash'; i++) await page.clock.fastForward(600)
+  await expect(cat).toHaveAttribute('data-micro', 'wash')
+  expect(writes).toEqual([])
+  const frames = await cat.evaluate(el => {
+    const svg = el as SVGSVGElement
+    const motions = svg.getAnimations({ subtree: true })
+    const point = (selector: string) => new DOMPoint().matrixTransform(svg.getScreenCTM()!.inverse()
+      .multiply(svg.querySelector<SVGGElement>(selector)!.getScreenCTM()!))
+    return Array.from({ length: 253 }, (_, i) => {
+      for (const a of motions) {
+        a.pause()
+        a.currentTime = i * 1000 / 60
+      }
+      const paw = point('[data-paw=near]')
+      const mouth = point('[data-muzzle]')
+      const support = point('[data-paw=far]')
+      return { x: paw.x, y: paw.y, gap: Math.hypot(mouth.x - paw.x, mouth.y - paw.y), support: support.y }
+    })
+  })
+  expect(frames[56].gap).toBeLessThan(9)
+  expect(frames[113].x).toBeLessThan(frames[56].x - 10)
+  expect(frames[113].y).toBeLessThan(frames[56].y - 10)
+  expect(frames.at(-1)!.y).toBeCloseTo(frames[0].y)
+  expect(frames.every((p, i) => Math.abs(p.support - frames[0].support) < .01 &&
+    (!i || Math.hypot(p.x - frames[i - 1].x, p.y - frames[i - 1].y) < 2))).toBe(true)
+  await page.getByRole('button', { name: '摸一摸阿橘' }).press('Enter')
+  await expect(cat).toHaveAttribute('data-mood', 'pet')
+  await expect(cat).not.toHaveAttribute('data-micro')
+  await expect.poll(() => writes).toEqual(['pet'])
+  // MediaQueryList dispatches on the next browser frame. Advancing the
+  // simulated interaction timer alone doesn't deliver that change event.
+  const preference = await page.evaluateHandle(() => ({
+    changed: new Promise<void>(resolve => {
+      matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => resolve(), { once: true })
+    }),
+  }))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await preference.evaluate(state => state.changed)
+  await page.clock.fastForward(10_000)
+  await expect(cat).not.toHaveAttribute('data-micro')
+  expect(await cat.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('the pencil waits for paw contact and stays under the toes through the push', async ({ page }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-blog-writing': '1' }, json: [] }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=writing]')
+  await expect(cat.locator('[data-pencil]')).toBeVisible()
+  for (let i = 0; i < 35 && await cat.getAttribute('data-micro') !== 'pencil'; i++) await page.clock.fastForward(800)
+  await expect(cat).toHaveAttribute('data-micro', 'pencil')
+  const sample = await cat.evaluate(svg => {
+    const motions = svg.getAnimations({ subtree: true })
+    return [0, 570, 660, 760, 850, 945, 1700].map(t => {
+      for (const a of motions) {
+        a.pause()
+        a.currentTime = t
+      }
+      const paw = svg.querySelector('[data-paw=far] ellipse')!.getBoundingClientRect()
+      const tip = svg.querySelector('[data-pencil] path')!.getBoundingClientRect()
+      return { gap: tip.left - paw.right, x: tip.left }
+    })
+  })
+  expect(sample[0].gap).toBeGreaterThan(4)
+  expect(sample[1].x).toBeCloseTo(sample[0].x)
+  expect(sample.slice(2, 6).every(p => Math.abs(p.gap) < .6)).toBe(true)
+  expect(sample[5].x).toBeGreaterThan(sample[0].x + 2)
+  expect(sample[6].gap).toBeGreaterThan(4)
+})
+
+test('petting either cheek follows the touch, keeps the headphones and never sends coordinates', async ({ page, isMobile }) => {
+  const at = Date.parse('2026-03-24T15:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers = { 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '晴天', artist: '甲' })) }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  const requests: string[][] = []
+  await page.route('**/api/desk-cat/interact', route => {
+    requests.push(Object.keys(route.request().postDataJSON()).sort())
+    return route.fulfill({ json: {} })
+  })
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=listening]')
+  const face = cat.locator('[data-face]')
+  await expect(cat.locator('[data-headphones]')).toBeVisible()
+  const positions: number[] = []
+  for (const x of [17, 47]) {
+    const point = await face.evaluate((el, x) => {
+      const p = new DOMPoint(x, 36).matrixTransform((el as SVGGElement).getScreenCTM()!)
+      return { x: p.x, y: p.y }
+    }, x)
+    if (isMobile) await page.touchscreen.tap(point.x, point.y)
+    else await page.mouse.click(point.x, point.y)
+    await expect(cat).toHaveAttribute('data-mood', 'pet')
+    await expect(cat.locator('[data-vinyl]')).toBeVisible()
+    expect(await cat.locator('[data-vinyl]').evaluate(el => el.getAnimations()[0].playState)).toBe('running')
+    positions.push(await face.evaluate(el => {
+      const group = el as SVGGElement
+      for (const motion of group.closest('[data-head]')!.getAnimations({ subtree: true })) {
+        motion.pause()
+        motion.currentTime = 490
+      }
+      const point = new DOMPoint(32, 36).matrixTransform(group.getCTM()!)
+      return point.x
+    }))
+    await page.clock.fastForward(1800)
+  }
+  expect(positions[1]).toBeGreaterThan(positions[0] + 3)
+  await page.getByRole('button', { name: '摸摸阿橘的头' }).press('Enter')
+  await expect(cat).toHaveAttribute('data-pet', 'middle')
+  await expect.poll(() => requests.length).toBe(3)
+  expect(requests).toEqual(Array(3).fill(['action', 'visitorId']))
+})
+
+test('a snack ends an idle stretch once, and petting a sleeping cat leaves the hat on the desk', async ({ page }) => {
+  const at = Date.parse('2026-12-25T12:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers = { 'x-codex-working': '0', 'x-cat-pose': 'stretch' }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene]')
+  await expect(cat.locator('[data-stretch-paws]')).toHaveCount(1)
+  await page.getByRole('button', { name: '给阿橘一条小鱼干' }).press('Enter')
+  await expect(cat.locator('[data-stretch-paws]')).toHaveCount(0)
+  await page.clock.fastForward(600)
+  const lick = cat.locator('[data-lick]')
+  const visibility = await lick.evaluate(el => {
+    const motion = el.getAnimations()[0]
+    motion.pause()
+    return [600, 1050, 1190].map(time => {
+      motion.currentTime = time
+      return Number(getComputedStyle(el).opacity)
+    })
+  })
+  expect(visibility).toEqual([0, 1, 0])
+  await page.clock.fastForward(1200)
+  await expect(cat.locator('[data-fish], [data-lick], [data-stretch-paws]')).toHaveCount(0)
+  headers['x-cat-pose'] = 'nap'
+  await page.clock.fastForward(5200)
+  await expect(cat).toHaveAttribute('data-scene', 'nap')
+  await cat.click()
+  await expect(cat).toHaveAttribute('data-mood', 'pet')
+  await expect(cat.locator('[data-head] [data-hat]')).toHaveCount(0)
+  await expect(cat.locator('[data-bedside] [data-hat=santa]')).toBeVisible()
+  await expect(cat.locator('g[data-awake]')).toHaveCSS('opacity', '0')
+  await expect(cat.locator('[data-curled]')).toBeVisible()
+})
+
+test('a treat lands on the moving mouth in a nap and the next task cannot replay the nap', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-21T12:00:00+08:00') })
+  await page.clock.pauseAt(new Date('2026-12-21T12:00:05+08:00'))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const headers: Record<string, string> = { 'x-codex-working': '0', 'x-cat-pose': 'nap' }
+  await page.route('**/api/activity', route => route.fulfill({ headers, json: [] }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene]')
+  await expect(cat).toHaveAttribute('data-scene', 'nap')
+  await page.getByRole('button', { name: '给阿橘一条小鱼干' }).click()
+  await cat.evaluate(svg => {
+    for (const motion of svg.querySelector('[data-head]')!.getAnimations({ subtree: true })) {
+      motion.pause()
+      motion.currentTime = 670
+    }
+  })
+  await page.clock.runFor(48)
+  const offset = await cat.evaluate(svg => {
+    const fish = svg.querySelector<SVGGElement>('[data-fish]')!
+    const mouth = svg.querySelector<SVGGElement>('[data-muzzle]')!
+    const flight = fish.getAnimations()[0]
+    flight.pause()
+    flight.currentTime = Number(flight.effect!.getComputedTiming().endTime)
+    const target = mouth.getScreenCTM()!
+    const end = fish.getScreenCTM()!
+    return Math.hypot(target.e - end.e, target.f - end.f)
+  })
+  expect(offset).toBeLessThan(.5)
+  delete headers['x-cat-pose']
+  headers['x-desk-task'] = 'testing'
+  await page.clock.fastForward(5200)
+  await expect(cat).toHaveAttribute('data-scene', 'testing')
+  delete headers['x-desk-task']
+  headers['x-codex-working'] = '1'
+  await page.clock.fastForward(5200)
+  await expect(cat).toHaveAttribute('data-scene', 'coding')
+  await expect(cat.locator('[data-curled]')).toHaveCount(0)
+})
+
+test('the paw contacts the yarn before it rolls and the thread follows it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0', 'x-cat-pose': 'yarn' }, json: [] }))
+  await page.goto('/')
+  const cat = page.locator('#activity svg[data-scene=yarn]')
+  await expect(cat).toBeVisible()
+  const frames = await cat.evaluate(svg => {
+    const animations = svg.getAnimations({ subtree: true })
+    function sample(ms: number) {
+      for (const motion of animations) {
+        motion.pause()
+        motion.currentTime = ms
+      }
+      const paw = svg.querySelector('[data-paw=far] ellipse')!.getBoundingClientRect()
+      const ball = svg.querySelector('[data-ball] circle')!.getBoundingClientRect()
+      const thread = svg.querySelector('[data-yarn] > path')!.getBoundingClientRect()
+      return { gap: ball.left - paw.right, x: ball.left, rollsPastThread: ball.left > thread.right }
+    }
+    return {
+      lifted: sample(1000), contact: sample(1300), rolled: sample(2500), returned: sample(4800),
+      second: sample(7050), tap: sample(7900), stopped: sample(9600),
+    }
+  })
+  expect(frames.lifted.gap).toBeGreaterThan(3)
+  expect(frames.contact.x).toBeCloseTo(frames.lifted.x, 1)
+  expect(Math.abs(frames.contact.gap)).toBeLessThan(1.5)
+  expect(frames.rolled.x).toBeGreaterThan(frames.contact.x + 8)
+  expect(frames.rolled.rollsPastThread).toBe(false)
+  expect(frames.returned.x).toBeCloseTo(frames.lifted.x, 1)
+  expect(Math.abs(frames.second.gap)).toBeLessThan(1.5)
+  expect(frames.tap.x).toBeGreaterThan(frames.second.x + 4)
+  expect(frames.tap.x).toBeLessThan(frames.rolled.x - 3)
+  expect(frames.stopped.x).toBeCloseTo(frames.lifted.x, 1)
+})
+
+test('feeding during a glance at the window starts from the displayed head position', async ({ page }) => {
+  const at = Date.parse('2026-12-21T10:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-weather', route => route.fulfill({
+    json: { sky: 'rain', at, daylight: true, celsius: 20, stale: false },
+  }))
+  await page.goto('/')
+  const head = page.locator('#activity [data-head]')
+  await expect(head.locator('[data-reaction=window]')).toBeVisible()
+  const center = (start: boolean) => head.evaluate((node, start) => {
+    for (const motion of node.getAnimations({ subtree: true })) {
+      motion.pause()
+      if (start && motion instanceof CSSAnimation) motion.currentTime = 3200
+      if (!(motion instanceof CSSAnimation)) motion.currentTime = start ? 300 : 0
+    }
+    const face = node.querySelector('ellipse')!
+    const point = new DOMPoint(face.cx.baseVal.value, face.cy.baseVal.value).matrixTransform(face.getCTM()!)
+    return { x: point.x, y: point.y }
+  }, start)
+  const before = await center(true)
+  await page.getByRole('button', { name: '给阿橘一条小鱼干' }).press('Enter')
+  await expect(page.locator('#activity [data-fish]')).toHaveCount(1)
+  const after = await center(false)
+  expect(Math.hypot(before.x - after.x, before.y - after.y)).toBeLessThan(.5)
+})
+
 test('the hanging plant and season change together at Beijing midnight without interrupting work', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-05-31T23:59:45+08:00') })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -51,26 +378,27 @@ test('the winter window shows opposite lit halves in the two quarters and differ
   }
 })
 
-test('the weekend outfit comes off at Beijing midnight before a makeup Sunday without changing activity', async ({ page }) => {
+test('the weekend toy is put away at Beijing midnight before a makeup Sunday without changing activity', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-30T23:59:45+08:00') })
   await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '0' }, json: [] }))
   await page.goto('/')
   const cat = page.locator('#activity svg[data-scene]')
   const room = cat.locator('[data-room]')
   await expect(room).toHaveAttribute('data-day', 'weekend')
-  await expect(cat.locator('[data-hat="cap"]')).toBeVisible()
-  await expect(cat.locator('[data-hoodie]')).toBeVisible()
+  await expect(room.locator('[data-occasion="weekend"]')).toBeVisible()
+  await expect(cat.locator('[data-hat], [data-hoodie], [data-scarf]')).toHaveCount(0)
   const pose = await cat.getAttribute('data-scene')
   await page.clock.fastForward(16_000)
   await expect(room).toHaveAttribute('data-day', 'makeup')
   await expect(room.locator('[data-calendar="work"]')).toBeVisible()
+  await expect(room.locator('[data-occasion="weekend"]')).toHaveCount(0)
   await expect(cat.locator('[data-hat], [data-hoodie]')).toHaveCount(0)
   expect(await cat.getAttribute('data-scene')).toEqual(pose)
   await expect(cat).not.toHaveAttribute('data-working')
   await expect(page.locator('#activity')).not.toContainText(/补班|休假/)
 })
 
-test('a snowy Spring Festival can turn into a birthday while the working cat keeps headphones and lamp', async ({ page }) => {
+test('a snowy Spring Festival can turn into a birthday without stacking headwear or interrupting music', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-02-16T23:59:45+08:00') })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const headers = { 'x-codex-working': '1', 'x-netease-track': encodeURIComponent(JSON.stringify({ title: '新春', artist: '歌手' })) }
@@ -84,17 +412,20 @@ test('a snowy Spring Festival can turn into a birthday while the working cat kee
   await expect(room).toHaveAttribute('data-festivals', 'spring')
   await expect(room.locator('[data-envelope]')).toBeVisible()
   await expect(room.locator('[data-cake]')).toHaveCount(0)
+  await expect(cat.locator('[data-headphones]')).toBeVisible()
+  await expect(cat.locator('[data-scarf]')).toHaveCount(0)
   await page.clock.fastForward(16_000)
   await expect(room).toHaveAttribute('data-special', 'birthday')
   await expect(room).toHaveAttribute('data-weather', 'snow')
   await expect(room.locator('[data-moon]')).toHaveCount(0)
   await expect(room.locator('[data-foliage="winter"]')).toBeVisible()
   await expect(cat).toHaveAttribute('data-scene', 'coding')
-  for (const prop of ['envelope', 'cake', 'balloons', 'headphones', 'lamp', 'scarf']) {
+  for (const prop of ['envelope', 'cake', 'balloons', 'notes', 'lamp']) {
     await expect(cat.locator('[data-' + prop + ']')).toBeVisible()
   }
   await expect(cat.locator('[data-hat="party"]')).toBeVisible()
-  await expect(cat.locator('[data-scarf]')).toHaveCount(1)
+  await expect(cat.locator('[data-headphones], [data-scarf], [data-hoodie]')).toHaveCount(0)
+  await expect(page.locator('#activity summary')).toContainText('新春')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await room.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0)
   await page.locator('#activity summary').click()
@@ -162,7 +493,8 @@ test('Shenzhen weather refreshes in place without changing the work, music or ti
   })).toBeLessThan(-8)
   await change('snow')
   await expect(cat).toHaveAttribute('data-scene', 'coding')
-  await expect(cat.locator('[data-scarf]')).toBeVisible()
+  await expect(room.locator('[data-window] [data-snow]')).toBeVisible()
+  await expect(cat.locator('[data-scarf], [data-hoodie]')).toHaveCount(0)
   await expect(cat.locator('[data-headphones]')).toBeVisible()
   await expect(page.locator('#activity ul')).not.toContainText(/飘雪|Open-Meteo/)
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -172,7 +504,8 @@ test('Shenzhen weather refreshes in place without changing the work, music or ti
   headers['x-cat-pose'] = 'nap'
   await page.clock.fastForward(5500)
   await expect(cat).toHaveAttribute('data-scene', 'nap')
-  await expect(cat.locator('[data-scarf]')).toBeVisible()
+  await expect(room.locator('[data-window] [data-snow]')).toBeVisible()
+  await expect(cat.locator('[data-scarf], [data-hoodie]')).toHaveCount(0)
   await expect(cat.locator('[data-reaction]')).toHaveCount(0)
   await change('')
   await expect(credit).toContainText('缓存')
@@ -186,6 +519,14 @@ test('Shenzhen weather refreshes in place without changing the work, music or ti
   await expect(room.locator('[data-moon]')).toBeVisible()
   await expect(room.locator('[data-sunlight]')).toHaveCount(0)
   expect(upstream).toEqual([])
+})
+
+test('the local desk comparison leaves the production homepage intact', async ({ page }) => {
+  await page.route('**/api/activity', route => route.fulfill({ json: [] }))
+  await page.goto('/?desk=compare')
+  await expect(page.locator('#activity [data-room]')).toBeVisible()
+  await expect(page.locator('[data-version]')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '阿橘的工作台' })).toHaveCount(0)
 })
 
 test('the room follows Beijing time on the homepage alone and never enables the simulator in production', async ({ page }) => {
@@ -244,6 +585,8 @@ test('rest changes only the portrait, yields to play, then wakes for a real Code
   await expect(desk).not.toContainText(/睡觉|离开|空闲|打盹|休息中/)
   await cat.click()
   await expect(cat).toHaveAttribute('data-mood', 'pet')
+  await expect(cat).toHaveAttribute('data-scene', 'nap')
+  await expect(cat.locator('[data-curled]')).toBeVisible()
   await page.clock.fastForward(2000)
   await expect(cat).toHaveAttribute('data-scene', 'nap')
   delete headers['x-cat-pose']
@@ -469,7 +812,7 @@ test('the home desk follows Beijing nights, including music, interaction and day
   await expect(yawn).toHaveCount(0)
 })
 
-test('a work stretch lifts both paws once, loosens the shoulders and resumes the same task', async ({ page }) => {
+test('a work stretch keeps both paws grounded, raises the back, bows and resumes the same task', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-21T23:00:00+08:00') })
   await page.clock.pauseAt(new Date('2026-12-21T23:00:05+08:00'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -484,21 +827,31 @@ test('a work stretch lifts both paws once, loosens the shoulders and resumes the
   await expect(cat).toHaveAttribute('data-scene', 'coding')
   for (const prop of ['headphones', 'lamp', 'notes']) await expect(cat.locator('[data-' + prop + ']')).toBeVisible()
   await expect(desk.locator('summary')).toContainText('星空')
-  const motion = await arms.evaluate(group => {
-    const animations = group.getAnimations({ subtree: true })
-    const pads = Array.from(group.querySelectorAll('circle'))
-    function heights(time: number) {
+  const pose = await cat.evaluate(svg => {
+    const animations = svg.getAnimations({ subtree: true })
+    function at(time: number) {
       for (const animation of animations) {
         animation.pause()
         animation.currentTime = time
       }
-      return [pads[1], pads[4]].map(pad => pad.getBoundingClientRect().top)
+      const paws = Array.from(svg.querySelectorAll('[data-paw]')).map(paw => {
+        const box = paw.getBoundingClientRect()
+        return { x: box.x, y: box.bottom }
+      })
+      const back = svg.querySelector('[data-back]')!.getBoundingClientRect().top
+      const chin = svg.querySelector('[data-head] ellipse')!.getBoundingClientRect().bottom
+      return { paws, back, chin }
     }
-    return { start: heights(0), up: heights(1700), left: heights(3900), right: heights(4500) }
+    return { start: at(0), midway: at(2700), finish: at(6000) }
   })
-  for (const side of [0, 1]) expect(motion.up[side]).toBeLessThan(motion.start[side])
-  expect(motion.left[0]).toBeLessThan(motion.left[1])
-  expect(motion.right[0]).toBeGreaterThan(motion.right[1])
+  expect(pose.start.paws).toHaveLength(2)
+  for (const [index, paw] of pose.start.paws.entries()) {
+    expect(pose.midway.paws[index].x).toBeGreaterThan(paw.x + 3)
+    expect(pose.midway.paws[index].y).toBeCloseTo(paw.y, 1)
+    expect(pose.finish.paws[index].x).toBeCloseTo(paw.x, 1)
+  }
+  expect(pose.midway.back).toBeLessThan(pose.start.back - 4)
+  expect(pose.midway.chin).toBeGreaterThan(pose.start.chin + 2)
   await page.clock.fastForward(6200)
   await expect(arms).toHaveCount(0)
   await page.clock.fastForward(6000)
@@ -792,7 +1145,7 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   const bounds = await food.boundingBox()
   if (!bounds) throw new Error('Missing feed button')
   const start = await cat.evaluate(svg => {
-    const el = svg.querySelector(':scope > g:has(> circle)')
+    const el = svg.querySelector('[data-fish]')
     if (!el) throw new Error('Missing fish')
     const flight = el.getAnimations()[0]
     if (!flight) throw new Error('Missing flight from feed button')

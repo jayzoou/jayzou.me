@@ -11,39 +11,49 @@ function Rain({ sky }: { sky: Sky }) {
   return <>
     {[0, 1].map(layer => <g key={layer} className={layer ? s.near : s.far}
       stroke={layer ? '#d9f5ff' : '#add9ee'} strokeWidth={layer ? 1.1 : .8} opacity={layer ? .76 : .52}>
-      {Array.from({ length: count }, (_, i) => {
+      <path d={Array.from({ length: count }, (_, i) => {
         const x = 58 + (i * 37 + layer * 13) % 95
         const y = -12 + (i * 19 + layer * 28) % 54
         const length = (heavy ? 7 : 3) + i % 4
-        return <path key={i} d={`M${x} ${y}l${-length / 3} ${length}M${x + 18} ${y - 54}l${-length / 3} ${length}`} />
-      })}
+        const streak = 'l' + (-length / 3).toFixed(2) + ' ' + length
+        return 'M' + x + ' ' + y + streak + 'M' + (x + 18) + ' ' + (y - 54) + streak
+      }).join('')} />
     </g>)}
-    {[[76, 7], [108, 12], [130, 4], [119, 24]].map(([x, y], i) =>
-      <g key={x} transform={`translate(${x} ${y})`}>
-        <g className={s.bead} style={{ animationDelay: -i * 2.2 + 's' }}>
+    {[[[76, 7], [119, 24]], [[108, 12], [130, 4]]].map((pair, i) =>
+      <g key={i} className={s.bead} style={{ animationDelay: -i * 3.7 + 's' }}>
+        {pair.map(([x, y], j) => <g key={x} transform={`translate(${x} ${y}) scale(${j ? .7 : 1})`}>
           <path d="M0-4Q-4 1 0 2Q4 1 0-4" stroke="#bde5f4" fill="#799dbb" fillOpacity=".4" strokeWidth=".7" />
           <path d="M-.8 0v.5" stroke="white" strokeWidth="1" />
-        </g>
+        </g>)}
       </g>)}
   </>
 }
 
+// Two paths per depth at most, including the duplicate row for wrapping.
+const snowLayers = [0, 1].map(layer => {
+  let flakes = ''
+  let powder = ''
+  for (let i = 0; i < 16; i++) {
+    const x = 58 + (i * 23 + layer * 15) % 81
+    const y = -12 + (i * 17 + layer * 37) % 54
+    for (const row of [y, y - 54]) {
+      const point = 'M' + x + ' ' + row
+      if (layer && i % 5 === 0) flakes += point + 'm0-2.6v5.2m-2.3-3.9l4.6 2.6m0-2.6-4.6 2.6'
+      else powder += point + 'h.01'
+    }
+  }
+  return { flakes, powder }
+})
+
 function Snow() {
-  return <>
+  return <g data-snow="">
     {[0, 1].map(layer => <g key={layer} className={layer ? s.flakes : s.powder} opacity={layer ? 1 : .7}>
-      {Array.from({ length: 16 }, (_, i) => {
-        const x = 58 + (i * 23 + layer * 15) % 81
-        const y = -12 + (i * 17 + layer * 37) % 54
-        return <g key={i} transform={`translate(${x} ${y})`}>
-          {[0, -54].map(offset => layer && i % 5 === 0
-            ? <path key={offset} transform={`translate(0 ${offset})`} d="M0-2.6v5.2M-2.3-1.3l4.6 2.6m0-2.6-4.6 2.6" stroke="#fff" strokeWidth="1.1" />
-            : <circle key={offset} cy={offset} r={layer ? 1.45 : .85} fill="#fff" />)}
-        </g>
-      })}
+      <path d={snowLayers[layer].powder} stroke="#fff" strokeLinecap="round" strokeWidth={layer ? 2.9 : 1.7} />
+      {layer === 1 && <path d={snowLayers[layer].flakes} stroke="#fff" strokeWidth="1.1" />}
     </g>)}
     <path d="M58 39q11-5 22-2t17 0q10-3 17 0t23-1v6H58Z" fill="#ecf7ff" />
     <path d="M68 18h4m27 1h5m21 3h8" stroke="#deefff" strokeWidth="1.6" />
-  </>
+  </g>
 }
 
 // The nearby branches sit in front of the clouds but behind the drops on the pane.

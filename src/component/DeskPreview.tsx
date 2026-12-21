@@ -1,18 +1,28 @@
-import { useEffect, useState } from 'react'
-import { Cat, Headphones, Pause, Play, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Cat, Fish, Headphones, PawPrint, Pause, Play, RotateCcw } from 'lucide-react'
 import { festivalNames, specialNames } from '../lib/deskCalendar'
 import { deskClock as clock, deskEnvironment, periods } from '../lib/deskEnvironment'
 import { skyNames, type DeskWeather, type Sky } from '../../shared/deskWeather'
 import { useDeskWeather } from '../lib/useDeskWeather'
+import { microLabels, usePreviewMood } from '../lib/usePreviewMood'
+import { useDeskVisibility, type Micro } from '../lib/useDeskMotion'
+import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
 import { useWorkStretch } from '../lib/useWorkStretch'
+import MotionReview from './MotionReview'
 import DeskCat from './DeskCat'
 import NaturePreview from './NaturePreview'
 import s from './DeskPreview.module.css'
 
 const scenes = {
-  reading: '看书', coding: '敲键盘', writing: '写博客', testing: '测试', deploying: '部署',
-  gardening: '浇水', sending: '纸飞机', listening: '听歌', stretch: '伸懒腰', yarn: '玩毛线球', nap: '趴睡',
+  reading: '看书页', coding: '键盘踩奶', writing: '写博客', testing: '测试', deploying: '部署',
+  gardening: '看蝴蝶', sending: '纸飞机', listening: '听歌', stretch: '伸懒腰', yarn: '玩毛线球', nap: '趴睡',
 }
+const examples = [
+  { label: '雨天拨球', scene: 'yarn', day: '2026-03-24', minute: 930, sky: 'rain', music: false },
+  { label: '午后听歌', scene: 'listening', day: '2026-06-24', minute: 930, sky: 'clear', music: true },
+  { label: '圣诞小睡', scene: 'nap', day: '2026-12-25', minute: 1230, sky: 'snow', music: false },
+  { label: '生日夜班', scene: 'testing', day: '2026-02-17', minute: 90, sky: 'snow', music: true },
+] as const
 const shortcuts = ['live', 'clear', 'overcast', 'rain', 'snow'] as const
 // Shortcuts select real dates. All props come from the same calendar as the homepage.
 const occasions = [
@@ -32,6 +42,9 @@ const hhmm = (value: number) => pad(Math.floor(value / 60)) + ':' + pad(value % 
 export default function DeskPreview({ snapshot, initialDay = '', initialScene = 'coding' }: {
   snapshot?: DeskWeather; initialDay?: string; initialScene?: Scene
 }) {
+  const cat = useRef<SVGSVGElement>(null)
+  const [mood, setMood] = usePreviewMood()
+  const [side, setSide] = useState<PetSide>('middle')
   const [day, setDay] = useState(initialDay)
   const [minute, setMinute] = useState(930)
   const [scene, setScene] = useState<Scene>(initialScene)
@@ -40,20 +53,24 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   const current = useDeskWeather(live && !snapshot)
   const sample = snapshot ?? current
   const sky = live ? sample?.sky : selection
-  const options = { live: snapshot ? '深圳快照' : '深圳实况', ...skyNames, clear: '晴天', overcast: '阴天' }
+  const options = { live: snapshot ? '晴天示例' : '深圳实况', ...skyNames, clear: '晴天', overcast: '阴天' }
   const [music, setMusic] = useState(false)
   const [scale, setScale] = useState<keyof typeof scales>('large')
   const [playing, setPlaying] = useState<false | 'day' | 'month'>(false)
+  const [replay, setReplay] = useState(0)
   const [waking, setWaking] = useState(false)
   const [cue, setCue] = useState(0)
   const [pace, setPace] = useState('标准')
+  const [review, setReview] = useState<'scene' | Micro>()
+  const { target, visibility } = useDeskVisibility()
+  const paused = visibility === 'hidden'
   const [reduced, setReduced] = useState(false)
   const task = scene === 'writing' || scene === 'testing' || scene === 'deploying' ? scene : undefined
   const activity = scene === 'gardening' ? 'created' : scene === 'sending' ? 'push' : 'article'
   const working = !!task || scene === 'coding'
   const rest = scene === 'yarn' || scene === 'nap' || scene === 'stretch' ? scene : undefined
   const listening = scene === 'listening' || (working && music)
-  const stretching = useWorkStretch(cue, !cue || !working || waking)
+  const stretching = useWorkStretch(cue, !cue || !working || waking || !!mood)
   const light = deskEnvironment(day ? Date.parse(day + 'T' + hhmm(minute) + ':00+08:00') : 0, working, live ? sample?.daylight : undefined)
   const { kind, special, festivals, years, scheduled } = light.calendar
   const labels = festivals.map(name => festivalNames[name])
@@ -72,10 +89,13 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   useEffect(() => {
     const previous = document.title
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(motion.matches)
+    const update = () => {
+      setReduced(motion.matches)
+      if (motion.matches) setReview(undefined)
+    }
     update()
     motion.addEventListener('change', update)
-    document.title = '阿橘的小房间 · 本地预览'
+    document.title = '阿橘的小房间 · 自然微动作'
     return () => {
       motion.removeEventListener('change', update)
       document.title = previous
@@ -121,12 +141,28 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   }
 
   function choose(next: Scene) {
+    setReview(undefined)
+    setMood(undefined)
     setCue(0)
     setWaking(scene === 'nap' && next === 'coding' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches)
+    if (next === scene && next === 'stretch') setReplay(value => value + 1)
     setScene(next)
   }
 
+  function pet(direction: PetSide) {
+    if (mood) return
+    setSide(direction)
+    setMood('pet')
+  }
+
+  function inspect(clip: 'scene' | Micro) {
+    simulate()
+    choose(scene)
+    setReview(clip)
+  }
+
   function previewStretch() {
+    setMood(undefined)
     if (stretching) {
       setCue(0)
       return
@@ -140,12 +176,13 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
   }
 
   return <main className={s.panel}>
-    <header><Cat aria-hidden /><h1>阿橘的小房间</h1><span>本地预览</span>
+    <header><Cat aria-hidden /><h1>阿橘的小房间</h1>
+      {import.meta.env.DEV ? <a href="/?desk=compare">对比三版</a> : <span>本地预览</span>}
       <button onClick={() => { today(snapshot?.at ?? Date.now()); setSelection('live'); choose('reading'); setScale('large'); setMusic(false); setPace('标准') }}>
         <RotateCcw size={15} aria-hidden />{snapshot ? '重置预览' : '回到此刻'}
       </button>
     </header>
-    <div className={s.stage}>
+    <div className={s.stage} ref={target}>
       <div className={s.bar}>
         <div><b>{hhmm(minute)}</b> {period?.label} · {occasion}</div>
         <div className={s.switch} role="group" aria-label="预览尺寸">
@@ -153,36 +190,72 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
             onClick={() => setScale(id as keyof typeof scales)}>{label}</button>)}
         </div>
       </div>
-      <div className={s.frame} data-size={scale} data-pace={pace}>
-        <DeskCat working={working} listening={listening} stretching={stretching} task={task} activity={activity} rest={waking ? 'wake' : rest}
-          room={{ light, sky }} />
-      </div>
-      <div className={s.caption}>{day} · 北京时间 · {stretching ? '伸懒腰、活动肩膀' : scenes[scene]}{working && listening && ' · 听歌'}{light.lamp && ' · 暖灯'}</div>
-      <NaturePreview day={day} light={light} pick={pickDate} playing={playing === 'month'} toggle={() => {
-        if (playing === 'month') setPlaying(false)
-        else {
-          pickDate(day.slice(0, 8) + '01', true)
-          setPlaying('month')
-        }
-      }} />
-      <div className={s.motion} role="group" aria-label="工作与听歌">
-        <button aria-pressed={scene === 'listening'} onClick={() => choose('listening')}>听歌律动</button>
-        <button aria-pressed={working && listening} onClick={() => {
-          if (!working) choose('coding')
-          setMusic(true)
-        }}>边听边工作</button>
-        <button aria-pressed={stretching} disabled={reduced} onClick={previewStretch}>{stretching ? '结束伸展' : '久坐伸展'}</button>
-      </div>
-      {reduced ? <p>系统已开启减少动态效果，保留静态姿势。</p> :
-        <div className={s.tempo}>模拟节拍
-          <div className={s.switch} role="group" aria-label="模拟节拍">
-            {['舒缓', '标准', '轻快'].map(speed => <button key={speed} aria-pressed={pace === speed} onClick={() => {
-              setPace(speed)
-              if (working) setMusic(true)
-              else if (!listening) choose('listening')
-            }}>{speed}</button>)}
-          </div>
+      {review ? <MotionReview initial={review} paused={paused} size={scale} pace={pace} exit={() => setReview(undefined)}
+        portrait={{ working, task, activity, listening, rest, side, room: { light, sky } }} /> : <>
+        <div className={s.frame} data-size={scale} data-pace={pace}>
+          <button className={s.touch} aria-label="摸摸阿橘的头" aria-disabled={!!mood}
+            onClick={event => pet(petSide(cat.current, event))}>
+            <DeskCat key={replay} ref={cat} paused={paused} side={side} mood={mood} working={working} listening={listening} stretching={stretching}
+              task={task} activity={activity} rest={waking ? 'wake' : rest} room={{ light, sky }} />
+          </button>
+        </div>
+        <div className={s.caption}>{day} · 北京时间 · {stretching ? '伏低前伸' : waking ? '睡醒抬头' : scenes[scene]}{working && listening && ' · 听歌'}{light.lamp && ' · 暖灯'}
+          {!reduced && <button className={s.slow} onClick={() => inspect('scene')}>慢放检查</button>}
+        </div>
+        <div className={s.guide}>轻点左脸、额头或右脸，看看阿橘往哪边蹭。</div>
+        {!reduced && <div className={s.examples} role="group" aria-label="微动作回放">
+          {(['blink', 'wash', 'loaf', 'knead'] as const).map(id =>
+            <button key={id} onClick={() => inspect(id)}>{microLabels[id]}</button>)}
         </div>}
+        <div className={s.examples} role="group" aria-label="互动示例">
+          {examples.map(sample => <button key={sample.label} onClick={() => {
+            choose(sample.scene)
+            setPlaying(false)
+            setDay(sample.day)
+            setMinute(sample.minute)
+            setSelection(sample.sky)
+            setMusic(sample.music)
+          }}>{sample.label}</button>)}
+        </div>
+        <div className={s.motion} role="group" aria-label="和阿橘玩">
+          <button disabled={!!mood} onClick={() => pet('middle')}><PawPrint size={15} />摸摸头</button>
+          <button disabled={!!mood} onClick={event => {
+            setFishOrigin(cat.current, event.currentTarget)
+            setMood('feed')
+          }}><Fish size={16} />喂鱼干</button>
+          <button disabled={reduced || waking} onClick={() => {
+            choose('coding')
+            setWaking(true)
+          }}>睡醒抬头</button>
+          {(['stretch', 'yarn', 'nap'] as const).map(id => <button key={id} aria-pressed={scene === id}
+            onClick={() => choose(id)}>{scenes[id]}</button>)}
+        </div>
+        <NaturePreview day={day} light={light} pick={pickDate} playing={playing === 'month'} toggle={() => {
+          if (playing === 'month') setPlaying(false)
+          else {
+            pickDate(day.slice(0, 8) + '01', true)
+            setPlaying('month')
+          }
+        }} />
+        <div className={s.motion} role="group" aria-label="工作与听歌">
+          <button aria-pressed={scene === 'listening'} onClick={() => choose('listening')}>听歌律动</button>
+          <button aria-pressed={working && listening} onClick={() => {
+            if (!working) choose('coding')
+            setMusic(true)
+          }}>边听边工作</button>
+          <button aria-pressed={stretching} disabled={reduced} onClick={previewStretch}>{stretching ? '结束伸展' : '久坐伸展'}</button>
+        </div>
+        {reduced ? <p>系统已开启减少动态效果，保留静态姿势。</p> :
+          <div className={s.tempo}>模拟节拍
+            <div className={s.switch} role="group" aria-label="模拟节拍">
+              {['舒缓', '标准', '轻快'].map(speed => <button key={speed} aria-pressed={pace === speed} onClick={() => {
+                setPace(speed)
+                if (working) setMusic(true)
+                else if (!listening) choose('listening')
+              }}>{speed}</button>)}
+            </div>
+          </div>}
+      </>}
     </div>
     <div className={s.dates} role="group" aria-label="节日与日程">
       {occasions.map(([label, date]) => <button key={date} title={date} aria-pressed={day === date}
@@ -198,7 +271,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
         onClick={() => setSelection(key)}>{options[key]}</button>)}
     </div>
     <div className={s.source} aria-live="polite">
-      {live ? sample ? <>
+      {live && snapshot ? '本地模拟 · ' + options[snapshot.sky] : live ? sample ? <>
         深圳 · {skyNames[sample.sky]} {Math.round(sample.celsius)}° · {clock.format(sample.at)}
         {sample.stale && '（缓存）'} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
       </> : sample === null ? '天气暂不可用，显示常规窗景' : '正在获取深圳天气…'
@@ -234,7 +307,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
     </div>
     <p>四季和绿植按钮会切换日期。选月相或播放整月可查看晴夜 21 点的窗景，百分比为月面受光比例的估算值。</p>
     <p>点「久坐伸展」可直接试看一次，结束后继续工作。节拍仅用于动画，不读取音频。</p>
-    <p>拖动时间轴看一天的光线。选「趴睡」再切到「敲键盘」，可以看到阿橘揉眼睛。</p>
+    <p>点「睡醒抬头」或从趴睡切到键盘踩奶，看看阿橘慢慢睁眼。摸头和喂鱼干只在本页演示。</p>
     <p>节日按钮会跳到示例日期。修改日期、时间或窗景会进入模拟模式，点「{options.live}」恢复。</p>
   </main>
 }

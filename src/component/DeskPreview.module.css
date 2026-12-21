@@ -21,6 +21,7 @@
 .panel header, .bar, .switch, .time { display: flex; align-items: center; gap: .65rem; }
 .panel header { margin: 0 0 1.1rem; }
 .panel header > svg { color: var(--color-brand); }
+.panel header a { font-size: .8125rem; white-space: nowrap; }
 .panel h1 { margin: 0; font-size: 1.25rem; color: var(--color-bright); font-weight: 620; }
 .panel header button { margin-left: auto; background: none; }
 .stage { border-radius: 20px; background: var(--color-surface); padding: 1rem 1.25rem; }
@@ -30,9 +31,17 @@
 .switch button { min-height: 33px; padding: 5px 11px; font-size: .8125rem; background: none; border-color: transparent; }
 .switch button[aria-pressed=true] { border-color: transparent; background: #484138; }
 .frame { display: grid; place-items: center; min-height: clamp(12.5rem, 39vw, 19rem); }
-.frame > svg { width: min(100%, 28rem); }
-.frame[data-size=desktop] > svg { width: 9.5rem; height: 5.5rem; }
-.frame[data-size=phone] > svg { width: 8rem; height: 4.75rem; }
+.frame > :is(svg, .touch) { width: min(100%, 28rem); }
+.frame[data-size=desktop] > :is(svg, .touch) { width: 9.5rem; height: 4rem; }
+.frame[data-size=phone] > :is(svg, .touch) { width: 8.25rem; height: 3.5rem; }
+.panel .frame .touch { display: block; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.touch svg { height: inherit; }
+.guide { text-align: center; font-size: .8125rem; color: #c7c1b5; margin-top: .45rem; }
+.examples { display: grid; grid-template-columns: repeat(4, 1fr); margin: .75rem auto 0; gap: .4rem; max-width: 29rem; }
+.examples button { min-height: 34px; padding: .25rem 0; color: #f6d4a5; font-size: .8125rem; background: #332e28; border-color: #55483a; }
+@media (max-width: 390px) {
+  .examples { grid-template-columns: repeat(2, 1fr); }
+}
 .caption { text-align: center; font-size: .8125rem; color: #ccc7bd; }
 .nature {
   display: grid;
@@ -52,7 +61,8 @@
 .choices button[aria-pressed=true] { background: #494036; border-color: #916a3e; }
 .choices svg[stroke] { color: var(--color-brand); }
 .motion { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: .4rem; margin-top: .8rem; }
-.motion button { padding-inline: 2px; font-size: .8125rem; }
+.motion button { display: flex; justify-content: center; align-items: center; gap: .25rem; padding-inline: 2px; font-size: .8125rem; }
+.motion button svg { color: var(--color-brand); }
 .motion button:disabled { opacity: .5; cursor: default; }
 .tempo { display: flex; align-items: center; justify-content: center; gap: .625rem; margin-top: .6rem; font-size: .8125rem; }
 .frame[data-pace="舒缓"] { --music-step: 720ms; }
@@ -104,6 +114,7 @@
   .panel :is(input, select) { padding-inline: 5px; }
 }
 @media (max-width: 450px) {
+  .panel header:has(a) > svg { display: none; }
   .nature { font-size: .75rem; }
   .choices { gap: .2rem; }
   .choices button { gap: .2rem; }
@@ -119,4 +130,19 @@
   .caption { font-size: .75rem; }
   .time button { font-size: .8125rem; padding: 6px; }
   .time input[type=time] { width: 6.25rem; }
+}
+.caption .slow { margin-left: .6rem; color: #ffcd87; font-size: .8125rem; padding: .25rem .6rem; min-height: 32px; }
+.review { max-width: 34rem; margin: 0 auto; }
+.review button { padding: .3rem; font-size: .8125rem; min-height: 35px; }
+.scrub { display: flex; gap: .3rem; align-items: center; }
+.scrub button { min-width: 32px; }
+.scrub input[type=range] { flex: 1; padding: 0; width: 100%; accent-color: #ffcd87; }
+.scrub output { width: 4.3rem; text-align: right; color: #ffe2b6; font-variant-numeric: tabular-nums; }
+.clips { display: grid; grid-template-columns: 1.45fr 1fr 1.1fr 1fr 1fr 1fr; gap: .3rem; margin-top: .5rem; }
+.micro { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; padding-top: .65rem; margin-top: .65rem; border-top: 1px solid #46433e; }
+.micro button { padding-inline: 0; color: #f6d4a5; }
+.review .scrub output { width: 4.8rem; line-height: 1.25; font-size: .75rem; white-space: nowrap; }
+@media (max-width: 480px) {
+  .clips, .micro { grid-template-columns: repeat(3, 1fr); }
+  .caption .slow { margin: .35rem auto 0; display: flex; }
 }

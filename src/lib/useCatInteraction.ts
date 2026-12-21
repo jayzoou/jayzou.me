@@ -3,6 +3,7 @@ import { catActions, deskCatPath, isCatResult, visitorPattern, type CatAction, t
 import { isPrivateChat } from './ai/chatPrivacy'
 import { apiUrl } from './apiUrl'
 import { ExploreActive } from './explore/entry'
+import { useDeskVisibility } from './useDeskMotion'
 
 const visitorKey = 'jay-desk-cat-v1'
 const replies = { pet: ['呼噜呼噜～', '嗯，就是这里～'], feed: ['啊呜，好香！', '再来一条，喵！'] }
@@ -39,13 +40,10 @@ async function record(action: CatAction, signal: AbortSignal) {
 }
 
 function useInvitation(paused: boolean) {
-  const target = useRef<HTMLDivElement>(null)
   const shown = useRef(0)
   const [hint, setHint] = useState<CatAction>()
   useEffect(() => {
-    const element = target.current
-    if (!element || paused || shown.current >= catActions.length) return
-    let visible = false
+    if (paused || shown.current >= catActions.length) return
     let timer: number
     let hide: number
     function clear() {
@@ -54,30 +52,15 @@ function useInvitation(paused: boolean) {
       setHint(undefined)
     }
     function invite() {
-      if (!visible || document.hidden) return
+      if (document.hidden) return
       setHint(catActions[shown.current++])
       hide = window.setTimeout(() => setHint(undefined), 2600)
       if (shown.current < catActions.length) timer = window.setTimeout(invite, 20_000)
     }
-    function schedule() {
-      clear()
-      if (visible && !document.hidden && shown.current < catActions.length) {
-        timer = window.setTimeout(invite, shown.current ? 20_000 : 4000)
-      }
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .75
-      schedule()
-    }, { threshold: .75 })
-    observer.observe(element)
-    document.addEventListener('visibilitychange', schedule)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', schedule)
-      clear()
-    }
+    timer = window.setTimeout(invite, shown.current ? 20_000 : 4000)
+    return clear
   }, [paused])
-  return { target, hint: paused ? undefined : hint }
+  return paused ? undefined : hint
 }
 
 export type CatMood = CatAction | 'chewing' | 'happy'
@@ -87,7 +70,9 @@ export function useCatInteraction(pauseHints: boolean) {
   const [turn, setTurn] = useState<{ action: CatAction }>()
   const [mood, setMood] = useState<CatMood>()
   const [message, setMessage] = useState('')
-  const { target, hint } = useInvitation(pauseHints || exploring || !!turn)
+  const { target, visibility } = useDeskVisibility()
+  const paused = visibility === 'hidden' || exploring
+  const hint = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible')
   const times = useRef({ pet: 0, feed: 0 })
   const playing = !!mood && mood !== 'happy'
 
@@ -129,5 +114,5 @@ export function useCatInteraction(pauseHints: boolean) {
   }, [turn])
 
   const active = playing ? turn?.action : hint
-  return { target, hint, mood, active, playing, play, message: hint ? hints[hint] : message }
+  return { target, paused, hint, mood, active, playing, play, message: hint ? hints[hint] : message }
 }

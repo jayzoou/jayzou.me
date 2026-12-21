@@ -1,121 +1,197 @@
-.highTail { transform-origin: 29px 36px; }
-.arch { transform-origin: 30px 63px; }
-.reach { transform-origin: 48px 56px; }
-.bow { transform-origin: 61px 55px; }
-.breathe { transform-origin: 73px 59px; }
-.nod { transform-origin: 41px 55px; }
-.curl { transform-origin: 95px 42px; }
-.tail { transform-origin: 32px 58px; }
-.watch { transform-origin: 38px 54px; transform: rotate(10deg); }
-.bat { transform-origin: 43px 54px; }
-.ball { transform-origin: 80px 52px; }
-.lift { transform-origin: 40px 45px; }
-.lid { transform-origin: 70px 62px; }
-.rub > path { transform-origin: 51px 34px; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .highTail { animation: reachUp 8s ease-in-out infinite; }
-  .arch { animation: arch 8s ease-in-out infinite; }
-  .bow { animation: bow 8s ease-in-out infinite; }
-  .reach { animation: reach 8s ease-in-out infinite; }
-  .rays { animation: rays 8s ease-in-out infinite; }
-  .breathe { animation: breathe 4s ease-in-out infinite; }
-  .nod { animation: nod 4s ease-in-out infinite; }
-  .curl { animation: curl 8s ease-in-out infinite; }
-  .smallZ, .largeZ { animation: drift 4s ease-out infinite; }
-  .largeZ { animation-delay: -2s; }
-  .tail { animation: wag 2s ease-in-out infinite; }
-  .watch { animation: watch 4s ease-in-out infinite; }
-  .bat { animation: bat 4s ease-in-out infinite; }
-  .ball { animation: roll 4s ease-in-out infinite; }
-  .bounce { animation: bounce 4s ease-out infinite; }
-  .lift { animation: lift 2.2s ease-in-out both; }
-  .lift [data-closed] { animation: blink 2.2s ease-out both; }
-  .lift g[data-awake] { animation: openEyes 2.2s ease-out both; }
-  .rub { animation: rub 2.2s ease-in-out both; }
-  .rub > path { animation: bend 2.2s ease-in-out both; }
-  .lid { animation: open 2.2s ease-out both; }
+/* A single animated length drives both the foreleg and its paw. */
+@property --desk-reach {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1.55;
 }
-
-@keyframes reachUp {
-  0%, 12%, 88%, 100% { transform: rotate(-13deg); }
-  34%, 51% { transform: rotate(13deg); }
-  42%, 60% { transform: rotate(3deg); }
+@property --desk-roll {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.back { transform-origin: 24px 64px; }
+.tail { transform-origin: 15px 52px; }
+.tip { transform-origin: -4.125px 53px; }
+/* Rotation = distance / radius. Only the winding turns around the centre. */
+.ball { transform: translateX(calc(var(--desk-roll, 0) * 1px)); }
+.twist { transform-origin: 80px 52px; transform: rotate(calc(var(--desk-roll, 0) / 12.5 * 1rad)); }
+.thread { transform-origin: 53px 64px; transform: scaleX(calc(1 + var(--desk-roll, 0) / 27)); }
+.far { --extension: .34; }
+.near { --extension: .4; }
+[data-stretching=rest] :is(.far, .near) { --extension: 2; }
+[data-scene=nap] :is(.back, .tail) { visibility: hidden; }
+.coil { transform-origin: 36px 60px; }
+[data-scene=nap] .paws { transform: translateX(-4px); }
+[data-scene=wake] :is(.mat, .coil), [data-mood] .nap > g:last-child, [data-scene=wake] .nap > g:last-child { opacity: 0; }
+[data-scene=yarn] .far { --length: var(--desk-reach, 1.55); }
+[data-scene=yarn] .far .leg { transform: scaleX(var(--length)); }
+[data-scene=yarn] .far .foot { transform: translateX(calc(13px * (var(--length) - 1))); }
+[data-scene=yarn]:is([data-mood=pet], [data-mood=feed]) .far { --length: 1.2; --lift: 0deg; }
+@media (prefers-reduced-motion: reduce) {
+  [data-stretching=rest] .back { transform: scaleY(1.25); }
+  [data-stretching=rest] .leg { transform: scaleX(3); }
+  [data-stretching=rest] .foot { transform: translateX(26px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(svg:not([data-scene=nap])) .back { animation: breathe 4.8s ease-in-out infinite; }
+  :where(svg:not([data-ambient], [data-scene=nap])) .tail { animation: swish 7s ease-in-out infinite; }
+  [data-music] .tail { animation: sway calc(16 * var(--beat)) ease-in-out infinite; }
+  [data-music]:not([data-stretching], [data-scene=wake]) .tip { animation: rhythm calc(16 * var(--beat)) calc(.32 * var(--beat)) ease-in-out infinite; }
+  [data-scene=listening] .tip { --swing: 19deg; }
+  [data-scene=coding]:not([data-stretching]) :is(.near, .far) { animation: knead 7.5s ease-in-out infinite; }
+  [data-scene=coding]:not([data-stretching]) .far { animation-delay: -.45s; }
+  [data-stretching] .leg { animation: reach var(--stretch-time) ease-in-out both; }
+  [data-stretching] .foot { animation: slide var(--stretch-time) ease-in-out both; }
+  [data-stretching] .back { animation: arch var(--stretch-time) ease-in-out both; }
+  [data-stretching] .tail { animation: high var(--stretch-time) ease-in-out both; }
+  [data-scene=nap] .coil { animation: rest 4.6s ease-in-out infinite; }
+  [data-scene=nap]:not([data-mood], [data-micro=knead]) :is(.smallZ, .largeZ) { animation: drift 5s ease-out infinite; }
+  [data-scene=nap]:not([data-mood], [data-micro=knead]) .largeZ { animation-delay: -2.5s; }
+  [data-micro=knead] .nap > g:last-child { opacity: 0; }
+  [data-scene=wake] .back { animation: rise var(--wake-time) ease-in-out both; }
+  [data-scene=wake] .tail { animation: uncurl var(--wake-time) ease-in-out both; }
+  [data-scene=wake] .paws { animation: unfold var(--wake-time) ease-in-out both; }
+  [data-scene=wake] .mat { animation: fade var(--wake-time) ease-in both; }
+  [data-scene=wake] .coil { animation: tuck var(--wake-time) ease-in-out both; }
+  [data-scene=yarn] .far { animation: bat var(--yarn-time) ease-in-out infinite; }
+  .yarn { animation: roll var(--yarn-time) ease-in-out infinite; }
+  [data-mood]:not([data-scene=wake], [data-stretching]) .paws *,
+  [data-mood] .yarn { animation-play-state: paused; }
+  :is([data-hint=feed], [data-mood=pet]):not([data-scene=nap], [data-scene=wake], [data-stretching]) .tip { animation: flick 1.2s ease-in-out; }
+}
+@keyframes breathe { 50% { transform: scaleY(1.035); } }
+@keyframes swish { 0%, 48%, 87%, 100% { transform: none; } 63% { transform: rotate(11deg); } 73% { transform: rotate(-4deg); } }
+@keyframes sway {
+  0%, 31%, 55%, 88%, 100% { transform: none; }
+  14%, 67% { transform: rotate(4deg); }
+  75% { transform: rotate(-2deg); }
+}
+@keyframes rhythm {
+  0%, 28%, 56%, 89%, 100% { transform: none; }
+  12%, 66% { transform: rotate(var(--swing, 9deg)); }
+  19%, 77% { transform: rotate(calc(-.45 * var(--swing, 9deg))); }
+}
+@keyframes flick { 26% { transform: rotate(22deg); } 54% { transform: rotate(-9deg); } 78% { transform: rotate(5deg); } }
+@keyframes knead {
+  0%, 15%, 29%, 43%, 71%, 85%, 100% { transform: none; }
+  7%, 22%, 36%, 78%, 93% { transform: translate(-.65px, -1.65px) rotate(-3deg); }
+}
+/* Both tracks share the same contact point, 13 units from the foreleg root. */
+@keyframes reach {
+  0%, 12%, 93%, 100% { transform: none; }
+  36%, 58% { transform: scaleX(calc(1 + var(--extension))); }
+}
+@keyframes slide {
+  0%, 12%, 93%, 100% { transform: none; }
+  36%, 58% { transform: translateX(calc(13px * var(--extension))); }
 }
 @keyframes arch {
-  0%, 12%, 88%, 100% { transform: scaleY(.8); }
-  38%, 55% { transform: scaleY(1.1); }
+  0%, 100% { transform: none; }
+  13% { transform: scaleY(.94); }
+  36%, 58% { transform: scaleY(1.25) skewX(3deg); }
+  80% { transform: scaleY(.96); }
 }
-@keyframes bow {
-  0%, 12%, 88%, 100% { transform: translate(-5px, -5px) rotate(-14deg); }
-  38%, 55% { transform: translate(5px, 2px) rotate(6deg); }
+@keyframes high {
+  0%, 100% { transform: none; }
+  32%, 63% { transform: translate(-1px, -5px) rotate(13deg); }
+  48% { transform: translate(-1px, -5px) rotate(8deg); }
 }
-@keyframes reach {
-  0%, 12%, 88%, 100% { transform: translateX(-9px) scaleX(.91); }
-  37%, 55% { transform: translateX(4px); }
+@keyframes rest { 0%, 100% { transform: scaleY(.96); } 47% { transform: scaleY(1); } }
+/* Turn behind the head. The curled side has retracted before the tail emerges. */
+@keyframes tuck {
+  0%, 28% { opacity: 1; transform: none; }
+  58% { opacity: 1; transform: scale(.29, .79); }
+  59%, 100% { opacity: 0; transform: scale(.29, .79); }
 }
-@keyframes rays {
-  0%, 23%, 64%, 100% { opacity: 0; }
-  34%, 51% { opacity: 1; }
+@keyframes rise {
+  0%, 30% { opacity: 0; transform: translateX(12px) scale(.58, .78); }
+  31% { opacity: 1; transform: translateX(12px) scale(.58, .78); }
+  66% { transform: scaleY(1.045); }
+  100% { transform: none; }
 }
-@keyframes breathe { 48% { transform: scaleY(1.085); } }
-@keyframes nod { 48% { transform: translateY(-1.2px) rotate(-1deg); } }
-@keyframes curl {
-  0%, 54%, 74%, 100% { transform: none; }
-  60%, 69% { transform: rotate(5deg); }
+@keyframes uncurl {
+  0%, 59% { opacity: 0; transform: translateX(5px) rotate(-11deg) scale(.42); }
+  60% { opacity: 1; transform: translateX(5px) rotate(-11deg) scale(.42); }
+  82% { transform: rotate(8deg); }
+  100% { transform: none; }
 }
+@keyframes unfold { 0%, 50% { transform: translateX(-4px); } 95%, 100% { transform: none; } }
+@keyframes fade { 0%, 34% { opacity: 1; } 58%, 100% { opacity: 0; } }
 @keyframes drift {
   0%, 85%, 100% { opacity: 0; }
   0% { transform: translate(-2px, 3px); }
   25%, 56% { opacity: 1; }
   85%, 100% { transform: translate(4px, -5px); }
 }
-@keyframes wag { 50% { transform: rotate(18deg); } }
-@keyframes watch {
-  0%, 10%, 82%, 100% { transform: rotate(7deg); }
-  19%, 66% { transform: translate(2px, 2px) rotate(15deg); }
-  40%, 54% { transform: translate(4px, -2px) rotate(4deg); }
-}
+
+/* A long roll and a second, softer tap. The ball only moves after contact. */
 @keyframes bat {
-  0%, 8%, 46%, 56%, 94%, 100% { transform: translate(-4px, 5px) rotate(-6deg); }
-  13%, 60% { transform: translateY(-3px) rotate(-21deg); }
-  19%, 66% { transform: translate(2px, -1px); }
-  28%, 76% { transform: translate(6px, 2px) rotate(7deg); }
+  0%, 6%, 23%, 62%, 81%, 100% { --desk-reach: 1.55; transform: none; }
+  10% { --desk-reach: 1.36; transform: rotate(var(--lift, -12deg)); }
+  13%, 70.5% { --desk-reach: 1.995; transform: none; }
+  15% { --desk-reach: 2.08; }
+  67.5% { --desk-reach: 1.44; transform: rotate(var(--lift, -7deg)); }
+  72% { --desk-reach: 2; }
 }
-/* Twelve and a half units of radius, rolling along the desk and back. */
 @keyframes roll {
-  0%, 19%, 66%, 100% { transform: none; }
-  39%, 45% { transform: translateX(16px) rotate(73deg); }
-  82% { transform: translateX(10px) rotate(46deg); }
+  0%, 41.5%, 92%, 100% { --desk-roll: 0; }
+  13%, 70.5% { --desk-roll: 0; animation-timing-function: ease-out; }
+  24.5%, 27% { --desk-roll: 16; }
+  78%, 80% { --desk-roll: 8; }
 }
-@keyframes bounce {
-  0%, 28%, 55%, 100% { opacity: 0; }
-  39%, 46% { opacity: 1; }
+
+/* The near paw reaches the muzzle, then sweeps the cheek. Keep the elbow
+   fixed and use a single length for the leg and wrist at every angle. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-micro=wash] .near, [data-micro=pencil] .far {
+    /* The registered default is the extended yarn pose. A finished one-shot
+       must instead land on the resting wrist, even before React clears it. */
+    --desk-reach: 1;
+    --length: var(--desk-reach, 1);
+    animation: groom var(--micro) ease-in-out;
+  }
+  [data-micro=pencil] .far { animation-name: tap; }
+  :is([data-micro=wash] .near, [data-micro=pencil] .far) .leg { transform: scaleX(var(--length)); }
+  :is([data-micro=wash] .near, [data-micro=pencil] .far) .foot { transform: translateX(calc(13px * (var(--length) - 1))); }
+  [data-micro=loaf] .far { animation: fold var(--micro) ease-in-out; }
+  [data-micro=loaf] .near { animation: fold var(--micro) .34s ease-in-out; animation-duration: calc(var(--micro) - .34s); }
+  .bib { transform-origin: 35px 57px; animation: settle var(--micro) ease-in-out; }
+  [data-micro=tip] .tip { animation: flick var(--micro) ease-in-out; }
+  [data-micro=dream] .sleepTip { transform-origin: 65px 55px; animation: curl var(--micro) ease-in-out; }
+  [data-micro=knead] .far, [data-micro=knead] .near { animation: press 1.2s ease-in-out 2; }
+  [data-micro=knead] .near { animation-delay: .6s; }
 }
-@keyframes lift {
-  0% { transform: translate(-4px, 7px) rotate(-8deg) scale(.94); }
-  20%, 65% { transform: translateY(2px) rotate(5deg); }
-  82% { transform: translateY(-3px) rotate(-5deg); }
-  100% { transform: translateY(1px) rotate(6deg); }
+@keyframes groom {
+  0%, 5%, 95%, 100% { --desk-reach: 1; transform: rotate(0); }
+  18%, 34% { --desk-reach: 1.2; transform: rotate(-24deg); }
+  45% { --desk-reach: 1.69; transform: rotate(-86deg); }
+  57% { --desk-reach: 1.36; transform: rotate(-61deg); }
+  68% { --desk-reach: 1.73; transform: rotate(-90deg); }
+  83% { --desk-reach: 1.25; transform: rotate(-52deg); }
 }
-@keyframes rub {
-  0%, 10%, 80%, 100% { transform: translate(-2px, 26px); }
-  25%, 40%, 55% { transform: translate(3px, 1px) rotate(0); }
-  32%, 47%, 63% { transform: translate(-2px, 5px); }
+@keyframes tap {
+  0%, 12%, 79%, 100% { --desk-reach: 1; transform: rotate(0); }
+  21% { --desk-reach: 1.13; transform: rotate(-14deg); }
+  30% { --desk-reach: 1.66; transform: rotate(-2.5deg); }
+  43% { --desk-reach: 1.93; transform: rotate(-2.5deg); }
+  60% { --desk-reach: 1.25; transform: rotate(-10deg); }
 }
-@keyframes bend {
-  0%, 10%, 80%, 100% { transform: scaleY(0); }
-  25%, 63% { transform: scaleY(1); }
+@keyframes fold {
+  0%, 5%, 95%, 100% { transform: none; }
+  13%, 84% { transform: translate(-2px, -1px) rotate(-5deg); }
+  22%, 75% { transform: translate(1px, -2px) scale(.49, .68); }
 }
-@keyframes blink {
-  0%, 67%, 81% { opacity: 1; }
-  72%, 77%, 86%, 100% { opacity: 0; }
+@keyframes settle {
+  0%, 13%, 87%, 100% { transform: scaleY(.1); opacity: 0; }
+  23%, 77% { transform: none; opacity: 1; }
 }
-@keyframes openEyes {
-  0%, 67%, 81% { opacity: 0; }
-  72%, 77%, 86%, 100% { opacity: 1; }
+@keyframes curl {
+  23%, 55% { transform: rotate(19deg); }
+  38% { transform: rotate(5deg); }
+  76% { transform: rotate(-5deg); }
 }
-@keyframes open {
-  0%, 71% { transform: scaleY(.02); }
-  92%, 100% { transform: none; }
+@keyframes press {
+  0%, 95%, 100% { transform: none; }
+  33% { transform: translate(1.4px, -2.4px) rotate(-3deg); }
+  60% { transform: translate(.5px, .85px) scale(1, .87); }
 }

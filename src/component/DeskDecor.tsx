@@ -84,7 +84,7 @@ function RiceDumpling() {
 }
 
 function DragonBoat() {
-  return <g transform="translate(30 -9)">
+  return <g transform="translate(14 -10) scale(.68)">
     <path d="M-20-1Q-9 6 18-2L12 6H-12Z" fill="#d95a37" stroke="#ffe083" strokeWidth="1.2" />
     <path d="M-13 6Q-12-3-19-2L-24-5-21-9-13-7-10-11-8-5-12 0" fill="#efad3f" />
     <circle cx="-17" cy="-6" r="1.4" fill="#583621" />
@@ -94,7 +94,7 @@ function DragonBoat() {
 }
 
 function MoonRabbit() {
-  return <g transform="translate(28 -7)">
+  return <g transform="translate(14 -8) scale(.74)">
     <circle r="12" fill="#ffdc8b" opacity=".18" /><circle r="9.5" fill="#ffe393" />
     <path d="M-17 6h13m-7-3h11" stroke="#fff0c9" strokeWidth="2" />
     <path d="M9 1Q2-9 6-10Q9-11 12-1Q12-11 16-10Q20-8 15 1Q22 11 11 11Q1 10 9 1" fill="#fff9ec" />
@@ -141,9 +141,9 @@ function Cake({ years }: { years: number }) {
   </g>
 }
 
-function Balloons() {
+function Balloons({ single }: { single: boolean }) {
   return <g className={s.balloons} data-balloons="">
-    {['#71cfc5', '#f28b92'].map((color, i) =>
+    {['#71cfc5', '#f28b92'].map((color, i) => (!single || i === 1) &&
       <g key={color} transform={i ? 'translate(129 6)' : 'translate(116 13)'}>
         <path d={i ? 'M0 8Q-1 17-9 24' : 'M0 8Q5 13 4 17'} stroke="#ffdfb4" />
         <ellipse rx="7.4" ry="9.1" fill={color} />
@@ -184,24 +184,34 @@ export default function DeskDecor({ calendar }: { calendar: DeskCalendar }) {
   const labour = festivals.includes('labour')
   const dragon = festivals.includes('dragon')
   const qingming = festivals.includes('qingming')
-  if (!festivals.length && !special && kind !== 'makeup') return null
+  if (!festivals.length && !special && kind !== 'makeup') {
+    if (kind !== 'weekend') return null
+    return <g data-occasion="weekend" transform="translate(122 60) rotate(12)">
+      <ellipse rx="7" ry="5" fill="#82b5a9" />
+      <path d="M-6 3q-8 2-10-4" stroke="#82b5a9" strokeWidth="1.6" />
+      <circle cx="-4" cy="-4" r="3.5" fill="#a2d8c9" />
+      <circle cx="4" cy="-1" r="1" fill="#233443" />
+    </g>
+  }
   return <g data-occasion={special ?? festivals[0] ?? kind}>
-    {kind === 'makeup' && <g transform="translate(29 -7) scale(.92)"><CalendarTile work /></g>}
-    {newYear && <Fireworks />}
-    {spring && <><Lantern x={17} y={12} /><Lantern x={party ? 65 : 48} y={10} /></>}
-    {qingming && <Willow />}
-    {labour && <><Garland red /><Star x={31} y={-3} /></>}
-    {dragon && <DragonBoat />}
-    {national && (moon ? <g transform="translate(88 0)"><Garland red /></g> : <Garland red />)}
-    {moon && <MoonRabbit />}
-    {christmas && <><Garland /><Star x={13} y={-2} size={.65} /></>}
-    {party && <>
-      {!spring && <g transform={special === 'birthday' ? 'translate(0 -3) scale(1 .83)' : undefined}><Garland /></g>}
-      <Balloons />
-      <path className={s.ribbon} d="M80-12q5 2 1 6t1 6m21-8q6 2 2 6t1 7" stroke="#ffcb78" strokeWidth="2" />
-      <path d="M73 2l3 2m15-10-2 4m23-11 2 4" stroke="#ff9398" strokeWidth="2.4" />
-    </>}
-    <g transform="translate(128 53)">
+    <g transform="translate(7 9) scale(.66)" opacity=".88">
+      {kind === 'makeup' && <g transform="translate(0 2) scale(.92)"><CalendarTile work /></g>}
+      {newYear && <Fireworks />}
+      {spring && <Lantern x={5} y={12} />}
+      {spring && !party && <Lantern x={88} y={10} />}
+      {qingming && <Willow />}
+      {labour && <><Garland red /><Star x={31} y={-3} /></>}
+      {dragon && <DragonBoat />}
+      {national && (moon ? <g transform="translate(88 0)"><Garland red /></g> : <Garland red />)}
+      {moon && <MoonRabbit />}
+      {party && <g transform="translate(59 3)"><Balloons single={spring} /></g>}
+      {special === 'blog' && <>
+        <Garland />
+        <path className={s.ribbon} d="M80-12q5 2 1 6t1 6m21-8q6 2 2 6t1 7" stroke="#ffcb78" strokeWidth="2" />
+        <path d="M73 2l3 2m15-10-2 4m23-11 2 4" stroke="#ff9398" strokeWidth="2.4" />
+      </>}
+    </g>
+    <g transform="translate(124 56) scale(.81)">
       <ellipse rx="14" ry="2.1" cy="10" fill="#331523" opacity=".32" />
       {kind === 'makeup' && <g>
         <path d="M-1 4L-6-10" stroke="#ffd17f" strokeWidth="3" />
@@ -211,7 +221,6 @@ export default function DeskDecor({ calendar }: { calendar: DeskCalendar }) {
       </g>}
       {newYear && <CalendarTile />}
       {spring && !party && <Envelope />}
-      {spring && party && <g transform="translate(-136 3) scale(.8)"><Envelope /></g>}
       {qingming && <>
         <ellipse cy="8" rx="13" ry="3.6" fill="#f7e6bd" />
         <circle cx="-5" cy="3" r="6" fill="#608f62" /><circle cx="5" cy="3" r="6" fill="#80ad68" />
@@ -224,6 +233,7 @@ export default function DeskDecor({ calendar }: { calendar: DeskCalendar }) {
       {national && !moon && <Gate />}
       {christmas && <Tree />}
       {party && <Cake years={years} />}
+      {spring && party && <g transform="translate(11 2) scale(.68)"><Envelope /></g>}
     </g>
   </g>
 }
