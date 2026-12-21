@@ -66,6 +66,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
   const [counter, setCounter] = useState(false)
   const [tipOpen, setTipOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
+  const source = useRef<HTMLDivElement>(null)
   const chatBox = useRef<HTMLDivElement>(null)
   const choose = (i: number) => {
     setFile(false); setLine(undefined)
@@ -74,9 +75,13 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
   useEffect(() => {
     const el = panel.current
     if (!el) return
+    if (expanded && node.anchor && window.location.hash === '#' + node.anchor) {
+      source.current?.scrollIntoView({ block: 'start' })
+      return
+    }
     const host = el.closest('[data-course]')
     if (expanded || (host && host.clientWidth < 760)) el.scrollIntoView({ block: 'start' })
-  }, [expanded])
+  }, [expanded, node.anchor])
   useEffect(() => {
     if (chat && revealChat.current) chatBox.current?.scrollIntoView({ block: 'nearest' })
     revealChat.current = false
@@ -113,7 +118,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
     {expanded && <><div className={styles.steps} aria-label="实现步骤">
       {node.steps.map((item, i) => <button key={item.label} aria-pressed={i === step} onClick={() => choose(i)}>{i+1} · {item.label}</button>)}
     </div><p>{section.why}</p></>}
-    {technical && <div className={styles.source}>
+    {technical && <div className={styles.source} ref={source} data-lab-anchor="">
       {expanded && <div className={styles.between}><small>{course.project} · {revision} 点行号可提问</small>
         <button onClick={() => { setFile(!file); setLine(undefined) }}>{file ? '回到关键行' : '完整文件'} <Code2 size={14}/></button></div>}
       <CodeCompare label={course.compareLabel} reference={expanded && other && !file && <CodeReader key={other.file} file={other.file}
@@ -178,8 +183,18 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   const restoreFocus = useRef<string | undefined>(undefined)
   const { resumeHash, generation, thread, mode, remember, setLocal } = useLessonSession('jay.' + course.id + '.learning.v1', course.revision, decodeView)
   const hash = location.hash || resumeHash || ''
-  const routeView = useMemo(() => (ready ? decodeView(hash) : undefined)
-    ?? { ...initialView, technical: preferCode }, [hash, ready, preferCode, initialView, decodeView])
+  const lab = ready && course.player && paths.find(item => hash === '#lab-' + item.id)
+  const routeView = useMemo(() => {
+    if (lab) return { ...initialView, path: lab.id, technical: preferCode }
+    const decoded = ready ? decodeView(hash) : undefined
+    if (!decoded) return { ...initialView, technical: preferCode }
+    // A chapter link can open its source without changing the reader's saved
+    // preference. Shared snapshots always carry their own display settings.
+    if (decoded.node && !hash.includes('=') && new URLSearchParams(location.search).get('view') === 'code') {
+      return { ...decoded, technical: true, expanded: true }
+    }
+    return decoded
+  }, [hash, ready, preferCode, initialView, decodeView, lab, location.search])
   // Router transitions may commit after the next input. Keep controlled replay
   // sliders and toggles synchronous, then hand back to the committed URL.
   const [preview, setPreview] = useState<{ key: string; value: LessonView<E> }>()
@@ -190,10 +205,10 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
   const node = path.nodes.find(n => n.id === view.node)
   useEffect(() => {
     const anchor = node?.anchor
-    if (!anchor || hash !== '#' + anchor) return
+    if (expanded || !anchor || hash !== '#' + anchor) return
     const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView({ block: 'center' }))
     return () => cancelAnimationFrame(frame)
-  }, [hash, node])
+  }, [hash, node, expanded])
   const [chat, setChat] = useState<boolean>()
   const last = thread?.records.at(-1)?.turn
   const resumeLine = expanded && hash === resumeHash && node && last?.node === node.id
@@ -304,6 +319,7 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
         </div>
         {state === 'failed' && <a className={styles.manual} href={link}>复制链接失败，请手动复制此链接</a>}
         {invalid && <span role="status">这份分享无法还原，已打开默认全景。</span>}
+        {course.player && paths.map(item => <span data-lab-anchor="" key={item.id} id={'lab-' + item.id}/>)}
         {!expanded && course.player?.({ view, change: experiment => update({ experiment }, true),
           inspect: id => update(selectNode(view, id)) })}
         {expanded && node ? <div className={styles.workspace}>

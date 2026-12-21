@@ -9,7 +9,7 @@
 .more > summary { font-size: .8rem; color: var(--color-muted); cursor: pointer; padding-block: .4rem; }
 .card > .rows button { color: var(--color-brand); }
 .rows > small { display: block; margin: .8rem 0 .2rem; }
-.rows button, .rows summary {
+.rows button, .rows summary, .rows > a {
   display: flex;
   align-items: center;
   gap: .6rem;

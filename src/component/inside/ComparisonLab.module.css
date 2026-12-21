@@ -1,0 +1,106 @@
+.panel { --soft: #181816; overflow-anchor: none; }
+.panel button, .switches, .actions, .links, .label, .result, .data a, .playback {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.panel button, .data a {
+  min-height: 44px; border-radius: 8px; font-size: 14px; color: var(--color-text);
+  white-space: nowrap;
+}
+.switches, .actions { padding: 3px; gap: 2px; background: var(--soft); border-radius: 11px; }
+.switches button, .actions button { flex: 1; font-size: 13px; }
+.switches button:first-child { flex: none; width: 42px; color: var(--color-muted); }
+.switches button:nth-child(2) { flex: 1.38; }
+.panel button[aria-pressed=true] { background: #3b3329; color: var(--gold); font-weight: 600; }
+.label, .links { justify-content: space-between; }
+.label { margin: 13px 2% 3px; font-size: 12px; color: var(--color-muted); }
+.label b { color: var(--color-bright); font-size: 17px; font-weight: 600; }
+.panel .source, .panel .note { font-size: 14px; line-height: 1.5; padding-inline: 2%; overflow-wrap: anywhere; }
+.source { color: var(--color-text); }
+.split { width: 100%; height: 26px; display: block; margin-top: 5px; }
+.split path { stroke: currentColor; stroke-width: 1.2; vector-effect: non-scaling-stroke; fill: none; opacity: .5; }
+.split path + path { opacity: 0; stroke-dasharray: .22 1; stroke-width: 2; }
+.split g:first-child, .lane:first-child { --ink: var(--mint); color: var(--mint); }
+.split g:last-child, .lane:last-child { --ink: var(--gold); color: var(--gold); }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.lane {
+  display: grid; grid-template-rows: auto 1fr auto; min-height: 164px; min-width: 0; border-radius: 11px;
+  background: linear-gradient(155deg,color-mix(in srgb,var(--ink) 9%,#1d1c1b),#1c1c1a);
+  border: 1px solid color-mix(in srgb,var(--ink) 37%,transparent);
+  padding: 10px 12px 0; overflow-wrap: anywhere;
+}
+.lane h3 { font-size: 13px; font-weight: 600; margin: 0; color: inherit; letter-spacing: 0; }
+.body { padding-block: 7px; align-self: stretch; }
+.lane .body p { color: var(--color-bright); font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.shell { display: grid; place-items: center; height: 100%; min-height: 42px; border: 1px dashed #ffffff24; border-radius: 5px; color: var(--color-muted); font-size: 12px; }
+.result { border-top: 1px solid var(--edge); font-size: 12px; justify-content: start; min-height: 40px; }
+.result .like { color: inherit; width: 100%; }
+.links { border-top: 1px solid var(--edge); margin-bottom: -7px; }
+.links button { font-size: 13px; padding-inline: 2%; color: var(--color-muted); }
+.links button:first-child, .data a { color: var(--gold); }
+.panel .note { min-height: 3em; margin: 10px 0; }
+.note b { font: 13px var(--font-code); color: var(--mint); }
+.playback { min-height: 50px; gap: 10px; }
+.playback button:first-child { width: 98px; flex: none; background: var(--gold); color: #291d12; font-weight: 550; }
+.playback button:last-child { width: 44px; flex: none; background: #ffffff08; }
+.playback button:disabled { opacity: .4; }
+.playback input { flex: 1; width: 100%; min-width: 0; height: 44px; cursor: pointer; accent-color: var(--mint); }
+.caret { display: inline-block; background: var(--mint); height: .95em; width: 2px; vertical-align: middle; margin-left: 2px; }
+.data { display: grid; grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere; gap: 10px; }
+.data h3 { font-size: 14px; color: var(--color-bright); margin: 6px 0 0; }
+.data p, .data blockquote { font-size: 14px; line-height: 1.65; }
+.data pre, .data blockquote { white-space: pre-wrap; overflow-wrap: anywhere; background: #171715; padding: 12px; border-radius: 9px; color: var(--color-success); }
+.data pre { font: 13px/1.6 var(--font-code); }
+.data a { justify-self: start; }
+@media (hover: hover) {
+  .panel button:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .split[data-receiving=both] path + path, .split[data-receiving=first] g:first-child path + path { animation: deliver .62s ease-in-out both; }
+  @keyframes deliver { 0% { stroke-dashoffset: .22; } 25%,75% { opacity: 1; } 100% { stroke-dashoffset: -1; } }
+  .panel button:active { transform: scale(.975); }
+}
+@container (width < 950px) {
+  .pair { gap: 7px; margin-bottom: 9px; }
+  .lane { padding: 8px 9px 0; min-height: 159px; }
+  .panel .source, .panel .note, .lane .body p { font-size: 13px; }
+  .label { margin-top: 9px; }
+  .label b { font-size: 15px; }
+}
+@container (width < 340px) {
+  .lane { padding-inline: 7px; }
+  .lane h3, .switches button { font-size: 12px; }
+  .links button { font-size: 12px; }
+  .lane .body p { line-height: 1.45; }
+}
+@media (max-height: 650px) {
+  .split { height: 18px; margin-top: 2px; }
+  .label { margin-top: 6px; }
+  .body { padding-block: 4px; }
+  .panel .note { margin-block: 5px; }
+  .pair { margin-bottom: 6px; }
+  .lane { min-height: 148px; }
+}
+.reserved { display: grid; }
+.reserved::before, .reserved span { grid-area: 1 / 1; min-width: 0; }
+.reserved::before { content: attr(data-size); visibility: hidden; }
+.data .ranks { display: grid; gap: 4px; margin: 0; padding: 0; }
+.data .ranks li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 9px;
+  font-size: 13px; line-height: 1.5; color: var(--color-muted); background: #1b1b19; border-radius: 7px;
+}
+.data .ranks li:first-child { color: var(--color-success); background: #24392f; }
+.data .ranks b { font: 13px var(--font-code); }
+.data .ranks li span { font: inherit; color: inherit; }
+.data .ranks li small { display: block; margin-top: 2px; font-size: 12px; color: var(--color-muted); }
+.data .ranks small mark { margin-left: 4px; }
+.data blockquote { margin: 0; }
+.label span { display: inline-flex; gap: 9px; align-items: center; }
+.label small { font: inherit; border-left: 1px solid var(--edge); padding-left: 9px; line-height: 1; }
+.data mark {
+  background: #fcb14a24; color: #ffcb80; border-radius: 3px;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+@container (width < 340px) {
+  .label span { gap: 6px; font-size: 11px; }
+  .label small { padding-left: 6px; }
+}

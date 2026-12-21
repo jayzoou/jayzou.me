@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { SiteId, SiteResult } from '../../../shared/ai/siteTool'
 import { guidePresets } from '../../../shared/explore/guide'
 import { exploreSite, site } from '../../../shared/explore/site'
@@ -69,6 +70,7 @@ export default function SiteCard({ result }: { result: SiteResult }) {
     <details className={styles.more} data-reading={topic + action}>
       <summary>更多探索</summary>
       <div className={styles.rows}>
+        {overview && !active && <Link to="/inside/?spot=stream">本站幕后 · 这个博客是怎么做的？ →</Link>}
         {!overview && (guide || action === 'related' || (action === 'locate' && observe)) && row(topic, true)}
         {topic === 'input' && <button type="button" onClick={() => document.getElementById('chat-input')?.focus()}>
           <span aria-hidden="true">◎</span>定位提问框<span aria-hidden="true">→</span>

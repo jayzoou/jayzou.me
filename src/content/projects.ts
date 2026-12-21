@@ -53,9 +53,10 @@ export const projectGroups: readonly { id: string; title: string; projects: read
       {
         id: 'jayzou',
         title: '本站与阿橘',
-        description: '跟着一次对话回放，看阿橘如何找到站内文章、引用原文，再把结果显示在屏幕上。',
+        description: '我把博客做成了一个互动示例。点开代码高亮、技能连线或阿橘的回复，看看背后的实现和源码。',
         links: [
-          { label: '看回复回放', href: '/ask/#explore=reply-demo', primary: true },
+          { label: '这个博客是怎么做的？', href: '/inside/', primary: true },
+          { label: '看回复回放', href: '/ask/#explore=reply-demo' },
           github('jayzoou/jayzou.me/tree/main/src', '前端源码'),
           github('jayzoou/jayzou.me/tree/main/server', '后端源码'),
         ],

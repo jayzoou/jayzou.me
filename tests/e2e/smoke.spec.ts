@@ -329,7 +329,7 @@ test('article ships static highlights and loads only the requested page', async 
   expect(html).toMatch(/<pre[^>]*class="[^"]*shiki/)
   expect(html).toContain('简明JavaScript · Jay Zou</title>')
   expect(html).toContain('rel="canonical"')
-  expect(html).toMatch(/<h1[^>]*>简明JavaScript[^<]*<\/h1><div class="article-actions">/)
+  expect(html).toMatch(/<h1[^>]*>简明JavaScript[^<]*<\/h1><div id="article-tools" class="article-actions">/)
   const requests: string[] = []
   page.on('request', request => requests.push(request.url()))
   await openPage(page, '/posts/js_core/')

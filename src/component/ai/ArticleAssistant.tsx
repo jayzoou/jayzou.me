@@ -1,9 +1,10 @@
-import { ArrowUpToLine } from 'lucide-react'
+import { ArrowLeft, ArrowUpToLine, X } from 'lucide-react'
 import { articleHeadingsContext } from '../articleHeadingsContext'
 import Button from '../ui/Button'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useHydrated } from '../../lib/useHydrated'
+import { useLocation, useNavigate } from 'react-router-dom'
 import TableOfContents from '../TableOfContents'
 import type { Insight } from '../../../shared/ai/contracts'
 
@@ -19,10 +20,35 @@ function BackToTop() {
 }
 
 const ArticleAssistant = () => {
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const inspect = useContext(ExploreEntry)
   const panelId = useId()
   const actions = useRef<HTMLDivElement>(null)
+  const firstStep = useRef<number | undefined>(undefined)
+  const navigate = useNavigate()
+  const hydrated = useHydrated()
+  const [hint, setHint] = useState(() => typeof state?.experimentHint === 'string' ? state.experimentHint : '')
+  const arrival = hydrated && hint
+  useEffect(() => {
+    if (!arrival) return
+    // Some article experiments push extra history entries as readers change steps.
+    firstStep.current = window.history.state?.idx
+    const target = document.getElementById(window.location.hash.slice(1))
+    if (!target?.hasAttribute('data-lab-anchor')) return
+    const frame = requestAnimationFrame(() => {
+      const bar = actions.current
+      if (bar && target.getBoundingClientRect().top < bar.offsetHeight) {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [arrival])
+  function returnToExample() {
+    const start = firstStep.current
+    const current = window.history.state?.idx
+    const steps = typeof current === 'number' && start !== undefined ? Math.max(0, current - start) : 0
+    void navigate(-1 - steps)
+  }
   const panel = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -48,12 +74,18 @@ const ArticleAssistant = () => {
   }, [open])
 
   return <>
-    <div ref={actions} className="article-actions" data-stuck={stuck || undefined}>
-      <TableOfContents compact />
-      <Button ref={trigger} className="article-action" aria-expanded={open} aria-controls={panelId}
-        onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</Button>
-      <Button className="article-action" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</Button>
-      <BackToTop />
+    <div id="article-tools" ref={actions} className="article-actions" data-stuck={stuck || undefined}>
+      {arrival ? <div className="experiment-arrival">
+        <button type="button" onClick={returnToExample}><ArrowLeft size={15} aria-hidden/>{state?.fromIndex ? '返回问题' : '返回示例'}</button>
+        <span>{hint}</span>
+        <button type="button" aria-label="关闭实验提示" onClick={() => setHint('')}><X size={17} aria-hidden/></button>
+      </div> : <>
+        <TableOfContents compact />
+        <Button ref={trigger} className="article-action" aria-expanded={open} aria-controls={panelId}
+          onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</Button>
+        <Button id="explore=highlight" className="article-action" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</Button>
+        <BackToTop />
+      </>}
     </div>
     <aside ref={panel} id={panelId} className="article-assistant" aria-label="文章 AI 导读" hidden={!open} onKeyDown={event => {
       if (event.key !== 'Escape') return

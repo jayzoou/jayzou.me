@@ -145,6 +145,7 @@ test('the sample edit is reversible and the site replay opens without submitting
   await expect(example.getByRole('button', { name: '接受修改' })).toBeFocused()
 
   const site = page.getByRole('article', { name: '本站与阿橘' })
+  await expect(site.getByRole('link').first()).toHaveAttribute('href', '/inside/')
   await expect(site.getByRole('link', { name: '后端源码' })).toHaveAttribute('href', 'https://github.com/jayzoou/jayzou.me/tree/main/server')
   await site.getByRole('link', { name: '看回复回放' }).click()
   await expect(page).toHaveURL(/\/ask\/#explore=reply-demo$/)

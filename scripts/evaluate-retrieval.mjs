@@ -45,6 +45,14 @@ assert.deepEqual(results.falseHits, [])
 
 // Check the actual evidence selected for the model, not just the top three candidates.
 const { resolveReading, textOnly } = await import('../server/src/chatReference.ts')
+// The public /inside/ demonstration quotes the first evidence actually chosen by the API.
+const { questions: insideQuestions } = await import('../src/component/inside/evidence.ts')
+for (const { text, section, quote } of insideQuestions) {
+  const source = resolveReading(knowledge, text, {}).reading?.sources[0]
+  assert.equal(source?.path, '/posts/js_core/', text)
+  assert.equal(source.anchor, 'heading-' + section, text)
+  assert.ok(source.excerpt.includes(quote), 'Stale /inside/ excerpt: ' + text)
+}
 const reworded = variants.map(([index, question]) => [question, ...questions[index].slice(1)])
 for (const [query, slug, allowed] of [...questions, ...reworded]) {
   const source = resolveReading(knowledge, query, {}).reading?.sources[0]

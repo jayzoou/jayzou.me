@@ -18,6 +18,7 @@ export function encodeView(v: View) {
 }
 
 export function decodeView(hash: string): View | undefined {
+  if (hash === '#stream-bytes') return { ...initialView, experiment: { ...defaults, tick: 4, split: 'demo', incremental: true } }
   const target = streamNodes.find(n => hash === '#' + n.anchor)
   if (target) return selectNode(initialView, target.id)
   if (!hash.startsWith('#streaming=') || hash.length > 160) return

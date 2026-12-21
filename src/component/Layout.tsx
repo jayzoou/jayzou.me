@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
 import { sharePrefix, ExploreActive, ExploreEntry, type Destination, type ExploreRequest } from '../lib/explore/entry'
@@ -14,29 +14,57 @@ const Layout = () => {
   const assistant = normalizeRoute(pathname) === normalizeRoute(askPath)
   const [request, setRequest] = useState<ExploreRequest>()
   const [activity, setActivity] = useState<GuideActivity>('idle')
+  const inside = normalizeRoute(pathname) === '/inside'
+  const local = useRef<{ origin: string; panel: ExploreRequest } | undefined>(undefined)
   const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => {
+    if (inside && !request) {
+      // A local panel owns one Back step. Keep its DOM trigger out of history.state.
+      local.current = { origin: key, panel: { trigger, destination, intent } }
+      void navigate({ pathname, search, hash }, { state: { ...state, insidePanel: key }, preventScrollReset: true })
+      return
+    }
     setRequest(previous => destination
       ? { trigger, destination, sequence: (previous?.sequence ?? 0) + 1 }
       : { trigger, intent, link: previous?.link, sequence: previous?.sequence })
-  }, [])
+  }, [inside, request, key, navigate, pathname, search, hash, state])
   useEffect(() => {
+    const visit = local.current
+    if (inside && visit) {
+      if (state?.insidePanel === visit.origin) {
+        setRequest(visit.panel)
+        return
+      }
+      if (key === visit.origin) {
+        setRequest(undefined)
+        visit.panel.trigger?.focus({ preventScroll: true })
+        return
+      }
+    }
+    if (visit && !visit.panel.trigger?.isConnected) local.current = undefined
+    const insideHint = typeof state?.insideHint === 'string' ? state.insideHint : undefined
     const reply = hash === sharePrefix + 'reply' || hash === sharePrefix + 'reply-demo'
     if (pathname === '/' && reply) {
       // Preserve existing links to the reply inspector after moving the composer.
       void navigate({ pathname: askPath, hash, search }, { replace: true, state })
     } else if (assistant && reply) {
-      setRequest({ intent: 'trace', sequence: 0 })
+      setRequest({ intent: 'trace', sequence: 0, insideHint })
+    } else if (hash === sharePrefix + 'highlight' && getArticleEntry(pathname)?.article.status === 'published') {
+      setRequest({ intent: 'article', sequence: 0, highlight: normalizeRoute(pathname), insideHint })
     } else if (hash === sharePrefix + 'article' && getArticleEntry(pathname)?.article.status === 'published') {
       setRequest({ intent: 'article', sequence: 0 })
     } else if (hash.startsWith(sharePrefix)) setRequest({ link: { hash, path: pathname, key } })
-    else if (!assistant) setRequest(previous => previous?.intent === 'trace' && !previous.trigger ? undefined : previous)
-  }, [hash, pathname, key, assistant, navigate, search, state])
+    else if (!assistant) setRequest(previous => previous?.highlight || previous?.insideHint || (previous?.intent === 'trace' && !previous.trigger) ? undefined : previous)
+  }, [inside, hash, pathname, key, assistant, navigate, search, state])
   const exit = useCallback(() => {
+    if ((inside && local.current && state?.insidePanel === local.current.origin) || (request?.insideHint && state?.insideHint && hash.startsWith(sharePrefix))) {
+      void navigate(-1)
+      return
+    }
     const trigger = request?.trigger
     setRequest(undefined)
     if (hash.startsWith(sharePrefix)) void navigate({ pathname, search, hash: '' }, { replace: true, state, preventScrollReset: true })
     if (trigger?.isConnected) trigger.focus({ preventScroll: true })
-  }, [request, hash, pathname, search, navigate, state])
+  }, [inside, request, hash, pathname, search, navigate, state])
   const navigation = useNavigation()
   const destination = navigation.location?.pathname
   const loadingPath = destination && normalizeRoute(destination) !== normalizeRoute(pathname) ? destination : undefined

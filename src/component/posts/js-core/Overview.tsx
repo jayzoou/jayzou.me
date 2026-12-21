@@ -115,7 +115,7 @@ export function CodeMap({ children }: { children: ReactNode }) {
   const [source, show] = useState(false)
   const reading = useContext(lessonMode) === 'read'
   return <>
-    <section className="js-box" aria-label="读懂点赞代码" data-knowledge-exclude="" hidden={reading}>
+    <section id="like-code" data-lab-anchor="" className="js-box" aria-label="读懂点赞代码" data-knowledge-exclude="" hidden={reading}>
       <div className="js-between">
         <small>{source ? '可复制的示例代码' : '点带颜色的代码，看看它在做什么。'}</small>
         <button aria-pressed={source} onClick={() => show(!source)}>{source ? '回到点读' : '查看源码'}</button>

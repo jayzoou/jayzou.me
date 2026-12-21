@@ -12,19 +12,23 @@ export const publishedGroups = categories.map(category => ({
   rows: category.articles.filter(article => article.status === 'published').map(article => ({ article, category })),
 })).filter(group => group.rows.length)
 
-export function useArticleFilters() {
-  const ready = useHydrated()
-  const [params, setParams] = useSearchParams()
-  const query = ready ? params.get('q') ?? '' : ''
-  const categoryId = ready ? params.get('category') : null
+export function articleMatcher(query: string) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-  function matches({ article, category }: ArticleRow) {
+  return ({ article, category }: ArticleRow) => {
     const text = [category.label, article.title, article.description, ...(article.searchTerms ?? []),
       article.featured?.summary, article.experiment?.method, article.experiment?.condition]
       .join(' ').toLowerCase()
     return terms.every(term => text.includes(term))
   }
+}
+
+export function useArticleFilters() {
+  const ready = useHydrated()
+  const [params, setParams] = useSearchParams()
+  const query = ready ? params.get('q') ?? '' : ''
+  const categoryId = ready ? params.get('category') : null
+  const matches = articleMatcher(query)
 
   function change(name: string, value: string) {
     // A second tap or keystroke can arrive before the router commits the previous render.

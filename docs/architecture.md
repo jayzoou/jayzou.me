@@ -182,6 +182,35 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 [旧地址映射](../scripts/grammar-redirects.ts)在开发时由 Vite 转发，静态站点在生成正文后输出带 noindex、canonical 和跳转目标的兼容页。旧地址不在内容目录中。更改章节时一并检查跳转、学习路线、检索证据和页尾回看链接。构建后运行 `npm run test:e2e -- grammar.spec.ts` 检查交互与书签。
 
+## 本站幕后
+
+[本站幕后](../pages/inside/Index.mdx)是独立页，元数据在 `standalonePages`。文章节选使用同一段 createCounter 和现有 MDX 编译管线，SidePages 输出技术全景、默认预览和全部 96 问。关闭脚本仍可逐组展开原生 details、查看源码。
+
+[首页工作台](../src/component/HomeActivity.tsx)和探索列表共用 [InsideLink](../src/component/InsideLink.tsx)，只提供页面链接，不在入口处加载问题库。首页链接位于动态折叠区外。悬停或键盘聚焦期间暂停摸头、喂鱼提示，转头只改变本地姿势，正在播放的互动优先。探索列表在首页、文章、技能、问答页分别定位到技术全景、`highlight`、`curves`、`stream`，在本站幕后自身隐藏该入口。项目页和助手概览卡也可进入。
+
+- [技术全景](../src/component/inside/Panorama.tsx)从 [techMap.ts](../src/component/inside/techMap.ts) 读取四组技术及两条演示的步骤。进入单项体验用 `?tech=highlight`，分步演示用 `?journey=article&step=5` 或 `?journey=answer&step=3`。切换步骤替换当前历史记录，进入示例后可从顶部继续演示。[SiteFlow](../src/component/inside/SiteFlow.tsx) 在全景和问答第一步复用网页与知识库分支，`?recap=1` 回顾搭建顺序。技术的运行环境和选型说明、每一步的当前环境也由 techMap 维护。手机可按功能或运行环境定位技术，跨环境的技术可在两处找到。全景按发布、访问、提问三个时刻播放，演示中用方向标记静态网页、API 请求和 SSE 回复。章节提取动画回放构建过程，不在提问时重新读网页。
+- [全景状态](../src/component/inside/useSiteFlow.ts)按发布、阅读、提问定义分步序列。点击全景中的技术名会暂停并定位到主序列的对应时刻。附加技术复用已有环节，按环境选择时区分 React 的静态渲染和水合，以及 SSE、AI SDK 的两端。播放进度的动画结束事件推进游标，图中的产物、技术列表和说明由同一环节派生。暂停、打开[示例数据](../src/component/inside/PacketSheet.tsx)、技术目录、探索或切到后台时冻结播放。手机只保留阶段技术和目录入口，手动步进与减少动画模式都能查看静态结果。
+- [对比实验](../src/component/inside/ComparisonLab.tsx)复用全景的环节和原稿。SidePages 示例比较初始 HTML 与 JS 接管后的状态，点赞只在两张示例卡内有效。SSE 对照共用一份文本和四步本地时钟，查看数据或切到后台时暂停。BM25 在[三个节选](../src/component/inside/rankExamples.ts)中用相邻汉字对标题和摘录做简化排名，改稿时只引用当前稿件。示例回复预先编写，分数不代表服务端全站索引的结果。查看原文后返回同一历史记录会恢复问题与模型开关。[本次提问](../src/component/inside/useEvidence.ts)按原稿版本保存问题和千问开关。BM25 详情按实际参与评分的字对合并高亮。切到 SSE、全景、数据详情和故障验证时复用同一个命中章节。开启千问时传输示例讲解，关闭时传输原文摘录。全景可原地恢复千问。改稿后默认使用新稿，独立的临时故障仍随实验退出清除。
+- [关掉试试](../src/component/inside/CapabilityLab.tsx)在原位切换操作区，[FlowDiagram](../src/component/inside/FlowDiagram.tsx)保留三个环境和数据路径。从阶段总览进入时提示建议。从具体技术进入会直接关闭对应能力，退出回到原来的暂停位置。两种入口都由读者手动执行验证操作。手动验证后恢复时保留原稿和本地点赞快照，重新发布、点赞或重发同一问题后才能对照前后。切换对比只改变展示，退出时丢弃故障、对照快照和未发布标题，已发布标题和本地点赞沿用本次演示的内存快照。
+- [原稿编辑](../src/component/inside/Manuscript.tsx)只接受纯文本标题和一句正文。确认后留在该次演示的内存快照中，地址栏和路由状态不带正文。HTML 预览转义输入，固定代码仍在构建期高亮。改稿新增本地问答选项，与本站已发布的三组样本分开。查看资料可对照简化 HTML 和提取示意，不执行用户输入，不发送模型请求。
+- [文章演示](../src/component/inside/ArticlePreview.tsx)复用 MDX 编译好的高亮代码和 createCounter。静态阶段拦住示意点赞，接管后再更新计数。请求时序为示意。[问答演示](../src/component/inside/AnswerPreview.tsx)使用检索测试核验的三个问题和原文节选，回复、模型不可用与 SSE 分段均在本地演示，网址只存预设选项。演示内切换步骤和往返示例时，通过路由状态里的 `insideVisit` 复用 `useTrial` 的本地快照。重看时另起一次记录，仅带入已确认的原稿。分段播放尊重减少动态效果的设置，打开探索暂停，离开步骤清理定时器。
+- [scenes.ts](../src/component/inside/scenes.ts) 把选区关联到 [inventory.ts](../src/component/inside/inventory.ts) 的问题 id。每条问题保留稳定编号与分享地址，按用途归入八组。一个问题可以关联多个部位，例如文章日期与项目事件。用 `?spot=highlight` 定位示例，`?item=highlight#parts` 直达问题，`?q=Shiki` 恢复搜索。接管完成前只用静态默认值。原来的 `?part=stream#lab` 与 `?part=react#machine` 仍可直接进入按需加载的实验和博客机。
+- [Scene](../src/component/inside/Scene.tsx) 用 ResizeObserver 保持一条标注线的位置。窄屏改用上下排版。[Reading](../src/component/inside/Reading.tsx) 通过 MDXProvider 注入演示用的 pre，复用站内代码样式。看 HTML 时读取已编译节点的标签文本。复制仅预览，不写剪贴板。真实文章仍由 CodeBlock 处理。点赞复用原文计数器。
+- [首页、问答与构建示例](../src/component/inside/Samples.tsx) 复用签名、CatFace、lookAt 和 DeskCat。动态列表、工作状态、对话增量与发布文件名为本地示意，不订阅线上状态或调用聊天接口。点回放后才启动计时器，离开目标或打开探索时停止或暂停。
+- [Inside](../src/component/inside/Inside.tsx) 按 `chapters` 组织五个栏目和 16 个示例。每页只突出一处，另列同页的其他操作。68 个选区对应 67 个问题。扩展示例各自按需加载，不在默认阅读示例中加载编译器、图表引擎或沙箱。
+- [找文章](../src/component/inside/Catalog.tsx) 与文章索引共用已发布目录、搜索匹配和页面元数据，筛选条件只在打开索引时带过去。[图表与公式](../src/component/inside/Figures.tsx) 与[算法回放](../src/component/inside/Algorithm.tsx) 共享二分查找的例子，两个小型 MDX 片段复用编译期 KaTeX 和 Shiki。表格、Mermaid、图片预览和播放器复用原文组件或 Hook。
+- [动手写](../src/component/inside/Editor.tsx) 在手动运行时才启动教程的 TypeScript Worker 和隔离的 iframe，草稿只存在于示例组件内。[拆开看看](../src/component/inside/Inspect.tsx) 在局部面板中复用转头计算、真实源码与分享校验。[回复实录](../src/component/inside/Trace.tsx) 读取已有公开样本，不访问用户对话。[发布检查](../src/component/inside/Checks.tsx) 使用示意数据及本站的共享脚本预算，不触发真实发布。
+- [技能与项目](../src/component/inside/Connections.tsx) 复用技能图谱连线、在用工具关联和项目截图预览。[长文阅读](../src/component/inside/Layout.tsx) 用原文两张插图和容器查询演示排版，手动控制图片是否可见，不修改网络条件。
+- [一次点击](../src/component/inside/Cart.tsx) 在独立容器挂载 Vue，比较写入时和 nextTick 后的 DOM，用 MutationObserver 观察同一数量节点。卸载时断开观察并清理实例。算法全景通过 Portal 打开原生 dialog，选择步骤时暂停播放，关闭后归还焦点。
+- [写消息](../src/component/inside/Compose.tsx) 复用 useComposer、StreamingMarkdown 和 CodeBlock。只播放固定片段，停止会取消计时，输入不出页面。代码块的复制按钮与真实回复一样会写剪贴板。[打开网页](../src/component/inside/Loading.tsx) 以示意图比较加载顺序，点击核对时才读取并校验 /posts/js_core/article-trace.json，开发环境单独标记上次构建的 HTML。
+- [技术索引](../src/component/inside/PartsIndex.tsx) 在展开的问题里显示一个操作提示。余下 29 问中，17 问直达原文，5 问打开探索面板，4 问进入站内功能，3 问链接到具体架构章节。入口与提示就近维护在问题的 `target`，原文链接随静态 HTML 输出，构建检查目标锚点。见[逐项取舍](./inside-scenes.md#原文实验和拆开看看)。
+- [示例讲解](../src/component/inside/Scene.tsx) 和技术索引共用 [TryIt](../src/component/inside/TryIt.tsx)。选区的 `next` 只填问题 id 和当前动作，`nextSteps` 按问题去重，优先显示当前动作。展开后才渲染同页中操作相关的入口。原文实验的提示只通过路由状态传递，直接访问原文章节保留默认工具栏。转头和连线示例用 `experiment` 目的地把当前参数传给探索面板，沿用分享链接的实验副本初始化逻辑。面板修改不写回示例。从幕后页打开本地面板时增加一条同地址的浏览记录，返回时先关闭面板并归还焦点。
+- [全景教程](../src/component/panorama/PanoramaLesson.tsx) 的 `#lab-路径名` 只选择已有实验路径，例子有 `#lab-mcp` 和 `#lab-speed`。章节锚点前加 `?view=code` 可展开该节点默认步骤的源码并定位到代码区。链接不写入阅读偏好，原有分享快照仍按自身参数还原。普通章节保留节点讲解。首页示例和技术索引都不导入教程播放器。
+- [Workbench](../src/component/inside/Workbench.tsx) 复用文章的计数器，静态 HTML 对照只切换局部样本。构建记录按点击加载并校验，缺失时保留原文。下载量来自[历史实测](./assettally.md)。提问摘录放在 [evidence.ts](../src/component/inside/evidence.ts)，`test:retrieval` 会核验实际首条命中。
+- 五件零件的装配状态由 Workbench 持有，切换部件保留计数和选项。[assembly.ts](../src/component/inside/assembly.ts) 统一管理 SVG 坐标、按钮位置和吸附范围。[useAssemblyDrag](../src/component/inside/useAssemblyDrag.ts) 用 Pointer Events 捕获拖动，移动时只预览，松手才提交。取消、失焦或放错槽都保留原状态。按钮和拖放共用拆装逻辑。[小屏幕](../src/component/inside/Screen.tsx) 模拟局部功能，拔卡不会移除已发布的页面、卸载本站 React 或请求模型。
+- [Reply](../src/component/inside/Reply.tsx) 区分固定教学事件与 [publicReply](../src/lib/ai/publicReply.ts) 的站内直达实录。播放中打开探索会暂停。Vue 在插入后动态导入，卸载时销毁实例。训练复用 AI 教程的 Worker，离开后终止。展示页不用聊天接口。
+- `npm run test:checks` 核对源码文件、编号、文章和摘录。构建后运行 `npm run test:e2e -- inside.spec.ts`，覆盖机盖、鼠标和触屏拖放、取消、键盘装配、计数、来源、索引、回放、Vue、训练、无脚本阅读和窄屏访问。
+
 ## 拆开看看
 
 ### 入口与生命周期

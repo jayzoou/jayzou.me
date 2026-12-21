@@ -8,7 +8,8 @@
   background: var(--color-mark); color: var(--color-brand); font-weight: 600;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.prose :is(h1, h2, h3) { scroll-margin-top: var(--article-anchor-offset, 1rem); }
+.prose span[data-lab-anchor] { display: block; }
+.prose :is(h1, h2, h3, [data-lab-anchor]) { scroll-margin-top: var(--article-anchor-offset, 1rem); }
 .prose :is(h1, h2, h3):target { border-radius: var(--radius-sm); animation: anchor-highlight 900ms ease-out both; }
 @keyframes anchor-highlight {
   from { background-color: var(--color-press); box-shadow: 0 0 0 .25rem var(--color-press); }

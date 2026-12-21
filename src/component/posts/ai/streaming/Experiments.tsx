@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ArrowRight, Check, ChevronRight, CircleStop, Unplug } from 'lucide-react'
 import { conversation, followUp, greeting, playback, timing } from '../../../../../shared/ai/streamLab'
 import { defaults, type StreamExperiment } from '../../../../../shared/ai/streamState'
@@ -15,6 +17,11 @@ const branches = {
 const visible = (s: string) => s ? JSON.stringify(s).slice(1, -1) : '—'
 
 function Replay({ view, change, inspect }: Props) {
+  const bytes = useRef<HTMLDetailsElement>(null)
+  const { hash } = useLocation()
+  useLayoutEffect(() => {
+    if (hash === '#stream-bytes' && bytes.current) bytes.current.open = true
+  }, [hash])
   const e = view.experiment
   const { moments, tick, moment: m, committed, status, messages, stopped } = playback(e)
   const seek = (i: number) => change({ ...e, tick: i, end: 'pending', phase: 0 })
@@ -62,7 +69,7 @@ function Replay({ view, change, inspect }: Props) {
       <button onClick={() => change({ ...e, ...resetSplit, tick: 7 })}>只收到「你好」</button>
       <button onClick={() => change({ ...e, ...resetSplit, tick: defaults.tick })}>已收到「你好青梧」</button>
       <small>选一个时刻，再试试上方的停止或断流。</small>
-    </div> : <details className={styles.more}>
+    </div> : <details ref={bytes} id="stream-bytes" data-lab-anchor="" className={styles.more}>
       <summary><ChevronRight size={16}/>拆开字节流 · {splits.find(([id]) => id === e.split)?.[1]} · {m.title}</summary>
       <div className={styles.controls}>
         {splits.map(([id, label]) => <button aria-pressed={id === e.split} key={id}

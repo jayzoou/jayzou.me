@@ -337,6 +337,7 @@ const standalonePages: Record<string, { title: string; description: string }> = 
   '/': { title: 'Jay Zou', description: 'Jay Zou 的前端、算法和 AI 学习笔记。读精选文章，动手做实验，或问阿橘。' },
   '/posts': { title: '全部文章 · Jay Zou', description: '浏览 Jay Zou 的前端开发、AI 应用、算法和英语学习笔记，按分类或关键词查找文章与交互实验。' },
   '/ask': { title: '问阿橘 · Jay Zou', description: '向 Jay 的数字助手阿橘提问，找文章、规划学习路线，或了解这个网站的实现。' },
+  '/inside': { title: '这个博客是怎么做的？ · 本站幕后 · Jay Zou', description: '从技术全景看 MDX、React、SidePages 和 AssetTally 如何协作。跟着一篇文章从原稿走到网页，再看阿橘怎样检索原文、用千问讲解并流式回答。附 96 个问题和对应源码。' },
   '/projects': { title: '项目 · Jay Zou', description: 'Jay Zou 的前端与 AI 项目。查看 WebProbe 发布检查流程，体验句间的英文批注，了解 SidePages 如何为本站生成静态页。' },
   '/uses': { title: '在用 · Jay Zou', description: '我日常使用的 AI 工具、开发环境、开源项目和软件，以及 Codex 工作约定与 VS Code 配置。' },
   '/skills': { title: '技能图谱 · Jay Zou', description: '探索 Jay Zou 的前端、后端、AI 与算法实践，沿图谱打开对应的博客专题。' },

@@ -1,0 +1,125 @@
+.body {
+  padding: clamp(19px, 2.45cqw, 28px) var(--inset);
+  min-width: 0;
+  font-size: clamp(15px, 1.55cqw, 17px);
+}
+.body h2 { margin-top: 0; }
+.body :where(small, output), .row, .run, .tail { font-size: 13px; color: var(--color-muted); }
+.body [data-pin], .save { border-radius: 8px; }
+.body :is(input, select, textarea) { color: var(--color-bright); font: inherit; min-width: 0; background: transparent; }
+.body [type=range] { accent-color: var(--pen); cursor: pointer; margin: 0; min-height: 36px; }
+.body button:disabled { opacity: .6; }
+.body svg { flex: none; }
+.row, .run, .tail, .gate, .timeline label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.body :is(.strip, .task), .list button, .player button, .run button, .tail button, button.save {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 5px 10px; border-radius: 8px;
+}
+.body :is(.strip, .task), .list button {
+  width: 100%; text-align: left; padding: 10px 12px; font-size: 15px; min-height: 50px;
+}
+.strip small, .strip svg:last-child, .list svg:last-child, .task small { margin-left: auto; flex: none; }
+.body .strip { margin-top: 9px; background: var(--color-surface); }
+.body .strip svg:first-child, .body .list [aria-pressed=true], .targets [aria-pressed=true], .tail button, .body a { color: var(--color-brand); }
+.body .strip + .strip, .body .task + .task { margin-top: 7px; }
+.body :is(.strip,.task):hover, .list button:hover, .player button:enabled:hover, .tail button:hover, .body .frame > button:hover { background: var(--color-raised); }
+@media (hover: hover) {
+  .body [data-selected=false]:hover { box-shadow: 0 0 0 1px #ffac6780; }
+}
+
+/* 文章索引 */
+.search { display: flex; align-items: center; gap: 10px; padding-inline: 15px; background: var(--color-surface); color: var(--color-muted); }
+.search input { min-height: 48px; border: none; width: 100%; }
+.body .row { padding: 3px 10px; margin: 14px 0; }
+.row select { max-width: 57%; height: 38px; cursor: pointer; font-size: 15px; border: 0; }
+.list button { min-height: 55px; }
+.list button + button { border-top: 1px solid var(--color-border); border-radius: 0; }
+.body .metadata { margin-top: 20px; width: 100%; display: grid; gap: 4px; text-align: left; padding: 13px; background: var(--color-surface); }
+.metadata strong { font-size: 15px; }
+.metadata code, .task code, .snippet { display: block; color: var(--color-muted); font: 13px/1.6 var(--font-code); }
+
+/* 图文与表格 */
+.body .formula, .diagram button { display: grid; place-items: center; min-height: 70px; width: 100%; margin-block: 19px; padding: 8px; }
+.formula code, .diagram code { font: 13px/1.65 var(--font-code); text-align: left; white-space: pre-wrap; }
+.table { padding: 4px; margin-top: 29px; cursor: pointer; }
+.table :global(.article-table) { margin: 0; }
+.table table { min-width: 770px; border-collapse: collapse; font-size: 14px; }
+.table :is(th,td) { padding: 7px; text-align: center; }
+.table th { border-bottom: 1px solid var(--line); color: var(--color-muted); font-weight: 500; }
+.table :is(th,td):nth-child(6) { color: var(--color-brand); background: var(--wash); }
+.diagram button { position: relative; min-height: 86px; margin-bottom: 6px; }
+.diagram span:global(.mermaid) { width: 100%; }
+.diagram span[aria-hidden=true] { visibility: hidden; position: absolute; }
+.diagram svg { width: min(100%, 360px); height: auto; display: block; margin: auto; }
+.tail button:first-child { color: var(--color-muted); }
+
+/* 动手写 */
+button.save { font-size: 13px; }
+.editor, .frame { background: var(--color-code-bg); border: 1px solid var(--color-border); overflow: hidden; }
+.editor > div, .body .frame > button { display: block; background: var(--color-surface); color: var(--color-muted); font: 13px/1.5 var(--font-code); width: 100%; padding: 9px 14px; text-align: left; }
+.body .editor textarea { display: block; width: 100%; border: 0; padding: 11px 14px; resize: vertical; height: 15.6em; min-height: 8em; font: 14px/1.65 var(--font-code); white-space: pre; overflow: auto; outline-offset: -3px; }
+.run { margin-block: 12px; }
+.body .run button { background: var(--color-brand); color: var(--color-bg); font-size: 15px; padding-inline: 17px; font-weight: 600; }
+.body .error { color: #ffac94; font-size: 14px; margin-bottom: 12px; }
+.frame iframe { display: block; width: 100%; border: none; height: 110px; resize: vertical; overflow: auto; }
+
+/* 二分查找 */
+.prices { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: 4px; margin-block: 22px 12px; }
+.prices span { display: grid; place-items: center; background: var(--color-raised); border-radius: 6px; height: 48px; font: 15px var(--font-code); }
+.prices [data-out=true] { opacity: .42; }
+.prices [data-mid=true] { color: var(--color-bg); background: var(--color-brand); font-weight: 700; }
+.player { display: flex; justify-content: space-between; margin-block: 15px 20px; font-size: 14px; padding: 3px; }
+.body .source { margin: 0; }
+.body .source[data-narrow=true] { width: min(100%, 215px); }
+.source pre { cursor: pointer; }
+.source pre code { min-width: max-content; }
+.source button { margin-left: auto; padding: 0 10px; min-height: 36px; }
+.source[data-line="3"] :global(.line):nth-child(3), .source[data-line="5"] :global(.line):nth-child(5) { display: inline-block; width: 100%; background: #ff995429; box-shadow: -3px 0 var(--pen); }
+
+/* 拆开看看 */
+.targets { display: flex; align-items: center; justify-content: space-between; font-size: 14px; gap: 6px; padding: 5px 10px; color: var(--color-muted); }
+.targets button { display: flex; gap: 6px; align-items: center; min-height: 36px; }
+.targets b { display: grid; place-items: center; border-radius: 50%; border: 1px solid; width: 26px; height: 26px; font: 13px var(--font-code); }
+.panel, .timeline { background: var(--color-surface); padding: 16px; margin: 17px 0; }
+.faces { display: flex; align-items: center; justify-content: space-around; gap: 8px; text-align: center; margin-block: 10px 17px; font-size: 14px; }
+.faces svg { display: block; margin: auto auto 7px; }
+.slider { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.slider input { flex: 1; }
+.slider output { min-width: 3ch; color: var(--color-brand); }
+.body .snippet, .body .open { display: block; padding: 12px 8px; font-size: 14px; }
+
+/* 问答实录 */
+.body .bubble { display: block; width: fit-content; margin-left: auto; background: var(--color-chat-bubble); padding: 10px 16px; border-radius: 16px 16px 6px 16px; }
+.body .message { width: 100%; min-height: calc(3.6em + 48px); margin-top: 10px; padding: 10px; line-height: 1.8; text-align: left; }
+.message small { display: block; margin-bottom: 4px; color: var(--color-brand); }
+.excerpt { padding: 10px; font-size: 14px; }
+.body .timeline { margin-bottom: 0; padding-bottom: 5px; }
+.timeline label { flex-wrap: wrap; font-size: 14px; row-gap: 1px; }
+.timeline output { color: var(--color-brand); }
+.timeline input { width: 100%; }
+.timeline > div { display: flex; justify-content: space-between; }
+.timeline button { color: var(--color-muted); font-size: 13px; min-height: 34px; }
+.timeline [aria-pressed=true] { color: var(--color-brand); }
+
+/* 发布演练 */
+.gate { padding: 3px 10px 16px; margin-bottom: 15px; border-bottom: 1px solid var(--line); }
+.gate strong { font-size: 21px; }
+.gate span { font: 14px var(--font-code); }
+.body .task { gap: 12px; min-height: 72px; }
+.task code { margin-top: 3px; }
+.gate[data-ok=true] strong, .task[data-ok=true] svg { color: var(--color-success); }
+.gate[data-ok=false] strong, .task[data-ok=false] :is(code,svg,small) { color: #ffac94; }
+@container (width < 500px) {
+  .body { padding-inline: 14px; font-size: 14px; }
+  .body .strip, .body .task, .list button { font-size: 14px; padding-inline: 6px; gap: 6px; }
+  .body :is(small,output), .row, .task code, .metadata code, .timeline button, .slider, .tail button { font-size: 12px; }
+  .body .panel, .body .timeline { padding: 9px; }
+  .targets { padding: 0 4px; font-size: 12px; }
+  .targets b { width: 22px; height: 22px; font-size: 11px; }
+  .body .editor textarea { font-size: 13px; }
+  .prices { gap: 2px; }
+  .prices span { font-size: clamp(11px, 3.5cqw, 14px); height: 36px; }
+  .player button { font-size: 13px; padding-inline: 3px; gap: 3px; }
+  .body .row { padding-inline: 4px; }
+  .row select { max-width: 45%; font-size: 14px; }
+  .formula code { font-size: 12px; }
+}

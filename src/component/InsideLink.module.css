@@ -1,0 +1,41 @@
+.inline, .summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: var(--control-height);
+  font-size: var(--text-lab);
+  font-weight: 550;
+  line-height: 1.5;
+  color: var(--color-text);
+  transition: color var(--motion-tap);
+}
+.inline {
+  margin-top: var(--space-xs);
+  border-radius: var(--radius-sm);
+}
+.summary {
+  width: 100%;
+  padding: var(--space-sm);
+  background: var(--color-mark);
+  border-radius: var(--radius);
+}
+.summary small { display: block; margin-top: .125rem; font-weight: 400; }
+.summary svg { margin-left: auto; }
+.inline svg, .summary svg { flex: none; color: var(--color-brand); transition: translate var(--motion-panel); }
+.mark {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  padding-inline: 3px;
+  transform: skewX(-25deg);
+}
+.mark i { width: 3px; height: 12px; background: #ff9954; transition: opacity .2s, translate .2s; }
+.mark i:nth-child(2) { opacity: .72; transition-delay: 45ms; }
+.mark i:nth-child(3) { opacity: .45; transition-delay: 90ms; }
+.inline:is(:hover, :focus-visible) { color: var(--color-brand); }
+.summary:is(:hover, :focus-visible) { background: var(--color-press); }
+:is(.inline, .summary):is(:hover, :focus-visible, :active) .mark i { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.inline, .summary):is(:hover, :focus-visible, :active) svg { translate: 3px; }
+  :is(.inline, .summary):is(:hover, :focus-visible, :active) .mark i { translate: 0 -2px; }
+}

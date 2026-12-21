@@ -1,0 +1,134 @@
+.timeline { scroll-margin-top: 62px; }
+.controls { margin-bottom: 15px; }
+.packet small { color: var(--gold); }
+.packet pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; padding: 14px;
+  color: var(--mint); font: 13px/1.6 var(--font-code); border-radius: 10px; background: #161615;
+}
+.packet p { font-size: 14px; }
+.flow {
+  --mint: var(--color-success);
+  border-radius: 18px; border: 1px solid #514c42;
+  background: radial-gradient(ellipse at top, #ffa5580b, transparent 55%), var(--paper);
+  box-shadow: 0 20px 50px -25px #000a, inset 0 1px #fff1;
+  padding: 12px 4% 14px;
+}
+.phases { display: grid; grid-template-columns: repeat(3, 1fr) 66px; align-items: center; background: #181816; border-radius: 11px; padding: 3px; }
+.phases button, .flow footer button {
+  min-height: 44px; display: flex; align-items: center; gap: 6px; justify-content: center; color: var(--color-muted); font-size: 14px;
+}
+.phases [aria-pressed=true] { color: var(--gold); background: #3b3329; border-radius: 8px; font-weight: 550; box-shadow: inset 0 0 0 1px #ffb5671f; }
+.phases button:last-child { color: var(--gold); font-size: 12px; gap: 3px; }
+.phases small { font: 11px var(--font-code); opacity: .76; }
+@container (width < 995px) {
+  .phases { grid-template-columns: repeat(3, 1fr) 53px; }
+  .phases small { display: none; }
+}
+.timeline[data-paused=true] { --flow-play: paused; }
+/* A picked technology runs one illustration while the tour clock stays paused. */
+.timeline[data-preview] { --flow-play: running; }
+.timeline[data-preview] .clock { animation-play-state: paused; }
+.phases button { position: relative; }
+.controls { position: relative; }
+.ticks { display: flex; gap: 3px; position: absolute; inset: auto 10% 0; }
+.ticks i { flex: 1; height: 2px; border-radius: 4px; background: #ffffff22; }
+.ticks [data-complete=true] { background: var(--gold); }
+.clock {
+  --interval: 2.8s;
+  position: absolute; height: 1px; inset: auto 5px -2px; background: var(--gold); transform-origin: left;
+  animation: elapsed var(--interval) linear both; animation-play-state: var(--flow-play,running);
+}
+.clock[data-fast=true] { --interval: .86s; }
+@keyframes elapsed { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The invisible cue clock also lets readers step without decorative motion. */
+@media (prefers-reduced-motion: reduce) {
+  .clock { opacity: 0; animation-duration: var(--interval) !important; }
+  .clock[data-fast=true] { --interval: .01s; }
+}
+.flow > header, .flow footer a, .flow > header a, .flow li a, .flow footer,
+.fork b, .source, .browser, .browser span { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.narration { display: flex; align-items: center; gap: 4px; min-height: 49px; margin: 10px 0; }
+.narration button {
+  display: grid; place-items: center; width: 38px; flex: none; min-height: 44px; border-radius: 8px;
+  color: var(--gold); background: #ffffff05;
+}
+.narration button:hover { background: var(--wash); }
+.flow .caption { flex: 1; font-size: 14px; line-height: 1.6; padding: 0 2%; text-wrap: pretty; }
+.caption strong { color: var(--gold); font-weight: 600; }
+.flow footer, .flow > header { border-top: 1px solid var(--edge); padding: 10px 2% 0; justify-content: space-between; }
+.flow footer a, .flow > header a { min-height: 44px; font-size: 14px; }
+.flow footer :is(a:first-child,.demo) { padding-inline: 14px; background: var(--gold); color: #291d12; font-weight: 600; border-radius: 9px; }
+.flow > header { border: none; padding-top: 0; }
+.flow .summary { padding-inline: 2%; font-size: 14px; color: var(--gold); }
+.flow h2 { font-size: 20px; }
+.flow ol { padding: 0; margin: 10px 0 0; list-style: none; }
+.flow li a { gap: 12px; width: 100%; border-top: 1px solid var(--edge); padding: 12px 2%; }
+.flow li div { flex: 1; }
+.flow li b { color: var(--color-bright); font-size: 15px; }
+.flow li span { color: var(--gold); font: 13px var(--font-code); }
+.flow li p { margin-top: 3px; color: var(--color-muted); font-size: 14px; line-height: 1.5; }
+.print, .extraction { display: none; }
+.recap { margin-block: 12px; }
+.fork { --mint: var(--color-success); display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); position: relative; }
+.source { grid-column: 1/-1; font-size: 14px; font-weight: 600; color: var(--color-bright); }
+.source svg { color: var(--gold); flex: none; }
+.split { grid-column: 1/-1; height: 22px; margin: 2px auto 6px; width: 81%; }
+.split path { fill: none; stroke: var(--gold); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.split path + path { stroke: var(--mint); }
+.fork button { text-align: center; min-width: 0; }
+.fork button b { text-decoration: underline; text-underline-offset: 4px; font-size: 12px; font-weight: 500; }
+.fork .reader { color: var(--gold); }
+.fork .service { color: var(--mint); }
+.browser, .library { height: 44px; margin: 0 auto 4px; width: 80%; max-width: 165px; border: 1px solid #82633f; border-radius: 9px; font-size: 12px; background: #28251f; }
+.browser span { gap: 2px; }
+.browser span + span svg:first-child { filter: grayscale(1); }
+.library {
+  text-align: left; padding: 4px 10%; border-color: #527765; background: #1d2b25; font-size: 11px;
+  box-shadow: 3px -3px #263b31,4px -4px #50725d,7px -7px #25332b,8px -8px #405d50;
+}
+.library i { display: block; height: 3px; margin-top: 3px; background: #77bb9870; border-radius: 3px; }
+.library i:last-child { width: 55%; }
+.boundary { display: grid; gap: 6px; }
+.boundary p { padding: 10px 12px; border-radius: 10px; background: #171716; }
+.boundary button { color: var(--gold); }
+@media (hover: hover) {
+  .flow a:hover, .flow footer button:hover, .phases button:hover { color: var(--gold); }
+  .fork button:hover > div { border-color: currentColor; }
+  .flow footer :is(a:first-child,.demo):hover { filter: brightness(1.07); color: #291d12; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fork .extraction {
+    display: grid; align-content: center; position: absolute; inset: 0; padding: 5px 10%; border-radius: 10px;
+    background: #222220; border: 1px solid var(--edge); text-align: left; pointer-events: none; overflow: hidden;
+    font-size: 13px; animation: extract 1.55s both; transform-origin: 75% 70%;
+  }
+  .extraction strong, .extraction span { display: block; color: var(--mint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .extraction del { color: var(--color-muted); animation: exclude .45s .5s both; }
+  .fork .service { animation: settle .45s 1.15s backwards; }
+  .fork:focus-within .extraction { display: none; }
+  @keyframes settle { from { opacity: .25; transform: translateY(-4px); } }
+  @keyframes exclude { to { opacity: 0; } }
+  @keyframes extract { 0%,58% { transform: none; opacity: 1; } 100% { transform: scale(.22); opacity: 0; visibility: hidden; } }
+}
+@container (width < 950px) {
+  .flow { padding: 9px 3%; }
+  .controls { margin-bottom: 8px; }
+  .phases button, .flow .caption { font-size: 13px; }
+  .narration { margin: 3px 0 8px; }
+  .flow footer { padding-top: 7px; }
+}
+@container (width < 340px) {
+  .browser span svg:first-child { width: 17px; }
+  .browser { font-size: 11px; }
+  .flow footer button { font-size: 13px; gap: 4px; }
+  .flow footer :is(a:first-child,.demo) { padding-inline: 9px; font-size: 13px; }
+}
+@media (max-height: 650px) {
+  .controls { margin-bottom: 4px; }
+  .flow .caption { line-height: 1.45; }
+  .narration { min-height: 44px; margin: 0 0 4px; }
+}
+@media (scripting: none), print {
+  .print { display: block; }
+  .flow footer, .phases, .narration button { display: none; }
+}

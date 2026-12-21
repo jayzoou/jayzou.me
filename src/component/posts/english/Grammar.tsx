@@ -574,7 +574,7 @@ export function Voice() {
   const [agent, show] = useState(true)
   const [, question, active, aux, activeNote, note] = voices[i]
   return <Example label="主动和被动">
-    <div className={s.perspective}>
+    <div id="voice-switch" data-lab-anchor="" className={s.perspective}>
       <Choices label="朋友问什么" items={[question, '你买的鱼呢？']} value={passive ? 1 : 0} select={n => { swap(n === 1); show(true) }} />
       <Choices label="保留时间信息" items={voices.map(row => row[0])} value={i} select={set} />
     </div>

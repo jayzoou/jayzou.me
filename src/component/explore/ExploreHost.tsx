@@ -17,6 +17,7 @@ import { createExperiment } from '../../lib/explore/experiment'
 import { targets, type Target, type Readings } from '../../lib/explore/targets'
 import { adapters } from './ExperimentView'
 import ExploreOverlay from './ExploreOverlay'
+import InsideLink from '../InsideLink'
 import Playground from './Playground'
 import styles from './Explore.module.css'
 
@@ -111,13 +112,18 @@ function FeaturePanel({ feature, target, folded, mode, setMode, guide, seed }: {
   </>
 }
 
-function FeatureList({ mounted, choose, guide, inspect, article }: { article: () => void; inspect: () => void; guide: () => void; mounted: Target[]; choose: (value: Selection) => void }) {
+function FeatureList({ mounted, choose, guide, inspect, article, close }: { close: () => void; article: () => void; inspect: () => void; guide: () => void; mounted: Target[]; choose: (value: Selection) => void }) {
   const { pathname } = useLocation()
-  const assistant = normalizeRoute(pathname) === normalizeRoute(askPath)
+  const path = normalizeRoute(pathname)
+  const assistant = path === normalizeRoute(askPath)
   const post = getArticle(pathname)
   const topic = Object.values(skillTopics).flat().find(t => t.reference && 'article' in t.reference &&
     normalizeRoute(t.reference.article) === normalizeRoute(pathname) && getSkillDestination(t))
   const here = post?.status === 'published'
+  const inside = assistant ? { to: '/inside/?spot=stream', title: '阿橘是怎么回答问题的？' }
+    : here ? { to: '/inside/?spot=highlight', title: '这样的文章是怎么做的？' }
+    : path === normalizeRoute(skillsPath) ? { to: '/inside/?spot=curves', title: '这张图谱是怎么画的？' }
+    : { to: '/inside/', title: '这个博客是怎么做的？' }
   const chatEntry = <button type="button" className={styles.item} onClick={inspect}>
     <span className={styles.index}>03</span>
     <span><strong>{site.stream.title}</strong><small>流式对话</small>
@@ -133,6 +139,9 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
   return <div className={styles.content + ' ' + styles.directory}>
     <h2>想拆开哪一处？</h2>
     <p>点页面编号或选择下方功能。实验在副本中进行，随时可以恢复。</p>
+    {path !== '/inside' && <InsideLink summary to={inside.to} onClick={event => {
+      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) close()
+    }}>{inside.title}</InsideLink>}
     <button type="button" className={styles.guide} onClick={guide}>
       <Compass size={18} aria-hidden />智能导览 <span>选一条探索路线</span><ChevronRight size={17} aria-hidden />
     </button>
@@ -161,9 +170,12 @@ function FeatureList({ mounted, choose, guide, inspect, article }: { article: ()
 export default function ExploreHost({ onClose, request }: { request: ExploreRequest; onClose: () => void }) {
   const mounted = useSyncExternalStore(targets.subscribe, targets.snapshot)
   const home = useSyncExternalStore(homeChat.subscribe, homeChat.snapshot)
-  const [seed, setSeed] = useState(() => request.link && readShare(request.link.hash, request.link.path))
-  const [notice, setNotice] = useState(request.link ? seed
-    ? '已打开分享副本 · 可以继续调整' : '链接无效或版本不兼容，请重新选择实验。' : '')
+  const [seed, setSeed] = useState(() => request.highlight
+    ? { kind: 'article', path: request.highlight, view: '实验', lab: '代码高亮', highlight: '高亮', outline: '全部', live: false } satisfies Shared<'article'>
+    : request.destination?.kind === 'experiment'
+    ? request.destination.seed : request.link && readShare(request.link.hash, request.link.path))
+  const [notice, setNotice] = useState(request.insideHint ?? (request.link ? seed
+    ? '已打开分享副本 · 可以继续调整' : '链接无效或版本不兼容，请重新选择实验。' : ''))
   const chat = seed && (seed.kind === 'stream' || seed.kind === 'rag' || seed.kind === 'agent') ? seed : undefined
   const [destination] = useState(request.destination)
   const target = destination?.kind === 'observe' ? destination.target : destination
@@ -184,7 +196,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   })
   const [mode, setMode] = useState<Mode>(selection && destination?.kind !== 'observe' ? '实验' : '观察')
   const [folded, fold] = useState(false)
-  const [expanded, expand] = useState(false)
+  const [expanded, expand] = useState(!!request.highlight || !!request.insideHint || destination?.kind === 'experiment' || destination?.kind === 'feature')
   const panel = useRef<HTMLElement>(null)
   useKeyboardViewport(panel)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -251,11 +263,14 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
         <button type="button" aria-label="退出探索" title="退出探索" onClick={onClose}><X size={20} aria-hidden /></button>
       </div>
       {notice && !folded && <div className={styles.shared} role="status">
-        {notice} <button type="button" aria-label="关闭分享提示" onClick={() => setNotice('')}><X size={16} aria-hidden /></button>
+        {notice} <button type="button" aria-label={request.insideHint ? '关闭实验提示' : '关闭分享提示'} onClick={() => setNotice('')}><X size={16} aria-hidden /></button>
       </div>}
       {flow === 'article' && <div hidden={folded} className={styles.body}>
         <Suspense fallback={<p role="status">正在打开文章记录…</p>}>
-          <ArticleFlow folded={folded} onFocus={() => expand(false)} seed={seed?.kind === 'article' ? seed : undefined} />
+          <ArticleFlow folded={folded} onFocus={() => {
+            if (request.highlight) setNotice('')
+            expand(false)
+          }} seed={seed?.kind === 'article' ? seed : undefined} />
         </Suspense>
       </div>}
       {flow === 'trace' && <div hidden={folded} className={styles.body}>
@@ -268,7 +283,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       </div>}
       <div hidden={folded || touring || tracing} className={styles.body}>
         {selected ? <FeaturePanel seed={selection?.seed} key={selected.id} feature={selected} target={current} folded={folded || touring || tracing} guide={guide} mode={mode} setMode={setMode} />
-          : <FeatureList article={() => inspect('article')} inspect={() => inspect('trace')} mounted={mounted} choose={select} guide={() => guide('')} />}
+          : <FeatureList close={onClose} article={() => inspect('article')} inspect={() => inspect('trace')} mounted={mounted} choose={select} guide={() => guide('')} />}
       </div>
     </aside>
   </>, document.body)
