@@ -159,7 +159,7 @@ function Timeline({ flow, draft, save, insideVisit, strip, openTech, covered, li
   const obscured = hidden || exploring || covered || !!packet
   const paused = (!!frame && !playing) || obscured
   return <div ref={panel} className={s.timeline} data-paused={paused}
-    data-preview={!!flow.focus && flow.manual && !obscured || undefined}
+    data-preview={flow.manual && !obscured || undefined}
     onKeyDown={e => {
       if (e.key === 'Escape' && lab && !packet && !e.nativeEvent.isComposing) toggle()
     }}>

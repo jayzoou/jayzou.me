@@ -1317,6 +1317,40 @@ test('阅读时建议先关脚本，亲手试过点赞后才能回看前后的�
 })
 
 
+test('全景连线跟随选中的技术，单步演示数据流，减少动态效果时保留静态路径', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(path)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const map = page.getByRole('region', { name: '博客运行全景' })
+  const diagram = map.getByRole('group', { name: '博客数据流' })
+  const wire = page.locator('svg[data-track]')
+  const from = async (name: RegExp) => {
+    const tech = page.getByRole('button', { name })
+    await expect(tech).toHaveAttribute('aria-current', 'step')
+    await expect(wire).toBeVisible()
+    await expect.poll(() => tech.evaluate(button => {
+      const path = document.querySelector<SVGPathElement>('svg[data-track] path')
+      const matrix = path?.getScreenCTM()
+      if (!path || !matrix || !path.getTotalLength()) return false
+      const point = path.getPointAtLength(0).matrixTransform(matrix)
+      const box = button.getBoundingClientRect()
+      return point.x >= box.left - 1 && point.x <= box.right + 1 && point.y >= box.top - 1 && point.y <= box.bottom + 1
+    })).toBe(true)
+  }
+  const hasTrace = (layer: Locator) => layer.evaluate(el => el.getAnimations({ subtree: true }).some(animation =>
+    animation.effect instanceof KeyframeEffect && animation.effect.getKeyframes().some(frame => 'strokeDashoffset' in frame)))
+  await page.getByRole('button', { name: /Shiki.*代码高亮/ }).click()
+  await from(/Shiki.*代码高亮/)
+  await map.getByRole('button', { name: '下一个环节' }).click()
+  await from(/SidePages.*生成网页/)
+  await expect.poll(() => hasTrace(wire)).toBe(true)
+  await expect.poll(() => hasTrace(diagram)).toBe(true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => hasTrace(wire)).toBe(false)
+  await expect.poll(() => hasTrace(diagram)).toBe(false)
+  await from(/SidePages.*生成网页/)
+})
+
 test('从技术直接定位到对应时间，逐项验证请求中断和模型回退，退出后原地续看', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(path)
@@ -1348,10 +1382,14 @@ test('从技术直接定位到对应时间，逐项验证请求中断和模型�
   await expect(diagram).toContainText('未发出')
   await control('发出问题').click()
   await expect(diagram).toContainText('停在 API 入口')
+  const connection = page.locator('svg[data-track=stream]')
+  await expect(connection).toHaveAttribute('data-link', 'cut')
   await control('全部恢复').click()
   await expect(diagram).toContainText('待重发')
+  await expect(connection).toHaveAttribute('data-link', 'waiting')
   await control('重发刚才的问题').click()
   await expect(map).toContainText('收到回复')
+  await expect(connection).toHaveAttribute('data-link', 'live')
   await control('恢复前').click()
   await expect(map).toContainText('请求中断')
   await expect(diagram).toContainText('无回复')

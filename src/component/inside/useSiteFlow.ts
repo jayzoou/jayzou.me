@@ -95,6 +95,24 @@ function position(focus: Focus, replay: number): Run {
   return { phase: sequence[cursor].phase, lab: false, replay, cursor, focus, manual: true }
 }
 
+// Follow the actual cue: React also runs at build time, and SSE/AI SDK can
+// be inspected from either end of the same request.
+const faultTech = { build: 'hydrate', js: 'react', api: 'stream', model: 'qwen' } as const
+const phaseTech = { publish: 'hydrate', read: 'react', ask: 'bm25' } as const
+function connection(run: Run, off: Fault | undefined, cue: Cue | undefined) {
+  const { phase, action } = run
+  const port = run.comparison ? 'comparison' : phase === 'publish' ? 'build'
+    : phase === 'read' || cue === 'transport' ? 'browser' : 'server'
+  const affected = off ?? run.before?.fault
+  const anchor = affected && faults.some(([id, , at]) => id === affected && at === phase)
+    ? faultTech[affected] : phaseTech[phase]
+  const idle = action === 'retry' || action === 'resumed'
+  // An unavailable API stops before retrieval. With only the model off,
+  // retrieval and the return trip still work.
+  const tech = off === 'api' && phase === 'ask' ? 'stream' : run.focus?.id ?? cue ?? anchor
+  return { tech, port, state: off && tech === faultTech[off] ? 'cut' : idle ? 'waiting' : 'live' }
+}
+
 export function useSiteFlow(draft: Manuscript) {
   const { key } = useLocation()
   const evidence = useEvidence(draft)
@@ -113,6 +131,7 @@ export function useSiteFlow(draft: Manuscript) {
   const frame = cursor === undefined ? undefined : sequence[cursor]
   const focused = run.focus
   const active = focused?.id ?? frame?.id
+  const wire = connection(run, off, frame?.id)
   const cue = focused ? { name: techs.find(item => item.id === focused.id)!.name, text: focused.text } : frame
   const caption = bypass && cue ? { name: cue.name, text: active === 'bm25'
     ? '找到' + evidence.source + '。千问已关闭，直接返回摘录。'
@@ -222,7 +241,7 @@ export function useSiteFlow(draft: Manuscript) {
     if (frame) return active === id ? 'current' : 'standby'
     return 'live'
   }
-  return { ...run, evidence, bypass, restoreModel, off, action, frame, caption, active, strip, pinpoint, compare, leaveComparison, recommended, signal, busy, comparing, waiting, ready, start, play, advance,
+  return { ...run, evidence, bypass, restoreModel, off, action, frame, caption, active, wire, strip, pinpoint, compare, leaveComparison, recommended, signal, busy, comparing, waiting, ready, start, play, advance,
     step: (direction: number) => seek(cursor === undefined ? first : cursor + direction), toggleLab, select, restore, ask, act, write, review, finish }
 }
 

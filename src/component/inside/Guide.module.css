@@ -367,7 +367,8 @@
 }
 @media (max-height: 600px) {
   @container (width < 748px) {
-    .intro[data-map] h1 { margin-block: 0 4px; }
+    .intro[data-map] { margin-block: -12px 0; }
+    .intro[data-map] h1 { margin-block: 0; }
     .intro[data-map] + .nav { margin-bottom: 5px; }
   }
 }

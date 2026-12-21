@@ -395,7 +395,7 @@ html:has(.tour) { overflow-anchor: none; }
 @container (width < 748px) {
   .map[data-live] { align-items: stretch; }
   .map[data-live] .stack { display: none; }
-  .strip { display: flex; align-items: center; justify-content: space-between; gap: 3px; margin-top: 4px; }
+  .strip { display: flex; align-items: center; justify-content: space-between; gap: 3px; margin-top: clamp(15px, 10vh - 42px, 20px); }
   .strip button {
     display: flex; flex: auto; align-items: center; justify-content: center; gap: 5px;
     position: relative; min-height: 42px; white-space: nowrap; border-radius: 7px;
@@ -429,4 +429,37 @@ html:has(.tour) { overflow-anchor: none; }
 @container (width < 340px) {
   .map[data-live] .options { margin-inline: 0; }
   .map[data-live] .options > * { font-size: 12px; gap: 3px; }
+}
+
+/* A single trace sits above the gaps between controls. */
+.connection {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+  color: var(--lit); overflow: visible;
+}
+.connection:not([data-ready]) { visibility: hidden; }
+.connection path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: .68; }
+.connection path + path { opacity: 0; stroke-width: 2.6; stroke-dasharray: .065 1; }
+.connection circle { fill: currentColor; }
+.connection circle + circle { fill-opacity: .16; }
+.connection[data-link=cut] { color: #ff9985; }
+.connection[data-link=cut] path:first-child { stroke-dasharray: .022 .022; }
+.connection[data-link=waiting] { opacity: .46; }
+@media (prefers-reduced-motion: no-preference) {
+  .connection { --wire-play: running; }
+  .map:has([data-paused=true]:not([data-preview])) .connection { --wire-play: paused; }
+  .connection[data-link=live] path:first-child { stroke-dasharray: 1; animation: draw .35s ease-out var(--wire-play); }
+  .connection[data-link=live] path + path { animation: follow .74s ease-in-out both var(--wire-play); filter: drop-shadow(0 0 3px currentColor); }
+  .connection circle + circle { animation: contact .5s .5s ease-out var(--wire-play); }
+  .connection[data-link=cut] circle + circle { animation-delay: 0s; }
+  @keyframes follow {
+    0% { stroke-dashoffset: .07; opacity: 0; }
+    20%, 83% { opacity: 1; }
+    100% { stroke-dashoffset: -1; opacity: 0; }
+  }
+  @keyframes contact { 30% { transform: scale(1.45); fill-opacity: .35; } }
+}
+@container (width < 748px) {
+  .connection path { stroke-width: 1.15; opacity: .58; }
+  .connection path + path { stroke-dasharray: .12 1; }
+  .connection circle { transform: scale(.76); }
 }

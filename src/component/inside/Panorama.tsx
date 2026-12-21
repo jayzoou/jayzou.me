@@ -9,6 +9,7 @@ import Sheet from './Sheet'
 import { edited, original, type Manuscript } from './manuscriptData'
 import { replayWith, useTrial } from './useTrial'
 import SiteFlow from './SiteFlow'
+import FlowWire from './FlowWire'
 import { canCompare, useSiteFlow } from './useSiteFlow'
 import s from './Panorama.module.css'
 
@@ -168,13 +169,14 @@ function Connections({ tech, change, children, overview }: {
     {flow.strip.map(id => {
       const item = techs.find(t => t.id === id)!
       const signal = flow.signal(id)
-      return <button type="button" key={id} data-signal={signal} aria-label={`查看 ${item.name} · ${item.job}`}
+      return <button type="button" key={id} data-strip-tech={id} data-signal={signal} aria-label={`查看 ${item.name} · ${item.job}`}
         aria-current={signal === 'current' || (flow.bypass && flow.active === id) ? 'step' : undefined} aria-description={signal && descriptions[signal]}
         onClick={() => select(id)}><i className={s.light} aria-hidden/>{item.name}</button>
     })}
   </div>
   return <div ref={map} className={s.map} data-live={live || undefined} data-phase-name={live ? flow.phase : undefined}>
-    <svg className={s.wire} aria-hidden>{tech && <path key={tech.id} ref={line} pathLength="1"/>}</svg>
+    {live ? <FlowWire key={[flow.replay, flow.cursor, flow.comparison, flow.reviewing, flow.action].join('-')} wire={flow.wire}/>
+      : <svg className={s.wire} aria-hidden>{tech && <path key={tech.id} ref={line} pathLength="1"/>}</svg>}
     <div ref={page} className={s.center}>{overview
       ? <SiteFlow {...overview} flow={flow} openTech={openTech} strip={strip} covered={!!list}>{children}</SiteFlow> : children}</div>
     <div className={s.categories} role="group" aria-label="技术分组">

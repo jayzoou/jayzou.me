@@ -46,8 +46,9 @@ export default function FlowDiagram({ draft, likes, flow, inspect }: Props) {
   const excerpt = off === 'model' && asking
   const preview = publish && !lab
   const pending = waiting || ready
-  const motion = reviewing || (flow?.manual && !flow.focus) ? 'still' : cue ?? (
-    action === 'published' ? 'published' : local ? 'like' : blocked ? 'blocked' : 'summary'
+  const motion = reviewing ? 'still' : cue ?? (
+    action === 'published' ? 'published' : local ? 'like' : blocked ? 'blocked'
+      : action || lab || flow?.completed ? 'still' : phase
   )
 
   function browserStatus() {
@@ -90,9 +91,9 @@ export default function FlowDiagram({ draft, likes, flow, inspect }: Props) {
   const html = old ? '旧网页' : phase === 'read' && js ? 'HTML + JS' : label ? 'HTML' : '静态站 · HTML'
   const json = extracting ? 'parse5 → JSON' : (old ? '旧资料' : label ? 'JSON' : '章节库 · JSON') + label
   return <div className={s.diagram} data-phase={phase} data-off={off} data-cue={flow?.active === 'ci' ? 'ci' : cue}
-    data-lab={lab || undefined} data-blocked={blocked || undefined} data-motion={motion}
+    data-lab={lab || undefined} data-blocked={blocked || undefined} data-motion={motion} data-target={flow?.wire.port}
     aria-label="博客数据流" role="group">
-    <div key={'build-' + replay} className={s.build}><Boxes size={17} aria-hidden/>{buildStatus()}</div>
+    <div key={'build-' + replay} className={s.build} data-port="build"><Boxes size={17} aria-hidden/>{buildStatus()}</div>
     <div className={s.fork}>
       <svg key={replay} viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden>
         {['M200 0 V5 Q200 14 191 14 H85 Q76 14 76 23 V50', 'M200 0 V5 Q200 14 209 14 H315 Q324 14 324 23 V50'].map(d =>
@@ -102,7 +103,7 @@ export default function FlowDiagram({ draft, likes, flow, inspect }: Props) {
       <div>{jsonPending ? <span>待提取</span> : packet('json', json)}</div>
     </div>
     <div className={s.reader}>
-      <div className={s.screen}>
+      <div className={s.screen} data-port="browser">
         <strong>{preview ? '等待访问' : draft.title}</strong>
         {preview ? <div className={s.standby}/> : received ? <div key={replay} className={s.reply}>
           {excerpt ? <span>原文摘录</span> : evidence?.item.preview.map(part => <span key={part}>{part}</span>)}
@@ -127,10 +128,14 @@ export default function FlowDiagram({ draft, likes, flow, inspect }: Props) {
       </div>
     </div>}
     <div className={s.service}>
-      <div className={s.archive}>
+      <div className={s.archive} data-port="server">
         <strong>{jsonPending ? '等待章节' : chapter}</strong>
         <div key={replay}>{jsonPending ? '暂未提取' : off === 'api' ? '服务已关闭' : excerpt ? <>BM25 <Stop/> 千问</>
           : cue === 'bm25' ? 'BM25' : asking ? 'BM25 → 千问' : '阿橘的资料'}</div>
+        {excerpt && <svg className={s.bypass} viewBox="0 0 31 10" aria-hidden>
+          <path d="M29 1 Q29 6 23 6 H2 M6 2 L2 6 6 10"/>
+          <path d="M29 1 Q29 6 23 6 H2" pathLength="1"/>
+        </svg>}
       </div>
       <b><Server size={15}/>服务端{!lab && <ArrowUpRight size={13}/>}</b>
       <small>{serviceStatus()}</small>

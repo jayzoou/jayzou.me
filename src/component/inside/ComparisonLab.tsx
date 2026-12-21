@@ -48,7 +48,7 @@ export default function ComparisonLab({ id, draft, evidence, blocked, select, op
       {examples.map(([key, label]) => <button key={key} aria-pressed={key === id}
         onClick={() => select(key)}>{label}</button>)}
     </div>
-    <div className={s.label}><b>{title}</b><span>{runtime}<small>本地模拟</small></span></div>
+    <div className={s.label} data-port="comparison"><b>{title}</b><span>{runtime}<small>本地模拟</small></span></div>
     <Experiment draft={draft} evidence={evidence} paused={blocked || details} details={details} close={() => show(false)}/>
     <div className={s.links}>
       <button aria-haspopup="dialog" onClick={() => show(true)}><FileCode2 size={14}/>{inspect}</button>
