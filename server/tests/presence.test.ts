@@ -61,6 +61,7 @@ test('the production writer verifies both signed formats and updates a live publ
   assert.equal((await write('x', auth(start, 'x'))).status, 400)
   const on = await write('1', auth(start, '1'))
   assert.equal(on.status, 204)
+  assert.equal(on.headers.get('x-presence-version'), '2')
   assert.equal(on.headers.get('x-presence-writing'), '1')
   assert.equal(on.headers.get('x-presence-testing'), '1')
   assert.equal(on.headers.get('x-presence-rest'), '1')
@@ -89,6 +90,11 @@ test('the production writer verifies both signed formats and updates a live publ
   assert.deepEqual(await listening.json(), [])
   assert.deepEqual(JSON.parse(decodeURIComponent(listening.headers.get('x-netease-track') ?? '')), track)
   assert.match(listening.headers.get('cache-control') ?? '', /no-store/)
+  // A legacy work-only update must clear the song immediately, even before any other desk event.
+  assert.equal((await write('1', auth(Date.now(), '1'))).status, 204)
+  assert.deepEqual(await indicator(), { working: true })
+  assert.equal((await read()).headers.has('x-netease-track'), false)
+
   const writing = { working: false, writing: true, track }
   const updated = Date.now()
   const writingSignature = 'Ed25519 ' + updated + '.' +

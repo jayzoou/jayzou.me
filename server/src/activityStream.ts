@@ -31,9 +31,9 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
     const next = await readPresence() ?? { working: false }
     checkedAt = Date.now()
     reading = false
-    if (!viewers.size || (next.working === last?.working && next.writing === last.writing && next.task === last.task
-      && next.pose === last.pose && next.stretch === last.stretch && next.track?.title === last.track?.title
-      && next.track?.artist === last.track?.artist)) return
+    if (!viewers.size || (next.working === last?.working && next.writing === last.writing
+      && next.task === last.task && next.pose === last.pose && next.stretch === last.stretch
+      && next.track?.title === last.track?.title && next.track?.artist === last.track?.artist)) return
     last = next
     const event = frame(next)
     for (const send of viewers) send(event)

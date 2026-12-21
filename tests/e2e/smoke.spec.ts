@@ -93,7 +93,7 @@ test('timeline opens from the desk, filters the full feed and returns to the art
   await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
   await expect(page.locator('main header')).toContainText('正在用 Codex 工作')
   // Article titles can mention Codex. Only the header should show its live status.
-  await expect(page.locator('main ol').getByText('正在用 Codex 工作', { exact: true })).toHaveCount(0)
+  await expect(page.locator('main ol').filter({ hasText: '正在用 Codex 工作' })).toHaveCount(0)
   const projects = page.locator('main ol li').filter({ hasNot: page.locator('a[href^="/posts/"]') })
   await expect(projects).toHaveCount(feed.length)
   await expect(projects).toContainText(feed.map(item => 'GitHub向 ' + item.repo + ' 推送了代码'))
