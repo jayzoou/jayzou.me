@@ -190,3 +190,8 @@
   background: transparent;
   color: var(--color-muted);
 }
+
+.article-related { margin-block: var(--space-sm); font-size: var(--text-control); }
+.article-related summary { cursor: pointer; line-height: var(--control-height); color: var(--color-brand); }
+.article-related a { display: block; padding-block: var(--space-xs); }
+.article-related small { display: block; color: var(--color-muted); font-size: var(--text-caption); }

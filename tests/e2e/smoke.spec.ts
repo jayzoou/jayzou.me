@@ -260,6 +260,7 @@ test('topic intersections survive reload and returning from an article', async (
   ])
   await expect(space.getByRole('link', { name: /相关作品.*面试教练/ })).toHaveAttribute('href', '/projects/#project-interview-coach')
   if (isMobile) await space.getByRole('button', { name: '组合话题' }).tap()
+  await space.getByRole('button', { name: '按方法' }).click()
   await space.getByRole('button', { name: '同时看工具调用和核对证据' }).click()
   await expect(page).toHaveURL('/posts/?topic=tools&topic=evidence')
   await page.reload()

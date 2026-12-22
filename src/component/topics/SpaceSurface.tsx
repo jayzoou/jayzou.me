@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { directions, type ArticlePoint, type Selection } from '../../lib/articleTopics'
+import { visibleAxes, weight, type FilterId, type ArticlePoint, type Selection } from '../../lib/articleTopics'
+import { topicMap } from '../../content/catalog'
 import s from './TopicSpace.module.css'
 
 type Point = { x: number; y: number }
@@ -119,19 +120,21 @@ function sparks(ctx: CanvasRenderingContext2D, w: number, h: number, time: numbe
 
 // Measure the real button markers so the paths still meet them on narrow screens.
 function Connections({ selection, hits }: Pick<Props, 'selection' | 'hits'>) {
+  const axes = visibleAxes(selection)
+  const axisKey = axes.flat().join(',')
   const svg = useRef<SVGSVGElement>(null)
   const [anchors, setAnchors] = useState<Record<string, Point & { width: number }>>({})
   useEffect(() => {
     const sky = svg.current?.parentElement
     if (!sky) return
-    const nodes = sky.querySelectorAll<HTMLElement>('[data-id] i, [data-topic] i, input[data-axis]')
+    const nodes = sky.querySelectorAll<HTMLElement>('[data-topic] i, input[data-axis]')
     const observer = new ResizeObserver(() => {
       const field = sky.getBoundingClientRect()
       const positions: typeof anchors = {}
       for (const node of nodes) {
         const { left, top, width, height } = node.getBoundingClientRect()
         const button = node.closest('button')
-        const key = button?.dataset.id ?? button?.dataset.topic ?? node.dataset.axis
+        const key = button?.dataset.topic ?? node.dataset.axis
         if (key) positions[key] = { x: left - field.left + width / 2, y: top - field.top + height / 2, width }
       }
       setAnchors(positions)
@@ -139,10 +142,14 @@ function Connections({ selection, hits }: Pick<Props, 'selection' | 'hits'>) {
     observer.observe(sky)
     nodes.forEach(node => observer.observe(node))
     return () => observer.disconnect()
-  }, [])
+  }, [axisKey])
 
-  const sources = selection.kind === 'near' ? [selection.point.id] : selection.kind === 'mix'
-    ? [String(directions.findIndex(pair => pair[0] === selection.ids[0]))] : selection.ids
+  const nodes: FilterId[] = [...topicMap.north, ...axes.flat(), ...topicMap.south]
+  const targets = nodes.filter(id => hits.some(hit => weight(hit, id)))
+  const origins: readonly string[] = selection.kind === 'near' ? [selection.point.primary] : selection.kind === 'mix'
+    ? [String(axes.findIndex(pair => pair[0] === selection.ids[0]))] : selection.ids
+  // An off-map filter connects its matching topics to each other.
+  const sources: readonly string[] = origins.some(id => anchors[id]) ? origins : targets.slice(0, 1)
   return <svg aria-hidden className={s.paths} ref={svg}>
     {sources.map(id => {
       const source = anchors[id]
@@ -150,12 +157,12 @@ function Connections({ selection, hits }: Pick<Props, 'selection' | 'hits'>) {
       const { y, width } = source
       // The range thumb travels within the track, inset by its own radius.
       const x = source.x + (selection.kind === 'mix' ? (selection.percent / 100 - .5) * (width - 14) : 0)
-      return hits.map(hit => {
-        const end = anchors[hit.id]
-        if (!end || id === hit.id) return null
+      return targets.map(target => {
+        const end = anchors[target]
+        if (!end || id === target || (sources.includes(target) && id > target)) return null
         const lift = Math.min(58, Math.abs(end.x - x) * .24 + 10)
         const path = 'M' + x + ' ' + y + ' Q' + (x + end.x) / 2 + ' ' + ((y + end.y) / 2 - lift) + ' ' + end.x + ' ' + end.y
-        return <g key={id + hit.id}>
+        return <g key={id + target}>
           <path d={path} /><path className={s.glint} d={path} pathLength={1} />
         </g>
       })

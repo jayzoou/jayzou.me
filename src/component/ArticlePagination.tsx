@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getSeries, readingLink, type Article, type Category } from '../content/catalog'
 import { seriesPath } from '../lib/pageRoutes'
+import { points, rank } from '../lib/articleTopics'
 import ArticleReturnLink from './ArticleReturnLink'
 import { SeriesLink } from './ArticleSeries'
 
@@ -14,6 +15,9 @@ export default function ArticlePagination({ article, category }: { article: Arti
   const next = neighbors.at(index + 1)
   const end = !next && series
   const followUp = end && end.followUp && getSeries(end.followUp.id)
+
+  const point = !work && points.find(row => row.article.path === article.path)
+  const related = point ? rank({ kind: 'near', point }).slice(1) : []
 
   return <nav className="article-pagination" aria-label="继续阅读">
     {(previous || next) && <div className="article-neighbors" data-independent={!series && !work || undefined}>
@@ -35,6 +39,12 @@ export default function ArticlePagination({ article, category }: { article: Arti
         <span>{end.followUp?.label}</span>{followUp.title}<span aria-hidden="true">→</span>
       </Link>}
     </div>}
+    {point && related.length > 0 && <details key={point.id} className="article-related" data-knowledge-exclude="">
+      <summary>相关文章 · {related.length} 篇</summary>
+      {related.map(row => <Link key={row.id} to={readingLink(row.article)}>
+        {row.article.title}<small>{row.reason}</small>
+      </Link>)}
+    </details>}
     <ArticleReturnLink category={category} footer />
   </nav>
 }

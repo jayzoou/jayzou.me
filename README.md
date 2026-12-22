@@ -44,9 +44,9 @@
 
 [首页](/)的精选文章包括 Codex 判断、手机动画验收和手写 AI Agent。「代表作品」依次是面试教练、本站与阿橘和 SidePages。点面试教练或 SidePages，打开[项目页](/projects/)的案例。点本站与阿橘可以直接[回放一次找文章的请求](/ask/#explore=reply-demo)，工作台下方的问题仍然打开[阿橘案例](/projects/#project-jayzou)。问阿橘「Jay 做过哪些有趣的项目？」会看到句间、AskLOL 和 SidePages。
 
-首页的总篇数直接打开[全部文章](/posts/?view=list)。点导航栏「文章」进入[话题空间](/posts/)。带环的词是话题，亮点是文章。桌面悬停或键盘聚焦可预览，点按固定，再点一次或按 Esc 解除。点[猫门](/posts/?near=ai%2Fhow-ai-learns)可以看到同样做过对照实验的注意力和浏览器缓存文章。图例旁可以暂停动画，系统开启减少动态效果后保持静止。
+首页的总篇数直接打开[全部文章](/posts/?view=list)。点导航栏「文章」进入[话题空间](/posts/)。图上的发光节点和带环的词都代表话题。桌面悬停或键盘聚焦可预览，点按固定，再点一次或按 Esc 解除。展开「全部话题」可按技术话题或研究方法找文章。图例旁可以暂停动画，系统开启减少动态效果后保持静止。
 
-拖动两个话题之间的滑块，或聚焦滑块后用方向键调整比重。图例所在的行会显示当前排序。[核对证据和工具调用各占一半](/posts/?topic=evidence&topic=tools&mix=50)时，Agent 排在第一。展开「为什么相关？」可以查看权重和计算过程。「只看交集」或「组合话题」只保留[同时讲这两点的文章](/posts/?topic=tools&topic=evidence)。固定后的结果可以刷新或分享。
+拖动两个话题之间的滑块，或聚焦滑块后用方向键调整比重。图例旁显示当前第一篇。[AI 编程和工具调用各占一半](/posts/?topic=coding&topic=tools&mix=50)时，《AI 写完代码，谁来运行和改错？》排在第一。展开「为什么相关？」可以查看权重和计算过程。「只看交集」或「组合话题」保留[同时讲这两点的文章](/posts/?topic=coding&topic=tools)。固定后的结果可以刷新或分享。点列表右侧的「相关」可沿[一篇文章](/posts/?near=ai%2Fhow-ai-learns)查看讨论相同技术的文章。
 
 切到[全部文章](/posts/?view=list)先看到最近发布的实践，系列文章在标题旁标注篇序。展开分类筛选可以按系列连读。搜索优先展示标题直接匹配的文章，也会查找站内别名、摘要、话题、分类和系列名。用「语序实验」「话题空间」或「AI 助手」能找到对应的开发记录。「AI编程」和「AI 编程」都能搜到相关实践，「2px」「2 px」「２ＰＸ」都能找到动画验收记录。多个词用空格分隔，例如[查找同时提到 304 和 200 的文章](/posts/?category=frontend&q=304+200)。在全部分类中，项目、文章和交互作品会同时显示。搜[断线](/posts/?q=断线)可以先在面试教练里模拟刷新，也可以直接打开断流或回执实验。搜「句间」或「AskLOL」可以跳到项目页对应位置。选定具体分类后只显示该分类的文章。点「问阿橘」会把关键词带到提问框，发送前可以修改。切回「话题空间」时清除搜索和分类，保留之前固定的选择。
 
@@ -234,7 +234,7 @@
 
 五个栏目里有 16 个示例，每个示例标出 3 到 5 个可以动手试的地方。
 
-- [首页](/inside/?spot=cat)可以重放签名、观察视线跟随，也能在[找文章](/inside/?spot=filters)里筛选真实目录。[话题排名](/inside/?spot=vectors)可调整「核对证据」与「工具调用」的比重，再带着条件回到文章页。[技能与项目](/inside/?spot=curves)可以调整曲线、展开 Chrome 的关联项、放大 WebProbe 截图。
+- [首页](/inside/?spot=cat)可以重放签名、观察视线跟随，也能在[找文章](/inside/?spot=filters)里筛选真实目录。[话题排名](/inside/?spot=vectors)可调整「AI 编程」与「工具调用」的比重，再带着条件回到文章页。[技能与项目](/inside/?spot=curves)可以调整曲线、展开 Chrome 的关联项、放大 WebProbe 截图。
 - [读文章](/inside/?spot=highlight)可以查看章节链接，再到[图表与公式](/inside/?spot=math)切换公式原稿、横滑价格表、放大流程图。[长文阅读](/inside/?spot=responsive)可以收窄版面、换章节，对比图片加载前后的正文位置。
 - 互动教程里可以[改写并运行 TSX](/inside/?spot=editor)，在[一次点击](/inside/?spot=click)中比较 Vue 数据与页面读数，在[算法回放](/inside/?spot=panorama)中打开步骤全景，还可以[调整阿橘的转头幅度](/inside/?spot=replica)并生成实验链接。
 - [问阿橘](/inside/?spot=stream)解释模型、传输与检索。[写消息](/inside/?spot=input)可以试用自动增高的输入框，停止、重试固定回复，查看 Markdown 和代码围栏。[回复实录](/inside/?spot=replay)可以对照一次站内直达请求中文字到达和气泡更新的时刻。
@@ -471,7 +471,7 @@ SidePages 在构建时从 MDX 逐页生成 HTML，构建时写入当前页及静
 ## 新增或修改内容
 
 - `pages/Index.mdx` 对应 `/`；分类 `Index.mdx` 对应目录 URL；普通文章保留现有 URL，静态主机可将其重定向到末尾带 `/` 的目录。
-- 新增文章时，在 `src/content/catalog.ts` 对应分类填写 path、title、description、status 和 topics。发布文章时给 `publicationOrder` 填入比当前最大值大一的整数。修改旧文保留原编号。比如 `topics: { agent: 3, tools: 2, evidence: 1 }` 表示主要讲 Agent，重点涉及工具调用，也可以从核对证据找到它。每篇发布的文章至少有一个权重为 3 的话题。`teaser` 可提供话题空间和全部文章的短摘要。`point.order` 用于排列文章点，`point.label` 可覆盖默认的核心话题名。
+- 新增文章时，在 `src/content/catalog.ts` 对应分类填写 path、title、description、status 和 topics。新文的 `publicationOrder` 取当前最大值加一，旧文沿用原编号。至少一个技术话题权重为 3。将研究方法放在 `methods`，演示素材放在 `searchTerms`，摘要可用 `teaser`。首屏节点由 `topicMap` 单独维护，详见[文章指南](docs/article-guide.md)。
 - `published` 必须有非空 MDX；`planned` 保留待写选题，不创建正文或链接；`reserved` 仅保留已有空白 URL，需注明原因且标记 noindex。
 - 独立文章省略 `series`。系列文章填写 `series: { id: 'how-ai-works', topic: '训练' }` 这样的归属和短标题。系列名与简介在 `seriesCatalog` 里写一次，篇序与总篇数从已发布文章派生。
 - 新增分类时，登记目录并创建使用通用 `CategoryPage` 的 `Index.mdx`。完整示例见架构说明。

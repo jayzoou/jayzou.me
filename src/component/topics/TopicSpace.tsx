@@ -1,12 +1,12 @@
-import { Box, Pause, Pin, Play, Plus } from 'lucide-react'
+import { Box, ChevronDown, Pause, Pin, Play, Plus } from 'lucide-react'
 import { useContext, useEffect, useId, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { articleTopics, type ArticleTopic } from '../../content/catalog'
+import { articleTopics, methodIds, topicIds, topicMap } from '../../content/catalog'
 import { projects } from '../../content/projectGroups'
 import { projectPath } from '../../content/projects'
 import {
-  directions, initial, matchesTopics, points, rank, readSelection, relatedTopics, spaceParams, topicName, weight,
-  type ArticlePoint, type Selection,
+  initial, isTopic, matchesTopics, rank, readSelection, relatedTopics, spaceParams, topicName, weight,
+  visibleAxes, type FilterId, type Selection,
 } from '../../lib/articleTopics'
 import { ExploreActive } from '../../lib/explore/entry'
 import ArticleRows from '../ArticleRows'
@@ -15,10 +15,8 @@ import s from './TopicSpace.module.css'
 
 // Browser Back can return to an unpinned preview.
 const visits = new Map<string, Selection>()
-const directionIds = directions.flat()
-const split = Math.floor(points.length / 2)
 
-function topic(id: ArticleTopic): Selection {
+function topic(id: FilterId): Selection {
   return { kind: 'topic', ids: [id] }
 }
 
@@ -27,7 +25,7 @@ function keyOf(selection: Selection) {
 }
 
 function labelFor(selection: Selection) {
-  if (selection.kind === 'near') return selection.point.label
+  if (selection.kind === 'near') return '相关文章'
   return selection.ids.map(topicName).join(selection.kind === 'mix' ? ' ↔ ' : ' × ')
 }
 
@@ -35,17 +33,17 @@ function Explanation({ selection, hits }: { selection: Selection; hits: ReturnTy
   return <details className={s.why}>
     <summary>为什么相关？</summary>
     {selection.kind === 'near' ? <>
-      <p>每篇文章的各个话题权重组成一个向量。按余弦相似度找出方向最接近的两篇，只推荐有共同话题的文章。</p>
+      <p>只计算技术话题权重的余弦相似度，最多推荐两篇有共同技术话题的文章。研究方法和搜索词不参与计算。</p>
       {hits.length === 1 && <p>目前还没有其他文章和它共享话题。</p>}
       {hits.slice(1).map(hit => <p key={hit.id}>{hit.label} · {hit.reason}，相似度 {hit.score.toFixed(2)}</p>)}
     </> : selection.kind === 'mix' ? <>
       <p>两项话题权重分别乘以各自的比重，再相加。只取正分的前三篇。同分时先看左侧权重，再按目录顺序排列。</p>
       {hits.map(hit => <p key={hit.id}>{hit.label} · {weight(hit, selection.ids[0])} × {100 - selection.percent}% + {weight(hit, selection.ids[1])} × {selection.percent}% = <b>{hit.score}</b></p>)}
     </> : <>
-      <p>{selection.ids.length === 2 ? '只保留同时涉及两个话题的文章，按两项权重之和排序。' : '选中一个话题，按权重从高到低列出所有相关文章。'}同分时优先展示首页精选，再按目录顺序排列。</p>
+      <p>{selection.ids.length === 2 ? '只保留同时满足两个条件的文章，按两项权重之和排序。' : '按所选条件的权重从高到低列出全部文章。'}同分时优先展示首页精选，再按目录顺序排列。</p>
       {hits.map(hit => <p key={hit.id}>{hit.label} · {selection.ids.map(id => topicName(id) + ' ' + weight(hit, id)).join(' + ')}</p>)}
     </>}
-    <p>话题由我标注，3 是核心，2 是重点，1 是延伸。图上的位置为方便阅读而排布，实际排序取决于权重。</p>
+    <p>话题和方法分别标注。3 是核心，2 是重点，1 是延伸。连线表示话题在结果中共同出现，位置不影响排序。</p>
     <Link to="/inside/?spot=vectors">本站幕后 · 动手算一次话题排名 →</Link>
   </details>
 }
@@ -58,6 +56,10 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
   const exploring = useContext(ExploreActive)
   const [paused, setPaused] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [methods, setMethods] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
+  const browseId = useId()
+  const browseButton = useRef<HTMLButtonElement>(null)
   const combineId = useId()
   const hintId = useId()
   const timer = useRef<number>(undefined)
@@ -71,12 +73,16 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
   const selection = drag ?? locked ?? preview
   const fixed = !!(drag || locked)
   const ids = selection.kind === 'near' ? [selection.point.primary] : selection.ids
+  const axes = visibleAxes(selection)
+  const directionIds = axes.flat()
   const label = labelFor(selection)
   const hits = rank(selection)
-  const order = selection.kind === 'mix' || (selection.kind === 'near' && hits.length > 1)
-    ? hits.map(hit => hit.label) : []
   const related = selection.kind === 'topic' && ids.length === 1 ? relatedTopics(ids[0]) : []
-  const projectId = selection.kind === 'mix' ? null : articleTopics[ids.length === 1 ? ids[0] : hits[0].primary].project
+  const technical = related.filter(isTopic)
+  const approaches = related.filter(id => !isTopic(id))
+  const showMethods = !technical.length || (methods && approaches.length > 0)
+  const mainId = ids.length === 1 ? ids[0] : hits[0]?.primary
+  const projectId = mainId && isTopic(mainId) && selection.kind !== 'mix' ? articleTopics[mainId].project : null
   const project = projects.find(p => p.id === projectId)
   const search = spaceParams(location.search, selection)
   const near = selection.kind === 'near' ? selection.point : undefined
@@ -104,12 +110,15 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
     revealTitle.current = !release
     setDrag(undefined)
     setExpanded(false)
+    setBrowsing(false)
+    setMethods(false)
     setPreview(next)
-    setParams(spaceParams(location.search, release ? undefined : next), { replace: true, preventScrollReset: true })
+    setParams(spaceParams(location.search, release ? undefined : next), { replace: true, preventScrollReset: true, flushSync: true })
     if (focus) {
-      const selector = next.kind === 'near' ? '[data-id="' + next.point.id + '"]'
-        : '[data-' + (directionIds.includes(next.ids[0]) ? 'topic' : 'point') + '="' + next.ids[0] + '"]'
-      sky.current?.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true })
+      const id = next.kind === 'near' ? next.point.primary : next.ids[0]
+      const button = sky.current?.querySelector<HTMLButtonElement>('[data-topic="' + id + '"]')
+      const control = button ?? browseButton.current
+      control?.focus({ preventScroll: true })
     }
   }
 
@@ -122,28 +131,26 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
     const rect = field.getBoundingClientRect()
     pointer.current = { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 }
     const control = event.target instanceof Element ? event.target.closest('button, input') : null
-    if (event.type === 'pointermove' && (fixed || expanded)) return
+    if (event.type === 'pointermove' && (fixed || expanded || browsing)) return
     if (control) {
-      const point = points.find(item => item.id === control.getAttribute('data-id'))
-      if (point) return { kind: 'near', point }
-      const id = directionIds.find(id => id === control.getAttribute('data-topic'))
+      const id = [...topicIds, ...directionIds].find(id => id === control.getAttribute('data-topic'))
       return id && topic(id)
     }
-    // Preserve the old midpoint shortcut between a specific article and its shared topic.
+    // A tap between a satellite and a slider endpoint selects their intersection.
     const distance = (node: HTMLElement) => {
       const box = node.getBoundingClientRect()
       return Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2)
     }
     const closest = (selector: string) => Array.from(field.querySelectorAll<HTMLButtonElement>(selector),
       node => ({ node, distance: distance(node) })).sort((a, b) => a.distance - b.distance)[0]
-    const a = closest('[data-point]')
-    const b = closest('[data-topic]')
+    const a = closest('[data-orbit]')
+    const b = closest('[data-topic]:not([data-orbit])')
     if (!a || !b) return
-    const point = points.find(p => p.id === a.node.dataset.id)
+    const outer = topicIds.find(id => id === a.node.dataset.topic)
     const id = directionIds.find(id => id === b.node.dataset.topic)
-    if (!point || !id || directionIds.includes(point.primary) || !weight(point, id)) return
+    if (!outer || !id || !matchesTopics([outer, id]).length) return
     if (Math.abs(a.distance - b.distance) < 16 && a.distance < rect.height * .27) {
-      return { kind: 'topic', ids: [point.primary, id] }
+      return { kind: 'topic', ids: [outer, id] }
     }
   }
 
@@ -155,12 +162,13 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
     if (key === pending.current) return
     cancel()
     pending.current = key
-    timer.current = window.setTimeout(() => setPreview(next), 145)
+    timer.current = window.setTimeout(() => { setMethods(false); setPreview(next) }, 145)
   }
 
   function focusPreview(next: Selection) {
-    if (!fixed && !expanded && document.activeElement?.matches(':focus-visible')) {
+    if (!fixed && !expanded && !browsing && document.activeElement?.matches(':focus-visible')) {
       cancel()
+      setMethods(false)
       setPreview(next)
     }
   }
@@ -170,31 +178,33 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
     cancel()
   }
 
-  function articleButton(point: ArticlePoint) {
-    const next: Selection = { kind: 'near', point }
-    const active = near === point
-    return <button type="button" key={point.id} className={s.point} data-id={point.id} data-point={point.primary}
-      data-lit={hits.some(hit => hit.id === point.id) || undefined} data-active={active || undefined}
-      aria-label={point.label + '，' + point.article.title + '，浏览相邻文章'} aria-pressed={fixed && active}
-      onFocus={() => focusPreview(next)} onClick={() => pick(next)}>
-      <span>{point.label}</span><i aria-hidden />
-    </button>
-  }
-
-  function directionButton(id: ArticleTopic) {
+  function topicButton(id: FilterId, orbit = false) {
     const active = !near && ids.includes(id)
-    return <button type="button" className={s.direction} data-topic={id} data-active={active || undefined}
-      data-related={near && weight(near, id) > 0 || undefined}
+    const lit = hits.some(row => weight(row, id))
+    return <button type="button" key={id} className={orbit ? s.point : s.direction}
+      data-topic={id} data-orbit={orbit || undefined} data-active={active || undefined}
+      data-lit={lit || undefined} data-related={near && weight(near, id) > 0 || undefined}
       aria-pressed={fixed && active} aria-label={topicName(id) + '，' + matchesTopics([id]).length + ' 篇'}
       onFocus={() => focusPreview(topic(id))} onClick={() => pick(topic(id))}>
       <span>{topicName(id)}</span><i aria-hidden />
     </button>
   }
 
+  function filterGroup(name: string, options: FilterId[]) {
+    return <div role="group" aria-label={name}>
+      <strong>{name}</strong>
+      {options.map(id => <button key={id} type="button" aria-pressed={selection.kind === 'topic' && ids.includes(id)}
+        onClick={() => choose(topic(id), true)}>{topicName(id)} <small>{matchesTopics([id]).length}</small></button>)}
+    </div>
+  }
+
   return <section className={s.space} aria-label="话题空间" data-paused={paused || exploring || undefined}
     onKeyDown={event => {
       if (event.key !== 'Escape') return
-      if (expanded) {
+      if (browsing) {
+        setBrowsing(false)
+        browseButton.current?.focus()
+      } else if (expanded) {
         setExpanded(false)
         toggle.current?.focus({ preventScroll: true })
       } else if (fixed) choose(selection, true, true)
@@ -207,13 +217,13 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
         if (next) pick(next, true)
       }}>
       <SpaceSurface sky={sky} paused={paused || exploring} pointer={pointer} selection={selection} hits={hits} />
-      <div className={s.north}>{points.slice(0, split).map(articleButton)}</div>
-      {directions.map(([a, b], index) => {
+      <div className={s.north}>{topicMap.north.map(id => topicButton(id, true))}</div>
+      {axes.map(([a, b], index) => {
         const moving = selection.kind === 'mix' && selection.ids[0] === a
         const value = moving ? selection.percent : ids.includes(a) === ids.includes(b) || near ? 50 : ids.includes(a) ? 0 : 100
         const mix = (percent: number): Selection => ({ kind: 'mix', ids: [a, b], percent })
         return <div key={a} className={s.axis} data-active={moving || !near && (ids.includes(a) || ids.includes(b)) || undefined}>
-          {directionButton(a)}
+          {topicButton(a)}
           <div className={s.rail}>
             <input type="range" min="0" max="100" step="1" value={value} data-axis={index}
               aria-label={'调整' + topicName(a) + '与' + topicName(b) + '的比重'}
@@ -233,21 +243,25 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
             />
             {moving && <span className={s.ratio} aria-hidden><span>{100 - value}%</span><span>{value}%</span></span>}
           </div>
-          {directionButton(b)}
+          {topicButton(b)}
         </div>
       })}
-      <div className={s.south}>{points.slice(split).map(articleButton)}</div>
+      <div className={s.south}>{topicMap.south.map(id => topicButton(id, true))}</div>
     </div>
 
     <div className={s.legend}>
-      {order.length ? <span className={s.order}>
-        {near ? '相邻' : '排序'} <strong>{order[0]}</strong>{order.slice(1).map(name => <span key={name}>› {name}</span>)}
-      </span> : <span>
-        <span><i />点话题找文章</span><span><b />点文章看相邻</span>
-      </span>}
+      {selection.kind === 'mix' ? <span className={s.order} aria-live="polite">
+        排序 · {hits[0]?.score} 分 <strong>{hits[0]?.label}</strong>
+      </span> : <span className={s.hint}><span>点话题找文章</span><span>拖动调比重</span></span>}
+      <button ref={browseButton} type="button" className={s.browse} aria-expanded={browsing} aria-controls={browseId}
+        onClick={() => { cancel(); setExpanded(false); setBrowsing(!browsing) }}>全部话题<ChevronDown size={14} aria-hidden /></button>
       <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? '播放空间动画' : '暂停空间动画'}>
         {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
       </button>
+    </div>
+    <div id={browseId} className={s.directory} hidden={!browsing}>
+      {filterGroup('技术话题', topicIds)}
+      {filterGroup('研究与实践', methodIds)}
     </div>
     <span id={hintId} className="sr-only">悬停或聚焦预览，点按固定，再次点按或按 Esc 取消固定。拖动两词之间的光标或用方向键调整比重。</span>
 
@@ -260,7 +274,7 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
       <div className={s.toolbar}>
         <div className={s.head}>
           <h2>{label}</h2>
-          <span>{near ? hits.length > 1 ? '相邻 ' + (hits.length - 1) + ' 篇' : '独立话题' : (selection.kind === 'mix' ? '前 ' : '') + hits.length + ' 篇'}</span>
+          <span>{near ? hits.length > 1 ? '推荐 ' + (hits.length - 1) + ' 篇' : '暂无推荐' : (selection.kind === 'mix' ? '前 ' : '') + hits.length + ' 篇'}</span>
           <button type="button" onClick={() => pick(selection, true)} aria-pressed={fixed}
             aria-label={fixed ? '取消固定' : '固定话题'} title={fixed ? '取消固定' : '固定话题'}>
             <Pin size={16} aria-hidden fill={fixed ? 'currentColor' : 'none'} />
@@ -268,8 +282,8 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
         </div>
         {selection.kind === 'mix' ? <button type="button" className={s.both}
           onClick={() => choose({ kind: 'topic', ids: [...ids] }, true)}>只看交集 · {matchesTopics(ids).length}</button>
-          : near ? <div className={s.combine}>
-            {directionIds.filter(id => weight(near, id) > 0).map(id =>
+          : near ? <div className={s.tags}>
+            {topicIds.filter(id => weight(near, id) > 0).map(id =>
               <button type="button" key={id} onClick={() => choose(topic(id), true)}>看{topicName(id)} →</button>)}
           </div> : (ids.length > 1 || related.length > 0) && <>
             <button type="button" ref={toggle} className={s.toggle} aria-expanded={expanded} aria-controls={combineId}
@@ -278,18 +292,20 @@ export default function TopicSpace({ ready }: { ready: boolean }) {
               {expanded ? '收起' : ids.length === 2 ? <span>调整<span className={s.qualifier}>组合</span></span> : <><Plus size={14} aria-hidden />组合话题</>}
             </button>
             <div id={combineId} className={s.combine} role="group" aria-label="组合话题" data-open={expanded || undefined}>
-              {ids.length === 1 ? related.map(id =>
+              {ids.length === 1 ? (showMethods ? approaches : technical).map(id =>
                 <button type="button" key={id} onClick={() => choose({ kind: 'topic', ids: [...ids, id] }, true)}
                   aria-label={'同时看' + label + '和' + topicName(id)}>
                   <Plus size={14} aria-hidden />{topicName(id)}
                 </button>) : ids.map(id =>
                 <button type="button" key={id} onClick={() => choose(topic(id), true)}>只看{topicName(id)}</button>)}
+              {technical.length > 0 && approaches.length > 0 && <button type="button" className={s.switchKind}
+                onClick={() => setMethods(!showMethods)}>{showMethods ? '按话题' : '按方法'}</button>}
             </div>
           </>}
       </div>
       <span className="sr-only" role="status">{locked && !drag && '已固定 ' + label + '，' + hits.map(hit => hit.label).join('、')}</span>
       <div ref={results} className={'page-list ' + s.results}>
-        <ArticleRows variant="topic" label={label + '相关文章'} rows={hits} returnSearch={'?' + search} />
+        <ArticleRows variant="topic" label={near ? '当前文章与相关推荐' : label + '相关文章'} rows={hits} returnSearch={'?' + search} />
       </div>
       <div className={s.extra}>
         {project && <Link className={s.project} to={projectPath(project.id)}>

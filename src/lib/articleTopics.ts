@@ -1,51 +1,64 @@
-import { articleTopics, featuredOrder, topicIds, type ArticleTopic } from '../content/catalog'
+import { articleMethods, articleTopics, featuredOrder, methodIds, topicIds, topicMap, type ArticleTopic, type ArticleMethod } from '../content/catalog'
 import { articlePointId } from './pageRoutes'
 import { publishedGroups, type ArticleRow } from './articleList'
 
-type Pair = readonly [ArticleTopic, ArticleTopic]
-export const directions: readonly Pair[] = [['evidence', 'tools'], ['experiment', 'training']]
+export type FilterId = ArticleTopic | ArticleMethod
+type Pair = readonly [FilterId, FilterId]
+export const directions: readonly Pair[] = topicMap.axes
+const legacy: readonly Pair[] = [['evidence', 'tools'], ['experiment', 'training']]
+const filterIds: FilterId[] = [...topicIds, ...methodIds]
+const filters = { ...articleTopics, ...articleMethods }
 
-export const weight = (row: ArticleRow, id: ArticleTopic) => row.article.topics?.[id] ?? 0
-export const topicName = (id: ArticleTopic) => articleTopics[id].label
+export function isTopic(id: FilterId): id is ArticleTopic {
+  return id in articleTopics
+}
+
+export const weight = ({ article }: ArticleRow, id: FilterId) =>
+  (isTopic(id) ? article.topics?.[id] : article.methods?.[id]) ?? 0
+export const topicName = (id: FilterId) => filters[id].label
 
 function dot(a: ArticleRow, b: ArticleRow) {
   return topicIds.reduce((sum, id) => sum + weight(a, id) * weight(b, id), 0)
 }
 
 // Keep catalog order for ties. The display order only affects the map.
-const rows = publishedGroups.flatMap(group => group.rows).map(row => {
+export const points = publishedGroups.flatMap(group => group.rows).map(row => {
   const primary = topicIds.find(id => weight(row, id) === 3)
   if (!primary) throw new Error('Missing primary topic for ' + row.article.path)
   return {
     ...row, primary, id: articlePointId(row.article.path),
-    label: row.article.point?.label ?? topicName(primary),
+    label: row.article.title,
     length: Math.sqrt(dot(row, row)),
   }
 })
-export type ArticlePoint = typeof rows[number]
-export const points = [...rows].sort((a, b) => (a.article.point?.order ?? Infinity) - (b.article.point?.order ?? Infinity))
+export type ArticlePoint = typeof points[number]
 export type Selection =
-  | { kind: 'topic'; ids: ArticleTopic[] }
+  | { kind: 'topic'; ids: readonly FilterId[] }
   | { kind: 'mix'; ids: Pair; percent: number }
   | { kind: 'near'; point: ArticlePoint }
 
-export const initial: Selection = { kind: 'topic', ids: ['evidence'] }
+export const initial: Selection = { kind: 'topic', ids: ['coding'] }
 
-export function matchesTopics(ids: readonly ArticleTopic[]) {
-  return rows.filter(row => ids.every(id => weight(row, id)))
+// Keep previously shared weighted comparisons adjustable at their original URL.
+export function visibleAxes(selection: Selection) {
+  return directions.map((pair, i) => selection.kind === 'mix' && selection.ids[0] === legacy[i][0] ? legacy[i] : pair)
 }
 
-export function relatedTopics(id: ArticleTopic) {
+export function matchesTopics(ids: readonly FilterId[]) {
+  return points.filter(row => ids.every(id => weight(row, id)))
+}
+
+export function relatedTopics(id: FilterId) {
   const hits = matchesTopics([id])
-  const best = (other: ArticleTopic) => Math.max(...hits.map(row => weight(row, other)))
-  return topicIds.filter(other => other !== id && best(other) > 0)
+  const best = (other: FilterId) => Math.max(...hits.map(row => weight(row, other)))
+  return filterIds.filter(other => other !== id && best(other) > 0)
     .sort((a, b) => best(b) - best(a))
 }
 
 export function rank(selection: Selection) {
   if (selection.kind === 'near') {
     const source = selection.point
-    const similar = rows.filter(row => row !== source && dot(row, source) > 0).map(row => {
+    const similar = points.filter(row => row !== source && dot(row, source) > 0).map(row => {
       const score = dot(row, source) / (source.length * row.length)
       const shared = topicIds.filter(id => weight(row, id) && weight(source, id))
       return { ...row, score, reason: '同样涉及' + shared.map(topicName).join('、') }
@@ -58,10 +71,10 @@ export function rank(selection: Selection) {
     const [left, right] = ids
     const ratio = selection.percent
     // Integer contributions keep exact ties stable while the slider moves.
-    return rows.map(row => {
+    return points.map(row => {
       const a = weight(row, left) * (100 - ratio)
       const b = weight(row, right) * ratio
-      const reason = ids.filter(id => id === left ? a : b).map(topicName).join('、')
+      const reason = (a + b) / 100 + ' 分 · ' + ids.filter(id => id === left ? a : b).map(topicName).join('、')
       return { ...row, score: (a + b) / 100, reason }
     }).filter(row => row.score > 0)
       .sort((a, b) => b.score - a.score || weight(b, left) - weight(a, left)).slice(0, 3)
@@ -76,13 +89,13 @@ export function rank(selection: Selection) {
 export function readSelection(params: URLSearchParams): Selection | undefined {
   const point = points.find(p => p.id === params.get('near'))
   if (point) return { kind: 'near', point }
-  const ids: ArticleTopic[] = []
+  const ids: FilterId[] = []
   for (const value of params.getAll('topic')) {
-    const id = topicIds.find(id => id === value)
+    const id = filterIds.find(id => id === value)
     if (id && !ids.includes(id) && matchesTopics([...ids, id]).length) ids.push(id)
     if (ids.length === 2) break
   }
-  const pair = directions.find(pair => pair.every(id => ids.includes(id)))
+  const pair = [...directions, ...legacy].find(pair => pair.every(id => ids.includes(id)))
   const mix = params.get('mix')
   if (pair && mix && /^(?:[0-9]{1,2}|100)$/.test(mix)) {
     return { kind: 'mix', ids: pair, percent: ids[0] === pair[0] ? Number(mix) : 100 - Number(mix) }

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigation, useNavigationType } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigation, useNavigationType } from 'react-router-dom'
 import { getSeries, readingLink, type SeriesId } from '../content/catalog'
 import type { ArticleRow } from '../lib/articleList'
 import { readArticleListOrigin } from '../lib/articleNavigation'
-import { normalizeRoute } from '../lib/pageRoutes'
+import { articlePointId, articlesPath, normalizeRoute } from '../lib/pageRoutes'
 
 interface RowsProps {
   label: string
@@ -52,6 +52,7 @@ export default function ArticleRows(props: RowsProps) {
 
 function RowList({ variant, label, rows, group, searching, returnSearch }: RowsProps & { group?: 'chapters' | 'singles' }) {
   const location = useLocation()
+  const navigate = useNavigate()
   const navigation = useNavigation()
   const pendingPath = navigation.location && normalizeRoute(navigation.location.pathname)
   const navigationType = useNavigationType()
@@ -89,7 +90,9 @@ function RowList({ variant, label, rows, group, searching, returnSearch }: RowsP
         : latest || (variant === 'topic' && rows.length > 1) ? article.teaser ?? article.featured?.summary : undefined
       // Series links also have a destination in the unfiltered static directory.
       const anchor = latest && series?.members[0] === article ? 'series-' + series.id : undefined
-      return <li key={article.path} id={anchor}>
+      const discover = (latest || variant === 'index' || variant === 'topic') && category.section !== 'work'
+        && !(variant === 'topic' && index === 0 && returnSearch?.includes('near='))
+      return <li key={article.path} id={anchor} className={discover ? 'with-related' : undefined}>
         <Link to={readingLink(article)} className="article-row" ref={returning ? returnRow : undefined}
           data-return-highlight={returning && highlight || undefined} data-pending={pendingPath === article.path || undefined}
           state={{ articleList: { path: location.pathname, search: returnSearch ?? location.search, articlePath: article.path } }}>
@@ -109,6 +112,8 @@ function RowList({ variant, label, rows, group, searching, returnSearch }: RowsP
           {featured && <span className="row-category">{category.label}</span>}
           <span className="article-row-arrow" aria-hidden="true">→</span>
         </Link>
+        {discover && <button type="button" className="find-related" aria-label={'查看相关文章 · ' + article.title}
+          onClick={() => navigate(articlesPath + '?near=' + encodeURIComponent(articlePointId(article.path)))}>相关</button>}
       </li>
     })}
   </List>

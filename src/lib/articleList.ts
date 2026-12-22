@@ -2,7 +2,7 @@ import { showsArticleList } from './pageRoutes'
 import { searchKey } from '../../shared/ai/ranking'
 import { useHydrated } from './useHydrated'
 import { useSearchParams } from 'react-router-dom'
-import { articleTopics, categories, publishedRows, seriesCatalog, topicIds, works, type Article, type Category } from '../content/catalog'
+import { articleMethods, methodIds, articleTopics, categories, publishedRows, seriesCatalog, topicIds, works, type Article, type Category } from '../content/catalog'
 
 export interface ArticleRow {
   article: Article
@@ -23,10 +23,11 @@ export function searchRows(rows: ArticleRow[], query: string) {
     const { article, category } = row
     const series = article.series && seriesCatalog[article.series.id]
     const title = searchKey(article.title)
-    const names = [article.point?.label, article.part, ...(article.aliases ?? [])].map(name => searchKey(name ?? ''))
+    const names = [article.part, ...(article.aliases ?? [])].map(name => searchKey(name ?? ''))
     const fields = [category.label, article.description, ...(article.searchTerms ?? []),
       series?.title, ...(series?.searchTerms ?? []), article.series?.topic,
       article.featured?.summary, article.teaser,
+      ...methodIds.filter(id => article.methods?.[id]).map(id => articleMethods[id].label),
       ...topicIds.filter(id => article.topics?.[id]).map(id => articleTopics[id].label)]
     const text = [title, ...names, ...fields.map(field => field && searchKey(field))].join(' ')
     if (!terms.every(term => text.includes(term))) return []

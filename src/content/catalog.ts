@@ -26,12 +26,14 @@ export type SeriesId = keyof typeof seriesCatalog
 export const articleTopics = {
   codex:      { label: 'Codex',     project: 'ai-frontend-workflow' },
   rag:        { label: 'RAG',       project: 'jayzou' },
-  agent:      { label: 'Agent',     project: 'interview-coach' },
-  evidence:   { label: '核对证据',  project: 'jayzou' },
-  experiment: { label: '对照实验',  project: 'ticket-lab' },
+  agent:      { label: 'AI Agent',     project: 'interview-coach' },
   tools:      { label: '工具调用',  project: 'interview-coach' },
   training:   { label: '模型训练',  project: 'ticket-lab' },
   coding:     { label: 'AI 编程',   project: 'ai-frontend-workflow' },
+  fullstack:  { label: '全栈开发', project: 'ai-frontend-workflow' },
+  frontend:   { label: '前端开发', project: null },
+  streaming:  { label: '流式渲染', project: null },
+  inference:  { label: '模型推理', project: null },
   cache:      { label: '浏览器缓存', project: null },
   attention:  { label: '注意力',    project: 'ticket-lab' },
   english:    { label: '英语长句',  project: 'sentence-workbench' },
@@ -50,12 +52,35 @@ interface SeriesInfo {
   followUp?: { id: SeriesId; label: string }
 }
 
+// Methods can filter articles, but do not contribute to technical similarity.
+export const articleMethods = {
+  evidence: { label: '核对证据' },
+  experiment: { label: '对照实验' },
+  principles: { label: '原理解析' },
+  practice: { label: '工程实践' },
+  project: { label: '项目实战' },
+  debugging: { label: '问题排查' },
+} as const
+export type ArticleMethod = keyof typeof articleMethods
+export const methodIds = Object.keys(articleMethods) as ArticleMethod[]
+
+// Curate the map separately from the vocabulary and the article list.
+export const topicMap = {
+  north: ['codex', 'fullstack', 'agent', 'rag'],
+  axes: [['coding', 'tools'], ['inference', 'training']],
+  south: ['attention', 'streaming', 'cache', 'english'],
+} as const satisfies {
+  north: readonly ArticleTopic[]
+  axes: readonly (readonly [ArticleTopic, ArticleTopic])[]
+  south: readonly ArticleTopic[]
+}
+
 export interface Article {
   path: string
   title: string
   description: string
   topics?: Partial<Record<ArticleTopic, 1 | 2 | 3>>
-  point?: { order: number; label?: string }
+  methods?: Partial<Record<ArticleMethod, 1 | 2 | 3>>
   teaser?: string
   series?: { id: SeriesId; topic: string }
   // Names used by links on the site. Unlike broad search terms, each identifies one article.
@@ -98,8 +123,8 @@ export const categories: readonly Category[] = [
         "publicationOrder": 8,
         "title": "我试着晚一点告诉 Codex 我的猜测",
         "aliases": ["Codex 提问实验"],
-        "point": { "order": 1 },
-        "topics": { "codex": 3, "evidence": 2, "experiment": 1 },
+        "topics": { "codex": 3 },
+        "methods": { "evidence": 2, "experiment": 1 },
         "featured": { "order": 1, "summary": "两次都选 B，同一条证据的分量却变了。" },
         "description": "「3 天后必须上线」是期限，「我猜 3 天就够了」是估计。我拿六类题试了四种问法，发现答案即使没变，Codex 给同一条证据的权重也可能变。",
         "searchTerms": ["我先说了自己的看法，Codex 的判断会变吗？", "我先说了自己的看法，AI 还会独立判断吗？", "锚定效应", "隐性迎合", "预判", "决策", "AGENTS.md", "独立思考", "证据权重"],
@@ -111,8 +136,9 @@ export const categories: readonly Category[] = [
         "teaser": "练习都拿了满分，换了坐垫，一扇门只认对一半。",
         "series": { "id": "how-ai-works", "topic": "训练" },
         "title": "猫门认的是阿橘，还是坐垫？",
-        "point": { "order": 8, "label": "猫门" },
-        "topics": { "training": 3, "experiment": 2 },
+        "aliases": ["猫门"],
+        "topics": { "training": 3 },
+        "methods": { "experiment": 2, "principles": 3 },
         "description": "我让两扇猫门用同一段程序学认猫，只改了练习册里两只猫的座位。练习题都拿了满分，再考 8 张新图，一扇认对 4 张，另一扇全对。",
         "searchTerms": ["没有人教它规则，它是怎么学会的？", "AI 是怎么学会的", "人工智能", "通识", "入门", "机器学习", "深度学习", "神经网络", "神经元", "激活函数", "权重", "偏置", "损失函数", "梯度下降", "反向传播", "过拟合", "泛化", "自监督学习", "阿橘"],
         "status": "published"
@@ -123,8 +149,8 @@ export const categories: readonly Category[] = [
         "teaser": "我把「它」删了，模型还是 16 题全对。",
         "series": { "id": "how-ai-works", "topic": "注意力" },
         "title": "「鱼」在两层注意力里绕了个弯",
-        "point": { "order": 9 },
-        "topics": { "attention": 3, "experiment": 1, "training": 1 },
+        "topics": { "attention": 3, "inference": 2, "training": 1 },
+        "methods": { "experiment": 1, "principles": 3 },
         "description": "「还活着」从「鱼」那里取信息时，我偷偷把「鱼」传出的值换成了「虾」的。第一层里「鱼」分到的注意力没变，下一层填出的答案却成了「虾」。",
         "searchTerms": ["两层注意力，怎样从一句话里找出「鱼」？", "一句话进入 AI 之后，发生了什么？", "通识", "入门", "人工智能", "大语言模型", "AI 读到「它」，知道说的是谁吗？", "分词", "token", "嵌入", "向量", "生成", "Transformer", "注意力机制", "自注意力", "因果掩码", "上下文", "代词指代", "QKV", "Query", "Key", "Value", "Softmax", "阿橘"],
         "status": "published"
@@ -134,8 +160,8 @@ export const categories: readonly Category[] = [
         "publicationOrder": 5,
         "series": { "id": "how-ai-works", "topic": "编程" },
         "title": "AI 写完代码，谁来运行和改错？",
-        "point": { "order": 5 },
         "topics": { "coding": 3, "tools": 2, "training": 1 },
+        "methods": { "principles": 3 },
         "teaser": "四项测试都过了，第五张小票才验出差别。",
         "description": "模型写出试算请求，软件算好运费，把小票送回来。免运费门槛写成 10 元还是 20 元，原来的四项测试都能通过，得再挑一笔订单来验。",
         "searchTerms": ["AI 是怎么学会写代码，甚至自己干活的？", "通识", "人工智能", "大语言模型", "AI 是怎么学会听指令的？", "代码生成", "写程序", "工具调用", "智能体", "Agent", "测试", "指令微调", "监督微调", "指令遵循", "后训练", "预训练", "偏好学习", "直接偏好优化", "人类反馈", "SFT", "RLHF", "DPO", "InstructGPT"],
@@ -155,8 +181,9 @@ export const categories: readonly Category[] = [
         "path": "/posts/ai/growing-with-ai",
         "publicationOrder": 17,
         "title": "AI 一直在进步，我怎么知道自己也在进步？",
-        "point": { "order": 17, "label": "成长" },
+        "aliases": ["成长"],
         "topics": { "coding": 3 },
+        "methods": { "practice": 3 },
         "teaser": "把今天的 AI 交给半年前的我，他会不会也能做成？",
         "description": "从一次页面卡顿和几轮改稿说起。用 AI 做开发，哪些活儿可以早点交给它？哪些地方值得自己停下来想一想？下个月只有几个晚上，我想学什么？",
         "searchTerms": ["AI 辅助开发", "开发者成长", "学习方向", "提示词", "前端开发"],
@@ -165,9 +192,10 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/ai-fullstack-workflow",
         "publicationOrder": 15,
-        "point": { "order": 13, "label": "全栈" },
         "title": "从传统前端开发到 AI 全栈开发，2026 年我的开发工作流",
-        "topics": { "coding": 3, "codex": 2 },
+        "aliases": ["全栈"],
+        "topics": { "coding": 3, "fullstack": 3, "codex": 2 },
+        "methods": { "practice": 3 },
         "teaser": "从需求澄清到上线，逐步决定把什么交给 Codex，自己核对什么。",
         "description": "传统前端团队怎样把 Codex、MCP 和 Skill 用在评审、设计稿还原、编码、联调、提测和上线中，以及怎样开始接手后端。",
         "searchTerms": ["AI 全栈开发", "工程实践", "AI 工作流", "MCP", "Skills", "设计稿还原", "从传统前端开发到 AI 全栈开发，我会怎样重新设计自己的开发流程"],
@@ -176,9 +204,10 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/codex-order-lab",
         "publicationOrder": 14,
-        "point": { "order": 14, "label": "订单" },
         "title": "用 Codex 从零完成一个全栈项目，从 Vue 到 Node.js、Python 和 PostgreSQL",
-        "topics": { "coding": 3, "codex": 1 },
+        "aliases": ["订单"],
+        "topics": { "coding": 3, "fullstack": 3, "codex": 2, "frontend": 1 },
+        "methods": { "project": 3 },
         "teaser": "同一份 Vue 页面切换两套后端，用请求顺序和数据库写入验证实现。",
         "description": "用 Codex 实现订单管理页面，复用 OpenAPI 和 SQL，分别接入 Node.js、Python 和 PostgreSQL。验证账号隔离、请求竞态和并发取消。",
         "searchTerms": ["全栈实操", "订单管理", "Fastify", "FastAPI", "Playwright", "PostgreSQL", "接口联调", "并发更新"],
@@ -187,9 +216,10 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/full-context-or-retrieval",
         "publicationOrder": 12,
-        "point": { "order": 16, "label": "检索对照" },
         "title": "资料能全部放进上下文，还需要检索吗？",
-        "topics": { "rag": 3, "evidence": 2, "experiment": 2 },
+        "aliases": ["检索对照"],
+        "topics": { "rag": 3, "inference": 1 },
+        "methods": { "evidence": 2, "experiment": 2 },
         "teaser": "两份文件都找到了，为什么还能把 100% 答成 10%？",
         "searchTerms": ["全文问答", "检索对照", "长上下文", "多跳检索", "证据核对"],
         "description": "同一道采样率问题，分别发全文、取前五段、先核对再补查。从一条错误引用追到条件用错，再看改变提示和输出上限各解决了什么。",
@@ -200,8 +230,8 @@ export const categories: readonly Category[] = [
         "publicationOrder": 2,
         "series": { "id": "ai-development", "topic": "RAG" },
         "title": "RAG · 检索增强生成",
-        "point": { "order": 2 },
-        "topics": { "rag": 3, "evidence": 2 },
+        "topics": { "rag": 3 },
+        "methods": { "evidence": 2, "project": 3 },
         "teaser": "引用编号对上了，周六和周日却弄反了。",
         "searchTerms": ["大模型", "LLM", "RAG 文章"],
         "description": "把图书馆指南切成片段，用向量检索找出开放时间。即使回答里的引用编号都能对上，也得翻回原文，看看模型报的究竟是周六还是周日的时间。",
@@ -212,8 +242,8 @@ export const categories: readonly Category[] = [
         "publicationOrder": 3,
         "series": { "id": "ai-development", "topic": "Agent" },
         "title": "手写 AI Agent：工具循环、运行护栏与 MCP 实战",
-        "point": { "order": 4 },
-        "topics": { "agent": 3, "tools": 2, "evidence": 1 },
+        "topics": { "agent": 3, "tools": 2 },
+        "methods": { "evidence": 1, "project": 3 },
         "featured": { "order": 3, "summary": "工具只列出部分文件，报告里的数字从哪来？" },
         "description": "工具只列出了部分文件，Agent 还能继续查吗？对照分析组件仓库时的调用记录，查清步数和预算限制了哪些操作，再核实报告里的数字。",
         "status": "published"
@@ -222,9 +252,9 @@ export const categories: readonly Category[] = [
         "path": "/posts/ai/aju-article-lookup",
         "publicationOrder": 10,
         "title": "换个语序，阿橘就多调了一次模型",
-        "aliases": ["语序实验", "AI 助手", "站内助手", "本站与阿橘"],
-        "point": { "order": 3, "label": "阿橘" },
-        "topics": { "rag": 3, "evidence": 1, "experiment": 1 },
+        "aliases": ["阿橘", "语序实验", "AI 助手", "站内助手", "本站与阿橘"],
+        "topics": { "rag": 3 },
+        "methods": { "evidence": 1, "experiment": 1, "debugging": 3 },
         "teaser": "找到同一段原文，为什么多发了一次请求？",
         "description": "我把关键词挪到句首，阿橘找到了同一节原文，却多发了一次生成请求。写完这篇排查记录，原先能搜到的答案又被它挤到了第二名。",
         "searchTerms": ["站内检索", "站内搜索", "大模型", "LLM", "模型调用", "找文章", "路由", "生成请求"],
@@ -235,9 +265,9 @@ export const categories: readonly Category[] = [
         "publicationOrder": 9,
         "featured": { "order": 2, "summary": "截图里两版都是 320 px，动画中途却有一版超宽。" },
         "title": "我和 Codex 追查消失的 2 px",
-        "aliases": ["话题空间", "2 px", "AI 协作与验收"],
-        "point": { "order": 7, "label": "验收" },
-        "topics": { "coding": 3, "codex": 2, "experiment": 1 },
+        "aliases": ["验收", "话题空间", "2 px", "AI 协作与验收"],
+        "topics": { "coding": 3, "codex": 2, "frontend": 2 },
+        "methods": { "experiment": 1, "debugging": 3 },
         "description": "手机上点一下「模型训练」，页面一度宽了 2 px。把光环的缩放和旋转分开测，只减小角度，页面反而又宽了 1 px。",
         "searchTerms": ["WebKit", "动画", "横向溢出", "横向滚动", "逐帧检查", "回归测试", "scrollWidth"],
         "status": "published"
@@ -257,8 +287,9 @@ export const categories: readonly Category[] = [
         "publicationOrder": 11,
         "title": "聊天里的星号，为什么过一会儿才变成粗体？",
         "teaser": "后面一个链接地址，能改变上一段已经显示出来的文字。",
-        "point": { "order": 11, "label": "星号" },
-        "topics": { "experiment": 3 },
+        "aliases": ["星号"],
+        "topics": { "streaming": 3, "frontend": 2 },
+        "methods": { "experiment": 3, "principles": 2 },
         "description": "把一句话从粗体中间切开，比较分段解析和整条更新。再用引用式链接检查按空行缓存为什么会漏掉变化。",
         "searchTerms": ["流式 Markdown", "分块渲染", "react-markdown"],
         "status": "published"
@@ -267,8 +298,8 @@ export const categories: readonly Category[] = [
         "path": "/posts/frontend/cache",
         "publicationOrder": 4,
         "title": "浏览器缓存省掉了哪一步？",
-        "point": { "order": 6 },
-        "topics": { "cache": 3, "experiment": 2 },
+        "topics": { "cache": 3, "frontend": 2 },
+        "methods": { "experiment": 2, "principles": 3 },
         "teaser": "服务器记了 304，页面里的 fetch 却读到 200。",
         "description": "服务器日志里是 304，页面的 fetch 却读到 200。我在 Chrome 里做了三组对照，分别记录请求有没有发出去、响应正文从哪里来。",
         "searchTerms": ["浏览器缓存，究竟省掉了哪一步？"],
@@ -287,7 +318,7 @@ export const categories: readonly Category[] = [
       path: '/posts/english/grammar',
       publicationOrder: 1,
       title: '把英语长句拆开读，再合起来写',
-      point: { order: 10 },
+      methods: { practice: 3 },
       topics: { english: 3 },
       teaser: '挪动一个 that，句子里的意思跟着变了。',
       description: '只挪动一个 that，「我知道猫吃了我的鱼」就变成了「我认识那只吃了我的鱼的猫」。分清从句的两种用法，再给朋友写一句话，说清明天哪班车改了时间。',

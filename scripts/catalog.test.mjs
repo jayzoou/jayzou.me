@@ -5,7 +5,7 @@ import os from 'node:os'
 import test from 'node:test'
 import { auditCatalog } from './lib/catalog.mjs'
 import rehypeHeadings from './rehype-headings.ts'
-import { articleTopics } from '../src/content/catalog.ts'
+import { articleTopics, articleMethods, topicMap, seriesCatalog, readingGroups as blog } from '../src/content/catalog.ts'
 import { projects } from '../src/content/projectGroups.ts'
 
 function fixture(t) {
@@ -46,23 +46,40 @@ test('published aliases identify one article even with different spaces and full
   assert.match(audit('  ').join(' '), /empty or duplicate alias/)
 })
 
-test('article points can share a topic but their displayed labels must be distinct', t => {
+test('multiple articles can share one topic, but methods and article nicknames cannot become map nodes', t => {
   const root = fixture(t)
   writeFileSync(path.join(root, 'pages/posts/notes/next.mdx'), '# Next')
   const first = { ...article, topics: { rag: 3 } }
-  const audit = label => auditCatalog({ root, articleTopics, categories: [{ ...category, articles: [
-    first, { ...first, path: '/posts/notes/next', title: 'Next', publicationOrder: 2, point: { order: 2, label } },
+  const audit = extras => auditCatalog({ root, articleTopics, articleMethods, categories: [{ ...category, articles: [
+    first, { ...first, path: '/posts/notes/next', title: 'Next', publicationOrder: 2, ...extras },
   ] }] })
-  assert.deepEqual(audit('检索对照'), [])
-  assert.match(audit().join(), /duplicate point label "RAG".*hello.*next/)
-  assert.match(audit('Ｒ ａ ｇ').join(), /duplicate point label/)
-  assert.match(audit('  ').join(), /empty point label/)
+  assert.deepEqual(audit({ methods: { experiment: 1 } }), [])
+  assert.match(audit({ point: { label: '星号' } }).join(), /obsolete point/)
+  assert.match(audit({ methods: { rag: 3 } }).join(), /invalid method rag/)
+  assert.match(audit({ methods: { experiment: 0 } }).join(), /invalid method experiment/)
+  assert.match(audit({ topics: { experiment: 3 } }).join(), /primary topic/)
+})
+
+test('the topic map uses distinct, populated technical filters and usable slider pairs', () => {
+  const root = process.cwd()
+  const audit = extra => auditCatalog({ root, categories: blog, articleTopics, articleMethods, topicMap, seriesCatalog, ...extra }).join()
+  assert.equal(audit({}), '')
+  const extra = label => ({ articleTopics: { ...articleTopics, extra: { label } } })
+  assert.match(audit(extra('Ｒ ａ ｇ')), /duplicate filter label/)
+  assert.match(audit(extra('对照实验')), /duplicate filter label/)
+  assert.match(audit(extra('   ')), /empty or duplicate filter label/)
+  assert.match(audit(extra('还没有文章')), /no published article for extra/)
+  assert.match(audit({ articleMethods: { ...articleMethods, rag: { label: '另一种方法' } } }), /duplicate filter id/)
+  for (const id of ['tools', 'experiment', 'unknown']) {
+    assert.match(audit({ topicMap: { ...topicMap, north: [id] } }), /invalid or duplicate map topic/)
+  }
+  assert.match(audit({ topicMap: { ...topicMap, axes: [['english', 'tools'], topicMap.axes[1]] } }), /no intersection/)
 })
 
 test('published topics have valid weights and link to existing projects', t => {
   const root = fixture(t)
   const audit = topics => auditCatalog({ root, articleTopics, categories: [{ ...category, articles: [{ ...article, topics }] }] })
-  assert.deepEqual(audit({ codex: 3, evidence: 1 }), [])
+  assert.deepEqual(audit({ codex: 3, coding: 1 }), [])
   assert.match(audit({}).join(), /primary topic/)
   assert.match(audit({ codex: 3, missing: 1 }).join(), /invalid topic missing/)
   assert.match(audit({ agent: 3, tools: 4 }).join(), /invalid topic tools/)
