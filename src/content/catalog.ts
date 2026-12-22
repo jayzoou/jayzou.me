@@ -152,6 +152,17 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
+        "path": "/posts/ai/growing-with-ai",
+        "publicationOrder": 17,
+        "title": "AI 一直在进步，我怎么知道自己也在进步？",
+        "point": { "order": 17, "label": "成长" },
+        "topics": { "coding": 3 },
+        "teaser": "把今天的 AI 交给半年前的我，他会不会也能做成？",
+        "description": "从一次页面卡顿和几轮改稿说起。用 AI 做开发，哪些活儿可以早点交给它？哪些地方值得自己停下来想一想？下个月只有几个晚上，我想学什么？",
+        "searchTerms": ["AI 辅助开发", "开发者成长", "学习方向", "提示词", "前端开发"],
+        "status": "published"
+      },
+      {
         "path": "/posts/ai/full-context-or-retrieval",
         "publicationOrder": 12,
         "title": "资料能全部放进上下文，还需要检索吗？",
