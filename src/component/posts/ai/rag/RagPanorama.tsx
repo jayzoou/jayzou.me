@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import LearningLinks from '../../../LearningLinks'
 import { Braces, CheckCheck, ChevronDown, Database, FileSearch, Monitor, Network, Server, Sparkles, Waypoints } from 'lucide-react'
 import { paths, ragNodes, revision, buildOrder, ragHelpPath } from '../../../../../shared/ai/rag'
 import { defaults, question, payload, replay, type Experiment } from '../../../../../shared/ai/ragLab'
@@ -23,21 +23,16 @@ const checks: Lane[] = [
   { id: 'human', title: '人工复核', subtitle: '逐句判断', color: '#8ec7ff', icon: <CheckCheck/> },
 ]
 
-// The learning site is a separate build. Do not link public readers to a loopback service.
 function PracticeLink({ ranking = false }: { ranking?: boolean }) {
-  const [origin, setOrigin] = useState('')
-  useEffect(() => {
-    const configured = import.meta.env.VITE_LEARN_ORIGIN
-    if (configured && /^https:\/\/[\w.-]+(:\d+)?\/?$/.test(configured)) setOrigin(new URL(configured).origin)
-    else if (['localhost', '127.0.0.1'].includes(location.hostname)) setOrigin('http://127.0.0.1:5190')
-  }, [])
-  if (ranking && origin) return <p data-knowledge-exclude="">
-    <a href={origin + '/courses/retrieval-decisions/ranking/'}>去学习站重排同一批候选，核对前 3 条和前 5 条 →</a>
-  </p>
-  return origin ? <p data-knowledge-exclude="">
-    如果只拿到请求记录，你会先查哪一步？{' '}
-    <a href={origin + '/courses/grounded-answers/verify/#diagnose'}>去学习站排查一次 RAG 故障 →</a>
-  </p> : null
+  return ranking
+    ? <>
+      <LearningLinks route="ranking" extra={{ filter: '核对阈值' }}>去学习站重排同一批候选，核对前 3 条和前 5 条 →</LearningLinks>
+      <LearningLinks route="rewrite">换个问法，检索范围也变了吗？</LearningLinks>
+    </>
+    : <>
+      <LearningLinks route="diagnosis" prefix="如果只拿到请求记录，你会先查哪一步？ ">去学习站排查一次 RAG 故障 →</LearningLinks>
+      <LearningLinks route="metrics">核对必要证据，检查评测答案有没有提前泄露</LearningLinks>
+    </>
 }
 
 function CitationCheck() {
@@ -51,6 +46,7 @@ function CitationCheck() {
       <p>资料按周日、周六排列。从 1 开始编号，[1] 指向「{original.cited?.content}」。</p>
       <p>保留这句回答，只把资料改成从 0 开始编号。现在周日是 [0]，[1] 指向「{shifted.cited?.content}」。</p>
       <p data-reading-point=""><strong>两次都能找到 [1]，<em>只有第一次</em>能证明周日几点关门。</strong></p>
+      <LearningLinks route="versions">再换一版指南，试试昨天的引用还能不能打开</LearningLinks>
     </details>
   </>
 }

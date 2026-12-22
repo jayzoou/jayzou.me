@@ -6,6 +6,7 @@ import { getArticleEntry } from '../content/catalog'
 import { ExploreEntry } from '../lib/explore/entry'
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
+import { useLearnOrigin } from '../lib/useLearnOrigin'
 import { useDetailsDismissal } from '../lib/useDetailsDismissal'
 import { articlesPath, normalizeRoute, skillsPath } from '../lib/pageRoutes'
 import type { GuideActivity } from '../lib/ai/guideActivity'
@@ -16,6 +17,7 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
   const destination = useNavigation().location?.pathname
   const pending = destination && normalizeRoute(destination)
   const explore = useContext(ExploreEntry)
+  const learn = useLearnOrigin()
   const more = useDetailsDismissal()
   const [animateSignature, setAnimateSignature] = useState(false)
 
@@ -63,6 +65,9 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
                 const summary = menu?.querySelector('summary')
                 if (menu && summary) { menu.open = false; explore(summary) }
               }}><Layers size={16} aria-hidden />本站幕后</button>
+              {learn && <a href={learn + '/'} rel="noreferrer">
+                <ArrowUpRight size={16} aria-hidden />学习站
+              </a>}
               <a href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">
                 <ArrowUpRight size={16} aria-hidden />GitHub
               </a>

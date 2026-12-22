@@ -1,4 +1,4 @@
-import PracticeLink from '../../../src/component/posts/ai/rag/EvidenceLinks'
+import PracticeLink from '../../../src/component/LearningLinks'
 
 # 上下文越长，第一段回答就来得越晚吗？
 
@@ -50,4 +50,4 @@ import PracticeLink from '../../../src/component/posts/ai/rag/EvidenceLinks'
 
 这次用的是本机 MLX 和四位量化的 Qwen2.5 3B，温度为 0，输出上限 8 个 token。预热后跑了七轮，轮流让长、短请求先发。每组都先换掉开头的单字母标记，再原样重发，最后替换末尾的数字。42 次都在第 8 个 token 触及上限，收完指收到流的结束标记，数字只抄了前八位。原样重发和换末尾都排在组内第一次请求之后，预热与执行顺序也可能影响结果。上面的毫秒数只描述这台机器上的这次实验。
 
-<PracticeLink path="/courses/attention-lab/latency/">去学习站，逐轮核对首段时间和命中量</PracticeLink>
+<PracticeLink route="latency">去学习站，逐轮核对首段时间和命中量</PracticeLink>
