@@ -2,14 +2,14 @@ import { ArrowRight, ArrowUpRight, ChevronDown, Fish, PawPrint } from 'lucide-re
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { CatAction } from '../../shared/deskCat'
-import type { RestPose } from '../../shared/activity'
+import type { DailyMood, RestPose } from '../../shared/activity'
 import { getArticle } from '../content/catalog'
 import { deskTitle } from '../content/desk'
 import { projectPath, site } from '../content/projects'
 import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
-import { deskEnvironment } from '../lib/deskEnvironment'
+import { deskEnvironment, rainy } from '../lib/deskEnvironment'
 import { yardScene } from '../lib/deskYard'
 import { useYardPlay } from '../lib/useDeskMotion'
 import { BallKey } from './CatYardPlay'
@@ -69,15 +69,17 @@ function useWake(pose: RestPose | undefined, coding: boolean) {
   return !!phase && coding && !pose
 }
 
-function CatControls({ open, now, working, task, listening, glancing, activity, pose, weather, stretch, connected }: {
+function CatControls({ open, now, working, task, listening, glancing, activity, pose, weather, stretch, connected, dailyMood }: {
   open: boolean; now: number; working: boolean; task?: HomeTask; listening: boolean; glancing: boolean; activity: DeskActivity; pose?: RestPose
   weather?: DeskWeather
   stretch: boolean
   connected: boolean
+  dailyMood?: DailyMood
 }) {
   const cat = useRef<SVGSVGElement>(null)
   const [side, setSide] = useState<PetSide>('middle')
   const [attention, setAttention] = useState<CatAction>()
+  const [playedBall, setPlayedBall] = useState(false)
   const light = useMemo(() => deskEnvironment(now, working, weather?.daylight), [now, working, weather?.daylight])
   const waking = useWake(pose, working && !task)
   const area = !working && !listening && !pose && !waking && !stretch ? yardScene(light, weather?.sky) : undefined
@@ -94,9 +96,17 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
   }, [eligible, connected])
   const yard = settled ? area : undefined
   const distracted = !!attention || glancing || !!pose || waking
-  const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(open || working || listening || distracted || stretch, !!yard)
+  const workMood = !working ? undefined : light.yawn ? 'night'
+    : !weather?.stale && rainy(weather?.sky) ? 'rain'
+    : light.calendar.casual ? 'weekend'
+    : listening && !task ? 'codingMusic' : undefined
+  const quiet = !connected || open || playedBall || distracted || stretch || (!dailyMood && !workMood && (working || listening))
+  const { target, paused, hint, mood, active, playing, play, message } = useCatInteraction(quiet, !!yard, dailyMood, workMood)
   const games = useYardPlay(yard, paused || playing, !open && !distracted && !hint)
-  const kick = () => games.play('chase', cat.current)
+  function kick() {
+    setPlayedBall(true)
+    games.play('chase', cat.current)
+  }
   const stretching = useWorkStretch(working && stretch, paused || !working || distracted || !!mood || !!hint)
   const ready = useHydrated()
   const state = playing ? 'playing' : 'hint'
@@ -148,7 +158,7 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
 
 function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeather }) {
   const location = useLocation()
-  const { items, now, working, task, track, pose, stretch, connected } = useActivity()
+  const { items, now, working, task, track, pose, stretch, connected, dailyMood } = useActivity()
   const [open, setOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
@@ -169,7 +179,7 @@ function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeat
     details.current.querySelector('summary')?.focus()
   }}>
     <CatControls open={open} now={now} working={working} task={task} listening={!!track} glancing={glancing}
-      activity={latest.kind} pose={pose} weather={weather} stretch={stretch} connected={connected} />
+      activity={latest.kind} pose={pose} weather={weather} stretch={stretch} connected={connected} dailyMood={dailyMood} />
     <details ref={details} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>
         {working || track ? <DeskStatus working={working} task={task} track={track} /> : <span>

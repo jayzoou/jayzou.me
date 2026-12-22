@@ -6,6 +6,7 @@ import { PetHand, Treat } from './CatPlay'
 import play from './CatPlay.module.css'
 import poses from './DeskPoses.module.css'
 import type { CatAction } from '../../shared/deskCat'
+import type { CatHint } from '../content/catMood'
 import CatMotion from './CatMotion'
 import CatFace from './CatFace'
 import { Body, Nap, Paws, Yarn } from './CatRest'
@@ -48,7 +49,7 @@ interface DeskCatProps {
   portrait?: 'A' | 'B' | 'C' | 'D'
   mood?: CatAction
   side?: PetSide
-  hint?: CatAction
+  hint?: CatHint
   glance?: boolean
 }
 
@@ -96,7 +97,8 @@ export default function DeskCat({ ref, attention, open = false, room, yard, fram
   const butterfly = room?.light.season === 'summer' && !room.light.night && (!weather || sunny || weather === 'clouds')
   const detail = room?.light.yawn ? 'yawn' : working || listening || rest ? undefined
     : butterfly ? 'butterfly' : sunny ? 'glint' : undefined
-  const idle = useDeskMotion(automatic ? scene : undefined, detail, listening)
+  const yawnCue = hint === 'yawn' && !paused && !mood && !stretch && !rest && !open
+  const idle = useDeskMotion(automatic || yawnCue ? scene : undefined, detail, listening, yawnCue)
   const micro = review ? review === 'scene' ? undefined : review : outside ? yard?.micro : idle
   const sleepy = micro === 'yawn'
   const squint = micro === 'wash' || micro === 'loaf' || micro === 'blink'
@@ -105,7 +107,8 @@ export default function DeskCat({ ref, attention, open = false, room, yard, fram
     ? { '--play-time': playDuration + 'ms' }
     : game ? { '--game': yardDuration[game] + 'ms', '--kick': yard?.from ?? 0 }
     : micro ? { '--micro': microDuration[micro] + 'ms' } : stretching ? stretchStyle : {}
-  const reaction = outside || rest || busy || open || sleepy || focused ? undefined
+  const reaction = hint === 'window' ? 'window'
+    : outside || rest || busy || open || sleepy || focused ? undefined
     : rainy(weather) || weather === 'snow' ? 'window'
     : sunny ? 'sun'
     : weather === 'overcast' || weather === 'fog' ? 'cloud' : undefined
@@ -116,6 +119,7 @@ export default function DeskCat({ ref, attention, open = false, room, yard, fram
   const pose = attention ? lookAt(attention === 'pet' ? 0 : 96, 110)
     : glance ? lookAt(80, 132) : feeding ? lookAt(78, 58)
     : petting ? lookAt(spot === 'crown' ? 32 : right ? 64 : 0, spot === 'cheek' ? 39 : 6)
+    : hint === 'window' ? lookAt(92, 8) : hint === 'tilt' ? tracking
     : game === 'catch' || game === 'leaf' ? tracking : outside ? lookAt(63, 57)
     : scene === 'yarn' ? lookAt(80, 52) : scene === 'gardening' ? lookAt(80, 28)
     : scene === 'testing' ? lookAt(73, 49) : scene === 'deploying' ? lookAt(76, 22)

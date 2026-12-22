@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test'
+import { catMoods, type CatMood } from '../../src/content/catMood'
 import { test, expect } from './fixtures'
 
 test('scrolling the desk away freezes the rain, the cat and the status, then resumes the same scene', async ({ page, isMobile }) => {
@@ -1383,6 +1385,290 @@ test('the cat follows the hovered action without moving its label or counting a 
   expect(await page.evaluate(() => localStorage.getItem('jay-desk-cat-v1'))).toBeNull()
 })
 
+async function greetingIn(bubble: Locator, mood: CatMood) {
+  await expect(bubble).not.toBeEmpty()
+  const text = await bubble.innerText()
+  const line = catMoods[mood].lines.find(option => option.text === text)
+  if (!line) throw new Error(`Expected a ${mood} greeting, got “${text}”`)
+  return line
+}
+
+test('return visits alternate a milestone and rain, giving a new milestone or day the first turn', async ({ page }) => {
+  let at = Date.parse('2026-06-24T15:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  let milestone = 'music5'
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': '1', 'x-cat-daily-mood': milestone }, json: [],
+  }))
+  await page.route('**/api/desk-weather', route => route.fulfill({
+    json: { sky: 'rain', at, daylight: true, celsius: 25, stale: false },
+  }))
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  async function visit(wait = 5200) {
+    await page.goto('/')
+    await expect(desk.locator('svg[data-scene=coding] [data-room]')).toHaveAttribute('data-weather', 'rain')
+    await page.clock.fastForward(wait)
+  }
+
+  await visit(4200)
+  await expect(bubble).toBeEmpty()
+  await visit()
+  const first = await greetingIn(bubble, 'music5')
+  await visit()
+  await greetingIn(bubble, 'rain')
+  await page.clock.fastForward(35_000)
+  await expect(bubble).toBeEmpty()
+  await visit()
+  expect((await greetingIn(bubble, 'music5')).text).not.toBe(first.text)
+  milestone = 'work2'
+  await visit()
+  await greetingIn(bubble, 'work2')
+  at += 86_400_000
+  await page.clock.fastForward(86_400_000)
+  await visit()
+  await greetingIn(bubble, 'work2')
+  expect(await page.evaluate(() => localStorage.getItem('jay-desk-cat-v1'))).toBeNull()
+})
+
+test('three rainy visits tell three different stories, then start another round without a repeat', async ({ page }) => {
+  const at = Date.parse('2026-06-24T15:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-weather', route => route.fulfill({
+    json: { sky: 'rain', at, daylight: true, celsius: 25, stale: false },
+  }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  const stories: string[] = []
+  for (let i = 0; i < 4; i++) {
+    await page.goto('/')
+    await expect(desk.locator('svg[data-scene=coding] [data-room]')).toHaveAttribute('data-weather', 'rain')
+    await page.clock.fastForward(5200)
+    const line = await greetingIn(bubble, 'rain')
+    stories.push(line.text)
+    await page.clock.fastForward(4100)
+    await desk.getByRole('button', { name: '给阿橘一条小鱼干' }).click()
+    await expect(bubble).toHaveText(line.feed)
+  }
+  expect(new Set(stories.slice(0, 3)).size).toBe(3)
+  expect(stories[3]).not.toBe(stories[2])
+})
+
+test('private greetings leave no saved rotation and an expired invitation gets an ordinary reply', async ({ page }) => {
+  const at = Date.parse('2026-06-24T15:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  await page.addInitScript(() => sessionStorage.setItem('jay-ai-private', '1'))
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': '1', 'x-cat-daily-mood': 'work5' }, json: [],
+  }))
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  await expect(desk.locator('summary')).toContainText('在用 Codex 干活')
+  await page.clock.fastForward(5200)
+  await greetingIn(bubble, 'work5')
+  await page.clock.fastForward(12_100)
+  await desk.getByRole('button', { name: '给阿橘一条小鱼干' }).click()
+  await expect(bubble).toHaveText('啊呜，好香！')
+  expect(await page.evaluate(() => localStorage.getItem('jay-desk-lines-v1'))).toBeNull()
+})
+
+test('later visitors hear one earned mood before any ordinary hints, even after work ends', async ({ page }) => {
+  const at = Date.parse('2030-01-07T14:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let milestone = 'work2'
+  let writes = 0
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': '0', 'x-cat-daily-mood': milestone },
+    json: [{ kind: 'created', repo: 'DeskDemo', at: at - 1000 }],
+  }))
+  await page.route('**/api/desk-cat/interact', route => { writes++; return route.fulfill({ json: {} }) })
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  const summary = desk.locator('summary')
+  await page.goto('/')
+  await expect(summary).toContainText('DeskDemo')
+  await page.clock.fastForward(4100)
+  await expect(bubble).toBeEmpty()
+  await page.clock.fastForward(1000)
+  await expect(bubble).toContainText('2 小时')
+  await expect(bubble).toBeInViewport({ ratio: 1 })
+  await expect(desk.locator('summary')).not.toContainText('2 小时')
+  await page.clock.fastForward(4100)
+  await expect(bubble).toBeEmpty()
+  milestone = 'work5'
+  await Promise.all([page.waitForResponse('**/api/activity'), page.clock.fastForward(1100)])
+  await page.clock.fastForward(5200)
+  await expect(bubble).toBeEmpty()
+  await page.clock.fastForward(30_000)
+  await expect(bubble).toBeEmpty()
+  expect(writes).toBe(0)
+  expect(await page.evaluate(() => localStorage.getItem('jay-desk-cat-v1'))).toBeNull()
+
+  await page.reload()
+  await expect(summary).toContainText('DeskDemo')
+  await summary.click()
+  await expect(summary).toContainText('收起动态')
+  await page.clock.fastForward(9000)
+  await expect(bubble).toBeEmpty()
+  await summary.click()
+  await expect(summary).toContainText('最近动态')
+  await page.clock.fastForward(5200)
+  await expect(bubble).toContainText('5 小时')
+  const line = await greetingIn(bubble, 'work5')
+  await desk.getByRole('button', { name: '给阿橘一条小鱼干' }).click()
+  await expect(bubble).toHaveText(line.feed)
+  await expect(bubble).not.toContainText('工钱')
+  await expect(desk.locator('svg[data-scene]')).toHaveAttribute('data-mood', 'feed')
+  await page.clock.fastForward(31_000)
+  await expect(bubble).toBeEmpty()
+  expect(writes).toBe(1)
+})
+
+test('music beats the late-night hint and a stroke answers the song before showing the count', async ({ page }) => {
+  const at = Date.parse('2026-12-21T01:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  const song = encodeURIComponent(JSON.stringify({ title: '晚安', artist: '甲' }))
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': '1', 'x-netease-track': song, 'x-cat-daily-mood': 'music5' }, json: [],
+  }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: { action: 'pet', count: 18, firstTime: true } }))
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  await expect(desk.locator('summary')).toContainText('晚安')
+  await page.clock.fastForward(5200)
+  await expect(bubble).toContainText('5 首')
+  const line = await greetingIn(bubble, 'music5')
+  await expect(desk.locator('summary')).toContainText('在用 Codex 干活')
+  await page.clock.fastForward(4100)
+  await expect(bubble).toBeEmpty()
+  await Promise.all([page.waitForResponse('**/api/desk-cat/interact'), desk.getByRole('button', { name: '摸一摸阿橘' }).click()])
+  await expect(bubble).toHaveText(line.pet)
+  await page.clock.fastForward(1800)
+  await expect(bubble).toHaveText(line.pet)
+  await page.clock.fastForward(1000)
+  await expect(bubble).toHaveText('你是第 18 个摸摸我的人噢～')
+})
+
+test('on a makeup Sunday the keyboard duet waits for coding and keeps both paws and tail moving', async ({ page }) => {
+  const at = Date.parse('2026-09-20T15:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 1000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const song = encodeURIComponent(JSON.stringify({ title: '晴天', artist: '周杰伦' }))
+  let writing = true
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': '1', 'x-netease-track': song, ...(writing ? { 'x-blog-writing': '1' } : {}) },
+    json: [],
+  }))
+  await page.route('**/api/desk-weather', route => route.fulfill({ status: 204 }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  await page.goto('/')
+  const desk = page.locator('#activity')
+  const bubble = desk.getByRole('status')
+  await expect(desk.locator('summary')).toContainText('在写博客')
+  await Promise.all([page.waitForResponse('**/api/activity'), page.clock.fastForward(5200)])
+  await expect(bubble).toBeEmpty()
+
+  writing = false
+  await page.clock.fastForward(5100)
+  const cat = desk.locator('svg[data-scene=coding]')
+  await expect(cat.locator('[data-notes]')).toHaveAttribute('data-notes', 'work')
+  await page.clock.fastForward(5200)
+  const line = await greetingIn(bubble, 'codingMusic')
+  await expect(bubble).toBeInViewport({ ratio: 1 })
+  for (const part of ['[data-foreleg=near]', '[data-foreleg=far]', '[data-tail]']) {
+    expect(await cat.locator(part).evaluate(el => el.getAnimations().some(a => a.playState === 'running'))).toBe(true)
+  }
+  await desk.getByRole('button', { name: '给阿橘一条小鱼干' }).click()
+  await expect(bubble).toHaveText(line.feed)
+})
+
+test('working on a rainy weekend pairs one line with a window glance, or a head tilt when dry', async ({ page }) => {
+  const at = Date.parse('2026-06-27T15:30:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let sky = 'rain'
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-weather', route => route.fulfill({ json: { sky, at, daylight: true, celsius: 25, stale: false } }))
+  await page.route('**/api/desk-cat/interact', route => route.fulfill({ json: {} }))
+  const desk = page.locator('#activity')
+  const cat = desk.locator('svg[data-scene=coding]')
+  const face = cat.locator('[data-face]')
+  const bubble = desk.getByRole('status')
+  await page.goto('/')
+  await expect(cat.locator('[data-room]')).toHaveAttribute('data-weather', 'rain')
+  await page.clock.fastForward(5200)
+  await greetingIn(bubble, 'rain')
+  await expect(face).toHaveAttribute('data-reaction', 'window')
+  await expect.poll(() => face.evaluate(el => parseFloat(getComputedStyle(el).rotate))).toBeLessThan(-8)
+  await page.clock.fastForward(4200)
+  await expect(bubble).toBeEmpty()
+  await page.clock.fastForward(31_000)
+  await expect(bubble).toBeEmpty()
+
+  sky = 'clear'
+  await page.reload()
+  await expect(cat.locator('[data-room]')).toHaveAttribute('data-weather', 'clear')
+  await page.clock.fastForward(5200)
+  const line = await greetingIn(bubble, 'weekend')
+  await expect.poll(() => face.evaluate(el => parseFloat(getComputedStyle(el).rotate))).toBeGreaterThan(6)
+  await desk.getByRole('button', { name: '摸摸阿橘的头' }).click()
+  await expect(bubble).toHaveText(line.pet)
+  await expect(cat).not.toHaveAttribute('data-hint')
+})
+
+test('a rainy night at work gets one sleepy line and one yawn, with text alone for reduced motion', async ({ page }) => {
+  const at = Date.parse('2026-06-27T01:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  await page.route('**/api/activity', route => route.fulfill({ headers: { 'x-codex-working': '1' }, json: [] }))
+  await page.route('**/api/desk-weather', route => route.fulfill({ json: { sky: 'storm', at, daylight: false, celsius: 24, stale: false } }))
+  const cat = page.locator('#activity svg[data-scene=coding]')
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto('/')
+    await expect(cat.locator('[data-room]')).toHaveAttribute('data-weather', 'storm')
+    await page.clock.fastForward(5200)
+    await expect(page.locator('#activity').getByRole('status')).toHaveText(/我都困了|闭一只眼|眯一会儿|眨眼有点长/)
+    await expect(cat.locator('[data-yawn]')).toHaveCount(reducedMotion === 'reduce' ? 0 : 1)
+    await page.clock.fastForward(2400)
+    await expect(cat.locator('[data-yawn]')).toHaveCount(0)
+  }
+})
+
+test('coding or listening alone on a makeup Sunday keeps the desk quiet', async ({ page }) => {
+  const at = Date.parse('2026-09-20T12:00:00+08:00')
+  await page.clock.install({ time: new Date(at) })
+  await page.clock.pauseAt(new Date(at + 5000))
+  let working = true
+  const song = encodeURIComponent(JSON.stringify({ title: '听雨', artist: '甲' }))
+  await page.route('**/api/activity', route => route.fulfill({
+    headers: { 'x-codex-working': working ? '1' : '0', ...(working ? {} : { 'x-netease-track': song }) }, json: [],
+  }))
+  await page.route('**/api/desk-weather', route => route.fulfill({
+    json: { sky: working ? 'clear' : 'drizzle', at, daylight: true, celsius: 24, stale: false },
+  }))
+  for (const scene of ['coding', 'listening']) {
+    await page.goto('/')
+    await expect(page.locator('#activity svg[data-scene=' + scene + '] [data-room]')).toHaveAttribute('data-weather', working ? 'clear' : 'drizzle')
+    await page.clock.fastForward(5200)
+    await expect(page.locator('#activity').getByRole('status')).toBeEmpty()
+    working = false
+  }
+})
+
 test('the desk invites twice without writing data, then leaves the visitor alone', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-21T10:00:00+08:00') })
   let writes = 0
@@ -1403,6 +1689,8 @@ test('the desk invites twice without writing data, then leaves the visitor alone
   await page.clock.fastForward(3000)
   await expect(bubble).toBeEmpty()
   await page.clock.fastForward(17_100)
+  await expect(bubble).toBeEmpty()
+  await page.clock.fastForward(10_000)
   await expect(bubble).toHaveText('有小鱼干吗？')
   await expect(feed).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(feed.locator('span')).not.toHaveCSS('animation-name', 'none')

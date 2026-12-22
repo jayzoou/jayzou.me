@@ -1,4 +1,4 @@
-import { activityPath, deskTask, isProjectActivity, isTrack, poseHeader, restPose, stretchHeader, taskHeader, trackHeader, workingHeader, writingHeader, type DeskPresence, type ProjectActivity } from '../../shared/activity'
+import { activityPath, dailyMood, dailyMoodHeader, deskTask, isProjectActivity, isTrack, poseHeader, restPose, stretchHeader, taskHeader, trackHeader, workingHeader, writingHeader, type DeskPresence, type ProjectActivity } from '../../shared/activity'
 import { apiUrl } from './apiUrl'
 
 function snapshotTrack(header: string | null) {
@@ -54,7 +54,8 @@ export function watchActivity(
         const writing = response.headers.get(writingHeader) === '1'
         const task = deskTask(response.headers.get(taskHeader))
         const pose = flag === '0' ? restPose(response.headers.get(poseHeader)) : undefined
-        onPresence({ working: flag === '1', writing, task, track, pose, stretch: response.headers.get(stretchHeader) === '1' })
+        onPresence({ working: flag === '1', writing, task, track, pose, stretch: response.headers.get(stretchHeader) === '1',
+          dailyMood: dailyMood(response.headers.get(dailyMoodHeader)) })
         // Keep local snapshot sampling within the 15s continuity window.
         const delay = track || writing || task || pose ? 5000 : flag === '0' ? 10_000 : flag === '1' ? 15_000 : stream ? 300_000 : 30_000
         retry = window.setTimeout(() => void connect(true), delay)
@@ -82,7 +83,8 @@ export function watchActivity(
             const task = 'task' in update ? deskTask(update.task) : undefined
             const pose = 'pose' in update ? restPose(update.pose) : undefined
             const stretch = 'stretch' in update && update.stretch === true
-            onPresence({ working: update.working, writing: 'writing' in update && update.writing === true, task, track, pose, stretch })
+            onPresence({ working: update.working, writing: 'writing' in update && update.writing === true, task, track, pose, stretch,
+              dailyMood: 'dailyMood' in update ? dailyMood(update.dailyMood) : undefined })
           }
         }
       }

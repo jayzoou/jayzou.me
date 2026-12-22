@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Cat, Fish, Headphones, PawPrint, Pause, Play, RotateCcw } from 'lucide-react'
+import { catMoods, moodHint, type CatMood } from '../content/catMood'
+import type { CatAction } from '../../shared/deskCat'
 import { festivalNames, specialNames } from '../lib/deskCalendar'
 import { deskClock as clock, deskEnvironment, periods } from '../lib/deskEnvironment'
 import { skyNames, type DeskWeather, type Sky } from '../../shared/deskWeather'
 import { useDeskWeather } from '../lib/useDeskWeather'
+import { useCatReply } from '../lib/useCatInteraction'
 import { microLabels, usePreviewMood, yardLabels } from '../lib/usePreviewMood'
 import { canPlay, yardScene } from '../lib/deskYard'
 import { BallKey } from './CatYardPlay'
@@ -13,6 +16,7 @@ import { useWorkStretch } from '../lib/useWorkStretch'
 import MotionReview, { type Clip } from './MotionReview'
 import DeskCat from './DeskCat'
 import NaturePreview from './NaturePreview'
+import desk from './HomeActivity.module.css'
 import s from './DeskPreview.module.css'
 
 const scenes = {
@@ -44,6 +48,10 @@ type Scene = keyof typeof scenes
 type Selection = Sky | 'live'
 const presets = [90, 330, 510, 720, 930, 1090, 1230, 1380]
 const scales = { large: '放大', desktop: '桌面', phone: '手机' }
+const feelings = [
+  ['work2', '工作 2 小时'], ['work5', '工作 5 小时'], ['music5', '听歌 5 首'], ['music15', '听歌 15 首'],
+  ['night', '凌晨工作'], ['rain', '雨天工作'], ['weekend', '周末工作'], ['codingMusic', '听歌写代码'],
+] as const
 const pad = (value: number) => String(value).padStart(2, '0')
 const hhmm = (value: number) => pad(Math.floor(value / 60)) + ':' + pad(value % 60)
 
@@ -52,6 +60,9 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
 }) {
   const cat = useRef<SVGSVGElement>(null)
   const [mood, setMood] = usePreviewMood()
+  const [speech, setSpeech] = useState<{ feeling?: CatMood; text: string }>()
+  const nextLine = useRef<Partial<Record<CatMood, number>>>({})
+  const { remember, answer } = useCatReply()
   const [side, setSide] = useState<PetSide>('middle')
   const [day, setDay] = useState(initialDay)
   const [minute, setMinute] = useState(930)
@@ -141,6 +152,11 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
     const timer = window.setTimeout(() => setWaking(false), 2200)
     return () => window.clearTimeout(timer)
   }, [waking])
+  useEffect(() => {
+    if (!speech) return
+    const timer = window.setTimeout(() => setSpeech(undefined), speech.feeling ? 4000 : 2600)
+    return () => window.clearTimeout(timer)
+  }, [speech])
 
   function simulate() {
     if (live) setSelection(sky ?? 'clear')
@@ -158,6 +174,8 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
 
   function choose(next: Scene) {
     setReview(undefined)
+    setSpeech(undefined)
+    remember()
     setMood(undefined)
     setCue(0)
     setWaking(scene === 'nap' && next === 'coding' && window.matchMedia('(prefers-reduced-motion: no-preference)').matches)
@@ -165,10 +183,36 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
     setScene(next)
   }
 
+  function previewFeeling(feeling: CatMood) {
+    simulate()
+    choose(feeling.startsWith('music') ? 'listening' : 'coding')
+    setWaking(false)
+    if (feeling === 'rain' || feeling === 'weekend' || feeling === 'codingMusic') {
+      setDay(feeling === 'weekend' ? '2026-06-27' : '2026-06-24')
+      setSelection(feeling === 'rain' ? 'rain' : 'clear')
+    }
+    setReplay(value => value + 1)
+    setMusic(feeling === 'codingMusic')
+    setMinute(feeling === 'night' ? 90 : 930)
+    // Step through every line without changing the visitor's homepage rotation.
+    const lines = catMoods[feeling].lines
+    const index = nextLine.current[feeling] ?? 0
+    const line = lines[index]
+    nextLine.current[feeling] = (index + 1) % lines.length
+    remember(line)
+    setSpeech({ feeling, text: line.text })
+  }
+
+  function respond(action: CatAction) {
+    const text = answer(action)
+    setSpeech(text ? { text } : undefined)
+    setMood(action)
+  }
+
   function pet(direction: PetSide) {
     if (mood) return
     setSide(direction)
-    setMood('pet')
+    respond('pet')
   }
 
   function inspect(clip?: Clip) {
@@ -210,12 +254,14 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
       {review ? <MotionReview initial={review} paused={paused} size={scale} pace={pace} exit={() => setReview(undefined)}
         portrait={{ working, task, activity, listening, rest, side, room: { light, sky }, yard: yard && {} }} /> : <>
         <div className={s.frame} data-size={scale} data-pace={pace}>
+          <div className={`${desk.bubble} ${s.speech}`} role="status">{speech?.text}</div>
           <button className={s.touch} aria-label="摸摸阿橘的头" aria-disabled={!!mood}
             onClick={event => {
               if (yard && event.target instanceof Element && event.target.hasAttribute('data-yard-hit')) kick()
               else pet(petSide(cat.current, event))
             }}>
             <DeskCat key={replay} ref={cat} paused={paused} side={side} mood={mood} working={working} listening={listening} stretching={stretching}
+              hint={speech?.feeling && moodHint(speech.feeling)}
               task={task} activity={activity} rest={waking ? 'wake' : rest} room={{ light, sky }} yard={yard && (games.turn ?? {})} />
           </button>
           {yard && <BallKey kick={kick} />}
@@ -223,6 +269,11 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
         <div className={s.caption}>{day} · 北京时间 · {yard ? yardTitle : roomTitle}{working && listening && ' · 听歌'}{light.lamp && ' · 暖灯'}
           {!reduced && <button className={s.slow} onClick={() => inspect()}>慢放检查</button>}
         </div>
+        <div className={s.games} role="group" aria-label="今日心情">
+          {feelings.map(([id, label]) => <button key={id} aria-pressed={speech?.feeling === id}
+            onClick={() => previewFeeling(id)}>{label}</button>)}
+        </div>
+        <div className={s.guide}>再点同一个心情看下一句。12 秒内摸头或喂鱼，听阿橘接着说。</div>
         {yard && <>
           <div className={s.guide}>点红色小球，阿橘会扑过去把球勾回来。</div>
           {!reduced && <div className={s.examples} role="group" aria-label="小院玩耍">
@@ -257,7 +308,7 @@ export default function DeskPreview({ snapshot, initialDay = '', initialScene = 
           <button disabled={!!mood} onClick={() => pet('middle')}><PawPrint size={15} />摸摸头</button>
           <button disabled={!!mood} onClick={event => {
             setFishOrigin(cat.current, event.currentTarget)
-            setMood('feed')
+            respond('feed')
           }}><Fish size={16} />喂鱼干</button>
           <button disabled={reduced || waking} onClick={() => {
             choose('coding')

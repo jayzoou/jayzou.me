@@ -32,7 +32,7 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
     checkedAt = Date.now()
     reading = false
     if (!viewers.size || (next.working === last?.working && next.writing === last.writing
-      && next.task === last.task && next.pose === last.pose && next.stretch === last.stretch
+      && next.task === last.task && next.pose === last.pose && next.stretch === last.stretch && next.dailyMood === last.dailyMood
       && next.track?.title === last.track?.title && next.track?.artist === last.track?.artist)) return
     last = next
     const event = frame(next)
@@ -83,7 +83,7 @@ export function createActivityStream(feed: () => Promise<ProjectActivity[]>, rea
         if (includePresence && readPresence) {
           viewers.add(send)
           // Recheck after a suspended API process before replaying a pose.
-          if ((last?.pose || last?.stretch) && Date.now() - checkedAt >= 15_000) last = undefined
+          if ((last?.pose || last?.stretch || last?.dailyMood) && Date.now() - checkedAt >= 15_000) last = undefined
           if (last) send(frame(last))
           if (!status) {
             void presence()

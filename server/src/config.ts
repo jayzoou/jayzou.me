@@ -22,6 +22,7 @@ const schema = z.object({
   MAX_CONCURRENT_STREAMS: limit(10, 100),
   AI_USAGE_DB: z.string().trim().min(1).default('.ai-usage.sqlite'),
   DESK_CAT_DB: z.string().trim().min(1).optional(),
+  DESK_DAILY_MOOD: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   AI_TRUSTED_PROXY: z.string().trim().default('').refine(value => !value || isIP(value) !== 0),
   AI_MAX_BODY_BYTES: limit(131072, 131072),
   AI_SESSION_SECONDS: limit(86400, 2592000),

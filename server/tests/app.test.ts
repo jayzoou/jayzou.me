@@ -85,6 +85,31 @@ test('Codex status is one uncached bit for the local development API only', asyn
   }
 })
 
+test('daily music uses local samples only and can be disabled without disabling the live song', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-21T12:00:00+08:00') })
+  for (const enabled of ['true', 'false']) {
+    let title = ''
+    const cfg = readConfig({ NODE_ENV: 'development', CODEX_HOME: '/nonexistent', AI_USAGE_DB: ':memory:',
+      AI_ENABLED: 'false', DESK_DAILY_MOOD: enabled })
+    const dev = runtimeApp({ profile, knowledge: staticKnowledgeStore(knowledge) }, cfg, undefined, async () => [], {
+      music: async () => title ? { title, artist: '甲' } : undefined,
+    })
+    for (let i = 1; i <= 5; i++) {
+      title = '歌' + i
+      for (let j = 0; j < 3; j++) {
+        assert.ok((await dev.request('/api/activity')).headers.has('x-netease-track'))
+        t.mock.timers.tick(10_000)
+      }
+    }
+    title = ''
+    const later = await dev.request('/api/activity')
+    assert.equal(later.headers.has('x-netease-track'), false)
+    assert.equal(later.headers.get('x-cat-daily-mood'), enabled === 'true' ? 'music5' : null)
+    const remote = await dev.request('/api/activity', { headers: { 'x-activity-public': '1' } })
+    assert.equal(remote.headers.has('x-cat-daily-mood'), false)
+  }
+})
+
 test('a long writing session exposes only a temporary stretch header and music alone cannot sustain it', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-21T12:00:00+08:00') })
   let writing = true

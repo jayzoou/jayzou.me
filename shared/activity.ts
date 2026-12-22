@@ -4,6 +4,7 @@ export const writingHeader = 'x-blog-writing'
 export const taskHeader = 'x-desk-task'
 export const poseHeader = 'x-cat-pose'
 export const stretchHeader = 'x-cat-stretch'
+export const dailyMoodHeader = 'x-cat-daily-mood'
 export const trackHeader = 'x-netease-track'
 export const publicActivityHeader = 'x-activity-public'
 export const githubOwner = 'jayzoou'
@@ -17,6 +18,13 @@ export type DeskTask = 'testing' | 'deploying'
 export const restPoses = ['stretch', 'yarn', 'nap'] as const
 export type RestPose = typeof restPoses[number]
 
+const dailyMoods = ['work5', 'music15', 'work2', 'music5'] as const
+export type DailyMood = typeof dailyMoods[number]
+
+export function dailyMood(value: unknown) {
+  return dailyMoods.find(mood => mood === value)
+}
+
 export function restPose(value: unknown) {
   return restPoses.find(pose => pose === value)
 }
@@ -27,6 +35,7 @@ export function deskTask(value: unknown): DeskTask | undefined {
 
 export interface DeskPresence {
   working: boolean
+  dailyMood?: DailyMood
   stretch?: boolean
   writing?: boolean
   task?: DeskTask

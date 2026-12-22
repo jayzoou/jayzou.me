@@ -104,7 +104,10 @@
     animation: none;
     transform: var(--offer-cheek);
   }
-  .cat[data-hint] .head { animation: peek 2.6s ease-in-out; }
+  .cat:is([data-hint=pet], [data-hint=feed]) .head { animation: peek 2.6s ease-in-out; }
+  .cat[data-hint=window] .head [data-reaction=window] { animation: none; rotate: -13deg; translate: 3px -3px; }
+  .cat[data-hint=window] .head [data-gaze] { animation: none; }
+  .cat[data-hint=tilt] .head [data-face] { rotate: 10deg; }
   .heart { animation: love var(--play-time) ease-out both; }
 }
 @keyframes watch {

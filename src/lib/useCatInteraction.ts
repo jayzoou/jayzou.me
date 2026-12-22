@@ -1,7 +1,10 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import type { DailyMood } from '../../shared/activity'
 import { catActions, deskCatPath, isCatResult, visitorPattern, type CatAction, type CatResult } from '../../shared/deskCat'
+import { moodHint, type CatHint, type CatLine, type WorkMood } from '../content/catMood'
 import { isPrivateChat } from './ai/chatPrivacy'
 import { apiUrl } from './apiUrl'
+import { nextGreeting } from './catGreeting'
 import { ExploreActive } from './explore/entry'
 import { playDuration } from './catMotion'
 import { useDeskVisibility } from './useDeskMotion'
@@ -40,9 +43,24 @@ async function record(action: CatAction, signal: AbortSignal) {
   if (isCatResult(data, action)) return data
 }
 
-function useInvitation(paused: boolean, outside: boolean) {
+// The reply belongs to the line the visitor saw, even if the desk has since changed.
+export function useCatReply() {
+  const recent = useRef<{ line: CatLine; until: number } | undefined>(undefined)
+  const remember = useCallback((line?: CatLine) => {
+    recent.current = line && { line, until: performance.now() + 12_000 }
+  }, [])
+  function answer(action: CatAction) {
+    const last = recent.current
+    recent.current = undefined
+    if (last && performance.now() < last.until) return last.line[action]
+  }
+  return { remember, answer }
+}
+
+function useInvitation(paused: boolean, outside: boolean, daily?: DailyMood, work?: WorkMood) {
   const shown = useRef(0)
-  const [hint, setHint] = useState<CatAction>()
+  const { remember, answer } = useCatReply()
+  const [hint, setHint] = useState<{ action: CatAction; pose: CatHint; text: string }>()
   useEffect(() => {
     if (paused || shown.current >= catActions.length) return
     let timer: number
@@ -54,34 +72,44 @@ function useInvitation(paused: boolean, outside: boolean) {
     }
     function invite() {
       if (document.hidden) return
-      setHint(catActions[shown.current++])
-      hide = window.setTimeout(() => setHint(undefined), 2600)
-      if (shown.current < catActions.length) timer = window.setTimeout(invite, 20_000)
+      const greeting = nextGreeting(daily, work)
+      if (greeting) {
+        // A story replaces all remaining invitations, even if another milestone follows.
+        shown.current = catActions.length
+        const { mood, action, line } = greeting
+        remember(line)
+        setHint({ action, pose: moodHint(mood), text: line.text })
+      } else {
+        const action = catActions[shown.current++]
+        setHint({ action, pose: action, text: hints[action] })
+      }
+      hide = window.setTimeout(() => setHint(undefined), greeting ? 4000 : 2600)
+      if (shown.current < catActions.length) timer = window.setTimeout(invite, 30_000)
     }
-    timer = window.setTimeout(invite, shown.current ? 20_000 : outside ? 9000 : 4000)
+    timer = window.setTimeout(invite, shown.current ? 30_000 : outside ? 9000 : daily || work ? 5000 : 4000)
     return clear
-  }, [paused, outside])
-  return paused ? undefined : hint
+  }, [paused, outside, daily, work, remember])
+  return { invitation: paused ? undefined : hint, answer }
 }
 
-export function useCatInteraction(pauseHints: boolean, outside = false) {
+export function useCatInteraction(pauseHints: boolean, outside: boolean, daily?: DailyMood, work?: WorkMood) {
   const exploring = useContext(ExploreActive)
-  const [turn, setTurn] = useState<{ action: CatAction }>()
+  const [turn, setTurn] = useState<{ action: CatAction; personal: boolean }>()
   const [mood, setMood] = useState<CatAction>()
   const [message, setMessage] = useState('')
   const { target, visibility } = useDeskVisibility()
   const paused = visibility === 'hidden' || exploring
-  const hint = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible', outside)
+  const { invitation, answer } = useInvitation(pauseHints || exploring || !!turn || visibility !== 'visible', outside, daily, work)
   const times = useRef({ pet: 0, feed: 0 })
   const playing = !!mood
 
   function play(action: CatAction) {
     if (playing) return
     const options = replies[action]
-    const reply = options[times.current[action]++ % options.length]
+    const reply = answer(action)
     setMood(action)
-    setMessage(reply)
-    setTurn({ action })
+    setMessage(reply ?? options[times.current[action]++ % options.length])
+    setTurn({ action, personal: !!reply })
   }
 
   useEffect(() => {
@@ -102,7 +130,7 @@ export function useCatInteraction(pauseHints: boolean, outside = false) {
       reveal = window.setTimeout(() => {
         setMessage(countReply(result))
         hide = window.setTimeout(() => setMessage(''), 2800)
-      }, Math.max(0, playDuration - 300 - (performance.now() - started)))
+      }, Math.max(0, (turn.personal ? 2600 : playDuration - 300) - (performance.now() - started)))
     }).catch(() => {})
     return () => {
       controller.abort()
@@ -110,6 +138,6 @@ export function useCatInteraction(pauseHints: boolean, outside = false) {
     }
   }, [turn])
 
-  const active = playing ? turn?.action : hint
-  return { target, paused, hint, mood, active, playing, play, message: hint ? hints[hint] : message }
+  const active = playing ? turn?.action : invitation?.action
+  return { target, paused, hint: invitation?.pose, mood, active, playing, play, message: invitation?.text ?? message }
 }

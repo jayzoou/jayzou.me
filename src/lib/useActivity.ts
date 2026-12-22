@@ -86,6 +86,7 @@ export function useActivity() {
   const working = enabled && (presence.working || !!task)
   const track = enabled ? presence.track : undefined
   return { items, timeline, status, now, connected: enabled && connected, working, task, track,
+    dailyMood: enabled ? presence.dailyMood : undefined,
     stretch: enabled && !!presence.stretch,
     pose: enabled && !working && !track ? presence.pose : undefined }
 }

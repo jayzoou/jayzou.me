@@ -39,9 +39,10 @@ import { isAllowedOrigin } from './origins.js'
 import { createProjectFeed } from './activity.js'
 import { codexWorking } from './codexPresence.js'
 import { createPublicPresence } from './publicPresence.js'
-import { activityPath, isTrack, poseHeader, publicActivityHeader, restPoses, stretchHeader, taskHeader, trackHeader, workingHeader, writingHeader, type DeskPresence, type RestPose, type Track } from '../../shared/activity.js'
+import { activityPath, dailyMoodHeader, isTrack, poseHeader, publicActivityHeader, restPoses, stretchHeader, taskHeader, trackHeader, workingHeader, writingHeader, type DeskPresence, type RestPose, type Track } from '../../shared/activity.js'
 import { createActivityStream } from './activityStream.js'
 import { createWorkStretch } from './workStretch.js'
+import { createDailyMood } from './dailyMood.js'
 import { deskCatPath } from '../../shared/deskCat.js'
 import { weatherPath, type DeskWeather } from '../../shared/deskWeather.js'
 import { catRequest, createCatCounter } from './deskCat.js'
@@ -195,11 +196,13 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   const { presenceFolder, CODEX_PRESENCE_PUBLIC_KEY: publicKey } = config
   const published = publicKey ? createPublicPresence(publicKey) : undefined
   const stretches = createWorkStretch()
+  const moods = config.DESK_DAILY_MOOD ? createDailyMood() : undefined
   async function readPresence(): Promise<DeskPresence | undefined> {
     if (published) {
       // Only the server's own switch can claim deployment, never a Mac submission.
       const deploying = await localDesk.deploying?.()
       const state = published.read()
+      state.dailyMood = moods?.read()
       if ((state.working || state.writing || state.task) && stretches.visible()) state.stretch = true
       return deploying ? { ...state, pose: undefined, task: 'deploying' } : state
     }
@@ -211,9 +214,10 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     const task = deploying ? 'deploying' : testing ? 'testing' : undefined
     const busy = !!(working || writing || task)
     stretches.sample(busy, 25_000)
+    moods?.sample({ working: working ?? false, track }, 25_000)
     if (working === undefined && !localDesk.music && !localDesk.writing && !localDesk.testing && !localDesk.deploying && !localDesk.rest) return
     const pose = await localDesk.rest?.(busy || !!track)
-    return { working: working ?? false, writing, track, task, pose, stretch: stretches.visible() || undefined }
+    return { working: working ?? false, writing, track, task, pose, stretch: stretches.visible() || undefined, dailyMood: moods?.read() }
   }
   const subscribe = createActivityStream(projectFeed, published || presenceFolder ? readPresence : undefined)
   const interact = createCatCounter(config)
@@ -229,7 +233,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (origin && !isAllowedOrigin(origin, config)) return c.json({ error: { code: 'ORIGIN_DENIED', message: '来源未被允许。', requestId: c.get('requestId') } }, 403)
     await next()
   })
-  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader, trackHeader, writingHeader, taskHeader, poseHeader, stretchHeader] }))
+  app.use('*', cors({ credentials: true, origin: origin => isAllowedOrigin(origin, config) ? origin : undefined, allowMethods: ['GET', 'POST', 'OPTIONS'], allowHeaders: ['Content-Type', 'Idempotency-Key'], exposeHeaders: ['X-Request-Id', 'X-Portfolio-Contract', 'Retry-After', workingHeader, trackHeader, writingHeader, taskHeader, poseHeader, stretchHeader, dailyMoodHeader] }))
   // Independent of chat identity, cookies, usage records and model calls.
   app.post(activityPath + '/presence', bodyLimit({ maxSize: 2048 }), async c => {
     c.header('Cache-Control', 'no-store')
@@ -242,7 +246,9 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (!published.publish(c.req.header('Authorization'), value)) return c.body(null, 403)
     // Only an accepted update can advance the clock, never polling a cached status.
     const state = published.read()
-    stretches.sample(!!(state.working || state.writing || state.task), typeof value === 'string' ? 45_000 : 15_000)
+    const maxGap = typeof value === 'string' ? 45_000 : 15_000
+    stretches.sample(!!(state.working || state.writing || state.task), maxGap)
+    moods?.sample(state, maxGap)
     c.header('X-Presence-Version', '2')
     c.header('X-Presence-Writing', '1')
     c.header('X-Presence-Testing', '1')
@@ -274,6 +280,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     if (presence?.task) c.header(taskHeader, presence.task)
     if (presence?.pose) c.header(poseHeader, presence.pose)
     if (presence?.stretch) c.header(stretchHeader, '1')
+    if (presence?.dailyMood) c.header(dailyMoodHeader, presence.dailyMood)
     if (presence?.track) c.header(trackHeader, encodeURIComponent(JSON.stringify(presence.track)))
     return c.json(projects)
   })

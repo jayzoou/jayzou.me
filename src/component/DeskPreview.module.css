@@ -30,7 +30,9 @@
 .switch { gap: 2px; background: #1e1e1c; padding: 3px; border-radius: 10px; }
 .switch button { min-height: 33px; padding: 5px 11px; font-size: .8125rem; background: none; border-color: transparent; }
 .switch button[aria-pressed=true] { border-color: transparent; background: #484138; }
-.frame { display: grid; place-items: center; min-height: clamp(12.5rem, 39vw, 19rem); }
+.frame { position: relative; container-type: inline-size; display: grid; place-items: center; min-height: clamp(12.5rem, 39vw, 19rem); }
+.frame .speech { top: .25rem; left: 50%; bottom: auto; transform: translateX(-50%); }
+.frame .speech::after { left: 42%; }
 .frame > :is(svg, .touch) { width: min(100%, 28rem); }
 .frame[data-size=desktop] > :is(svg, .touch) { width: 9.5rem; height: 4rem; }
 .frame[data-size=phone] > :is(svg, .touch) { width: 8.25rem; height: 3.5rem; }

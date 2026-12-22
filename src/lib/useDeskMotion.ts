@@ -127,7 +127,7 @@ export function useYardPlay(yard: Yard | undefined, paused: boolean, automatic =
 
 // One timer owns both the idle gap and the gesture. Keep cooldowns across
 // interruptions, but discard pending starts when the scene loses the stage.
-export function useDeskMotion(scene?: string, detail?: Detail, music = false) {
+export function useDeskMotion(scene?: string, detail?: Detail, music = false, yawnCue = false) {
   const [current, setCurrent] = useState<{ scene: string; action: Micro; detail?: Detail; music: boolean }>()
   const ready = useRef(new Map<Micro, number>())
   useEffect(() => {
@@ -162,27 +162,33 @@ export function useDeskMotion(scene?: string, detail?: Detail, music = false) {
         return { action, at: Math.max(now + delay(min, max), ready.current.get(action) ?? 0) }
       })
 
+      function play(slot: { action: Micro; at: number }) {
+        if (document.hidden || !motion.matches) return
+        const { action } = slot
+        const duration = microDuration[action]
+        const [, , min, max] = timing[action]
+        slot.at = performance.now() + duration + delay(min, max)
+        ready.current.set(action, slot.at)
+        playing = true
+        setCurrent({ scene: activeScene, action, detail, music })
+        timer = window.setTimeout(() => {
+          clear()
+          if (!yawnCue) schedule(nap ? delay(8, 14) : work ? delay(5, 9) : delay(3, 7))
+        }, duration)
+      }
+
       function schedule(after: number) {
         const next = slots.reduce((a, b) => a.at < b.at ? a : b)
         // Leave a short pause before longer gestures instead of squeezing
         // in a twitch and making the next gesture wait a full rest cycle.
         const due = Math.max(performance.now() + after, next.at)
         const slot = slots.find(s => s.at <= due + 4000 && microDuration[s.action] >= 2000) ?? next
-        const { action } = slot
-        timer = window.setTimeout(() => {
-          if (document.hidden || !motion.matches) return
-          const duration = microDuration[action]
-          const [, , min, max] = timing[action]
-          const end = performance.now() + duration
-          slot.at = end + delay(min, max)
-          ready.current.set(action, slot.at)
-          playing = true
-          setCurrent({ scene: activeScene, action, detail, music })
-          timer = window.setTimeout(() => {
-            clear()
-            schedule(nap ? delay(8, 14) : work ? delay(5, 9) : delay(3, 7))
-          }, duration)
-        }, Math.max(due, slot.at) - performance.now())
+        timer = window.setTimeout(() => play(slot), Math.max(due, slot.at) - performance.now())
+      }
+      // A spoken yawn uses the same cooldown as the spontaneous gesture.
+      if (yawnCue) {
+        if (now >= (ready.current.get('yawn') ?? 0)) play({ action: 'yawn', at: now })
+        return
       }
       schedule(0)
     }
@@ -192,7 +198,7 @@ export function useDeskMotion(scene?: string, detail?: Detail, music = false) {
       clear()
       motion.removeEventListener('change', start)
     }
-  }, [scene, detail, music])
+  }, [scene, detail, music, yawnCue])
   return current && current.scene === scene && current.detail === detail && current.music === music
     ? current.action : undefined
 }

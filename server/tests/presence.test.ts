@@ -7,6 +7,52 @@ import { createApp } from '../src/app.js'
 import { readConfig } from '../src/config.js'
 import { staticKnowledgeStore } from '../src/knowledge.js'
 
+test('signed work unlocks a mood without readers, and midnight alone withdraws it from a live stream', { timeout: 5000 }, async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.parse('2026-12-21T21:59:59+08:00') })
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const app = createApp({
+    knowledge: staticKnowledgeStore({ version: 'test', articles: [] }),
+    profile: { name: 'test', intro: '', experience: [], education: [], projects: [], skills: [], links: [] },
+  }, readConfig({ NODE_ENV: 'production', AI_ENABLED: 'false', AI_USAGE_DB: ':memory:',
+    CODEX_PRESENCE_PUBLIC_KEY: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') }), undefined, async () => [])
+  const path = '/api/activity'
+  async function write(bit: string) {
+    const time = Date.now()
+    const signature = sign(null, Buffer.from('jayzou.me/presence/v1/' + time + '/' + bit), privateKey)
+    const response = await app.request(path + '/presence', {
+      method: 'POST', body: bit, headers: { 'Content-Type': 'text/plain', 'Content-Length': '1',
+        Authorization: 'Ed25519 ' + time + '.' + signature.toString('base64url') },
+    })
+    assert.equal(response.status, 204)
+  }
+  for (let i = 0; i < 240; i++) {
+    await write('1')
+    t.mock.timers.tick(30_000)
+  }
+  // No number of readers can complete the last interval themselves.
+  assert.equal((await app.request(path)).headers.has('x-cat-daily-mood'), false)
+  await write('0')
+  const response = await app.request(path, { headers: { Origin: 'http://localhost:5000' } })
+  assert.equal(response.headers.get('x-cat-daily-mood'), 'work2')
+  assert.match(response.headers.get('access-control-expose-headers') ?? '', /x-cat-daily-mood/i)
+  assert.deepEqual(await response.json(), [])
+  const stream = await app.request(path, { headers: { Accept: 'text/event-stream' } })
+  assert.ok(stream.body)
+  const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader()
+  t.after(() => reader.cancel())
+  async function presence() {
+    for (;;) {
+      const { value, done } = await reader.read()
+      assert.ok(!done)
+      if (value.includes('"working"')) return JSON.parse(value.slice(6))
+    }
+  }
+  assert.deepEqual(await presence(), { working: false, dailyMood: 'work2' })
+  t.mock.timers.tick(1000)
+  assert.deepEqual(await presence(), { working: false })
+  assert.equal((await app.request(path)).headers.has('x-cat-daily-mood'), false)
+})
+
 test('the production writer verifies both signed formats and updates a live public reader', { timeout: 18_000 }, async t => {
   let deploying = false
   const { publicKey, privateKey } = generateKeyPairSync('ed25519')

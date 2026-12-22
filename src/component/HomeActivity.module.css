@@ -62,7 +62,7 @@
   z-index: 1;
   width: max-content;
   max-width: calc(100cqi - 2 * var(--space-sm));
-  padding: .375rem var(--space-sm);
+  padding: var(--space-2xs) var(--space-sm);
   border-radius: var(--radius) var(--radius) var(--radius) var(--radius-sm);
   --speech: color-mix(in srgb, var(--color-surface), var(--color-brand) 16%);
   background: var(--speech);
