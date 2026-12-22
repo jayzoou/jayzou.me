@@ -1,29 +1,55 @@
-import { coachOverview, coachUnits } from './coachPaths'
-import { inputs } from './foundation'
-import { markdownUnits } from './markdownUnits'
-import { filterPath, rankingPath } from './retrievalPaths'
+import { coachOverview } from './coachPaths'
+import { TopicStudy } from './Directory'
 import { App, Frame } from './App'
-import { library, route } from './course'
+import { library, route, type LessonEntry } from './course'
+
+async function topic({ renderer, index, id }: LessonEntry) {
+  switch (renderer) {
+    case 'transfer': {
+      const { TransferCourse } = await import('./TransferCourse')
+      return <TransferCourse index={index}/>
+    }
+    case 'research': {
+      const { ResearchCourse } = await import('./ResearchCourse')
+      return <ResearchCourse index={index}/>
+    }
+    case 'evidence': {
+      const { Evidence } = await import('./Evidence')
+      return <Evidence index={index}/>
+    }
+    case 'coach': {
+      const { CoachCourse } = await import('./CoachCourse')
+      return <CoachCourse index={index}/>
+    }
+    case 'input': {
+      const { InputLesson } = await import('./InputLesson')
+      return <InputLesson index={index}/>
+    }
+    case 'markdown': {
+      const { MarkdownLesson } = await import('./MarkdownLesson')
+      return <MarkdownLesson index={index}/>
+    }
+    case 'retrieval': {
+      const { Retrieval } = await import('./Retrieval')
+      return <Retrieval ranking={id === 'ranking'}/>
+    }
+  }
+}
 
 export async function page(path: string) {
-  const chapter = coachUnits.findIndex(u=>u.path===path)
-  if (chapter>=0 || path===coachOverview.path) {
-    const {CoachCourse}=await import('./CoachCourse')
-    return <Frame reading><CoachCourse index={chapter}/></Frame>
+  const { unit, lab, concept, project, lesson } = route(path)
+  if (lesson && lesson.renderer !== 'project') {
+    return <Frame reading={lesson.renderer !== 'retrieval'}>
+      <TopicStudy lesson={lesson}>{await topic(lesson)}</TopicStudy>
+    </Frame>
   }
-  const input = inputs.findIndex(u=>u.path===path)
-  if (input >= 0) {
-    const { InputLesson } = await import('./InputLesson')
-    return <Frame reading><InputLesson index={input}/></Frame>
+  if (path === coachOverview.path) {
+    const { CoachCourse } = await import('./CoachCourse')
+    return <Frame reading><CoachCourse index={-1}/></Frame>
   }
-  const index = markdownUnits.findIndex(u=>u.path===path)
-  if (index >= 0) {
-    const { MarkdownLesson } = await import('./MarkdownLesson')
-    return <Frame reading><MarkdownLesson index={index}/></Frame>
-  }
-  if (path === filterPath || path === rankingPath) {
-    const { Retrieval } = await import('./Retrieval')
-    return <Frame><Retrieval ranking={path === rankingPath}/></Frame>
+  if (path === '/backup/') {
+    const { Backup } = await import('./Backup')
+    return <Frame reading><Backup/></Frame>
   }
   if (path === '/practice/') {
     const { Practice } = await import('./practice/Practice')
@@ -33,18 +59,17 @@ export async function page(path: string) {
     const { Studio } = await import('./studio/Studio')
     return <Frame active="projects"><Studio/></Frame>
   }
-  const { unit, lab, concept, project } = route(path)
   if (concept) {
     const { ConceptArticle } = await import('./Concept')
     return <Frame reading><ConceptArticle concept={concept}/></Frame>
   }
   const reference = unit && 'concept' in unit ? unit : undefined
-  const [lesson, guide, reading] = await Promise.all([
+  const [lessonModule, guide, reading] = await Promise.all([
     unit && project !== library ? import('./Lesson') : undefined,
     project === library ? import('./GuideLesson') : undefined,
     reference && import('./Concept'),
   ])
   const lookup = reading && reference && <reading.ConceptLookup unit={reference} lab={lab}/>
   const demo = !unit && guide && <guide.Demo/>
-  return <App path={path} project={project} unit={unit} lab={lab} Lesson={guide?.Lesson ?? lesson?.Lesson} lookup={lookup} demo={demo}/>
+  return <App path={path} project={project} unit={unit} lab={lab} Lesson={guide?.Lesson ?? lessonModule?.Lesson} lookup={lookup} demo={demo}/>
 }

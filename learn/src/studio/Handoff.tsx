@@ -1,6 +1,9 @@
+import { publicEdition } from '../edition'
+import { readRecord, writeRecord } from '../records'
+import { History } from '../RecordStatus'
 import { useState } from 'react'
 import { ArrowUpRight, Copy, FolderPlus } from 'lucide-react'
-import { read, remember, request, getError, personal } from '../practice/api'
+import { request, getError, personal } from '../practice/api'
 
 type Materials = { name: string; goal: string; document: string; source: string }
 type Task = { path: string; prompt: string; folder: string; material: string }
@@ -22,7 +25,7 @@ export function Handoff({
   wait: (flag: boolean) => void
 }) {
   const key = 'jay.project.v2.' + id
-  const [state, set] = useState<State>(() => read(key, { mode: initialMode }))
+  const [state, set] = useState<State>(() => readRecord(key, { mode: initialMode }))
   const [error, warn] = useState('')
   const [saved, store] = useState(true)
   const [copied, copy] = useState(false)
@@ -35,7 +38,7 @@ export function Handoff({
   function update(patch: Partial<State>) {
     const next = { ...state, ...patch }
     set(next)
-    store(remember(key, next))
+    store(writeRecord(key, next))
     copy(false)
   }
   async function prepare(resume?: string) {
@@ -54,9 +57,9 @@ export function Handoff({
     <section className="handoff" id="codex" aria-busy={busy}>
       <h2>
         <FolderPlus size={19} />
-        在本机用 Codex 实现项目
+        {publicEdition ? '实作复盘' : '在本机用 Codex 实现项目'}
       </h2>
-      {personal() ? (
+      {!publicEdition && personal() ? (
         <>
           <p>先核对目标和材料，移除密钥和私人信息。准备项目只会在本机写入文件，打开 Codex 后由你确认发送。</p>
           <div className="studio-buttons">
@@ -134,7 +137,7 @@ export function Handoff({
           {error && <p role="alert">{error}</p>}
         </>
       ) : (
-        <p>个人版可直接准备本机目录。在静态站可先下载代码。</p>
+        <p>{publicEdition ? '写下你改了什么、如何复测，以及仍需核对的结果。请勿填写密钥或私人路径。' : '个人版可直接准备本机目录。在静态站可先下载代码。'}</p>
       )}
       <details>
         <summary>记录实现和复测结果</summary>
@@ -149,7 +152,7 @@ export function Handoff({
           />
         </label>
         <label>
-          Codex 完成的部分
+          {publicEdition ? '借助工具完成的部分' : 'Codex 完成的部分'}
           <textarea
             disabled={busy}
             rows={2}
@@ -159,7 +162,7 @@ export function Handoff({
           />
         </label>
         <label>
-          证据链接或文件位置
+          {publicEdition ? '可公开的证据或结论' : '证据链接或文件位置'}
           <input
             disabled={busy}
             maxLength={2000}
@@ -168,6 +171,7 @@ export function Handoff({
           />
         </label>
       </details>
+      <History recordKey={key} />
       {!saved && <p role="alert">浏览器无法保存本次记录，请复制项目路径和必要信息。</p>}
     </section>
   )

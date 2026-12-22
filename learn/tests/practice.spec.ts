@@ -18,6 +18,8 @@ test('静态练习保留答案与收藏，复习不替换原答，重载没有 h
   await page.getByLabel('本次闭卷回答').fill('练习二')
   await page.getByText('对照答案', { exact: true }).click()
   await page.getByText('还需再练', { exact: true }).click()
+  await expect(page.locator('.answer-card')).toContainText('提前试练已记录，原排期不变')
+  await expect(page).toHaveURL(/mode=edit/)
   await page.reload()
   await expect(page.getByLabel('我的答案')).toHaveValue('练习一')
   await expect(page.getByLabel('收藏此题')).toHaveAttribute('aria-pressed', 'true')

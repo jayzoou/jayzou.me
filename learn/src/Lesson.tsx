@@ -1,9 +1,10 @@
+import { ReadingLink } from './ReadingLink'
 import {ByteTrial} from './ByteTrial'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, RotateCcw } from 'lucide-react'
 import type { LessonProps } from './App'
 import { LessonFrame, Quiz } from './LessonFrame'
-import { blog, href, labs, number, type LabId, type BuildId } from './course'
+import { href, labs, number, type LabId, type BuildId } from './course'
 import { content } from './content'
 import { Cat } from './NightDesk'
 import { ModelGuide } from './ModelGuide'
@@ -57,7 +58,6 @@ function ExperimentPanel({ id, progress }: Pick<LessonProps, 'progress'> & { id:
     <section id="explain" className="explain">
       <h2>{info.principle}</h2><p>{info.explanation}</p>
       <pre><code>{info.example}</code></pre>
-      <a className="inline-link" href={blog + info.url}>{info.source} <ArrowUpRight size={14}/></a>
     </section>
   </>
 }
@@ -105,5 +105,6 @@ export function Lesson(props: LessonProps) {
         <p className="intro">面试教练提交评分时超时了。三个案例互相独立。系统支持按操作标识查询，只有明确回滚且允许重试的请求才可以沿用原标识重发。</p>
         <Challenge progress={progress}/>
       </> : <Practice id={id} progress={progress}/>}
+      {id !== 'start' && id !== 'challenge' && <p><ReadingLink className="inline-link" route={id === 'lost-ack' ? 'receipt' : id}>博客 · {content[id].source} <ArrowUpRight size={14}/></ReadingLink></p>}
   </LessonFrame>
 }

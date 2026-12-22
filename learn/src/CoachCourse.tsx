@@ -1,7 +1,8 @@
+import { local as browserData } from './edition'
+import { ReadingLink } from './ReadingLink'
 import {useEffect,useState} from 'react'
-import {coachOverview,coachQuestions,coachUnits as units} from './coachPaths'
-import {blind} from './foundation'
-import {blog} from './course'
+import {coachOverview,coachUnits as units} from './coachPaths'
+import { LessonPractice } from './PracticeScope'
 import lab from './coachExample.json'
 import './markdownLesson.css'
 import './coach.css'
@@ -21,7 +22,7 @@ function Messages(){
   const visible=stage===3||(stage!==2&&!bad)
   return <>
     <p>在这个 Next.js 项目里，服务端页面先读会话。客户端组件里的 useChat 接收操作，把消息发到 /api/chat。只有服务端路由能读模型配置、调用工具和写数据库。</p>
-    <p>先停在第一段，再把正文收完。现在刷新，服务端知道你刚才读到的字吗？</p>
+    <p id="protocol-check">先停在第一段，再把正文收完。现在刷新，服务端知道你刚才读到的字吗？</p>
     <Pick items={['首段到达','正文收完','提交前刷新','提交后刷新']} value={stage} choose={go} label="时间点"/>
     <Pick items={['Core 输出','UI 消息','聊天气泡']} value={layer} choose={select} label="观察位置"/>
     <Pick items={['普通模式','显示思考区']} value={mode} choose={display} label="展示模式"/>
@@ -89,7 +90,7 @@ function Grade({sample}:{sample:number}){
       <p>{names.map((n,i)=>n+' '+({missing:0,partial:12,clear:25}[Object.values(runs[0].levels)[i] as 'clear'|'missing'|'partial'])).join(' ')}</p>
       <strong>逐项复核 · {checks.reduce((a,b)=>a+b)} 分</strong>
       <p>{['模型把两项判成部分覆盖。说到了“插入”和“排序”，结论却刚好相反。','三次请求都给了满分。模型给最后两项的分数，在回答里找不到依据。重复结果相同只能说明这三次判断一致。','模型把机制判成部分覆盖。原文同时解释了索引变化和复用对象变化，满足这份量表。'][sample]}</p>
-      <details><summary>查看请求编号和分项</summary>{runs.map(r=><p key={r.requestId}>{r.requestId}<br/>{JSON.stringify(r.levels)}</p>)}</details>
+      <details><summary>查看请求编号和分项（编号已替换）</summary>{runs.map(r=><p key={r.requestId}>{r.requestId}<br/>{JSON.stringify(r.levels)}</p>)}</details>
     </div>}
   </>
 }
@@ -135,7 +136,7 @@ function Follow(){
     <Pick items={['普通聊天','给模型评分要求','按缺口追问']} value={kind} choose={ask} label="反馈方式"/>
     <div className="md-result" aria-live="polite">{[lab.plain,lab.guided,lab.followUp][kind]}</div>
     <p>{['话题转向性能，状态错行还没有解释。','第二句话又让人解释刚说过的头插。回答更长了，练习者还是要猜该补什么。','逐项核对后，前两项有依据，第一处空白在重排的影响。让答题者预测可见结果，能分清是背过建议，还是知道原因。'][kind]}</p>
-    <h2>试一次真实的重排</h2>
+    <h2 id="identity-check">试一次真实的重排</h2>
     <p>桃子旁边有一条备注。改一下文字，再交换顺序。切换 key 时示例会重置。</p>
     <Pick items={['用下标','用稳定 ID']} value={keyBy} choose={i=>{setKey(i);swap(false)}} label="列表身份"/>
     <div className="coach-fruit" key={keyBy}>
@@ -158,7 +159,7 @@ const fresh=()=>({version:0,style:'',until:0})
 const empty=()=>({day:0,profiles:[fresh(),fresh()]})
 function read(){
   try{
-    const raw=JSON.parse(localStorage.getItem(key)||'null')
+    const raw=JSON.parse(browserData.getItem(key)||'null')
     if(Number.isInteger(raw?.day)&&raw.profiles?.length===2&&raw.profiles.every((p:ReturnType<typeof fresh>)=>
       Number.isInteger(p?.version)&&Number.isInteger(p?.until)&&['','先说一句','给个例子'].includes(p?.style)))return raw as ReturnType<typeof empty>
   }catch{ /* A blocked storage area still permits a single-page trial. */ }
@@ -186,7 +187,7 @@ function Memory(){
   }
   function write(next:typeof db,text:string){
     view(next)
-    try{localStorage.setItem(key,JSON.stringify(next));say(text)}catch{say('浏览器未允许存储，只在当前页面有效。')}
+    try{browserData.setItem(key,JSON.stringify(next));say(text)}catch{say('浏览器未允许存储，只在当前页面有效。')}
   }
   function open(){
     const latest=read()||db,p=latest.profiles[who]
@@ -221,13 +222,8 @@ function Memory(){
 }
 const parts=[Messages,Tool,Grading,Follow,Memory]
 const links=['消息','抽题','评分','追问','记忆']
-const action=['查协议与恢复','辨认真实题号','解释评分依据','核对补答归属','过期与撤销','解释列表错行']
-const pairs=Object.entries(coachQuestions)
 export function CoachCourse({index}:{index:number}){
-  const [origin,host]=useState(blog)
-  useEffect(()=>{if(['localhost','127.0.0.1'].includes(location.hostname))host('http://127.0.0.1:5173')},[])
   const unit=units[index],Part=parts[index]
-  const related=pairs.filter(([,q])=>unit?.path===q.path)
   return <article className="md-trial coach">
     <a href={unit?coachOverview.path:'/'}>← {unit?coachOverview.title:'学习首页'}</a>
     <div className="coach-num">面试教练 / {unit?'0'+(index+1)+' 共五节':'课程导览'}</div>
@@ -235,15 +231,14 @@ export function CoachCourse({index}:{index:number}){
     {unit?<><nav aria-label="面试教练目录">{units.map((u,i)=><a href={u.path} aria-current={i===index?'page':undefined} key={u.path}>{i+1} {links[i]}</a>)}</nav>
       <Part/>
       <h2>换你来做</h2>
-      <p><a href={related[0][1].lab}>项目实作 · {related[0][1].action} →</a></p>
-      {related.map(([id])=><p key={id}><a href={blind(id as keyof typeof coachQuestions)}>闭卷练习 · {action[pairs.findIndex(p=>p[0]===id)]} →</a></p>)}
+      <LessonPractice path={unit.path}/>
     </>:<>
       <p>一道关于 React 列表的问题，两种答法都得到了高分。跟着题号 {original.id}，从第一段消息查到第二次评分，找出最值得追问的那句话。</p>
       <p>你可以从第一节开始，也可以先读第三节，拿原文和模型的判断对照。</p>
       {units.map((u,i)=><a className="coach-card" key={u.path} href={u.path}><b>0{i+1} {u.title}</b><span>{u.goal}</span></a>)}
       <h2>在本地接着做</h2><p>第二、三、四节的实作可以在站内运行，也能下载离线复测。要把函数接回面试教练，在项目实作里取出交给 Codex 的文档。练习使用示例数据，不会把测试回答送进个人题库。</p>
     </>}
-    <p><a href={origin+'/posts/ai/llm-sse-to-ai-sdk/#coach-score'}>博客 · 在 SDK 调用里追一遍题号和分数</a></p>
+    <p><ReadingLink route="grading">博客 · 在 SDK 调用里追一遍题号和分数</ReadingLink></p>
     {unit&&<nav>{index>0&&<a href={units[index-1].path}>上一节 · {links[index-1]}</a>}{index<4?<a href={units[index+1].path}>下一节 · {units[index+1].title} →</a>:<a href={coachOverview.path}>回顾五节课</a>}</nav>}
   </article>
 }

@@ -56,6 +56,16 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+.today-pick > small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.today-pick > small a:hover {
+  color: var(--mint);
+}
 .today-pick .pick-title:hover {
   color: var(--mint);
 }
@@ -203,11 +213,15 @@
   .today-pick {
     border-left: 0;
     border-top: 1px solid var(--line);
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     padding: 8px 12px;
     position: relative;
+  }
+  .today-pick > small {
+    grid-column: 2;
+    padding-right: 49px;
   }
   .today-pick .pick-title {
     font-size: 14px;

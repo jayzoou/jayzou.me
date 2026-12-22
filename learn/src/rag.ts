@@ -1,10 +1,9 @@
-import { href } from './course'
+import { learningLinks, projectPathFor, blindPathFor } from '../../shared/ai/learningLinks'
 
-export const ragId = 'rag-first-failure'
-export const diagnosis = href('verify') + '#diagnose'
-export const projectLink = '/projects/?lesson=rag-diagnosis'
-export const practiceLink = '/practice/?id=' + ragId + '&mode=blind'
-export const blogPath = '/posts/ai/rag-knowledge-base/#rag=verify.diagnose.0.5.000000000'
+export const ragId = learningLinks.diagnosis.question
+export const diagnosis = learningLinks.diagnosis.lesson
+export const projectLink = projectPathFor(learningLinks.diagnosis.task)
+export const practiceLink = blindPathFor(ragId)
 export const practiceVariant =
   '仍是同一道题，候选里有规则和例外。这次没有保存请求快照，收到 HTTP 200 后连接断开，正文为空，也没有结束原因。现在最多能确认什么？先补哪条记录？'
 export const variantGuide =

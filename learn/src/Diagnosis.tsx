@@ -1,9 +1,10 @@
+import { ReadingLink } from './ReadingLink'
 import { filterPath } from './retrievalPaths'
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, RotateCcw } from 'lucide-react'
-import { blog } from './course'
-import { blogPath, labels, practiceLink, projectLink, record, traceKey, type Verdict } from './rag'
-import { read, remember } from './practice/api'
+import { labels, practiceLink, projectLink, record, traceKey, type Verdict } from './rag'
+import { readRecord, writeRecord } from './records'
+import { History } from './RecordStatus'
 import './diagnosis.css'
 
 type Case = {
@@ -86,10 +87,8 @@ export function Diagnosis() {
   const [i, open] = useState(0)
   const [answers, setAnswers] = useState<Answer[]>([])
   const [stored, store] = useState(true)
-  const [origin, setOrigin] = useState(blog)
   useEffect(() => {
-    setAnswers(read(traceKey, []))
-    if (['localhost', '127.0.0.1'].includes(location.hostname)) setOrigin('http://127.0.0.1:5173')
+    setAnswers(readRecord(traceKey, []))
     if (location.hash === '#diagnose') document.getElementById('diagnose')?.scrollIntoView()
   }, [])
   const c = cases[i]
@@ -101,7 +100,7 @@ export function Diagnosis() {
       n === i ? (reset ? empty : { ...a, checked: false, ...patch }) : (answers[n] ?? empty),
     )
     setAnswers(next)
-    store(remember(traceKey, next))
+    store(writeRecord(traceKey, next, patch.checked ? 'diagnosis' : undefined))
   }
   return (
     <section className="diagnosis" id="diagnose" aria-label="RAG 故障定位">
@@ -225,18 +224,19 @@ export function Diagnosis() {
           )}
         </div>
       )}
+      <History recordKey={traceKey} />
       {!stored && <p role="alert">本次选择仅在当前页面有效。</p>}
       <div className="rd-next">
         <a className="primary" href={projectLink}>
-          动手写排障函数 <ArrowRight size={16} />
+          主实作 · 动手写排障函数 <ArrowRight size={16} />
         </a>
         <a className="inline-link" href={practiceLink}>
-          闭卷练一题
+          闭卷练一题 · 入模证据
         </a>
         <a className="inline-link" href={filterPath}>下一步 · 用实测检查检索阈值</a>
-        <a className="quiet" href={origin + blogPath}>
+        <ReadingLink className="quiet" route="diagnosis">
           回看博客评测 <ArrowUpRight size={15} />
-        </a>
+        </ReadingLink>
       </div>
     </section>
   )

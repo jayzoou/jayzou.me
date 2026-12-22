@@ -1,3 +1,5 @@
+import { sessionData } from './edition'
+import {evidenceUnits} from './evidencePaths'
 import { Diagnosis } from './Diagnosis'
 import { useState } from 'react'
 import { ArrowRight, CodeXml, RotateCcw } from 'lucide-react'
@@ -43,7 +45,7 @@ function GuidePreview({ unit, progress }: { unit: LibraryUnit; progress?: Progre
   function initial() {
     if (!progress || starting) return {}
     try {
-      const guide = sessionStorage.getItem(guideKey)
+      const guide = sessionData.getItem(guideKey)
       return guide && guide.length <= 4000 ? { guide } : {}
     } catch { fail(true); return {} }
   }
@@ -63,8 +65,8 @@ function GuidePreview({ unit, progress }: { unit: LibraryUnit; progress?: Progre
           if (data.tried) progress?.mark('tried')
           if (progress && current && typeof data.guide === 'string' && data.guide.length <= 4000) {
             try {
-              if (data.guide.trim()) sessionStorage.setItem(guideKey, data.guide)
-              else sessionStorage.removeItem(guideKey)
+              if (data.guide.trim()) sessionData.setItem(guideKey, data.guide)
+              else sessionData.removeItem(guideKey)
             } catch { fail(true) }
           }
         }}/>
@@ -137,6 +139,7 @@ export function Lesson(props: LessonProps) {
       <summary>拆开看 · {unit.labTitle}</summary>
       <GuideExperiment unit={unit} progress={progress}/>
     </details>}
+    {unit.version===4&&<p className="next-goal"><a href={evidenceUnits[0].path}>继续试验 · 更新文档，再点一次旧回答的引用 →</a></p>}
     <Quiz info={info} progress={progress}/>
     <p className="next-goal">{info.next}</p>
     {unit.id === 'verify' && <Diagnosis/>}

@@ -1,3 +1,4 @@
+import { relation } from './links'
 import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import type { useToday } from './useToday'
 import type { Row } from './store'
@@ -44,6 +45,7 @@ export function Today({
       </div>
       {picks.map((item, i) => {
         const q = rows.find((r) => r.id === item.id)!
+        const link = relation(q).effective
         const complete = done.includes(q.id)
         return (
           <div className="today-pick" key={q.id}>
@@ -61,6 +63,7 @@ export function Today({
             <button className="pick-title" onClick={() => start(q.id)}>
               {q.title}
             </button>
+            {link && <small><a href={link.path}>课节 · {link.lesson.title}</a></small>}
           </div>
         )
       })}

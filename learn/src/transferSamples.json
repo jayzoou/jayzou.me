@@ -1,0 +1,79 @@
+{
+  "requests": [
+    {
+      "status": "ok",
+      "writes": 1,
+      "active": 0
+    },
+    {
+      "status": "error",
+      "writes": 0,
+      "active": 0
+    },
+    {
+      "status": "timeout",
+      "writes": 0,
+      "active": 0
+    },
+    {
+      "status": "cancel",
+      "writes": 0,
+      "active": 0
+    }
+  ],
+  "streams": {
+    "normal": [
+      "event: source\ndata: []\n\n",
+      "event: delta\ndata: \"第一段到达。等一下\"\n\n",
+      "event: delta\ndata: \"，第二段也来了。最\"\n\n",
+      "event: delta\ndata: \"后收到完成事件。\"\n\n",
+      "event: done\ndata: \"sample\"\n\n"
+    ],
+    "fault": [
+      "event: source\ndata: []\n\n",
+      "event: delta\ndata: \"第一段到达。等一下\"\n\n",
+      "event: error\ndata: \"interrupted\"\n\n"
+    ],
+    "cut": [
+      "event: source\ndata: []\n\n",
+      "event: delta\ndata: \"第一段到达。等一下\"\n\n"
+    ],
+    "slow": [
+      "event: source\ndata: []\n\n",
+      "event: delta\ndata: \"第一段到达。等一下\"\n\n"
+    ]
+  },
+  "tools": [
+    {
+      "name": "analyzePackageJson",
+      "args": {},
+      "value": {
+        "ok": true,
+        "depsCount": 2,
+        "devDepsCount": 2
+      },
+      "writes": 1,
+      "closed": true
+    },
+    {
+      "name": "analyzePackageJson",
+      "args": {},
+      "value": {
+        "ok": false,
+        "code": "INVALID_PACKAGE_JSON"
+      },
+      "writes": 0,
+      "closed": true
+    },
+    {
+      "name": "analyzePackageJson",
+      "args": {},
+      "value": {
+        "ok": false,
+        "code": "CANCELLED"
+      },
+      "writes": 0,
+      "closed": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+import {expect,test} from '@playwright/test'
+import {transferUnits as units} from '../src/transferPaths'
+test('根据原始记录核对检索、遮挡、七轮计时和复测',async({page})=>{
+ const go=(i:number)=>page.goto(units[i].path)
+ const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+ const note=page.locator('.transfer-study [role=status]')
+ await go(1)
+ await expect(note).toContainText('12 段')
+ await click('180 字符')
+ await expect(note).toContainText('4 段')
+ await expect(note).toContainText('固定为 10%')
+ await click('问年假')
+ await expect(note).toContainText('证据不足')
+ await go(2);await click('断开');await expect(note).toContainText('EOF')
+ await go(3);await expect(note).toContainText('0.33, 0.67, 0')
+ await click('看见后文')
+ await expect(note).not.toContainText('−∞')
+ await page.getByRole('link',{name:/下一节/}).click()
+ await expect(page.locator('article.transfer-study')).toContainText('泄露')
+ await go(5);await click('只改末尾');await expect(note).toContainText('命中 2637')
+ const sel=page.locator('.transfer-study select')
+ for(let n=1;n<=7;n++){await sel.selectOption(String(n));await expect(note).toContainText('2662')}
+ await go(6);await click('跨市场');await expect(note).toContainText('过滤权限')
+ await go(7);await click('回执超时');await expect(note).toContainText('未知')
+ await go(8);await click('资深前端');await sel.selectOption('2')
+ await click('开始计时');await click('核对要点');await click('卡住')
+ await click('换条件复测');await expect(page.locator('.md-result')).toContainText('切回')
+ await click('核对要点');await click('讲清了')
+ await expect(note).toContainText('卡住');await expect(note).toContainText('讲清了')
+ await page.setViewportSize({width:320,height:820})
+ for(let n=0;n<units.length;n++){
+  await go(n)
+  await expect(page.locator('h1').first()).toContainText(units[n].title)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+ }
+})

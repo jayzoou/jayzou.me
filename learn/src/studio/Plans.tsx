@@ -1,9 +1,13 @@
+import { publicEdition } from '../edition'
 import { StudioSteps } from './StudioSteps'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, FileText, FolderOpen, Play, Plus } from 'lucide-react'
+import { boardPath, documentKey } from '../practice/plan'
 import { MarkdownContent } from '../practice/MarkdownContent'
 import { Download } from '../Build'
-import { getError, personal, read, remember, request } from '../practice/api'
+import { getError, personal, request } from '../practice/api'
+import { readRecord as read, writeRecord, recordKeys, personalRecords, usePersonalRecords } from '../records'
+import { History } from '../RecordStatus'
 import { compose, preview, isNodeBlock, isNodeCode } from './material'
 import { parsePlan, webExample, excerpt, environments, type Environment, type Example } from './plan'
 import { Handoff } from './Handoff'
@@ -46,7 +50,7 @@ function restore() {
 function index() {
   const list: { id: string; title: string }[] = []
   try {
-    for (const k of Object.keys(localStorage).filter((k) => k.startsWith(prefix))) {
+    for (const k of recordKeys(prefix)) {
       const d = read<DocumentDraft | null>(k, null)
       if (d) list.push({ id: d.id, title: label(d) })
     }
@@ -64,6 +68,7 @@ const fileLabel = (b: Example) =>
       : '片段 ' + (b.index + 1) + ' · ' + (b.language || '文本'))
 type Props = { busy: boolean; wait: (flag: boolean) => void; store: (ok: boolean) => void; stored: boolean }
 export function Plans({ busy, wait, store, stored }: Props) {
+  const remote = usePersonalRecords()
   const [draft, set] = useState(restore)
   const [list, setList] = useState(index)
   const [plans, setPlans] = useState<string[]>([])
@@ -99,9 +104,10 @@ export function Plans({ busy, wait, store, stored }: Props) {
     render(undefined)
     log('')
   }
-  function save(next: DocumentDraft) {
+  function save(next: DocumentDraft, manual = false) {
     set(next)
-    const ok = remember(prefix + next.id, next) && remember(recent, next.id)
+    const ok = writeRecord(prefix + next.id, next, manual ? 'manual' : undefined)
+    if (read(recent, '') !== next.id) writeRecord(recent, next.id)
     store(ok)
     if (ok) setList((rows) => [{ id: next.id, title: label(next) }, ...rows.filter((r) => r.id !== next.id)])
   }
@@ -114,13 +120,16 @@ export function Plans({ busy, wait, store, stored }: Props) {
       'edits' in patch ||
       'excluded' in patch
     if (invalid) resetPreview()
-    save({ ...draft, ...patch, ...(invalid ? { verified: false } : {}) })
+    save({ ...draft, ...patch, ...(invalid ? { verified: false } : {}) }, 'verified' in patch)
   }
   function switchDraft(next: DocumentDraft) {
     if (!stored && !confirm('草稿未能保存，仍要切换吗？')) return
     warn('')
     resetPreview()
-    save(next)
+    if (read(prefix + next.id, null)) {
+      set(next)
+      if (read(recent, '') !== next.id) writeRecord(recent, next.id)
+    } else save(next)
     open(!next.document)
     history.replaceState(null, '', '/projects/?lesson=own&doc=' + encodeURIComponent(next.id))
   }
@@ -136,7 +145,7 @@ export function Plans({ busy, wait, store, stored }: Props) {
     switchDraft(prior ?? makeDraft(file, text))
   }
   async function selectPlan(file: string) {
-    if (!file) return
+    if (publicEdition || !file) return
     setLoading(true)
     try {
       load(file, (await request<{ document: string }>('/api/plans?file=' + encodeURIComponent(file))).document)
@@ -157,9 +166,9 @@ export function Plans({ busy, wait, store, stored }: Props) {
     if (d) {
       set(d)
       open(!d.document)
-      remember(recent, d.id)
-    } else if (!read(recent, '') && (draft.document || draft.source || draft.goal)) save(draft)
-    if (personal()) {
+      if (!personalRecords()) writeRecord(recent, d.id)
+    } else if (!personalRecords() && !read(recent, '') && (draft.document || draft.source || draft.goal)) save(draft)
+    if (!publicEdition && personal()) {
       const file = params.get('plan')
       if (file) setLoading(true)
       void request<{ names: string[] }>('/api/plans')
@@ -199,10 +208,13 @@ export function Plans({ busy, wait, store, stored }: Props) {
     change({ source, env: 'web' })
   }
   const checks = plan.checks
+  const day = documentKey(draft.file)
   return (
     <>
       <div inert={busy || loading} className="plan-library">
+        {publicEdition && <p className="node-notice">选择的文档会作为草稿保存在本浏览器。请先去除密钥和个人信息，只运行你信任的代码。</p>}
         <div className="plan-tools">
+          <a className="inline-link" href={boardPath(day)}>{day && day + ' '}计划与专项复习</a>
           <label className="file-label">
             <FolderOpen size={17} />
             打开文件
@@ -225,7 +237,7 @@ export function Plans({ busy, wait, store, stored }: Props) {
               }}
             />
           </label>
-          {plans.length > 0 && (
+          {!publicEdition && plans.length > 0 && (
             <label className="plan-select">
               学习计划
               <select
@@ -265,7 +277,7 @@ export function Plans({ busy, wait, store, stored }: Props) {
             新建草稿
           </button>
           <small className={stored ? '' : 'amber'}>
-            {stored ? '草稿按文档保存在此浏览器' : '存储空间不可用，请先复制草稿'}
+            {stored ? remote ? '个人文档 · 查看顶部保存状态' : '草稿按文档保存在此浏览器' : '未能保存，请先复制草稿并核对其他窗口'}
           </small>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -342,6 +354,7 @@ export function Plans({ busy, wait, store, stored }: Props) {
           />
         </details>
       </div>
+      <History key={draft.id} recordKey={prefix + draft.id} />
       {body && <StudioSteps code={env !== 'read' && Boolean(active || env === 'web')} preview={env === 'web'} />}
       {body && (
         <div className="studio-grid plan-grid" inert={busy || loading}>
@@ -435,7 +448,7 @@ export function Plans({ busy, wait, store, stored }: Props) {
                 <FileText size={18} />
                 {environments[env]}
               </h2>
-              {env !== 'read' && env !== 'web' && (
+              {!publicEdition && env !== 'read' && env !== 'web' && (
                 <a href="#codex" className="inline-link">
                   交给 Codex <ChevronRight size={14} />
                 </a>

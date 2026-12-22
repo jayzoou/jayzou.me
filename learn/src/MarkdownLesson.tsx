@@ -1,7 +1,7 @@
+import { ReadingLink } from './ReadingLink'
 import remarkGfm from 'remark-gfm'
-import { blind, frameLab } from './foundation'
-import { blog } from './course'
-import { useEffect, useState } from 'react'
+import { LessonPractice } from './PracticeScope'
+import { useState } from 'react'
 import Markdown from 'react-markdown'
 import { markdownUnits } from './markdownUnits'
 import './markdownLesson.css'
@@ -165,10 +165,9 @@ function Flush() {
       {unsafe && <div className="link-preview"><pre>[查看运费](javascript:void)</pre>
         <Markdown components={{a:({children})=><span>{children}</span>}} skipHtml>{'[查看运费](javascript:void)'}</Markdown>
         <p>本例把外来链接只显示成文字，不挂地址。上一节只给站内示例一个固定锚点。实际聊天框还要检查最终 DOM，别把模型输出当作可信 HTML。</p></div>}
-      <p><a href={frameLab}>实作 · 补上最后一帧</a> · <a href={blind('stream-frame-tail')}>闭卷练习 · 尾段去了哪里</a></p>
       <h2 id="cost">重写时保留哪一份</h2>
       <p>本机模拟同一问题的三次请求。第一份成功，第二份中途断开，界面恢复第一份。第三份成功才替换。下一轮只带最后一份，统计里却有两次已知用量。中断那次没有用量，只能记作未知。若收到用量但回答因长度上限被截断，用量照记，半句仍不进历史。</p>
-      <p><a href={blind('stream-history-cost')}>闭卷练习 · 历史和费用</a></p>
+      <LessonPractice path={markdownUnits[2].path}/>
       <a className="inline-link" href="/courses/reliable-chat/stream/">
         回到对话框第 3 节，比较正常结束和断流
       </a>
@@ -176,8 +175,6 @@ function Flush() {
   )
 }
 export function MarkdownLesson({ index }: { index: number }) {
-  const [origin,setOrigin]=useState(blog)
-  useEffect(()=>{if(['localhost','127.0.0.1'].includes(location.hostname)) setOrigin('http://127.0.0.1:5173')},[])
   const Content = [Split, Reference, Flush][index]
   return (
     <article className="md-trial">
@@ -191,7 +188,7 @@ export function MarkdownLesson({ index }: { index: number }) {
         ))}
       </nav>
       <Content />
-      <p><a href={origin+'/posts/frontend/streaming-markdown/'}>读博客 · 聊天里的星号，为什么过一会儿才变成粗体？</a></p>
+      <p><ReadingLink route="split">读博客 · 聊天里的星号，为什么过一会儿才变成粗体？</ReadingLink></p>
       <nav>
         {index > 0 && <a href={markdownUnits[index - 1].path}>上一节</a>}
         {index < 2 && <a href={markdownUnits[index + 1].path}>下一节 · {markdownUnits[index + 1].title}</a>}

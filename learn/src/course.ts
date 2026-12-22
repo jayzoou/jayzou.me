@@ -1,7 +1,10 @@
+import {transferUnits} from './transferPaths'
+import {researchUnits} from './researchPaths'
+import {evidenceUnits} from './evidencePaths'
 import { coachOverview, coachUnits } from './coachPaths'
-import { inputs } from './foundation'
+import { inputs, foundationQuestions } from './foundation'
 import { markdownUnits } from './markdownUnits'
-import { filterPath, rankingPath } from './retrievalPaths'
+import { retrievalQuestions } from './retrievalPaths'
 export const siteName = 'Jay 的学习实验室'
 export const course = '做一个可靠的 AI 对话框'
 export const overview = '/courses/reliable-chat/'
@@ -56,30 +59,97 @@ export const library = {
 export const projects = [chat, library]
 export type Project = typeof projects[number]
 export const allUnits = [...units, ...libraryUnits]
+export const projectTasks = allUnits.filter(u => u.id !== 'challenge')
 export const projectFor = (id: Id) => libraryUnits.some(u => u.id === id) ? library : chat
 export const labs = allUnits.filter(unit => 'labTitle' in unit)
 export const href = (id: Id) => projectFor(id).overview + id + '/'
 export const labHref = (id: typeof labs[number]['id']) => '/labs/' + id + '/'
 export const number = (id: Id) => String(projectFor(id).units.findIndex(u => u.id === id) + 1).padStart(2, '0')
-export const paths = [...[coachOverview,...coachUnits,...inputs,...markdownUnits].map(u=>u.path), filterPath, rankingPath, '/', '/practice/', '/projects/', ...projects.map(p => p.overview), '/labs/', ...allUnits.map(u => href(u.id)), ...labs.map(u => labHref(u.id)), ...concepts.map(c => c.path)]
+
+// IDs belong to the learning record, never to the display order or the download filename.
+type Renderer = 'project' | 'input' | 'markdown' | 'coach' | 'retrieval' | 'research' | 'evidence' | 'transfer'
+type Entry = { id: string; path: string; title: string }
+export type LessonEntry = Entry & {
+  group: string; uid: string; renderer: Renderer; index: number; optional: boolean
+  taskIds: string[]
+}
+export type CourseGroup = { key: string; title: string; short: string; lessons: LessonEntry[] }
+function tasksFor(path: string) {
+  return Object.values(foundationQuestions).flatMap(q => {
+    if (q.path.split('#')[0] !== path) return []
+    const task = new URL(q.lab, 'https://learn.invalid').searchParams.get('lesson')
+    if (!task) throw Error('课节缺少实作标识 ' + path)
+    return [task]
+  })
+}
+
+function entries(group: string, renderer: Renderer, items: readonly Entry[], optional = false): LessonEntry[] {
+  return items.map(({ id, title, path }, index) => {
+    const tasks = tasksFor(path)
+    if (renderer === 'project' && id !== 'challenge') tasks.unshift(id)
+    if (renderer === 'project' && id === 'verify') tasks.push('rag-diagnosis')
+    if (renderer === 'retrieval') tasks.push('rag-ranking')
+    return { id, title, path, group, uid: group + '/' + id, renderer, index, optional, taskIds: [...new Set(tasks)] }
+  })
+}
+
+const transfer = transferUnits.map((row, index) => ({
+  ...entries(row.group, 'transfer', [row])[0], index,
+}))
+const evidence = evidenceUnits.map((row, index) => {
+  const optional = row.id === 'versions'
+  return { ...entries(optional ? library.key : 'retrieval-decisions', 'evidence', [row], optional)[0], index }
+})
+const extensions = evidence.filter(u => u.optional)
+const topic = (key: string, title: string, lessons: LessonEntry[]) => ({ key, title, short: title, lessons })
+export const courseGroups: CourseGroup[] = [
+  ...projects.map(project => ({
+    key: project.key, title: project.title, short: project.short,
+    lessons: [...entries(project.key, 'project', project.units.map(unit => ({ ...unit, path: href(unit.id) }))),
+      ...(project === library ? extensions : [])],
+  })),
+  topic('model-input', '模型输入', entries('model-input', 'input', inputs)),
+  topic('streaming-markdown', '流式 Markdown', entries('streaming-markdown', 'markdown', markdownUnits)),
+  topic('interview-coach', coachOverview.title, entries('interview-coach', 'coach', coachUnits)),
+  topic('retrieval-decisions', '检索决策', [
+    ...entries('retrieval-decisions', 'retrieval', [
+      { id: 'filter', ...retrievalQuestions['rag-score-boundary'] },
+      { id: 'ranking', ...retrievalQuestions['rag-frozen-ranking'] },
+    ]),
+    ...evidence.filter(u => !u.optional),
+  ]),
+  topic('research-agent', '调研 Agent', entries('research-agent', 'research', researchUnits)),
+  ...[['python-lab', 'Python 问答'], ['attention-lab', '注意力与生成'], ['interview-lab', '系统设计与模拟面试']]
+    .map(([key, title]) => topic(key, title, transfer.filter(u => u.group === key))),
+]
+export const lessons = courseGroups.flatMap(group => group.lessons)
+export const studioIds = new Set(lessons.flatMap(u => u.taskIds))
+export const groupFor = (key: string) => {
+  const group = courseGroups.find(g => g.key === key)
+  if (!group) throw Error('未知课程 ' + key)
+  return group
+}
+export const lessonAt = (path: string) => lessons.find(u => u.path === path)
+export const progressKey = (group: { key: string }) => 'jay.learn.' + group.key + '.v1'
+export const paths = ['/', '/practice/', '/projects/', '/backup/', ...projects.map(p => p.overview),
+  coachOverview.path, ...lessons.map(u => u.path), '/labs/', ...labs.map(u => labHref(u.id)), ...concepts.map(c => c.path)]
 
 export function route(path: string) {
   const lab = path.startsWith('/labs/')
-  const unit = allUnits.find(u => href(u.id) === path) ?? labs.find(u => labHref(u.id) === path)
+  const lesson = lessonAt(path)
+  const unit = lesson?.renderer === 'project' ? allUnits.find(u => u.id === lesson.id) : labs.find(u => labHref(u.id) === path)
   const project = unit ? projectFor(unit.id) : projects.find(p => p.overview === path)
   const concept = concepts.find(c => c.path === path)
-  return { lab, unit, concept, project }
+  return { lab, unit, concept, project, lesson }
 }
 
 export function titleFor(path: string) {
-  const short = [coachOverview,...coachUnits,...inputs,...markdownUnits].find(u=>u.path===path)
-  if (short) return short.title + ' · ' + siteName
-  if (path === filterPath) return '阈值会删掉什么 · ' + siteName
-  if (path === rankingPath) return '同一批候选，换个顺序 · ' + siteName
+  if (path === '/backup/') return '备份学习记录 · ' + siteName
+  if (path === coachOverview.path) return coachOverview.title + ' · ' + siteName
   if (path === '/practice/') return '面试练习 · ' + siteName
   if (path === '/projects/') return '项目实作 · ' + siteName
-  const { lab, unit, concept, project } = route(path)
+  const { lab, unit, concept, project, lesson } = route(path)
   if (concept) return concept.title + ' · ' + concept.term + ' · ' + siteName
-  const title = lab && unit && 'labTitle' in unit ? unit.labTitle : unit?.title ?? (lab ? '实验室' : project?.title ?? '你想做出什么？')
+  const title = lab && unit && 'labTitle' in unit ? unit.labTitle : lesson?.title ?? (lab ? '实验室' : project?.title ?? '你想做出什么？')
   return (lab && unit ? '实验 · ' : '') + title + ' · ' + siteName
 }

@@ -1,0 +1,16 @@
+.record-status, .record-history {
+  font-size: .875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.record-status {
+  margin: 12px 0;
+  border-left: 3px solid currentColor;
+  padding: 4px 12px;
+}
+.record-status p { margin: 4px 0; }
+.record-history { margin: 8px 0; min-width: 0; }
+.record-history summary { cursor: pointer; }
+.record-history pre { max-height: 16rem; overflow: auto; white-space: pre-wrap; }
+.record-history select { max-width: 100%; margin: 4px; }

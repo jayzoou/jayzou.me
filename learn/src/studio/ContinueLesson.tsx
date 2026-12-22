@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { read } from '../practice/api'
+import { readRecord } from '../records'
 import { lesson, lessons } from './material'
 import { passed, type StreamDraft } from './streamTrial'
 
@@ -7,7 +7,7 @@ function prior(id: string) {
   const i = lessons.findIndex((u) => u.id === id)
   const prev = lessons[i - 1]
   if (!prev || id === 'import') return
-  const saved = read<(StreamDraft & { verified: boolean }) | null>('jay.studio.v1.' + prev.id, null)
+  const saved = readRecord<(StreamDraft & { verified: boolean }) | null>('jay.studio.v1.' + prev.id, null)
   if (!saved?.source) return
   const next = lesson(id).start
   const result = { title: prev.title, source: saved.source, checked: passed(saved.proof) || saved.verified }

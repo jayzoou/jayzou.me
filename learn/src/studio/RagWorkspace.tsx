@@ -1,3 +1,4 @@
+import { usePersonalRecords } from '../records'
 import type { ExerciseTask } from './foundationTasks'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Play, RotateCcw } from 'lucide-react'
@@ -21,6 +22,7 @@ type Props = {
   running: (flag: boolean) => void
 }
 export function RagWorkspace({ exercise,ranking,source, stored, result, seen, change, running }: Props) {
+  const remote = usePersonalRecords()
   const {contract,solution,starter,tests} = exercise ?? (ranking ? rankExercise : base)
   const labels=exercise?.labels ?? (ranking?rankExercise.labels:diagnosisLabels)
   const practiceLink=exercise?.practice ?? (ranking?questionPath(true):originalLink)
@@ -171,7 +173,7 @@ export function RagWorkspace({ exercise,ranking,source, stored, result, seen, ch
             {reference
               ? '参考版不会替换草稿，也不计入验证。'
               : stored
-                ? '草稿保存在本浏览器。改动后需重新验证。'
+                ? remote ? '个人草稿 · 查看顶部保存状态' : '草稿保存在本浏览器。改动后需重新验证。'
                 : '暂时无法保存，离开前请下载。'}
           </p>
           {error && (

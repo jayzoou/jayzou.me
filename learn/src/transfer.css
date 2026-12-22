@@ -1,0 +1,9 @@
+.transfer-study{overflow-wrap:anywhere}
+.transfer-study select{max-width:100%;min-width:0;text-overflow:ellipsis}
+.transfer-study pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88em;padding:1em;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.transfer-study .quiet{white-space:normal}
+.transfer-study .e-grid p{margin:6px 0;font-variant-numeric:tabular-nums}
+.transfer-study .md-result strong{display:block}
+.transfer-study nav{display:flex;gap:8px 18px;flex-wrap:wrap}
+.transfer-study nav a[aria-current]{color:var(--ink);font-weight:650}
+.transfer-study details summary{cursor:pointer}

@@ -1,3 +1,6 @@
+import { publicEdition } from '../edition'
+import { blindPathFor, learningLinks } from '../../../shared/ai/learningLinks'
+import { usePersonalRecords } from '../records'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, CircleX, CodeXml, Lightbulb, Play, RotateCcw, ListChecks } from 'lucide-react'
 import { Download } from '../Build'
@@ -126,6 +129,7 @@ type Props = {
   record: (proof: Proof) => void
 }
 export function StreamWorkspace({ draft, start, solution, stored, change, record }: Props) {
+  const remote = usePersonalRecords()
   const [view, setView] = useState<View>('focus')
   const [range, setRange] = useState(() => focusRange(draft.source))
   const [previewDoc, show] = useState<{ html: string; id: number }>()
@@ -231,7 +235,7 @@ export function StreamWorkspace({ draft, start, solution, stored, change, record
               写入历史
             </h2>
             <small>
-              {!stored ? '浏览器未能保存，请下载备份' : reference ? '只读 · 我的代码已保留' : '自动保存在此浏览器'}
+              {!stored ? '浏览器未能保存，请下载备份' : reference ? '只读 · 我的代码已保留' : remote ? '个人草稿 · 查看顶部保存状态' : '自动保存在此浏览器'}
             </small>
           </div>
           <p className="stream-task">
@@ -356,7 +360,7 @@ export function StreamWorkspace({ draft, start, solution, stored, change, record
               {running ? '停止验证' : proof || draft.previousProof ? '重新验证' : '验证我的代码'}
             </button>
           )}
-          {reference && <p>参考版只供对照，验证结果始终属于你自己的代码。交给 Codex 时也使用你自己的版本。</p>}
+          {reference && <p>参考版只供对照，验证结果始终属于你自己的代码。{!publicEdition && '交给 Codex 时也使用你自己的版本。'}</p>}
           {running && <CheckRunner source={source} finish={finish} fail={fail} />}
           {error && <p role="alert">{error}</p>}
           {previewDoc && (
@@ -398,7 +402,7 @@ export function StreamWorkspace({ draft, start, solution, stored, change, record
           )}
           {!running && (
             <div className="trial-next">
-              <a href="/practice/?id=day1-history&mode=blind" className={done ? 'primary' : 'inline-link'}>
+              <a href={blindPathFor(learningLinks.stream.question)} className={done ? 'primary' : 'inline-link'}>
                 {done ? '用这次实验回答' : '闭卷练习这道题'}
                 <ArrowRight size={16} />
               </a>

@@ -1,3 +1,4 @@
+import { publicEdition } from '../edition'
 import { useRef, useState } from 'react'
 // Keep the editors and sandbox mounted, including iframe state and text selection.
 export function StudioSteps({ code, preview }: { code: boolean; preview: boolean }) {
@@ -7,7 +8,7 @@ export function StudioSteps({ code, preview }: { code: boolean; preview: boolean
   if (code) steps.push(['代码', '.stream-editor,.source-editor,.studio-work'])
   if (preview) steps.push(['预览', '.stream-tests,.stage-window,.studio-buttons'])
   else steps.push(['材料', '.plan-reading,.studio-work'])
-  steps.push(['本机', '#codex'])
+  steps.push([publicEdition ? '复盘' : '本机', '#codex'])
   return (
     <nav className="studio-steps" aria-label="实作分区">
       {steps.map(([title, selectors]) => (

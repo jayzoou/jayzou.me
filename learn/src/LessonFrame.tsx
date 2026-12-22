@@ -34,7 +34,7 @@ export function LessonFrame({ unit, progress, lab, lookup, children }: LessonPro
   const next = units[index + 1]
   const prev = units[index - 1]
   const marked = progress.review.includes(id)
-  return <div className={'learning' + (lab ? ' standalone' : '')}>
+  return <div data-lesson={lab ? undefined : progress.project.key + '/' + id} className={'learning' + (lab ? ' standalone' : '')}>
     {!lab && <aside>
       <a href={overview} className="quiet"><ArrowLeft size={15}/>课程概览</a>
       <h3>{title}</h3><Meter progress={progress}/><RouteList current={unit} progress={progress}/>

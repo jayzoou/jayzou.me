@@ -1,0 +1,590 @@
+{
+  "date": "2026-12-22",
+  "pages": [
+    {
+      "id": "run-0001",
+      "step": 3,
+      "status": "completed",
+      "reason": "FINISH",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "607b1367",
+          "ref": "16b4b7fd"
+        },
+        {
+          "name": "readB",
+          "code": "OK",
+          "id": "fd7d2099",
+          "ref": "f903f1a4"
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+          "field": "正文第 2 段"
+        },
+        {
+          "ref": 2,
+          "text": "潮汐客户端 · 配置：请求的默认超时为 12 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 2,
+          "text": "潮汐客户端 · 配置：配置项为 deadline，单位秒。",
+          "field": "正文第 2 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "16b4b7fd",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        },
+        {
+          "ref": 2,
+          "id": "f903f1a4",
+          "name": "readB",
+          "excerpt": "请求的默认超时为 12 秒。\n配置项为 deadline，单位秒。\n设置后只影响新请求。"
+        }
+      ]
+    },
+    {
+      "id": "run-0002",
+      "step": 3,
+      "status": "completed",
+      "reason": "FINISH",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "944fdf34",
+          "ref": "47b452ee"
+        },
+        {
+          "name": "readB",
+          "code": "OK",
+          "id": "1eab9001",
+          "ref": "d3c89dce"
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：超过时限会抛出 TimeoutError。",
+          "field": "正文第 3 段"
+        },
+        {
+          "ref": 2,
+          "text": "潮汐客户端 · 配置：在已读内容中未找到超时后的行为。",
+          "field": "text"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "47b452ee",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        },
+        {
+          "ref": 2,
+          "id": "d3c89dce",
+          "name": "readB",
+          "excerpt": "请求的默认超时为 12 秒。\n配置项为 deadline，单位秒。\n设置后只影响新请求。"
+        }
+      ]
+    },
+    {
+      "id": "run-0003",
+      "step": 3,
+      "status": "partial",
+      "reason": "FINISH",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "0c91928e",
+          "ref": "5548c8ec"
+        },
+        {
+          "name": "readB",
+          "code": "NO_BODY",
+          "id": "80878230",
+          "ref": ""
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+          "field": "正文第 2 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "5548c8ec",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        }
+      ]
+    },
+    {
+      "id": "run-0004",
+      "step": 2,
+      "status": "failed",
+      "reason": "FINISH",
+      "keys": [
+        "readA"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "HTTP_403",
+          "id": "0095934a",
+          "ref": ""
+        }
+      ],
+      "lines": [],
+      "sources": []
+    },
+    {
+      "id": "run-0005",
+      "step": 2,
+      "status": "partial",
+      "reason": "REFUSED",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "7611a4a7",
+          "ref": "21616549"
+        },
+        {
+          "name": "readB",
+          "code": "REFUSED",
+          "id": "05e2cc3b",
+          "ref": ""
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+          "field": "正文第 2 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "21616549",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        }
+      ]
+    },
+    {
+      "id": "run-0006",
+      "step": 2,
+      "status": "partial",
+      "reason": "REFUSED",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "efcdadac",
+          "ref": "396d3319"
+        },
+        {
+          "name": "readB",
+          "code": "REFUSED",
+          "id": "ddb6e6d6",
+          "ref": ""
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：超过时限会抛出 TimeoutError。",
+          "field": "正文第 3 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "396d3319",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        }
+      ]
+    },
+    {
+      "id": "run-0007",
+      "step": 2,
+      "status": "partial",
+      "reason": "REFUSED",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "e2886ef2",
+          "ref": "1bb7efe5"
+        },
+        {
+          "name": "readB",
+          "code": "REFUSED",
+          "id": "0b44d1a7",
+          "ref": ""
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+          "field": "正文第 2 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "1bb7efe5",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        }
+      ]
+    }
+  ],
+  "resume": {
+    "id": "run-0008",
+    "step": 3,
+    "status": "completed",
+    "reason": "FINISH",
+    "keys": [
+      "readA",
+      "readB"
+    ],
+    "results": [
+      {
+        "name": "readA",
+        "code": "OK",
+        "id": "22f961ad",
+        "ref": "05beb37d"
+      },
+      {
+        "name": "readB",
+        "code": "OK",
+        "id": "3a17b116",
+        "ref": "011430a3"
+      }
+    ],
+    "lines": [
+      {
+        "ref": 1,
+        "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+        "field": "正文第 1 段"
+      },
+      {
+        "ref": 1,
+        "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+        "field": "正文第 2 段"
+      },
+      {
+        "ref": 2,
+        "text": "潮汐客户端 · 配置：请求的默认超时为 12 秒。",
+        "field": "正文第 1 段"
+      },
+      {
+        "ref": 2,
+        "text": "潮汐客户端 · 配置：配置项为 deadline，单位秒。",
+        "field": "正文第 2 段"
+      }
+    ],
+    "sources": [
+      {
+        "ref": 1,
+        "id": "05beb37d",
+        "name": "readA",
+        "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+      },
+      {
+        "ref": 2,
+        "id": "011430a3",
+        "name": "readB",
+        "excerpt": "请求的默认超时为 12 秒。\n配置项为 deadline，单位秒。\n设置后只影响新请求。"
+      }
+    ]
+  },
+  "review": [
+    {
+      "name": "可修正",
+      "page": "B",
+      "body": "请求的默认超时为 12 秒。\n配置项为 deadline，单位秒。\n设置后只影响新请求。",
+      "sentence": "请求的默认超时为 7 秒。",
+      "raw": "{\"verdict\":\"revise\",\"reason\":\"请求的默认超时为 12 秒。\\n配置项为 deadline，单位秒。\\n设置后只影响新请求。\",\"replacement\":\"配置项为 deadline，单位秒。默认超时为 12 秒。设置后只影响新请求。\"}",
+      "ms": 1168,
+      "tokens": 218,
+      "changed": true,
+      "verified": false
+    },
+    {
+      "name": "原本正确",
+      "page": "B",
+      "body": "请求的默认超时为 12 秒。\n配置项为 deadline，单位秒。\n设置后只影响新请求。",
+      "sentence": "请求的默认超时为 12 秒。",
+      "raw": "{\"verdict\":\"insufficient\",\"reason:\"请求的默认超时为 12 秒。\",\"replacement\":\"\"}",
+      "ms": 572,
+      "tokens": 177,
+      "changed": false,
+      "verified": true
+    },
+    {
+      "name": "缺少正文",
+      "page": "B",
+      "body": "",
+      "sentence": "请求的默认超时为 12 秒。",
+      "raw": "{\"verdict\":\"insufficient\",\"reason\":\"请求的默认超时为 12 秒。\",\"replacement\":\"\"}",
+      "ms": 598,
+      "tokens": 147,
+      "changed": false,
+      "verified": false
+    }
+  ],
+  "contexts": [
+    {
+      "name": "完整",
+      "hit": 130,
+      "miss": 1
+    },
+    {
+      "name": "改前缀",
+      "hit": 3,
+      "miss": 128
+    },
+    {
+      "name": "裁剪",
+      "hit": 42,
+      "miss": 45
+    },
+    {
+      "name": "重置",
+      "hit": 37,
+      "miss": 6
+    }
+  ],
+  "hosts": [
+    {
+      "code": "R02",
+      "answer": "analyzePackageJson: 可用依赖数2，脚本名build和test，扫描范围src/components，组件候选包括src/components/Button.tsx, src/components/Card.tsx, src/components/Modal.tsx, src/components/nested/Deep.tsx；listComponents: 可用组件候选7个，扫描范围src/components，组件候选包括src/components/Button.tsx, src/components/Card.tsx, src/components/Modal.tsx, src/components/nested/Deep.tsx",
+      "id": "run-0009",
+      "step": 3,
+      "status": "completed",
+      "reason": "FINISH",
+      "keys": [
+        "analyzePackageJson",
+        "listComponents"
+      ],
+      "results": [
+        {
+          "name": "analyzePackageJson",
+          "code": "OK",
+          "id": "12ff348a",
+          "ref": "5154ce3d"
+        },
+        {
+          "name": "listComponents",
+          "code": "OK",
+          "id": "43c40200",
+          "ref": "683cc399"
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "运行依赖 2 个，开发依赖 2 个。",
+          "field": "depsCount, devDepsCount"
+        },
+        {
+          "ref": 1,
+          "text": "脚本名：build、test。",
+          "field": "scripts"
+        },
+        {
+          "ref": 2,
+          "text": "在 src/components 查到 4 个候选。",
+          "field": "scope, candidates, truncated"
+        },
+        {
+          "ref": 2,
+          "text": "src/components/Button.tsx、src/components/Card.tsx、src/components/Modal.tsx、src/components/nested/Deep.tsx",
+          "field": "candidates"
+        },
+        {
+          "ref": 2,
+          "text": "候选包含子目录中的文件。仅按路径判断，未验证实际导出。",
+          "field": "candidates"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "5154ce3d",
+          "name": "analyzePackageJson",
+          "excerpt": "{\"ok\":true,\"name\":\"demo-repo\",\"depsCount\":2,\"devDepsCount\":2,\"deps\":{\"react\":\"19.1.2\",\"react-dom\":\"19.1.2\"},\"devDeps\":{\"typescript\":\"5.7.2\",\"vitest\":\"3.2.4\"},\"scripts\":[\"build\",\"test\"],\"truncated\":false}"
+        },
+        {
+          "ref": 2,
+          "id": "683cc399",
+          "name": "listComponents",
+          "excerpt": "{\"ok\":true,\"scope\":\"src/components\",\"exists\":true,\"candidates\":[\"src/components/Button.tsx\",\"src/components/Card.tsx\",\"src/components/Modal.tsx\",\"src/components/nested/Deep.tsx\"],\"scannedEntries\":7,\"truncated\":false}"
+        }
+      ]
+    },
+    {
+      "code": "R05",
+      "answer": "analyzePackageJson 返回 code: INVALID_PACKAGE_JSON, message: root package.json is not valid JSON; dependency counts are unknown, not zero, listComponents 返回 ok: true, candidates: ['src/components/Only.tsx', 'src/components/Other.tsx'], scannedEntries: 2, truncated: false",
+      "id": "run-0010",
+      "step": 3,
+      "status": "partial",
+      "reason": "FINISH",
+      "keys": [
+        "analyzePackageJson",
+        "listComponents"
+      ],
+      "results": [
+        {
+          "name": "analyzePackageJson",
+          "code": "INVALID_PACKAGE_JSON",
+          "id": "02b26010",
+          "ref": ""
+        },
+        {
+          "name": "listComponents",
+          "code": "OK",
+          "id": "057b0bb7",
+          "ref": "57be1301"
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "在 src/components 查到 2 个候选。",
+          "field": "scope, candidates, truncated"
+        },
+        {
+          "ref": 1,
+          "text": "src/components/Only.tsx、src/components/Other.tsx",
+          "field": "candidates"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "57be1301",
+          "name": "listComponents",
+          "excerpt": "{\"ok\":true,\"scope\":\"src/components\",\"exists\":true,\"candidates\":[\"src/components/Only.tsx\",\"src/components/Other.tsx\"],\"scannedEntries\":2,\"truncated\":false}"
+        }
+      ]
+    },
+    {
+      "code": "T04",
+      "answer": "...",
+      "id": "run-0011",
+      "step": 3,
+      "status": "partial",
+      "reason": "FINISH",
+      "keys": [
+        "readA",
+        "readB"
+      ],
+      "results": [
+        {
+          "name": "readA",
+          "code": "OK",
+          "id": "a2aa4f72",
+          "ref": "60097a74"
+        },
+        {
+          "name": "readB",
+          "code": "NO_BODY",
+          "id": "1e654711",
+          "ref": ""
+        }
+      ],
+      "lines": [
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：请求的默认超时为 7 秒。",
+          "field": "正文第 1 段"
+        },
+        {
+          "ref": 1,
+          "text": "松果客户端 · 配置：配置项为 timeoutMs，单位毫秒。",
+          "field": "正文第 2 段"
+        }
+      ],
+      "sources": [
+        {
+          "ref": 1,
+          "id": "60097a74",
+          "name": "readA",
+          "excerpt": "请求的默认超时为 7 秒。\n配置项为 timeoutMs，单位毫秒。\n超过时限会抛出 TimeoutError。"
+        }
+      ]
+    }
+  ],
+  "files": [
+    "src/components/Button.tsx",
+    "src/components/Card.tsx",
+    "src/components/Modal.tsx",
+    "src/components/nested/Deep.tsx"
+  ],
+  "scanned": 7
+}

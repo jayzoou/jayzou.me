@@ -1,15 +1,15 @@
-import { coachOverview, coachUnits } from './coachPaths'
-import { inputs } from './foundation'
-import { markdownUnits } from './markdownUnits'
-import { filterPath, rankingPath } from './retrievalPaths'
+import { publicEdition } from './edition'
+import { usePersonalRecords } from './records'
+import { History, RecordStatus } from './RecordStatus'
+import { Continue, Directory } from './Directory'
 import { Daily } from './practice/Daily'
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, ChevronRight, CircleCheck, CodeXml,
-  MessageCircle, FlaskConical, GitMerge, FileSearch, FileText, Search, Send, Quote, Monitor, Radio, RefreshCcw, ScrollText, Trophy, Unplug } from 'lucide-react'
+  MessageCircle, FlaskConical, GitMerge, FileText, Search, Send, Quote, Monitor, Radio, RefreshCcw, ScrollText, Trophy, Unplug } from 'lucide-react'
 import { greeting } from '../../shared/ai/streamLab'
 import { streamAt } from './stream'
-import { blog, chat, concepts, href, labHref, labs, library, number, paths, projects, siteName, type Project, type Unit } from './course'
-import { useProgress, type Progress } from './progress'
+import { blog, groupFor, progressKey, chat, concepts, href, labHref, labs, library, number, paths, projects, siteName, type Project, type Unit } from './course'
+import { useTopics, useProgress, type Progress } from './progress'
 import { Cat, NightDesk, NightLibrary } from './NightDesk'
 import { SourceTrial } from './SourceTrial'
 import './library.css'
@@ -27,7 +27,7 @@ function Header({ lab, reading, active }: { lab: boolean; reading: boolean; acti
       <a href="/labs/" aria-current={lab ? 'page' : undefined}>实验室</a>
       <a href="/projects/" aria-current={active === 'projects' ? 'page' : undefined}>项目实作</a>
       <a href="/practice/" aria-current={active === 'practice' ? 'page' : undefined}>面试练习</a>
-      <a href={blog + '/'} className="back"><span>回</span>博客 <ArrowUpRight size={15}/></a>
+      <a rel="noreferrer" href={blog + '/'} className="back"><span>回</span>博客 <ArrowUpRight size={15}/></a>
     </nav>
   </div></header>
 }
@@ -87,11 +87,20 @@ function TryStream() {
 }
 
 function ProgressFoot({ progress }: { progress: Progress }) {
-  if (!progress.visited.length && !progress.tried.length && !progress.review.length) return null
+  const history = <History recordKey={progressKey(progress.project)} />
+  if (!progress.visited.length && !progress.tried.length && !progress.review.length) return history
   return <div className="progress-foot">
     <span>已看 {progress.visited.length} 节 · 已动手 {progress.tried.length} 节 · 待复习 {progress.review.length} 节</span>
-    <button onClick={progress.reset}><RefreshCcw size={13}/>清除进度</button>
+    {history}
+    <button disabled={progress.incompatible || progress.temporary} onClick={progress.reset}><RefreshCcw size={13}/>清除进度</button>
   </div>
+}
+
+function OptionalLesson({ progress }: { progress: Progress }) {
+  const lesson = groupFor(progress.project.key).lessons.find(u => u.optional)
+  return lesson && <a className="inline-link" href={lesson.path}>
+    选学 · 旧回答的出处{progress.completed?.includes(lesson.id) && ' · 已读完'}
+  </a>
 }
 
 function ProjectCard({ progress }: { progress: Progress }) {
@@ -101,7 +110,8 @@ function ProjectCard({ progress }: { progress: Progress }) {
     <div className="card-art">
       <div className="card-meta">
         <span>{first ? '对话体验' : '知识库问答'} · {project.units.length} 节</span>
-        {progress.visited.length > 0 && <Meter progress={progress}/>}
+        {(progress.visited.length > 0 || progress.solved.length > 0) && <Meter progress={progress}/>}
+        {!resume && <OptionalLesson progress={progress}/>}
         {first && progress.independent !== undefined && <small>上次独立答对 {progress.independent} / 3</small>}
       </div>
       {first ? <NightDesk/> : <NightLibrary/>}
@@ -119,37 +129,20 @@ function ProjectCard({ progress }: { progress: Progress }) {
 
 function Home({ first }: { first: Progress }) {
   const second = useProgress(library)
-  const current = [first, second].filter(p => p.visited.length && p.resume)
-    .sort((a, b) => (b.lastStudied ?? 0) - (a.lastStudied ?? 0))[0]
-  const next = current?.project.units.find(u => u.id === current.resume)
+  const topics = useTopics()
+  const states = { ...topics, [chat.key]: first, [library.key]: second }
   return <div id="courses" className="library-home">
     <header>
       <div className="kicker"><span className="signal"/>AI 应用开发</div>
       <h1>你想做出什么？</h1>
-      <p>选一个项目，从零开始。每一节都能试用新版本，下载完整源码。</p>
-      {next && <a className="resume-project" href={href(next.id)}>
-        继续学习 · {current.project.short} · 第 {Number(number(next.id))} 节 · {next.title}<ArrowRight size={16}/>
-      </a>}
+      <p>从两个实战项目入手，或按主题选择 <a className="amber" href="#directory">全部课程 ↓</a></p>
+      <Continue states={states}/>
     </header>
     <Daily/>
     <div className="project-grid">
       <ProjectCard progress={first}/><ProjectCard progress={second}/>
     </div>
-    <section className="concept-shelf">
-      <h2>{coachOverview.title}</h2>
-      <a href={coachOverview.path}><span><GitMerge size={18}/>从抽题到补答</span>沿同一道 React 题走五节课，亲手实现三个关键函数。<ArrowRight size={17}/></a>
-      <a href={coachUnits[2].path}><span><FileSearch size={18}/>{coachUnits[2].title}</span>先给回答打分，再看本机模型的三份记录。<ArrowRight size={17}/></a>
-    </section>
-    <section className="concept-shelf">
-      <h2>流式聊天 · 从输入到显示</h2>
-      <a href={inputs[0].path}><span><FileSearch size={18}/>模型拿到了什么</span>三节短课，复查追问、简历抽取和代码审查。<ArrowRight size={17}/></a>
-      <a href={markdownUnits[0].path}><span><GitMerge size={18}/>流式 Markdown</span>三次实验，改变切点、链接和结束时机。<ArrowRight size={17}/></a>
-    </section>
-    <section className="concept-shelf">
-      <h2>进阶实测 · 检索改进有用吗？</h2>
-      <a href={filterPath}><span><FileSearch size={18}/>01 阈值会删掉什么</span>用同一条规则，检查两种相反的错误。<ArrowRight size={17}/></a>
-      <a href={rankingPath}><span><GitMerge size={18}/>02 同一批候选，换个顺序</span>跟着一段证据，从第 3 到第 1，再到第 4。<ArrowRight size={17}/></a>
-    </section>
+    <Directory states={states}/>
     <section className="concept-shelf">
       <h2>读懂一个概念</h2>
       {concepts.map(c => <a key={c.id} href={c.path}>
@@ -191,6 +184,7 @@ function Overview({ progress }: { progress: Progress }) {
         <div className="section-note">{first ? '5 个可运行版本 · 4 个配套实验 · 1 次成品验收' : '5 个可运行版本 · 2 个配套实验 · 3 种验收场景'}</div>
         <RouteList progress={progress}/>
         <ProgressFoot progress={progress}/>
+        <OptionalLesson progress={progress}/>
       </section>
       <section className="prep goals"><h3>学完可以自查</h3>
         {project.units.map(u => <p key={u.id}><Check size={16}/>{u.goal}</p>)}
@@ -220,6 +214,7 @@ function Gallery() {
 export function Frame({ lab = false, reading = false, project, children, active }: {
   lab?: boolean; reading?: boolean; project?: Project; children: ReactNode; active?: string
 }) {
+  const remote = usePersonalRecords()
   useEffect(() => {
     document.getElementById('root')?.setAttribute('data-ready', '')
     const target = document.getElementById(location.hash.slice(1))
@@ -233,12 +228,19 @@ export function Frame({ lab = false, reading = false, project, children, active 
     <Header lab={lab} reading={reading} active={active}/>
     <main className="wrap">
       <noscript>启用 JavaScript 后可操作实验和保存进度，讲解可直接阅读。</noscript>
+      <RecordStatus/>
+      {publicEdition && <aside className="visitor-note" aria-label="公开版保存说明">
+        <strong>公开版</strong>
+        <span>进度、草稿和复习记录只保存在此浏览器，不跨设备同步。清除网站数据前请先导出。</span>
+        <a href="/backup/">备份与校验</a>
+      </aside>}
       {children}
     </main>
     <footer className="wrap">
-      {reading ? <a href="/"><BookOpen size={14}/>回到学习站首页</a> : <span><Monitor size={14}/>课程进度仅保存在当前浏览器</span>}
-      {project === library ? <a href={blog + '/posts/ai/rag-knowledge-base/'}>RAG · 检索增强生成 <ArrowUpRight size={14}/></a> :
-        <a href={blog + '/projects/#project-interview-coach'}>面试教练项目 <ArrowUpRight size={14}/></a>}
+      <a href="/backup/">备份学习记录</a>
+      {reading ? <a href="/"><BookOpen size={14}/>回到学习站首页</a> : <span><Monitor size={14}/>{remote ? '课程进度 · 个人工作台' : '课程进度仅保存在当前浏览器'}</span>}
+      {project === library ? <a rel="noreferrer" href={blog + '/posts/ai/rag-knowledge-base/'}>RAG · 检索增强生成 <ArrowUpRight size={14}/></a> :
+        <a rel="noreferrer" href={blog + '/projects/#project-interview-coach'}>面试教练项目 <ArrowUpRight size={14}/></a>}
     </footer>
   </>
 }
@@ -248,7 +250,7 @@ export function App({ path, project, unit, lab, Lesson, lookup, demo }: {
 }) {
   const progress = useProgress(project, unit?.id, lab)
   return <Frame lab={lab} project={project}>
-    {progress.temporary && <p role="status">浏览器存储不可用。进度只在当前页面保留。</p>}
+    {progress.temporary && <p role="status">浏览器存储不可用或进度有冲突。进度只在当前页面保留，请先备份核对。</p>}
     {unit && Lesson ? <Lesson unit={unit} lab={lab} progress={progress} lookup={lookup}/> :
       !paths.includes(path) ? <p>找不到这一页。<a href="/">返回首页</a></p> :
       lab ? <Gallery/> : path === '/' ? <Home first={progress}/> : <Overview progress={progress}/>}
