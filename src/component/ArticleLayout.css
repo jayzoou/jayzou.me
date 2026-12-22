@@ -94,6 +94,7 @@
   .article-byline time span { display: none; }
 }
 @container byline (width < 10rem) {
+  .article-byline :is(a, time) { font-size: clamp(.75rem, 10cqi, var(--text-caption)); }
   .article-byline time { line-height: 1.25; margin-left: 0; }
 }
 .article-byline a:is(:hover, :focus-visible) { color: var(--color-brand); }
