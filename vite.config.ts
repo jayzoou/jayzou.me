@@ -17,6 +17,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
 import rehypeShiki from '@shikijs/rehype'
 import rehypeHeadings from './scripts/rehype-headings.ts'
+import rehypeReading from './scripts/rehype-reading.ts'
 import rehypeArticleTables from './scripts/rehype-article-tables.ts'
 import rehypeMathStyles from './scripts/rehype-math-styles.ts'
 import rehypeImages from './scripts/rehype-images.ts'
@@ -137,6 +138,7 @@ return {
         rehypeArticleTables,
         rehypeImages,
         trace.after,
+        rehypeReading,
       ],
     }),
     trace.plugin,

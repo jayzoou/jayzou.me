@@ -355,7 +355,7 @@
   .sky .point { flex: 1 1 25%; min-width: var(--control-height); }
   .legend .hint { text-align: center; text-wrap: balance; }
 }
-@media (width < 352px) {
+@media (width < 396px) {
   .sky :is(.north, .south) .point { translate: none; }
   .legend .hint { font-size: min(var(--text-caption), 3.8vw); }
 }

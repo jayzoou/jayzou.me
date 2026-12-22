@@ -7,6 +7,14 @@ test('knowledge keeps real heading anchors and excludes UI, script and diagrams'
   assert.deepEqual(sections, [{ heading: '正文', anchor: 'heading-0', text: '保管柜保存状态' }, { heading: '例子', anchor: 'explicit', text: 'const x = 1' }])
   assert.notEqual(knowledgeVersion(sections), knowledgeVersion([...sections, { heading: '更新' }]))
 })
+test('reading layout preserves the original heading and searchable quotation', () => {
+  const html = '<main><h1><span class="title-part">用 AI，</span><span class="title-part">怎么<span class="reading-word">判断</span>？</span></h1><p data-justify>先看<span class="reading-tail">读者怎么说。</span></p></main>'
+  assert.deepEqual(extractSections(html, '文章'), [{ heading: '用 AI，怎么判断？', anchor: '', text: '先看读者怎么说。' }])
+})
+test('emphasizing a phrase preserves the original quotation', () => {
+  const html = '<main><p data-reading-point><strong>我又怎么知道<em>自己有没有学会</em>？</strong></p></main>'
+  assert.equal(extractSections(html, '文章')[0].text, '我又怎么知道自己有没有学会？')
+})
 test('knowledge export fails for missing static body', () => {
   assert.throws(() => extractSections('<div>missing</div>', '正文'), /Missing article main/)
 })

@@ -32,6 +32,19 @@ test('study goals adapt to time, level, practice and opt-outs', () => {
   assert.equal(studyRequest('带我探索 AI 工程'), undefined)
 })
 
+test('AI reading paths stay on topic across series and category boundaries', () => {
+  const route = (topic: string) => {
+    const plan = studyRequest('我有基础，想学' + topic + '，规划 25 分钟学习路线')?.plan
+    assert.ok(plan)
+    return stepsFor(plan).map(step => step.article.path.split('/').at(-1))
+  }
+  assert.deepEqual(route('和 AI 说话'), ['talking-to-ai', 'codex-independent-judgment', 'growing-with-ai', 'codex-animation-check'])
+  assert.deepEqual(route('全栈工作流'), ['ai-fullstack-workflow', 'codex-order-lab', 'codex-animation-check'])
+  assert.deepEqual(route('阿橘找文章'), ['aju-article-lookup', 'rag-knowledge-base', 'full-context-or-retrieval', 'context-first-text', 'streaming-markdown'])
+  assert.deepEqual(route('AI Agent'), ['agent-loop-guardrails-mcp', 'research-agent-or-tools'])
+  assert.deepEqual(route('前缀缓存'), ['context-first-text', 'streaming-markdown'])
+})
+
 test('every selectable topic has a finite, unique route to published articles only', () => {
   for (const article of readingPages) {
     const steps = stepsFor({ ...preference(article.path), minutes: 60 })

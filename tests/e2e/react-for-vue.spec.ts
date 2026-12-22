@@ -139,6 +139,7 @@ test('look up a Vue or React term, jump to a chapter and compare highlighted cod
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(path + '?level=deep#heading-3')
   await expect(page.locator('#heading-3')).toBeInViewport()
+  if (isMobile) await button(page.locator('#heading-3'), '章节操作').click()
   await button(page.locator('#heading-3'), '复制章节链接').click()
   await expect(page.locator('body')).toHaveAttribute('data-copied', page.url())
   const pair = page.locator('#heading-3 ~ .rv-compare').first()

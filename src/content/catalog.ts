@@ -11,6 +11,11 @@ export const seriesCatalog = {
     status: 'completed',
     followUp: { id: 'ai-development', label: '开发实践' },
   },
+  'ai-fullstack': {
+    title: '用 AI 做全栈开发',
+    description: '先把需求写成能验证的操作，再用同一份 Vue 页面和同一组测试，检查 Node.js 和 Python 两套后端。',
+    status: 'completed',
+  },
   'ai-development': {
     title: '从检索证据到 AI Agent',
     homeSummary: '跟着回答核对资料和工具记录。',
@@ -125,9 +130,20 @@ export const categories: readonly Category[] = [
         "aliases": ["Codex 提问实验"],
         "topics": { "codex": 3 },
         "methods": { "evidence": 2, "experiment": 1 },
-        "featured": { "order": 1, "summary": "两次都选 B，同一条证据的分量却变了。" },
+        "teaser": "两次都选 B，同一条证据的分量却变了。",
         "description": "「3 天后必须上线」是期限，「我猜 3 天就够了」是估计。我拿六类题试了四种问法，发现答案即使没变，Codex 给同一条证据的权重也可能变。",
         "searchTerms": ["我先说了自己的看法，Codex 的判断会变吗？", "我先说了自己的看法，AI 还会独立判断吗？", "锚定效应", "隐性迎合", "预判", "决策", "AGENTS.md", "独立思考", "证据权重"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/ai/talking-to-ai",
+        "publicationOrder": 18,
+        "title": "跟 AI 说话，有必要这么小心吗？",
+        "topics": { "codex": 3 },
+        "methods": { "experiment": 2 },
+        "featured": { "order": 1, "summary": "同一份成绩单，AI 写出了相反的结论。" },
+        "description": "想听 AI 的独立意见，要先删掉那句「我挺喜欢」吗？我试着夸它、批评它，又让它拿同一份数据写两个相反的标题。",
+        "searchTerms": ["夸奖", "批评", "你确定吗", "独立判断", "AI 迎合", "反复追问", "偏好", "选稿", "提示词", "Qwen", "ChatGPT"],
         "status": "published"
       },
       {
@@ -190,27 +206,53 @@ export const categories: readonly Category[] = [
         "status": "published"
       },
       {
+        "path": "/posts/ai/context-first-text",
+        "publicationOrder": 16,
+        "title": "上下文越长，第一段回答就来得越晚吗？",
+        "aliases": ["首段"],
+        "topics": { "inference": 3, "attention": 1 },
+        "methods": { "experiment": 3 },
+        "teaser": "保留前面 144 行，只换最后的数字，重新量一次。",
+        "searchTerms": ["首段延迟", "首字节", "首字延迟", "前缀缓存", "长上下文", "TTFT", "KV Cache", "前缀复用", "预填充"],
+        "description": "把短请求和长请求分别重发，再换掉末尾的数字。对照 42 次本机请求的首段时间与缓存用量，看哪些等待能省下来。",
+        "status": "published"
+      },
+      {
         "path": "/posts/ai/ai-fullstack-workflow",
         "publicationOrder": 15,
         "title": "从传统前端开发到 AI 全栈开发，2026 年我的开发工作流",
         "aliases": ["全栈"],
+        "series": { "id": "ai-fullstack", "topic": "工作流" },
         "topics": { "coding": 3, "fullstack": 3, "codex": 2 },
         "methods": { "practice": 3 },
         "teaser": "从需求澄清到上线，逐步决定把什么交给 Codex，自己核对什么。",
         "description": "传统前端团队怎样把 Codex、MCP 和 Skill 用在评审、设计稿还原、编码、联调、提测和上线中，以及怎样开始接手后端。",
-        "searchTerms": ["AI 全栈开发", "工程实践", "AI 工作流", "MCP", "Skills", "设计稿还原", "从传统前端开发到 AI 全栈开发，我会怎样重新设计自己的开发流程"],
+        "searchTerms": ["AI 全栈开发", "验收", "工程实践", "AI 工作流", "MCP", "Skills", "设计稿还原", "从传统前端开发到 AI 全栈开发，我会怎样重新设计自己的开发流程"],
         "status": "published"
       },
       {
         "path": "/posts/ai/codex-order-lab",
         "publicationOrder": 14,
-        "title": "用 Codex 从零完成一个全栈项目，从 Vue 到 Node.js、Python 和 PostgreSQL",
+        "title": "我用 Codex 做了一个订单系统，怎样验证两套后端？",
         "aliases": ["订单"],
+        "series": { "id": "ai-fullstack", "topic": "订单实操" },
         "topics": { "coding": 3, "fullstack": 3, "codex": 2, "frontend": 1 },
         "methods": { "project": 3 },
-        "teaser": "同一份 Vue 页面切换两套后端，用请求顺序和数据库写入验证实现。",
-        "description": "用 Codex 实现订单管理页面，复用 OpenAPI 和 SQL，分别接入 Node.js、Python 和 PostgreSQL。验证账号隔离、请求竞态和并发取消。",
-        "searchTerms": ["全栈实操", "订单管理", "Fastify", "FastAPI", "Playwright", "PostgreSQL", "接口联调", "并发更新"],
+        "teaser": "先查待付款，再查已付款。旧请求最后返回，页面该听谁的？",
+        "description": "同一份 Vue 页面接入 Node.js 和 Python，共用 PostgreSQL。对照两套后端的账号隔离和并发取消测试，在页面上亲手改变两次请求的返回顺序。",
+        "searchTerms": ["用 Codex 从零完成一个全栈项目，从 Vue 到 Node.js、Python 和 PostgreSQL", "验收", "全栈实操", "订单管理", "Fastify", "FastAPI", "Playwright", "PostgreSQL", "接口联调", "并发更新"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/ai/research-agent-or-tools",
+        "publicationOrder": 13,
+        "title": "通用 Agent 能用同一套工具，还要自己做调研台吗？",
+        "aliases": ["调研台"],
+        "topics": { "agent": 3, "tools": 1 },
+        "methods": { "practice": 3 },
+        "teaser": "读完第一页就退出，谁记得第二页还没获准读取？",
+        "searchTerms": ["调研台", "调研 Agent", "仓库盘点", "部分报告", "中断恢复", "Pi"],
+        "description": "通用 Agent 和自写调研台读了相同的仓库和网页。再单独让调研台中途退出，检查重启后能否接着查、哪些操作还要等人批准。",
         "status": "published"
       },
       {
@@ -232,9 +274,9 @@ export const categories: readonly Category[] = [
         "title": "RAG · 检索增强生成",
         "topics": { "rag": 3 },
         "methods": { "evidence": 2, "project": 3 },
-        "teaser": "引用编号对上了，周六和周日却弄反了。",
+        "teaser": "周日的关门时间答对了，引用却指向周六。",
         "searchTerms": ["大模型", "LLM", "RAG 文章"],
-        "description": "把图书馆指南切成片段，用向量检索找出开放时间。即使回答里的引用编号都能对上，也得翻回原文，看看模型报的究竟是周六还是周日的时间。",
+        "description": "把图书馆指南切成片段，检索周日的开放时间。保留正确答案，只换资料的编号方式，看看点开的那条引用还能不能证明周日几点关门。",
         "status": "published"
       },
       {
@@ -244,7 +286,7 @@ export const categories: readonly Category[] = [
         "title": "手写 AI Agent：工具循环、运行护栏与 MCP 实战",
         "topics": { "agent": 3, "tools": 2 },
         "methods": { "evidence": 1, "project": 3 },
-        "featured": { "order": 3, "summary": "工具只列出部分文件，报告里的数字从哪来？" },
+        "featured": { "order": 3, "summary": "工具列出 50 个文件，初稿却写了 54 个。" },
         "description": "工具只列出了部分文件，Agent 还能继续查吗？对照分析组件仓库时的调用记录，查清步数和预算限制了哪些操作，再核实报告里的数字。",
         "status": "published"
       },
@@ -263,7 +305,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/codex-animation-check",
         "publicationOrder": 9,
-        "featured": { "order": 2, "summary": "截图里两版都是 320 px，动画中途却有一版超宽。" },
+        "featured": { "order": 2, "summary": "截图都是 320\u00a0px，动画中途却宽了 2\u00a0px。" },
         "title": "我和 Codex 追查消失的 2 px",
         "aliases": ["验收", "话题空间", "2 px", "AI 协作与验收"],
         "topics": { "coding": 3, "codex": 2, "frontend": 2 },

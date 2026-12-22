@@ -25,6 +25,12 @@ pre code { display: block; font-family: var(--font-code); font-size: .95rem; lin
 }
 .code-block > pre:focus-visible { outline-offset: -2px; }
 .code-block > pre code { font-size: var(--text-code); line-height: 1.65; }
+.page-content.prose .code-block[data-wrap] > pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: calc(var(--text-reading) - .0625rem)/1.75 var(--font-body);
+  color: var(--color-text);
+}
 .code-bar {
   display: flex;
   align-items: center;

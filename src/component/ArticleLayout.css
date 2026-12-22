@@ -12,7 +12,25 @@
 }
 .back-to-top:hover { border-color: var(--color-brand); }
 .back-to-top:active { background: var(--color-press); scale: var(--press-scale); transition-duration: var(--motion-press); }
-.content-with-toc { display: flex; justify-content: center; gap: var(--space-xl); align-items: flex-start; }
+.content-with-toc {
+  --color-text: #dbdcd9;
+  --color-bright: color-mix(in srgb, var(--color-text), white 30%);
+  --color-muted: color-mix(in srgb, var(--color-text) 79%, var(--color-bg));
+  --color-surface: color-mix(in srgb, var(--color-bg) 95%, var(--color-text));
+  --color-raised: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
+  --color-border: color-mix(in srgb, var(--color-bg) 84%, var(--color-text));
+  --color-code-bg: color-mix(in srgb, var(--color-bg), black 14%);
+  --color-hover: color-mix(in srgb, var(--color-text) 5%, transparent);
+  --color-brand: #dfb67f;
+  --color-mark: color-mix(in srgb, var(--color-brand) 10%, transparent);
+  --color-press: color-mix(in srgb, var(--color-brand) 16%, transparent);
+  --color-accent: var(--color-brand);
+  /* 37 full-width characters at 17px, plus the page padding. */
+  --reading-width: 39.3125rem;
+  --article-width: calc(var(--reading-width) + 2 * var(--space-md));
+  color: var(--color-text);
+  display: flex; justify-content: center; gap: var(--space-xl); align-items: flex-start;
+}
 .content-with-toc > .page-content { flex: 1; }
 /* Keep a stable reading column while headings and tutorial shortcuts mount. */
 .toc {
@@ -49,13 +67,13 @@
   display: block;
   padding: var(--space-xs); text-wrap: pretty;
   font-size: var(--text-control); line-height: 1.5;
-  border-left: 2px solid var(--color-border);
+  border-left: 2px solid transparent;
   scroll-margin-top: calc(var(--control-height) + var(--space-xs));
   transition: color var(--motion-tap), border-color var(--motion-tap), background-color var(--motion-tap);
 }
 :is(.toc-item, .toc-steps) a:is(:hover, :focus-visible) { color: var(--color-bright); background: var(--color-hover); outline-offset: -2px; }
 .toc-item a.toc-current-section { color: var(--color-bright); font-weight: 600; }
-.toc-item a[aria-current="location"] { color: var(--color-brand); border-left-color: currentColor; background: var(--color-mark); }
+.toc-item a[aria-current="location"] { color: var(--color-brand); border-left-color: currentColor; background: var(--color-hover); }
 :is(.toc-item, .toc-steps) a:active { background: var(--color-press); }
 .toc-subsection a { padding-left: 1.5rem; font-size: var(--text-caption); }
 .toc-compact { display: none; position: relative; }
@@ -71,7 +89,7 @@
 .article-category:empty { display: none; }
 .article-category a { display: inline-flex; align-items: center; min-height: var(--control-height); }
 .article-category a:is(:hover, :focus-visible) { color: var(--color-brand); }
-.article-actions { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-lg); scroll-margin-top: var(--space-lg); transition: box-shadow var(--motion-panel) ease-out; }
+.article-actions { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: .875rem; scroll-margin-top: var(--space-lg); transition: box-shadow var(--motion-panel) ease-out; }
 .article-byline {
   margin-left: auto;
   display: flex;
@@ -137,7 +155,7 @@
   .article-actions .back-to-top:is(:hover, :focus-visible) { background: var(--color-surface); color: var(--color-brand); }
 }
 @media (max-width: 640px) {
-  .article-actions { gap: var(--space-2xs); }
+  .article-actions { gap: var(--space-2xs); margin-bottom: var(--space-sm); }
   .article-action { padding-inline: clamp(3px, 4vw - .55rem, 12px); }
   .article-actions .article-action { gap: var(--space-2xs); font-size: clamp(.8125rem, 4vw, .875rem); }
   /* Keep the map shortcut and back-to-top on the same row on narrow phones. */

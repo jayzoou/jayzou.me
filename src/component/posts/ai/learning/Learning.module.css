@@ -163,3 +163,9 @@
   .wire span { font-size: var(--text-control); }
   .wire > div:nth-child(3) small { top: 100%; bottom: auto; }
 }
+@container (width < 11em) {
+  .wire, .wire > div { flex-direction: column; }
+  .wire { padding-block: 0; }
+  .wire span { writing-mode: vertical-rl; text-orientation: sideways; }
+  .wire span small { position: static; writing-mode: horizontal-tb; }
+}

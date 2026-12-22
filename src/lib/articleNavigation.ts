@@ -23,10 +23,12 @@ export function readArticleListOrigin(state: unknown, categoryPath?: string): Ar
   if (typeof origin.path !== 'string' ||
     typeof origin.search !== 'string' || typeof origin.articlePath !== 'string') return
   const entry = getArticleEntry(origin.articlePath)
-  if (entry?.article.status !== 'published' || (categoryPath && entry.category.path !== categoryPath)) return
+  if (entry?.article.status !== 'published') return
   const path = normalizeRoute(origin.path)
   if (path === '/') {
     if (!entry.article.featured && !startsFeaturedSeries(entry.article)) return
-  } else if (path !== entry.category.path && path !== normalizeRoute(articlesPath)) return
+  } else if (path !== normalizeRoute(articlesPath)) {
+    if (path !== entry.category.path || (categoryPath && path !== categoryPath)) return
+  }
   return { path: path === normalizeRoute(articlesPath) ? articlesPath : path, search: origin.search, articlePath: entry.article.path }
 }

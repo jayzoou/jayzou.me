@@ -4,8 +4,6 @@
   --mint: #95daca;
   --quiet: #c3bfb8;
   padding-bottom: 6rem;
-  line-height: 1.95;
-  color: #dad8d5;
 }
 :global(.prose):has(> .hero) > h1 {
   margin: 1.25rem 0;
@@ -21,7 +19,7 @@
   line-height: 1.5;
   color: var(--ink);
 }
-:global(.prose):has(> .hero) :is(p, blockquote) strong { color: var(--gold); font-weight: 550; }
+:global(.prose):has(> .hero) blockquote strong { color: var(--gold); font-weight: 550; }
 :global(.prose):has(> .hero) > [aria-label="阅读模式"] { margin-inline: auto; }
 :global(.prose):has(> .hero) > blockquote {
   padding: .2em 0 .2em 1em;

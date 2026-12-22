@@ -373,6 +373,8 @@ test('从 Codex 文章到验收记录，区分结束帧和动画过程，再看�
   await expect(widths).toHaveText(['320 px', '320 px'])
   await workflow.getByRole('button', { name: '逐帧检查' }).click()
   await expect(widths.first()).toHaveText('322 px')
+  await expect(workflow.getByRole('link', { name: '读全栈工作流' })).toHaveAttribute('href', '/posts/ai/ai-fullstack-workflow/')
+  await expect(workflow.getByRole('link', { name: '试试订单请求竞态' })).toHaveAttribute('href', '/posts/ai/codex-order-lab/#heading-9')
   await expect(workflow.getByRole('link', { name: '试试话题空间' })).toHaveAttribute('href', '/posts/?topic=training')
   const build = page.getByRole('article', { name: 'SidePages' })
   await build.locator('summary').click()

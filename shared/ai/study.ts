@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { readingLinks } from './readingLinks.js'
 
 // A plan contains public catalog IDs and choices only. It is never an instruction to run a tool.
 const path = z.string().regex(/^\/posts\/[\w/-]+$/).max(256)
@@ -34,6 +35,8 @@ export const bridges: readonly Edge[] = [
   ['ai/how-ai-learns', 'ai/how-attention-works', '沿着鱼和冰箱那两句话，从词块编号看到下一块的概率。'],
   ['ai/how-attention-works', 'ai/how-ai-follows-instructions', '下一块也可以是代码。拿一句店规考它，再看看谁把试账结果送回上文。'],
   ['ai/how-ai-follows-instructions', 'ai/agent-loop-guardrails-mcp', '把试账换成读代码，逐步核对模型提出的请求和实际执行的工具。'],
+  ...readingLinks,
+  ['ai/ai-fullstack-workflow', 'ai/codex-order-lab', '把评审时写下的验收条件用在两套订单服务上。'],
   ['ai/why-ai-is-smart', 'ai/rag-knowledge-base', '从缺失的交换记录出发，看怎样查到原始资料再回答。'],
   ['ai/llm-sse-streaming-chat', 'ai/llm-sse-to-ai-sdk', '对照手写的流解析器，看 SDK 接管了哪些步骤。'],
   ['ai/llm-sse-to-ai-sdk', 'ai/rag-knowledge-base', '从传递消息转到选取能支撑回答的原文。'],
@@ -50,6 +53,17 @@ export const bridges: readonly Edge[] = [
 // Audited section anchors and a concrete self-check for each featured topic.
 type Lesson = readonly [number, number, string]
 export const tasks: Record<string, Lesson> = {
+  'ai/talking-to-ai': [1, 3, '把喜欢乙换成喜欢甲，门槛的变化还能归给偏好吗？'],
+  'ai/codex-independent-judgment': [2, 4, '把 12 张票分成几组独立判断，找出改选的条件。'],
+  'ai/growing-with-ai': [2, 7, '找一次做过的任务，写下换个场景你会多检查什么。'],
+  'ai/ai-fullstack-workflow': [1, 14, '给一条需求设计一种会通过普通自测的错误实现。'],
+  'ai/codex-order-lab': [2, 9, '让两次待付款查询倒序返回，比较页面保留了哪次结果。'],
+  'ai/codex-animation-check': [1, 3, '保留 1.6 倍，只减小角度，检查页面最宽时的读数。'],
+  'ai/aju-article-lookup': [1, 2, '对照三种问法，区分查原文和调用模型。'],
+  'ai/full-context-or-retrieval': [1, 3, '分别找出普通页面和客服工作台在大促期间适用的规定。'],
+  'ai/context-first-text': [2, 1, '比较换开头和只改末尾时，长请求的命中量和首段时间。'],
+  'frontend/streaming-markdown': [1, 2, '只解析第一段，看看后面的链接定义还会不会生效。'],
+  'ai/research-agent-or-tools': [2, 1, '区分扫描条目和候选文件，再列出重启后必须保留的记录。'],
   'js_core/type': [1, 1, '给照片的备份点赞，看看原图的赞数是否变化。'],
   'js_core/scope': [2, 17, '把函数移进另一层，预测它读到哪个变量。'],
   'js_core/closure': [3, 9, '给阿橘点两次赞、芝麻点一次，解释两个计数为何独立。'],
@@ -90,11 +104,21 @@ export function lessonFor(slug: string, topic?: Study['topic']): Lesson | undefi
 }
 
 export const terms: [RegExp, string][] = [
+  [/[跟和与]\s*AI\s*说话|AI\s*迎合|你确定吗|夸奖和批评/i, 'ai/talking-to-ai'],
+  [/开发者成长|自己也在进步|和\s*AI\s*一起成长/i, 'ai/growing-with-ai'],
+  [/订单实操|订单系统|订单管理|订单竞态/, 'ai/codex-order-lab'],
+  [/全栈开发|AI\s*工作流|全栈工作流/i, 'ai/ai-fullstack-workflow'],
+  [/2\s*px|动画验收|逐帧检查/i, 'ai/codex-animation-check'],
+  [/语序实验|阿橘找文章|站内检索/, 'ai/aju-article-lookup'],
+  [/全文与检索|全文和检索|检索对照|全文问答/, 'ai/full-context-or-retrieval'],
+  [/首段时间|首段延迟|首字延迟|前缀缓存|前缀复用|KV\s*Cache|\bTTFT\b/i, 'ai/context-first-text'],
+  [/流式\s*Markdown|聊天里的星号/i, 'frontend/streaming-markdown'],
+  [/调研台|调研\s*Agent/i, 'ai/research-agent-or-tools'],
   [/(?<![\w-])react\b|\b(?:jsx|tsx|useState|useEffect|useRef|useMemo)\b/i, 'frontend/react-for-vue'],
   [/rag|检索|知识库/i, 'ai/rag-knowledge-base'], [/agent|智能体|mcp/i, 'ai/agent-loop-guardrails-mcp'],
   [/ai\s*sdk/i, 'ai/llm-sse-to-ai-sdk'], [/sse|流式|ai\s*工程|ai\s*应用/i, 'ai/llm-sse-streaming-chat'],
   [/学会写代码|写完代码|自己干活|代码生成|后训练|监督微调|指令微调|听指令|偏好学习|直接偏好优化|\b(?:sft|dpo|rlhf|instructgpt)\b/i, 'ai/how-ai-follows-instructions'],
-  [/我先说了自己的看法|晚一点告诉 Codex|Codex 的判断|锚定效应|隐性迎合/i, 'ai/codex-independent-judgment'],
+  [/我先说了自己的看法|晚一点告诉 Codex|Codex 的判断|独立判断|锚定效应|隐性迎合/i, 'ai/codex-independent-judgment'],
   [/一句话进入\s*AI|读到「它」|嵌入向量|注意力|因果掩码|\b(?:transformer|attention|qkv)\b|鱼和冰箱/i, 'ai/how-attention-works'],
   [/反向传播|损失函数|梯度下降|神经元|过拟合|猫门|自监督学习|没有人教它规则/, 'ai/how-ai-learns'],
   [/人工智能|语言模型|大模型|\bllm\b|机器学习|神经网络|深度学习|ai\s*为什么这么聪明|黑白棋/i, 'ai/why-ai-is-smart'],

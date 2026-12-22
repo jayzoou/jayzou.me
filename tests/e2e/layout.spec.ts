@@ -69,6 +69,9 @@ test('navigation stays on one line and touch controls are reachable on a narrow 
   }
   if (!isMobile) return
   const chapter = page.locator('#heading-1')
+  const tools = chapter.getByRole('button', { name: '章节操作' })
+  await expect(tools).toHaveCSS('width', '44px')
+  await tools.click()
   for (const name of ['复制章节链接', '带着这一节问阿橘']) {
     const action = chapter.getByRole('button', { name })
     await expect(action).toBeVisible()
@@ -76,6 +79,9 @@ test('navigation stays on one line and touch controls are reachable on a narrow 
     expect(box?.height).toBeGreaterThanOrEqual(44)
     expect(box?.width).toBeGreaterThanOrEqual(44)
   }
+  await page.keyboard.press('Escape')
+  await expect(tools).toBeFocused()
+  await expect(chapter.getByRole('button', { name: '复制章节链接' })).toBeHidden()
 })
 
 test('手机放大文字时保留导航触控面积和完整的项目入口', async ({ page }) => {

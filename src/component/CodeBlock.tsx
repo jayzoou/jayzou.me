@@ -28,7 +28,9 @@ const CodeBlock = ({ children, ...props }: ComponentProps<'pre'>) => {
   const pre = useRef<HTMLPreElement>(null)
   const { scrollable, moreBefore, moreAfter } = useScrollEdges(pre)
   const language = useContext(codeLabel) ?? languageName(children)
-  return <div className="code-block">
+  // Keep whitespace-aligned text (e.g. a directory listing) in columns.
+  const wrap = language === 'TEXT' && !/\S[ \t]{2,}\S/.test(codeText(children))
+  return <div className="code-block" data-wrap={wrap || undefined}>
     <div className="code-bar" data-knowledge-exclude="">
       <span>{language}</span>
       {scrollable && <span className="code-scroll" aria-hidden="true">

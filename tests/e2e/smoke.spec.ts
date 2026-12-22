@@ -218,7 +218,7 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page).toHaveURL(/\/posts\/?$/)
   await expect(page).toHaveTitle('全部文章 · Jay Zou')
   await expect(page.getByRole('region', { name: '话题空间' })).toBeVisible()
-  await page.getByRole('button', { name: '全部 15 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   await page.getByRole('button', { name: /^AI 应用开发/ }).click()
   await expect(page.getByRole('region', { name: 'AI 应用开发', exact: true }).getByRole('link', { name: /^RAG/ })).toBeVisible()
@@ -227,6 +227,7 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'AI 应用开发', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('list', { name: '从检索证据到 AI Agent' }).getByRole('link', { name: /^RAG · 检索增强生成/ })).toBeVisible()
   await expect(page.getByRole('list', { name: '独立文章' }).getByRole('link')).toHaveCount(6)
+  await expect(page.getByRole('list', { name: '用 AI 做全栈开发' }).getByRole('link')).toHaveCount(2)
   await page.locator('header').getByRole('link', { name: '项目', exact: true }).click()
   await expect(page).toHaveURL(/\/projects\/?$/)
   const sidePages = page.getByRole('article', { name: 'SidePages', exact: true })
@@ -256,7 +257,7 @@ test('topic intersections survive reload and returning from an article', async (
   if (isMobile) await tools.tap()
   else await tools.click()
   await expect(space.getByRole('list').getByRole('heading')).toHaveText([
-    '手写 AI Agent：工具循环、运行护栏与 MCP 实战', 'AI 写完代码，谁来运行和改错？',
+    '手写 AI Agent：工具循环、运行护栏与 MCP 实战', 'AI 写完代码，谁来运行和改错？', '通用 Agent 能用同一套工具，还要自己做调研台吗？',
   ])
   await expect(space.getByRole('link', { name: /相关作品.*面试教练/ })).toHaveAttribute('href', '/projects/#project-interview-coach')
   if (isMobile) await space.getByRole('button', { name: '组合话题' }).tap()
@@ -276,7 +277,7 @@ test('topic intersections survive reload and returning from an article', async (
 
 test('article rows open from the edge and returning restores the index position', async ({ page }) => {
   await openPage(page, '/posts/')
-  await page.getByRole('button', { name: '全部 15 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
   const cache = page.getByRole('link', { name: /^浏览器缓存省掉/ })
   // The shorter summaries can put this row in the initial viewport.
   await cache.evaluate(link => link.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -488,7 +489,7 @@ test('every diagram on a multi-diagram article renders its own nodes', async ({ 
   await expect(diagram).toContainText('header（第 2 层）')
 })
 
-test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context }) => {
+test('unknown routes fall back and article reading tools respond to scroll', async ({ page, context, isMobile }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await openPage(page, '/posts/js_core/')
   await page.evaluate(() => {
@@ -504,7 +505,9 @@ test('unknown routes fall back and article reading tools respond to scroll', asy
   const progress = page.locator('.reading-progress')
   await expect(progress).toBeAttached()
   await expect(page.getByRole('button', { name: '返回顶部' })).toHaveCount(0)
-  const anchor = page.locator('main h2[id]').first().getByRole('button', { name: '复制章节链接' })
+  const chapter = page.locator('main h2[id]').first()
+  if (isMobile) await chapter.getByRole('button', { name: '章节操作' }).click()
+  const anchor = chapter.getByRole('button', { name: '复制章节链接' })
   await page.bringToFront()
   await anchor.click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('#heading-')

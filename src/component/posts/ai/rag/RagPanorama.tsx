@@ -50,7 +50,7 @@ function CitationCheck() {
       <summary>核对引用 [1]<ChevronDown size={16} aria-hidden /></summary>
       <p>资料按周日、周六排列。从 1 开始编号，[1] 指向「{original.cited?.content}」。</p>
       <p>保留这句回答，只把资料改成从 0 开始编号。现在周日是 [0]，[1] 指向「{shifted.cited?.content}」。</p>
-      <p><strong>两次都能找到 [1]，只有第一次能证明周日几点关门。</strong></p>
+      <p data-reading-point=""><strong>两次都能找到 [1]，<em>只有第一次</em>能证明周日几点关门。</strong></p>
     </details>
   </>
 }

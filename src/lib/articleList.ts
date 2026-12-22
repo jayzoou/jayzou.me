@@ -2,7 +2,7 @@ import { showsArticleList } from './pageRoutes'
 import { searchKey } from '../../shared/ai/ranking'
 import { useHydrated } from './useHydrated'
 import { useSearchParams } from 'react-router-dom'
-import { articleMethods, methodIds, articleTopics, categories, publishedRows, seriesCatalog, topicIds, works, type Article, type Category } from '../content/catalog'
+import { articleMethods, methodIds, articleTopics, categories, publishedRows, getSeries, topicIds, works, type Article, type Category } from '../content/catalog'
 
 export interface ArticleRow {
   article: Article
@@ -18,10 +18,11 @@ export function searchRows(rows: ArticleRow[], query: string) {
   const terms = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean)
   if (!terms.length) return rows
   const phrase = terms.join('')
+  const identifiers = terms.filter(term => /^[a-z][a-z0-9]*$/.test(term))
 
   return rows.flatMap(row => {
     const { article, category } = row
-    const series = article.series && seriesCatalog[article.series.id]
+    const series = article.series && getSeries(article.series.id)
     const title = searchKey(article.title)
     const names = [article.part, ...(article.aliases ?? [])].map(name => searchKey(name ?? ''))
     const fields = [category.label, article.description, ...(article.searchTerms ?? []),
@@ -36,8 +37,13 @@ export function searchRows(rows: ArticleRow[], query: string) {
     const result = target && terms.includes(searchKey(target.term))
       ? { ...row, article: { ...article, part: target.part, startAt: target.startAt } }
       : row
-    return [{ row: result, titleMatch, named: Number(names.includes(phrase)) }]
-  }).sort((a, b) => b.titleMatch - a.titleMatch || b.named - a.named).map(hit => hit.row)
+    // Look for word boundaries before searchKey removes spaces (AI Agent vs AGENTS.md).
+    const words = identifiers.length
+      ? [article.title, article.part, ...(article.aliases ?? []), ...fields].join(' ').normalize('NFKC').toLowerCase().match(/[a-z0-9]+/g)
+      : undefined
+    const exactTerms = identifiers.filter(term => words?.includes(term)).length
+    return [{ row: result, titleMatch, named: Number(names.includes(phrase)), exactTerms }]
+  }).sort((a, b) => b.titleMatch - a.titleMatch || b.named - a.named || b.exactTerms - a.exactTerms).map(hit => hit.row)
 }
 
 export function useArticleFilters(page: 'index' | 'category' = 'category') {

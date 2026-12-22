@@ -74,6 +74,8 @@ export const workflow = {
   ],
   more: [
     { label: '读排查过程', href: '/posts/ai/codex-animation-check/' },
+    { label: '读全栈工作流', href: '/posts/ai/ai-fullstack-workflow/' },
+    { label: '试试订单请求竞态', href: '/posts/ai/codex-order-lab/#heading-9' },
     { label: '试试话题空间', href: '/posts/?topic=training' },
     github('jayzoou/ai-frontend-workflow', '工作流与 CLI'),
     { ...github('jayzoou/agent-skills', 'Agent Skills'), id: 'project-agent-skills' },

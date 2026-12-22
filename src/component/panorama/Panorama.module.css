@@ -1,6 +1,10 @@
 /* Only the article which mounts the panorama takes the full reading width. */
 :global(.content-with-toc):has(.course) > :global(.toc) { display: none; }
 :global(.content-with-toc) > :global(.page-content):has(.course) { max-width: 1180px; margin-inline: auto; }
+:global(main):has(.course) > :is(h2, h3, p, blockquote, ul, ol) {
+  max-width: var(--reading-width);
+  margin-inline: auto;
+}
 :global(.content-with-toc) :global(main):has(.course) > h1 {
   margin-block: .35rem .2rem; font-size: clamp(1.5rem, 3vw, 2rem);
 }
@@ -34,6 +38,13 @@
   overflow-wrap: anywhere;
 }
 .opening details p { margin-block: .65rem; }
+.opening p strong { color: var(--reading-strong); font-weight: 700; }
+.opening details p[data-reading-point] {
+  font-size: calc(var(--text-reading) + .0625rem);
+  line-height: 1.78;
+  margin-top: 1.25em;
+  text-wrap: balance;
+}
 .opening blockquote {
   margin: var(--space-sm) 0;
   color: var(--color-muted);
@@ -213,6 +224,10 @@
 @container (max-width: 680px) {
   .paths[data-count="4"] { grid-template-columns: 1fr 1fr; gap: .2rem .8rem; }
   .paths[data-count="4"] button { min-height: 44px; padding-block: .4rem; }
+}
+@container (width < 14em) {
+  .paths, .paths[data-count="4"] { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  .paths button { white-space: normal; }
 }
 .compare { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .8rem; margin-top: .4rem; }
 @container (max-width: 900px) { .compare { grid-template-columns: minmax(0,1fr); } }

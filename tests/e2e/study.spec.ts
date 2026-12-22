@@ -8,6 +8,17 @@ async function ask(page: Page, text: string) {
   await page.getByRole('button', { name: '发送', exact: true }).click()
 }
 
+test('全栈练习从工作流进入订单实验，再看动画验收', async ({ page }) => {
+  await page.goto('/ask/')
+  await ask(page, '我有基础，想学全栈工作流，规划 15 分钟学习路线，先动手')
+  const steps = page.locator('.study-card li')
+  await expect(steps.locator('summary strong')).toHaveText([/工作流/, /订单系统/, /2 px/])
+  await steps.nth(1).locator('summary').click()
+  await steps.nth(1).getByRole('link', { name: '读原文' }).click()
+  await expect(page).toHaveURL('/posts/ai/codex-order-lab/#heading-9')
+  await expect(page.locator('#heading-9')).toBeInViewport()
+})
+
 test('a learning plan stays local, tracks the chapter and resumes after a reload', async ({ page }, info) => {
   const calls: string[] = []
   page.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })

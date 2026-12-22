@@ -140,6 +140,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { article: '/posts/ai/how-ai-learns', anchor: 'heading-3', label: '亲手训练一扇猫门' },
         seriesResource('how-ai-works'),
+        { article: '/posts/ai/context-first-text', label: '模型推理时，前缀缓存省了多少等待？' },
       ],
       related: { id: 'agent-mcp', reason: '模型写出代码后，谁来执行？' },
     },
@@ -157,6 +158,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { article: '/posts/ai/rag-knowledge-base', anchor: 'heading-4', label: '对比混合检索前后的排名' },
         { spot: 'bm25', label: '阿橘怎样从本站找到原文' },
+        { article: '/posts/ai/full-context-or-retrieval', label: '对照发全文和只发五段的回答' },
       ],
       related: { id: 'agent-mcp', reason: '让助手自己决定何时查资料' },
     },
@@ -165,6 +167,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { article: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'lab-guard', label: '把步数上限从 2 改成 3' },
         { item: 'mcp', label: '看 MCP 工具回放的来源' },
+        { article: '/posts/ai/research-agent-or-tools', anchor: 'heading-2', label: '调研台重启后怎样继续查下一页' },
       ],
       related: { id: 'ai-collaboration', reason: '怎样验收助手交付的结果？' },
     },
@@ -173,6 +176,8 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { article: '/posts/ai/codex-independent-judgment', label: '换一句猜测，对照 Codex 的判断' },
         { project: 'ai-frontend-workflow', label: '复查话题空间多出的 2 px' },
+        { article: '/posts/ai/ai-fullstack-workflow', label: '在全栈工作流里提前写好验收条件' },
+        { article: '/posts/ai/codex-order-lab', anchor: 'heading-9', label: '调换两次订单请求的返回顺序' },
         { spot: 'codex', label: '工作台怎样得知 Codex 在忙' },
       ],
       related: { id: 'agent-mcp', reason: '助手能执行哪些操作？' },

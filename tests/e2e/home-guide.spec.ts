@@ -299,7 +299,7 @@ test('reduced motion keeps the cat still and a new conversation picks up the loc
   await expect(cat).toHaveCSS('transform', 'none')
 })
 
-test('a reader follows the counters link to the article, returns and changes chapters and topics', async ({ page }) => {
+test('a reader follows the counters link to the article, returns and changes chapters and topics', async ({ page, isMobile }) => {
   await page.goto('/ask/')
   const input = page.locator('#chat-input')
   const requests: string[] = []
@@ -322,7 +322,9 @@ test('a reader follows the counters link to the article, returns and changes cha
   await latest.getByText('查看原文摘录').click()
   await expect(latest.locator('blockquote')).toContainText('垃圾回收')
   await latest.getByRole('link', { name: /^简明 JavaScript/ }).click()
-  await page.locator('#heading-12').getByRole('button', { name: '带着这一节问阿橘' }).click()
+  const chapter = page.locator('#heading-12')
+  if (isMobile) await chapter.getByRole('button', { name: '章节操作' }).click()
+  await chapter.getByRole('button', { name: '带着这一节问阿橘' }).click()
   await expect(page.locator('.draft-context')).toContainText('关掉相册')
   expect(requests).toHaveLength(2)
   await ask('这是什么意思？不要卡片')

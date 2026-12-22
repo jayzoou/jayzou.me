@@ -1,9 +1,9 @@
-import { lazy, Suspense, useContext, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useContext, useLayoutEffect, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { ExploreEntry } from '../lib/explore/entry'
 import { seriesMode } from './posts/event-loop/lessonMode'
 import { Link, useLocation, useOutletContext } from 'react-router-dom'
 import { MDXProvider } from '@mdx-js/react'
-import { articleTopics, topicIds, type Article, type Category } from '../content/catalog'
+import { articleTopics, getArticle, topicIds, type Article, type Category } from '../content/catalog'
 import { projectCases, projectPath } from '../content/projects'
 import { projectOrigin } from '../lib/articleNavigation'
 import { useHydrated } from '../lib/useHydrated'
@@ -11,7 +11,7 @@ import { useStudyEntry } from '../lib/ai/studyEntry'
 import ArticleHeadings from './ArticleHeadings'
 import ArticlePagination from './ArticlePagination'
 import ArticleSubscription from './ArticleSubscription'
-import { SeriesNav } from './ArticleSeries'
+import { SeriesLink, SeriesNav } from './ArticleSeries'
 import ArticleReturnLink from './ArticleReturnLink'
 import ArticleTable from './ArticleTable'
 import CodeBlock from './CodeBlock'
@@ -22,13 +22,20 @@ import RelatedTools from './uses/RelatedTools'
 import './ArticleLayout.css'
 
 const StudyProgress = lazy(() => import('./ai/StudyProgress'))
-const mdxComponents = { pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
+function ArticleAnchor({ href, children, ...props }: ComponentPropsWithoutRef<'a'>) {
+  if (href?.startsWith('/posts/') && getArticle(href.split('#')[0])?.status === 'published' && !Object.keys(props).length) {
+    return <SeriesLink to={href}>{children}</SeriesLink>
+  }
+  return <a href={href} {...props}>{children}</a>
+}
+
+const mdxComponents = { a: ArticleAnchor, pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
 
 export default function ArticleLayout({ article, category, children }: {
   article: Article; category: Category; children: ReactNode
 }) {
   const inspect = useContext(ExploreEntry)
-  const { state } = useLocation()
+  const { state, search } = useLocation()
   const entering = useOutletContext<boolean>()
   const showStudy = useStudyEntry(article.path, state)
   const primary = topicIds.find(topic => article.topics?.[topic] === 3)
@@ -37,11 +44,17 @@ export default function ArticleLayout({ article, category, children }: {
   const build = <button type="button" id="explore=highlight" data-knowledge-exclude="" className="article-build"
     onClick={event => inspect(event.currentTarget, 'article')}>本文如何生成</button>
   const mode = useState(true)
+  // A chapter without interactive blocks still carries the choice to the next one.
+  const [, setInteractive] = mode
+  useLayoutEffect(() => {
+    setInteractive(new URLSearchParams(search).get('mode') !== 'read')
+  }, [search, setInteractive])
   return <seriesMode.Provider value={article.series || category.section === 'work' ? mode : null}>
     <ArticleHeadings path={article.path}>
       <div className="content-with-toc">
         <TableOfContents />
-        <main id="page-content" tabIndex={-1} className="page-content prose" data-entering={entering || undefined}>
+        <main id="page-content" tabIndex={-1} className="page-content prose"
+          data-post={category.section === 'work' ? undefined : ''} data-entering={entering || undefined}>
           <div className="article-category" data-knowledge-exclude>
             <ArticleReturnLink category={category} />
             <SeriesNav article={article} category={category} />

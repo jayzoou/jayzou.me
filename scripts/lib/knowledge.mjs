@@ -7,9 +7,12 @@ function find(node, predicate) {
   for (const child of children(node)) { const match = find(child, predicate); if (match) return match }
 }
 function attribute(node, name) { return node.attrs?.find(attr => attr.name === name)?.value }
-function text(node) {
+function text(node, separator = ' ') {
   if (['script', 'style', 'button', 'nav'].includes(node.tagName) || attribute(node, 'aria-hidden') === 'true' || attribute(node, 'class')?.split(' ').some(name => ['mermaid', 'article-assistant', 'sr-only'].includes(name))) return ''
-  return node.nodeName === '#text' ? node.value : children(node).map(text).join(' ')
+  if (node.nodeName === '#text') return node.value
+  // Reading spans and emphasis can split a single phrase. Preserve its original spaces.
+  if (attribute(node, 'data-justify') !== undefined || node.tagName === 'strong') separator = ''
+  return children(node).map(child => text(child, separator)).join(separator)
 }
 
 export function activityIndex(html, path, sections, registry) {
@@ -34,7 +37,7 @@ export function extractSections(html, title) {
     if (attribute(node, 'data-knowledge-exclude') !== undefined) return
     if (/^h[1-3]$/.test(node.tagName || '')) {
       if (current.text.trim()) sections.push(current)
-      current = { heading: text(node).replace(/\s+/g, ' ').trim(), anchor: attribute(node, 'id') || '', text: '' }
+      current = { heading: text(node, '').replace(/\s+/g, ' ').trim(), anchor: attribute(node, 'id') || '', text: '' }
       return
     }
     if (['p', 'pre', 'ul', 'ol', 'table', 'blockquote'].includes(node.tagName)) {

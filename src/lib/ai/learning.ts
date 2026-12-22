@@ -1,4 +1,5 @@
 import { chapterSets, studyChapter, studyPath } from '../../../shared/ai/chapters.js'
+import { readingLinks } from '../../../shared/ai/readingLinks.js'
 import { type Study, bridges, lessonFor, terms, vueTopic } from '../../../shared/ai/study.js'
 import { readingPages, getArticle, getArticleEntry, type Article } from '../../content/catalog.ts'
 
@@ -41,12 +42,16 @@ export function stepsFor(plan: Study): Step[] {
   // Follow explicit links before falling back to adjacent articles in the series.
   const queue = [slug(target.path)]
   const seen = new Set(queue)
-  for (const current of queue) {
-    for (const [from, to, reason] of bridges) {
-      if (from !== current || seen.has(to) || !published('/posts/' + to)) continue
-      seen.add(to)
-      queue.push(to)
-      add('/posts/' + to, current === slug(target.path) ? '关联' : '延伸', reason)
+  // Keep a curated reading path together before taking branches from earlier steps.
+  for (const links of [readingLinks, bridges]) {
+    for (const current of queue) {
+      if (steps.length >= limit) break
+      for (const [from, to, reason] of links) {
+        if (from !== current || seen.has(to) || !published('/posts/' + to)) continue
+        seen.add(to)
+        queue.push(to)
+        add('/posts/' + to, current === slug(target.path) ? '关联' : '延伸', reason)
+      }
     }
   }
   for (const item of series.slice(position + 1)) add(item.path, '同系列', '沿目录顺序继续阅读。')

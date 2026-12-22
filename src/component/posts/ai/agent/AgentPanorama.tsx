@@ -56,7 +56,7 @@ const course: PanoramaCourse<State> = {
       <div className={s.verdict}>
         <small>R10 · {agentData.model} · <time dateTime={agentData.ranAt}>{agentData.ranAt.slice(0,10)} UTC</time><br/>
           工具记录 {check.evidence[0].id} · {check.evidence[0].tool}</small>
-        <p><strong>三个数都不能当作组件总数。</strong>工具扫过 55 个条目，只返回了前 50 个候选文件。清单已经截断，初稿写的 54 也没有证据支持。</p>
+        <p><strong>三个数都<em>不能当作组件总数</em>。</strong>工具扫过 55 个条目，只返回了前 50 个候选文件。清单已经截断，初稿写的 54 也没有证据支持。</p>
         <p>我核对这类报告时，会先看工具有没有把清单传完。后来的结构化报告把数字改成了 50，也写清了它数的是什么。</p>
         <blockquote>{check.findings[0].claim}</blockquote>
         <button type="button" data-knowledge-exclude="" onClick={()=>openLab('report',{report:10, finding:0, edit:0})}>

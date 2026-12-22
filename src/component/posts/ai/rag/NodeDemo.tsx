@@ -86,6 +86,6 @@ export default function NodeDemo({ id, value }: { id: string; value: Experiment 
   return <div className={styles.lab}>
     <div className={styles.row}>{items.map(([label], i) => <button key={i} aria-pressed={index === i} onClick={() => setIndex(i)}>{label}</button>)}</div>
     <div role="status">{items[index][1]}</div>
-    <small>{id === 'metrics' ? '站内独立实验 · 45 篇文章 · Hit@5' : '教学样本 · 本地对照'}</small>
+    <small>{id === 'metrics' ? '2026-12-07 站内评测 · 45 篇样本 · Hit@5' : '教学样本 · 本地对照'}</small>
   </div>
 }

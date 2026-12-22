@@ -2,6 +2,47 @@ import { test, expect } from './fixtures'
 
 test.use({ reducedMotion: 'reduce' })
 
+test('文章里的对照句成组呈现，行内加粗保留正文字号', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/posts/ai/growing-with-ai/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const first = page.locator('main > p').filter({ hasText: '只要我每次都替 AI' })
+  const second = page.locator('main > p').filter({ hasText: '可要是每次都让 AI' })
+  await expect(first.locator('strong em')).toHaveText('它现在能不能自己做')
+  await expect(second.locator('strong em')).toHaveText('自己有没有学会')
+  await expect(second.locator('em')).toHaveCSS('color', 'rgb(255, 202, 134)')
+  await expect(second.locator('em')).toHaveCSS('font-style', 'normal')
+  const inline = page.locator('main > p').filter({ hasText: '换个问法，我倒有了点头绪' })
+  const bodySize = await inline.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  await expect(inline.locator('strong')).toHaveCSS('font-size', bodySize + 'px')
+  await expect(inline.locator('strong')).toHaveCSS('font-weight', '700')
+  await expect(first).toHaveCSS('font-size', bodySize + 1 + 'px')
+  const gaps = await first.evaluate(el => {
+    const before = el.previousElementSibling!.getBoundingClientRect()
+    const a = el.getBoundingClientRect()
+    const b = el.nextElementSibling!.getBoundingClientRect()
+    const after = el.nextElementSibling!.nextElementSibling!.getBoundingClientRect()
+    return [a.top - before.bottom, b.top - a.bottom, after.top - b.bottom]
+  })
+  expect(gaps[1]).toBeGreaterThan(0)
+  expect(gaps[1]).toBeLessThan(Math.min(gaps[0], gaps[2]))
+  const focus = page.locator('main > p strong > em')
+  expect(await focus.evaluateAll(words => words.every(word => word.getClientRects().length === 1))).toBe(true)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('小屏放大文字后，实验结果、传递方向和教程路径仍留在页面内', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const slug of ['codex-order-lab', 'how-ai-learns', 'agent-loop-guardrails-mcp', 'rag-knowledge-base']) {
+    await page.goto('/posts/ai/' + slug + '/')
+    await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), slug).toBe(320)
+  }
+})
+
 test('section steps keep the reading mode and project navigation, even from a subsection', async ({ page, isMobile }) => {
   await page.goto('/projects/')
   const row = page.getByRole('link', { name: '点赞与闭包' })
@@ -66,18 +107,37 @@ test('end of the page reveals the last entry and top navigation stays clear of t
   await expect(top).toHaveCount(0)
 })
 
+test('article prompts fit the reading column and copy without added line breaks', async ({ page, isMobile }) => {
+  await page.goto('/posts/ai/ai-fullstack-workflow/')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 30, 30)')
+  await expect(page.locator('main > p').first()).toHaveCSS('color', 'rgb(219, 220, 217)')
+  const prompt = page.locator('.code-block').filter({ hasText: '对照本次需求' })
+  const sample = prompt.locator('pre')
+  expect(await sample.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await sample.evaluate(el => el.clientWidth))
+  const original = await sample.innerText()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', { value: async (text: string) => { document.body.dataset.copied = text } })
+  })
+  await prompt.getByRole('button', { name: '复制代码' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', original.replace(/\n$/, ''))
+  if (isMobile) {
+    const listing = page.getByRole('region', { name: '可横向滚动的代码 · TEXT' })
+    await expect(listing).toContainText('workflows/')
+  }
+})
+
 test('long highlighted code scrolls independently and copies the full indented sample', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/posts/js_core/?mode=read')
   await page.getByText('两只猫为什么会用同一个方法？').click()
-  const sample = page.getByRole('region', { name: '可横向滚动的代码 · JavaScript' }).first()
+  const sample = page.getByRole('region', { name: '可横向滚动的代码 · JavaScript' }).filter({ hasText: 'const countScarf = createCounter()' })
   await expect(sample).toBeVisible()
   const code = await sample.locator('code').textContent()
   expect(code).toMatch(/\n +\S/)
   await sample.focus()
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => sample.evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
-  const block = page.locator('.code-block').filter({ has: page.getByRole('region', { name: '可横向滚动的代码 · JavaScript' }) }).first()
+  const block = page.locator('.code-block').filter({ has: sample })
   const copy = block.getByRole('button', { name: '复制代码' })
   const bottom = await copy.evaluate(el => el.getBoundingClientRect().bottom)
   expect(bottom).toBeLessThanOrEqual(await sample.evaluate(el => el.getBoundingClientRect().top))
