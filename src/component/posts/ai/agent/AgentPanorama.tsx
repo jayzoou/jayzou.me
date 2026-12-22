@@ -7,6 +7,7 @@ import { initialView, selectNode, encodeView, decodeView } from '../../../../lib
 import type { Lane, Branch } from '../../../panorama/FlowMap'
 import PanoramaLesson, { type PanoramaCourse } from '../../../panorama/PanoramaLesson'
 import Experiments from './Experiments'
+import LearningLinks from '../../../LearningLinks'
 import s from './Lab.module.css'
 
 const lanes: Lane[] = [
@@ -108,5 +109,10 @@ const course: PanoramaCourse<State> = {
   nodeLab:props=>props.view.expanded?<Experiments {...props}/>:<small>{props.node.example}</small>,
 }
 export default function AgentPanorama() {
-  return <PanoramaLesson course={course}/>
+  return <>
+    <PanoramaLesson course={course}/>
+    <LearningLinks route="loop">工具已经返回结果，为什么下一轮又读了同一页？</LearningLinks>
+    <LearningLinks route="read">把工具换成网页读取，试试哪些请求该停下来</LearningLinks>
+    <LearningLinks route="report">重新读一遍，报告里的编号还能沿用吗？</LearningLinks>
+  </>
 }
