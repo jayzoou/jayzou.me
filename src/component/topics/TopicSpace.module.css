@@ -44,7 +44,7 @@
 .north, .south {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(min-content, 1fr);
   justify-items: center;
   row-gap: var(--space-lg);
 }
@@ -272,9 +272,10 @@
 .results :global(.row-reason)::after { content: ' · '; }
 @media (max-width: 740px) {
   .sky { min-height: clamp(min(16rem, 280px), 66vw, 18rem); margin-inline: calc(-1 * var(--space-md)); }
-  .sky .point { font-size: var(--text-control); gap: .3rem; }
+  .sky .point { font-size: min(var(--text-control), 4vw); gap: .3rem; }
   .north, .south { display: flex; justify-content: space-around; align-items: center; }
   .sky .point { white-space: normal; text-wrap: balance; }
+  .point span { overflow-wrap: normal; word-break: normal; }
   .north .point:is(:first-child, :last-child) { translate: 0 .55rem; }
   .south .point:nth-child(2) { translate: 0 .4rem; }
   .north .point:nth-child(2), .south .point:last-child { translate: 0 -.35rem; }
@@ -312,11 +313,11 @@
   .sky .point { font-size: .8125rem; }
   .axis, .axis + .axis { margin-inline: 6%; }
 }
-/* Share the row evenly and keep the English labels on one line. */
+/* Seven 44px targets fit at 320px without extra gaps, even with enlarged text. */
 @container (width < 18rem) {
   .sky { grid-template-rows: repeat(4, auto); row-gap: 8px; --orbit-scale: 1; --orbit-turn: 6deg; }
   .sky .point { flex: 1 1 0; min-width: var(--control-height); font-size: min(var(--text-control), 4.1vw); }
-  .point span { min-width: var(--control-height); overflow-wrap: normal; word-break: normal; }
+  .point span { min-width: var(--control-height); }
   .sky button[data-active] span { scale: 1; }
   .south { align-items: start; }
   .axis, .axis + .axis { margin-inline: 3%; gap: .25rem; }
@@ -331,4 +332,14 @@
     white-space: nowrap;
   }
   .legend > span { justify-content: center; }
+}
+
+/* Wrap the longer row before its 44px touch targets would overflow. */
+@media (width < 352px) {
+  .sky { grid-template-rows: 1fr 1fr 1fr auto; }
+  .sky .north .point { translate: none; }
+  .south { flex-wrap: wrap; row-gap: 0; }
+  .sky .south .point { flex: 1 1 25%; flex-direction: row-reverse; translate: none; }
+  .sky .south .point span { min-width: 0; }
+  .sky .south .point i::before, .sky .south .point i::after { display: none; }
 }
