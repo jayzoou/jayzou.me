@@ -316,6 +316,8 @@
 @container (width < 18rem) {
   .sky { grid-template-rows: repeat(4, auto); row-gap: 8px; --orbit-scale: 1; --orbit-turn: 6deg; }
   .north, .south { gap: 4px; padding-inline: 4px; }
+  /* Keep seven 44px targets on a 320px screen when text is enlarged. */
+  :is(.north, .south):has(> .point:nth-child(7)) { column-gap: 0; padding-inline: 0; }
   .sky .point { min-width: min-content; font-size: min(var(--text-control), 5.35vw); }
   .point span { min-width: var(--control-height); overflow-wrap: normal; word-break: normal; }
   .sky button[data-active] span { scale: 1; }

@@ -660,6 +660,7 @@ test('窄屏大字号下话题提示和搜索不挤占点位，英文标签保�
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   await page.addStyleTag({ content: 'html { font-size: 150% !important }' })
   const space = page.getByRole('region', { name: '话题空间' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await expect(space.getByText('点话题找文章')).toBeInViewport({ ratio: 1 })
   await expect(space.getByText('点文章看相邻')).toBeInViewport({ ratio: 1 })
   const search = await page.getByRole('searchbox').boundingBox()
