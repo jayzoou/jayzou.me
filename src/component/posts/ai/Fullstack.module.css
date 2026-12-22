@@ -1,0 +1,20 @@
+/* Keep labels readable while ArticleTable handles scrolling on narrow screens. */
+.workflow table { min-width: 37rem; }
+.comparison table { min-width: 30rem; }
+.workflow :is(td, th):first-child, .comparison :is(td, th):first-child { min-width: 6em; }
+
+.result dl { display: block; margin: 0; }
+.result dl > div {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  gap: var(--space-xs);
+  padding: var(--space-xs) 0;
+  border: 0;
+  border-top: 1px solid var(--lab-line);
+  border-radius: 0;
+}
+.result dt { color: var(--color-muted); }
+.result dd { margin: 0; }
+@container (max-width: 23rem) {
+  .result dl > div:nth-last-child(-n+2) { grid-template-columns: 1fr; gap: 0; }
+}

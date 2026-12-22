@@ -1,0 +1,392 @@
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import ArticleImage from '../../../src/component/ArticleImage'
+import OrderResponseLab from '../../../src/component/posts/ai/OrderResponseLab'
+import styles from '../../../src/component/posts/ai/Fullstack.module.css'
+import desktop from './assets/order-desktop.png'
+import mobile from './assets/order-mobile.png'
+
+# 用 Codex 从零完成一个全栈项目，从 Vue 到 Node.js、Python 和 PostgreSQL
+
+<Reading>
+
+这次要完成一个能实际操作的订单管理页面。登录后可以搜索、筛选、翻页、打开详情和取消订单。刷新和后退应该恢复查询条件。把地址换一个账号打开，服务端得重新判断哪些订单可以访问。
+
+前端保留一份 Vue 3 代码，先接 Node.js，再换成 Python。替换后端时，页面、数据库、接口契约和验收用例都不改。
+
+[工作流篇](/posts/ai/ai-fullstack-workflow/)讲了各阶段的分工。这篇直接从文件、命令和运行结果开始。文中的 Codex 指令按开发步骤整理，方便在自己的项目里复用。
+
+## 一、准备一个能单独运行的项目
+
+**只想先看一个错误怎样被测出来**，直接跳到[第九节的独立竞态实验](/posts/ai/codex-order-lab/#heading-9)。本页可以切换响应顺序。复制其中的脚本，只需 Node.js 22 就能复现。
+
+**要复跑全部检查**，请使用随本文单独提供的本地源码包 `order-lab.zip`。解压后打开 `order-lab`，项目在 `examples/order-management`。包里包含锁文件、建库脚本、测试和五个 Skill。源码暂未公开，私有仓库的早期版本与本文的账号编号和分页断言有差异。
+
+本次在 macOS 上使用 Node.js 22.12 或更高的 22.x 版本、npm、Python 3.13、uv、PostgreSQL 17 和 Playwright Chromium。
+
+如果打算自己从空目录搭建，可以把下面这段作为第一轮任务。它只建立项目结构。后面各节的文件名、数据和命令以配套源码为准。
+
+```text
+用 Vue 3、TypeScript 和 Vite 建立 frontend。
+用 Fastify 和 FastAPI 分别建立两个可替换的 API 服务。
+统一使用 /api 前缀。前端只访问相对路径，开发代理转到本地 4811 端口。
+把 OpenAPI、SQL、黑盒测试分别放进 contracts、database、tests。
+服务只监听 127.0.0.1。先让前端能打开、每个服务能独立响应请求。
+```
+
+如果直接使用配套源码，在解压后的 `order-lab` 根目录执行下面的命令。后续终端操作都在项目子目录中完成，另有说明的除外。
+
+```sh
+cd examples/order-management
+npm ci
+uv sync --frozen --python 3.13
+npx playwright install chromium
+```
+
+Node.js 和 Python 服务使用相同端口，手动运行时二选一。项目里的 `check.mjs` 会自动依次启动两个版本，使用单独的测试端口。
+
+## 二、先确定哪些结果算正确
+
+订单列表有一条需求，筛选后的地址可以分享。这里最重要的产品决定是链接保存什么。
+
+这次约定只保存查询条件。没有关键词时，已付款第一页的页面地址是 `/?status=paid&page=1`。打开链接时，服务端根据当前会话重新查询。订单状态发生变化后，再次访问同一地址，结果也会变化。如果产品需要保留分享时刻的结果，就得另行设计快照、访问权限和有效期。
+
+测试库有两个账号，共 36 笔订单。两个账号各有 6 笔已付款订单，总金额恰好都是 1,079.91 元。列表按订单号降序排列，每页 5 条。
+
+```http
+GET /api/orders?status=paid&page=1
+```
+
+<div className={styles.comparison}>
+
+| 测试账号 | 第 1 页订单号，按显示顺序 | 第 2 页订单号 |
+| --- | --- | --- |
+| 账号 01 | 1016、1013、1010、1007、1004 | 1001 |
+| 账号 02 | 2016、2013、2010、2007、2004 | 2001 |
+
+</div>
+
+首行订单号适合联调时快速检查。自动化验收要核对两页的完整编号和顺序，才能发现中间混入了一笔其他账号的订单。上表的预期值来自建库时写入的测试数据。用被测接口的返回值生成预期，接口查错了，测试也会跟着错。
+
+这次在 Node.js 和 Python 两套服务上分别请求了两个账号的两页数据，返回的编号与上表逐项一致。
+
+另一个容易漏掉的条件是空列表。`items` 为空且 `total` 为 0 时，可以提示清空筛选。`items` 为空、`total` 为 6、当前页为 10 时，应该保留条件，提供回到第一页的入口。请求返回 503 时，界面要提供重试。三个状态都没有列表项，恢复方式各不相同。
+
+取消订单只允许当前账号操作自己的待付款订单。已付款后再取消要收到 409，用另一个账号访问详情或请求取消要收到 404。两个会话同时取消一笔订单，只允许一次成功。
+
+## 三、把项目约束交给 Codex
+
+从解压后的根目录打开 Codex。项目的 `AGENTS.md` 记录了几个会影响结果的约定。
+
+```md
+只连接独立的 orders_lab 测试库。只使用合成数据。
+接口以 contracts/openapi.yaml 为准，frontend/api.d.ts 由命令生成。
+两套服务复用 database 中的 SQL，改动后运行相同的验收测试。
+报告中分开记录真实接口、受控网络和未验证的环境。
+```
+
+配套包的 `.agents/skills/` 里有五个 Skill。这里先用 `requirement-review` 和 `technical-design`，输入第二节的约定，让 Codex 从一次状态切换追到数据库。
+
+```text
+先不改代码。检查状态、关键词、页码和登录身份分别由哪一层维护。
+给出页面地址、API 请求、查询参数和响应的对应关系。
+单列未登录、非法参数、空页和并发取消的预期结果。
+检查哪些用例只看列表条数就可能误判。
+```
+
+空项目里，这一步的产物是一份待实现的接口和验收清单。已有源码时，要求它同时给出相关文件及未覆盖的分支，便于核对。
+
+## 四、先做 Vue 页面，定下状态归属
+
+要改的文件是 `frontend/App.vue` 和 `frontend/style.css`。用固定的第一页数据完成布局，再接实际请求。我会先把可见结果写进任务。
+
+```text
+桌面显示商品、日期、金额、状态和详情入口。
+窄屏保留金额和状态，日期可以换行，详情仍可用键盘打开。
+先实现一条操作，从“全部”第 2 页切换到“已付款”。
+筛选后更新地址并回到第 1 页。刷新和浏览器后退都要验证。
+```
+
+下面是同一份本地数据在两种视口下的 Chromium 截图。页面自行设计，未接入外部 Figma 设计稿。
+
+<ArticleImage src={desktop} width={1440} height={920} alt="1440 像素视口下，订单的商品、日期、金额、状态和详情分列显示。" style={{maxWidth: "100%"}} />
+
+<ArticleImage src={mobile} width={390} height={991} alt="390 像素视口下，日期移到商品下方，金额与状态仍然可见。" style={{maxWidth: "100%"}} />
+
+窄屏保留了金额和状态，把日期移到商品下方，详情入口移到右下角。代价是每行更高，同一屏能看到的订单变少。这个取舍要结合用户需要同时比较的字段来决定。
+
+输入框中还没提交的文字留在组件里。提交后的关键词、状态和页码进入 URL。切换状态时沿用已提交的关键词，页码重置为 1。登录身份来自服务端会话。
+
+页面主动修改地址和浏览器前进、后退，最终都进入同一个查询函数。示例使用原生 History API，`pushState` 之后主动调用查询，浏览器导航由 `popstate` 触发。[调用 pushState 本身不会触发 popstate](https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event)。已有 Vue Router 的项目可以复用路由监听机制。
+
+具体到这个组件，`change()` 更新地址并调用 `restore()`。`restore()` 负责从地址读取参数、规范化页码、请求数据。浏览器后退也调用它。这样点击和历史导航共用一条查询路径。
+
+## 五、用 OpenAPI 把前后端接起来
+
+在 `contracts/openapi.yaml` 里定义会话、订单列表、详情和取消四类操作。列表请求按下面的格式返回数据。为了看清分页，取只有一笔结果的第 2 页。
+
+```http
+GET /api/orders?status=paid&page=2
+```
+
+账号 01 的响应应当满足这两条断言。
+
+```js
+assert.equal(result.total, 6)
+assert.deepEqual(result.items.map(item => item.id), [1001])
+```
+
+接口约定也需要写明省略值的含义。省略 `status` 查询全部订单，显式传 `status=all` 返回 400。`total` 统计当前账号下匹配条件的全部记录，`items` 只包含当前页。
+
+```sh
+npm run types
+npm run build
+```
+
+第一条命令根据 OpenAPI 生成 `frontend/api.d.ts`。第二条执行 Vue 类型检查和 Vite 构建。在这里发现字段不一致，先改契约或调用方。直接编辑生成文件，下次运行命令就会丢失改动。
+
+## 六、用 Node.js 实现第一个 API
+
+打开 `backend-node/server.ts`。先实现 `POST /api/session` 建立本地演示会话，未登录访问列表返回 401。可以通过会话 Cookie 找到账号以后，再接 `GET /api/orders`。
+
+这个项目的 Node.js 版本用 Fastify。路由先从会话取账号，再校验状态、页码和关键词，最后把查询参数传给 PostgreSQL。下面是校验后的调用。
+
+```ts
+const result = await db.query(list, [
+  name, status, q.trim(), (Number(page) - 1) * 5
+])
+return result.rows[0]
+```
+
+我会优先检查 `name` 从哪里来。这里的 `name` 由服务端根据当前会话取得。即使 URL 携带另一个账号的 `owner`，也不能改变查询范围。列表、详情和取消接口都要校验资源归属。[OWASP 的授权指南](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) 也要求逐次请求检查访问权限。
+
+在这个项目里，`name` 是内部账号标识。页面显示的账号 01 对应 `acct01`，账号 02 对应 `acct02`。登录按钮只是选择测试身份，不能用于生产认证。
+
+```text
+先补 tests/api.test.mjs 的断言，再实现路由。
+检查省略 status、重复传 status、page=0 和 status=all。
+用账号 02 的会话请求带 owner=acct01 的列表，核对两页的全部编号。
+保留走真实 HTTP 的测试，不能直接调用路由函数代替。
+```
+
+先把服务代码和测试写好。第八节建好数据库后再启动联调。
+
+## 七、换成 Python，保留同一组验收用例
+
+让 Codex 读取 OpenAPI 和外部测试，在 `backend-python/server.py` 中实现相同的路由。保留相同的请求路径、状态码和错误响应。FastAPI 对参数有自己的处理方式，这里还要按项目约定检查重复参数和非法页码。
+
+Python 版本用 FastAPI 和 Psycopg，完成参数校验后执行同一份 SQL。
+
+```python
+with db.connection() as conn:
+    args = (name, status, q.strip(), (int(page) - 1) * 5)
+    return conn.execute(sql["list"], args).fetchone()
+```
+
+有一处配置直接影响这段代码能否运行。Node.js 版本的 SQL 用 `$1`、`$2` 等占位符，Python 连接池配置了 `cursor_factory=RawCursor`，才能原样使用这份 SQL。Psycopg 默认游标使用 `%s`。[Psycopg 游标文档](https://www.psycopg.org/psycopg3/docs/advanced/cursors.html) 解释了两者的区别。
+
+两套服务复用 SQL，也会共享同一个查询错误。因此订单归属的预期值仍然来自准备好的测试数据。
+
+这时两个后端都有了读取订单的入口。下一步把两者接到同一份初始化数据上，检查服务端实际返回了什么。
+
+## 八、初始化 PostgreSQL，启动第一次联调
+
+下面的命令使用本机 PostgreSQL 工具、普通用户和独立的临时目录。确保 `initdb`、`pg_ctl`、`createdb` 和 `psql` 来自同一个可用的安装。每一步成功后再执行下一步，保留这个终端供后面运行验证和停库。
+
+```sh
+LAB=$(mktemp -d /tmp/order-lab.XXXXXXXX)
+export PGHOST="$LAB" PGPORT=56127 PGUSER=playbook PGDATABASE=orders_lab
+initdb -D "$LAB/db" --auth-local=trust --auth-host=reject -E UTF8 --locale=C -U playbook
+pg_ctl -D "$LAB/db" -l "$LAB/log" -o "-k $LAB -h '' -p 56127" start
+createdb orders_lab
+psql -X -v ON_ERROR_STOP=1 -f database/schema.sql
+```
+
+看到 `INSERT 0 36`，表示新库已经写入 36 笔订单。这个实例只使用临时目录里的本地套接字。测试会写入和清理临时订单，不能连接正在使用的业务库。
+
+列表和总数共用一份过滤条件，可以避免加了筛选却漏改总数查询。下面是项目里的查询，四个参数依次是账号、状态、关键词和分页偏移量。
+
+```sql
+WITH matched AS (
+  SELECT id, item, cents, status,
+         to_char(placed,'YYYY-MM-DD') AS placed
+  FROM demo_orders
+  WHERE owner = $1 AND ($2::text IS NULL OR status = $2)
+    AND (strpos(lower(item), lower($3)) > 0
+         OR strpos(id::text, $3) > 0)
+), page AS (
+  SELECT * FROM matched ORDER BY id DESC LIMIT 5 OFFSET $4
+)
+SELECT count(*)::int AS total,
+       coalesce(
+         (SELECT json_agg(page ORDER BY id DESC) FROM page),
+         '[]'::json
+       ) AS items
+FROM matched;
+```
+
+先分页再统计只能得到当前页的条数。这里先确定 `matched`，因此越界页仍然能返回正确的总数。测试库只有 36 行，生产上还要根据真实数据分布检查查询计划、总数统计和深分页的成本。
+
+**先保留初始数据，等第十一节的自动检查跑完再手动取消订单。** 如果已经改过种子订单，重跑 `schema.sql` 会跳过已有编号。先停止手动启动的服务，用第十二节的命令关闭旧实例，再从本节开头新建临时库。
+
+在刚才的终端运行 `npm run api`。另开一个终端，进入同一个项目子目录，执行 `npm run dev`，打开 `http://127.0.0.1:4187`。在浏览器里登录账号 01，从“全部”的第 2 页切换到已付款。检查地址、Network 请求和第二节的编号。
+
+前端保持运行，在第一个终端用 Ctrl+C 停掉 Node.js 服务，再启动 Python 服务。
+
+```sh
+.venv/bin/python -m uvicorn server:app --app-dir backend-python --host 127.0.0.1 --port 4811
+```
+
+刷新页面后重新登录。两个服务用各自进程内的会话，切换进程后不能沿用原来的会话。若页面打不开接口，先看 4811 端口是否有服务，再核对第一个终端的数据库环境变量。
+
+## 九、前端交互实验，控制两次请求的完成顺序
+
+点一次“已付款”，等加载结束，再检查订单状态，这条测试在错误实现上也能通过。要区分两种实现，必须控制请求完成的顺序。
+
+先查待付款 A，再查已付款 B。B 先返回，列表更新为已付款。随后 A 返回，如果每次成功都写入列表，就会出现筛选项为已付款、列表却是待付款的情况。
+
+<OrderResponseLab />
+
+只比较筛选状态也不够。先查待付款 A1，再查已付款 B，最后又查待付款 A2。在“再次选择待付款”的演示里，响应顺序是 B → A2 → A1。两次查询的状态都是待付款，单看状态无法识别过期的 A1。
+
+这个页面只展示最近一次查询的结果，因此每次查询都递增请求序号。下面是简化后的 Vue 代码，省略了路由解析和登录失效处理。
+
+```ts
+let last = 0
+
+async function load(url: string) {
+  const id = ++last
+  loading.value = true
+  message.value = ''
+  data.value = undefined
+  try {
+    const result = await request<Page>('orders' + url)
+    if (id === last) data.value = result
+  } catch {
+    if (id === last) message.value = '订单加载失败'
+  } finally {
+    if (id === last) loading.value = false
+  }
+}
+```
+
+这里有三处判断。漏掉 `catch` 中的序号检查，旧请求失败会给新结果显示错误提示。漏掉 `finally` 中的检查，旧请求先结束时会提前关闭新请求的加载状态。实际页面还在退出登录和组件卸载时递增序号，让进行中的请求失效。
+
+我会要求 Codex 先让旧实现跑一次相同的断言，再改代码。最小状态测试里，直接写入通过 2 项，检查请求序号后通过 6 项。旧实现漏掉的四项正是晚到的成功、晚到的失败、提前结束的加载状态和重复选择同一条件。
+
+这六项测试运行在 Node.js 中。验证 Vue 页面时，Playwright 拦住 A 的真实响应，等 B 渲染完成再放行 A，最后检查页面上的 5 条订单仍然全部为已付款。
+
+如果项目已有请求库，我会先用同样的测试验证已有行为。无限滚动需要合并多个分页响应，不能把所有页都按同一个序号丢弃。
+
+只验证旧请求是否会覆盖新结果，可以把下面的代码保存为 `race.mjs`，使用 Node.js 22 执行 `node race.mjs`。两个 Promise 的完成顺序由测试控制，不依赖网速。
+
+```js
+import assert from 'node:assert/strict'
+
+let last = 0
+let rows
+const a = Promise.withResolvers()
+const b = Promise.withResolvers()
+
+async function load(response) {
+  const id = ++last
+  const result = await response
+  if (id === last) rows = result
+}
+
+const first = load(a.promise)
+const second = load(b.promise)
+b.resolve('paid')
+await second
+a.resolve('pending')
+await first
+assert.equal(rows, 'paid')
+```
+
+保留序号判断时，脚本正常退出。把 `if (id === last) rows = result` 改为 `rows = result`，再执行一次，断言就会失败，实际值是 `pending`，预期值是 `paid`。这条测试只覆盖旧请求晚到的成功响应。
+
+在完整工程里，`tests/browser.mjs` 还会拦截一次请求并返回 503，点击“重试”后再走真实服务。这项检查覆盖页面恢复逻辑，不能代表线上故障已经复现。
+
+## 十、数据库并发实验，已付款订单还能被取消吗
+
+取消订单有一条限制，只有当前账号的待付款订单可以取消。先读取状态，在应用层判断为待付款，再按订单号和账号执行更新，这个实现能通过普通的单次操作测试。
+
+问题出在两条 SQL 之间。测试用两个数据库连接固定执行顺序。
+
+1. 取消事务读取订单，状态是 `pending`。
+2. 另一个连接将状态改为 `paid` 并提交。
+3. 取消事务再执行更新，检查影响行数和事务内读到的状态。
+
+在本次 PostgreSQL 17 的 [Read Committed 隔离级别](https://www.postgresql.org/docs/17/transaction-iso.html) 下，只按订单号和账号更新，第三步影响 1 行，状态变成了 `cancelled`。第一步已经开启了事务，仍然挡不住这次错误写入。
+
+修复时把状态要求放进写入条件。下面只保留需要核对的返回字段。
+
+```sql
+UPDATE demo_orders SET status = 'cancelled'
+WHERE id = $1 AND owner = $2 AND status = 'pending'
+RETURNING id, status;
+```
+
+相同顺序再跑一次，更新影响 0 行，状态保持 `paid`。测试在读取结果后回滚取消事务。
+
+接口还要定义更新 0 行时怎样响应。本项目里，查不到当前账号的订单返回 404，订单存在但状态不允许取消返回 409。两个会话并发取消同一笔待付款订单，测试要求一次 200、一次 409。若团队约定重复取消也返回成功，接口和断言要一起改。
+
+这个实验只覆盖单行状态转换。真实支付回调、退款、通知和补偿需要另外设计。
+
+在 `tests/api.test.mjs` 中，这个实验直接控制两个数据库连接。另一个测试从两个 HTTP 会话同时提交取消请求，检查两个状态码和最终订单状态。只验证其中一层，无法同时确认 SQL 条件和 HTTP 响应都正确。
+
+## 十一、用同一份测试验证两套服务
+
+先停止手动启动的前端和 API，数据库保持运行。回到设置过 `PGHOST` 的终端，在 `examples/order-management` 目录执行检查。
+
+```sh
+node check.mjs
+```
+
+命令会重新生成并核对接口类型、构建页面、运行最小实验，再依次启动两套后端和前端。自动检查使用本机端口 4871 和 4287。端口已占用时先找出冲突原因，避免把请求发给另一个服务。
+
+下面是这次本地复跑的记录。两套服务依次启动，使用同一份 Vue 页面、OpenAPI 和测试库。
+
+<div className={styles.comparison}>
+
+| 检查 | 实际结果 | 还需要验证 |
+| --- | --- | --- |
+| 最小异步测试 | 同一组断言，修改前 2/6，修改后 6/6 | 真实页面的请求和渲染 |
+| 类型与构建 | 重新生成类型、Vue 类型检查和构建均通过 | 运行时返回值 |
+| Node.js 和 Python 后端 | 各通过 5 项 HTTP 测试和 1 项双连接数据库测试 | 生产身份认证和网关 |
+| 浏览器联调 | 两套服务均跑通筛选、刷新、后退、切换账号、详情与取消，取消后查库核对 | 真机和其他浏览器 |
+| 网络拦截 | 延迟真实响应后列表保持正确，模拟 503 后可以重试 | 生产故障下的表现 |
+
+</div>
+
+检查完成后，`test-results/` 会保留最后一轮的截图。两套后端复用了同一份 SQL，因此要用种子数据确定预期值，不能只看两个响应是否相等。
+
+我会让 Codex 再做一轮只读审查。
+
+```text
+核对 frontend/App.vue、database/cancel.sql、两套 API 和 tests。
+尝试找到一种当前实现有误但测试仍通过的改法。
+区分真实浏览器请求、被拦截的响应和直接操作数据库的检查。
+用 qa-handoff 生成提测草稿，注明需要复测的步骤和未覆盖的环境。
+```
+
+给 QA 的复现步骤可以直接写成下面三步。
+
+1. 用账号 01 清空搜索条件，选“全部”，进入第 2 页，再选“已付款”。地址应为 `/?status=paid&page=1`，刷新后首行仍是 `#1016`。
+2. 复制地址，退出登录，用账号 02 打开同一地址。首行应为 `#2016`，总数仍为 6。
+3. 两个账号分别翻页，对照第二节的编号表检查每一项。再用账号 02 的会话请求账号 01 的订单详情 `GET /api/orders/1018`，预期返回 404。
+
+## 十二、停掉本地环境，确认上线前还缺什么
+
+自动检查会关闭它启动的 Web 进程。确认不再使用这次临时数据库以后，在创建实例的终端执行下面的命令。
+
+```sh
+pg_ctl -D "$LAB/db" stop
+```
+
+这次没有上线。若要将这套实现接入真实项目，我会先替换测试登录和进程内会话，确认订单授权、支付状态与补偿策略。再检查数据库迁移、旧客户端对新字段的处理、发布后如何观察接口延迟和状态冲突，以及回滚后如何处理已经提交的数据。
+
+这里可以独立复用的是三项检查。换账号核对每一页的编号，改变响应顺序验证页面状态，让两个数据库连接按指定顺序更新同一行。项目换了技术栈，这三项检查仍然可以保留。
+
+回到[从传统前端开发到 AI 全栈开发，2026 年我的开发工作流](/posts/ai/ai-fullstack-workflow/)，可以看到这些检查分别在哪个阶段提出、怎样交给 Codex 执行，以及哪些结论需要开发者确认。
+
+</Reading>

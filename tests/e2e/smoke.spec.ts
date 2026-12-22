@@ -218,7 +218,7 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page).toHaveURL(/\/posts\/?$/)
   await expect(page).toHaveTitle('全部文章 · Jay Zou')
   await expect(page.getByRole('region', { name: '话题空间' })).toBeVisible()
-  await page.getByRole('button', { name: '全部 12 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 14 篇', exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   await page.getByRole('button', { name: /^AI 应用开发/ }).click()
   await expect(page.getByRole('region', { name: 'AI 应用开发', exact: true }).getByRole('link', { name: /^RAG/ })).toBeVisible()
@@ -226,7 +226,7 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page).toHaveTitle('AI 应用开发 · Jay Zou')
   await expect(page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'AI 应用开发', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('list', { name: '从检索证据到 AI Agent' }).getByRole('link', { name: /^RAG · 检索增强生成/ })).toBeVisible()
-  await expect(page.getByRole('list', { name: '独立文章' }).getByRole('link')).toHaveCount(3)
+  await expect(page.getByRole('list', { name: '独立文章' }).getByRole('link')).toHaveCount(5)
   await page.locator('header').getByRole('link', { name: '项目', exact: true }).click()
   await expect(page).toHaveURL(/\/projects\/?$/)
   const sidePages = page.getByRole('article', { name: 'SidePages', exact: true })
@@ -275,7 +275,7 @@ test('topic intersections survive reload and returning from an article', async (
 
 test('article rows open from the edge and returning restores the index position', async ({ page }) => {
   await openPage(page, '/posts/')
-  await page.getByRole('button', { name: '全部 12 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 14 篇', exact: true }).click()
   const cache = page.getByRole('link', { name: /^浏览器缓存省掉/ })
   // The shorter summaries can put this row in the initial viewport.
   await cache.evaluate(link => link.scrollIntoView({ block: 'center', behavior: 'instant' }))

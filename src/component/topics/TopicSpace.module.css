@@ -312,14 +312,12 @@
   .sky .point { font-size: .8125rem; }
   .axis, .axis + .axis { margin-inline: 6%; }
 }
-/* Leave a gap between touch targets when the reader enlarges the text. */
+/* Share the row evenly and keep the English labels on one line. */
 @container (width < 18rem) {
   .sky { grid-template-rows: repeat(4, auto); row-gap: 8px; --orbit-scale: 1; --orbit-turn: 6deg; }
-  .north, .south { gap: 4px; padding-inline: 4px; }
-  .sky .point { min-width: min-content; font-size: min(var(--text-control), 5.35vw); }
+  .sky .point { flex: 1 1 0; min-width: var(--control-height); font-size: min(var(--text-control), 4.1vw); }
   .point span { min-width: var(--control-height); overflow-wrap: normal; word-break: normal; }
   .sky button[data-active] span { scale: 1; }
-  .south .point { max-width: 3em; }
   .south { align-items: start; }
   .axis, .axis + .axis { margin-inline: 3%; gap: .25rem; }
   .ratio {

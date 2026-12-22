@@ -152,6 +152,28 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
+        "path": "/posts/ai/ai-fullstack-workflow",
+        "publicationOrder": 15,
+        "point": { "order": 13, "label": "全栈" },
+        "title": "从传统前端开发到 AI 全栈开发，2026 年我的开发工作流",
+        "topics": { "coding": 3, "codex": 2 },
+        "teaser": "从需求澄清到上线，逐步决定把什么交给 Codex，自己核对什么。",
+        "description": "传统前端团队怎样把 Codex、MCP 和 Skill 用在评审、设计稿还原、编码、联调、提测和上线中，以及怎样开始接手后端。",
+        "searchTerms": ["AI 全栈开发", "工程实践", "AI 工作流", "MCP", "Skills", "设计稿还原", "从传统前端开发到 AI 全栈开发，我会怎样重新设计自己的开发流程"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/ai/codex-order-lab",
+        "publicationOrder": 14,
+        "point": { "order": 14, "label": "订单" },
+        "title": "用 Codex 从零完成一个全栈项目，从 Vue 到 Node.js、Python 和 PostgreSQL",
+        "topics": { "coding": 3, "codex": 1 },
+        "teaser": "同一份 Vue 页面切换两套后端，用请求顺序和数据库写入验证实现。",
+        "description": "用 Codex 实现订单管理页面，复用 OpenAPI 和 SQL，分别接入 Node.js、Python 和 PostgreSQL。验证账号隔离、请求竞态和并发取消。",
+        "searchTerms": ["全栈实操", "订单管理", "Fastify", "FastAPI", "Playwright", "PostgreSQL", "接口联调", "并发更新"],
+        "status": "published"
+      },
+      {
         "path": "/posts/ai/full-context-or-retrieval",
         "publicationOrder": 12,
         "title": "资料能全部放进上下文，还需要检索吗？",
