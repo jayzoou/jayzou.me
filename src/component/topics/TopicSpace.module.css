@@ -362,7 +362,7 @@
 
 /* While the picker is open, share its toolbar with the pause button on short phones. */
 @media (width < 352px) and (height < 620px) {
-  .sky { min-height: max(204px, 12rem); }
+  .sky { min-height: max(180px, 11.25rem); }
   .combine[role][data-open] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .space:has(.combine[data-open]) {
     .legend { position: relative; min-height: 0; }

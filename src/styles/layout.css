@@ -285,6 +285,9 @@ a.article-row[data-pending="true"], a.article-row[data-return-highlight="true"] 
 /* Account for text zoom as well as screen width. Keep “更多” beside both rows. */
 @container masthead (width < 16rem) {
   .site-brand .handwritten-name { display: none; }
+  /* The 44px minimum already leaves room around each two-character link. */
+  .site-nav-links > a { padding-inline: 0; }
+  .site-nav-more > summary::after { margin-left: .35em; }
 }
 @container masthead (width < 13.5rem) {
   .site-nav-links { display: grid; grid-template-columns: repeat(3, auto); column-gap: var(--space-xs); }

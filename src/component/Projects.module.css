@@ -268,6 +268,11 @@
   .evidence { grid-template-columns: 1fr; gap: var(--space-sm); padding-block: var(--space-xs); }
   .screenshot { max-height: 4rem; }
 }
+@container (max-width: 20rem) {
+  .featureHead .symbol { display: none; }
+  .resources > div > span { width: 100%; }
+  .evidence { gap: var(--space-xs); line-height: 1.55; }
+}
 @container (max-width: 16rem) {
   .categoryNav a span:first-child { display: none; }
   .shortTitle { display: inline; }
