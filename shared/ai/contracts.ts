@@ -36,6 +36,14 @@ export const knowledgeSchema = z.object({
   articles: z.array(z.object({
     path: localPath, title: text, description: z.string().max(4000), category: text,
     aliases: z.array(text).optional(),
+    catalog: z.object({
+      fields: z.array(text),
+      work: z.boolean(),
+      publicationOrder: z.number().int().positive().optional(),
+      part: text.optional(),
+      startAt: text.optional(),
+      searchTarget: z.object({ term: text, part: text, startAt: text }).optional(),
+    }).optional(),
     featuredOrder: z.number().optional(),
     activities: z.array(activitySchema).optional(),
     sections: z.array(z.object({ anchor: z.string().regex(/^[\w-]*$/), heading: text, text: z.string().max(30000) })),
