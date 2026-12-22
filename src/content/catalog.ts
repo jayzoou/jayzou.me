@@ -176,6 +176,7 @@ export const categories: readonly Category[] = [
       {
         "path": "/posts/ai/full-context-or-retrieval",
         "publicationOrder": 12,
+        "point": { "order": 16, "label": "检索对照" },
         "title": "资料能全部放进上下文，还需要检索吗？",
         "topics": { "rag": 3, "evidence": 2, "experiment": 2 },
         "teaser": "两份文件都找到了，为什么还能把 100% 答成 10%？",

@@ -1668,7 +1668,7 @@ test('文章页的本站幕后可以复算排名，并把筛选带回话题空�
   await page.getByRole('link', { name: /滑到中间/ }).click()
   await expect(page).toHaveURL('/inside/?spot=vectors')
   const rows = page.getByRole('list', { name: '文章得分' }).getByRole('listitem')
-  await expect(rows).toHaveText([/Agent.*= 1.5/, /Codex.*= 1/, /RAG.*= 1/])
+  await expect(rows).toHaveText([/Agent.*= 1.5/, /Codex.*= 1/, /检索对照.*= 1/])
   const slider = page.getByRole('slider', { name: '工具调用的比重' })
   await slider.press('Home')
   await expect(rows.first()).toContainText('Codex')

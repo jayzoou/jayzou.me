@@ -46,6 +46,19 @@ test('published aliases identify one article even with different spaces and full
   assert.match(audit('  ').join(' '), /empty or duplicate alias/)
 })
 
+test('article points can share a topic but their displayed labels must be distinct', t => {
+  const root = fixture(t)
+  writeFileSync(path.join(root, 'pages/posts/notes/next.mdx'), '# Next')
+  const first = { ...article, topics: { rag: 3 } }
+  const audit = label => auditCatalog({ root, articleTopics, categories: [{ ...category, articles: [
+    first, { ...first, path: '/posts/notes/next', title: 'Next', publicationOrder: 2, point: { order: 2, label } },
+  ] }] })
+  assert.deepEqual(audit('检索对照'), [])
+  assert.match(audit().join(), /duplicate point label "RAG".*hello.*next/)
+  assert.match(audit('Ｒ ａ ｇ').join(), /duplicate point label/)
+  assert.match(audit('  ').join(), /empty point label/)
+})
+
 test('published topics have valid weights and link to existing projects', t => {
   const root = fixture(t)
   const audit = topics => auditCatalog({ root, articleTopics, categories: [{ ...category, articles: [{ ...article, topics }] }] })

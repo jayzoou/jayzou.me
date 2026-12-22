@@ -10,6 +10,7 @@ export function auditCatalog({ root, categories, seriesCatalog = {}, articleTopi
   const articles = new Map()
   const seriesCategories = new Map()
   const publicationOrders = new Set()
+  const pointLabels = new Map()
   const aliases = new Set()
   for (const category of categories) {
     if (!category.id || ids.has(category.id)) errors.push(`catalog: missing or duplicate category id ${category.id}`)
@@ -40,7 +41,17 @@ export function auditCatalog({ root, categories, seriesCatalog = {}, articleTopi
       }
       if (articleTopics && !work && article.status === 'published') {
         const topics = Object.entries(article.topics ?? {})
-        if (!topics.some(([, weight]) => weight === 3)) errors.push(`catalog: ${route} needs a primary topic`)
+        // TopicSpace falls back to the first primary topic in catalog order.
+        const primary = Object.keys(articleTopics).find(id => article.topics?.[id] === 3)
+        if (!primary) errors.push(`catalog: ${route} needs a primary topic`)
+        else {
+          const label = article.point?.label ?? articleTopics[primary].label
+          const key = searchKey(label)
+          const previous = pointLabels.get(key)
+          if (!key) errors.push(`catalog: empty point label for ${route}`)
+          else if (previous) errors.push(`catalog: duplicate point label "${label}" on ${previous} and ${route}. Set a distinct point.label`)
+          else pointLabels.set(key, route)
+        }
         for (const [id, weight] of topics) {
           if (!Object.hasOwn(articleTopics, id) || ![1, 2, 3].includes(weight)) errors.push(`catalog: invalid topic ${id} on ${route}`)
         }
