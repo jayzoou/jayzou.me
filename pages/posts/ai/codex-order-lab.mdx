@@ -1,6 +1,7 @@
 import { Reading } from '../../../src/component/posts/js-core/Reading'
 import ArticleImage from '../../../src/component/ArticleImage'
 import OrderResponseLab from '../../../src/component/posts/ai/OrderResponseLab'
+import LearningLinks from '../../../src/component/LearningLinks'
 import styles from '../../../src/component/posts/ai/Fullstack.module.css'
 import desktop from './assets/order-desktop.png'
 import mobile from './assets/order-mobile.png'
@@ -386,5 +387,8 @@ pg_ctl -D "$LAB/db" stop
 这次没有上线。若要将这套实现接入真实项目，我会先替换测试登录和进程内会话，确认订单授权、支付状态与补偿策略。再检查数据库迁移、旧客户端对新字段的处理、发布后如何观察接口延迟和状态冲突，以及回滚后如何处理已经提交的数据。
 
 这里可以独立复用的是三项检查。换账号核对每一页的编号，改变响应顺序验证页面状态，让两个数据库连接按指定顺序更新同一行。项目换了技术栈，这三项检查仍然可以保留。
+
+<LearningLinks route="client">把同一组超时和取消用例交给 Python 与 TypeScript</LearningLinks>
+<LearningLinks route="generation">切回原来的筛选条件，第一次请求还能更新页面吗？</LearningLinks>
 
 </Reading>
