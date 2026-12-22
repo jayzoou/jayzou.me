@@ -251,7 +251,7 @@ export const categories: readonly Category[] = [
         "topics": { "agent": 3, "tools": 1 },
         "methods": { "practice": 3 },
         "teaser": "读完第一页就退出，谁记得第二页还没获准读取？",
-        "searchTerms": ["调研台", "调研 Agent", "仓库盘点", "部分报告", "中断恢复", "Pi"],
+        "searchTerms": ["调研台", "调研 Agent", "研究 Agent", "仓库盘点", "部分报告", "中断恢复", "Pi"],
         "description": "通用 Agent 和自写调研台读了相同的仓库和网页。再单独让调研台中途退出，检查重启后能否接着查、哪些操作还要等人批准。",
         "status": "published"
       },
@@ -522,6 +522,23 @@ export const works: readonly Category[] = [
     ],
   },
 ]
+
+export function catalogSearchData(article: Article, category: Category) {
+  const series = article.series && getSeries(article.series.id)
+  const fields = [category.label, ...(article.searchTerms ?? []),
+    series?.title, ...(series?.searchTerms ?? []), article.series?.topic,
+    article.featured?.summary, article.teaser,
+    ...methodIds.filter(id => article.methods?.[id]).map(id => articleMethods[id].label),
+    ...topicIds.filter(id => article.topics?.[id]).map(id => articleTopics[id].label)]
+  return {
+    fields: fields.filter((field): field is string => !!field),
+    work: category.section === 'work',
+    publicationOrder: article.publicationOrder,
+    part: article.part,
+    startAt: article.startAt,
+    searchTarget: article.searchTarget,
+  }
+}
 
 export function readingLink(item: Article) {
   return item.path + '/' + (item.startAt ? '#' + item.startAt : '')

@@ -1,6 +1,6 @@
 import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { readingGroups as categories, featuredOrder } from '../src/content/catalog.ts'
+import { readingGroups as categories, catalogSearchData, featuredOrder } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
 import { agentPath, agentNodes } from '../shared/ai/agentLesson.ts'
 import { sdkNodes, sdkPath } from '../shared/ai/sdkLesson.ts'
@@ -19,7 +19,7 @@ const groups = await Promise.all(categories.map(async group => {
     articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => {
       const path = article.path + '/'
       const html = await readFile(new URL(`.${path}index.html`, root), 'utf8')
-      const sections = extractSections(html, article.title)
+      const sections = extractSections(html, article.title, article.startAt)
       // The interactive map only renders one path at a time. Index the published
       // node explanations, linking directly to each node across all paths.
       for (const node of lessons.get(path) ?? []) {
@@ -27,7 +27,8 @@ const groups = await Promise.all(categories.map(async group => {
           text: [node.plain, node.technical, node.tip.question, node.tip.answer].join('\n') })
       }
       return { path, title: article.title, description: article.description, category: category.label,
-        aliases: article.aliases, featuredOrder: featuredOrder(article), sections, activities: activityIndex(html, path, sections, activities) }
+        catalog: catalogSearchData(article, group), aliases: article.aliases,
+        featuredOrder: featuredOrder(article), sections, activities: activityIndex(html, path, sections, activities) }
     })),
   }
 }))

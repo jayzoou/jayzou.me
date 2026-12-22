@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { UIMessageChunk } from 'ai'
 import { contractVersion, type Knowledge, type Profile, type Source } from '../../shared/ai/contracts.js'
 import { type ReportTrace } from '../../shared/ai/trace.js'
-import { searchKey } from '../../shared/ai/ranking.js'
+import { searchKey, sourceLimit } from '../../shared/ai/ranking.js'
+import { catalogSources, requestedTopic } from './articleSearch.js'
+import { retrieve } from './retrieval.js'
 import { exploreSite, site } from '../../shared/explore/site.js'
 import { assistantProjects, coach, projectPath, site as siteProject } from '../../src/content/projects.js'
 import { fixedSources, lookup } from './chatTrace.js'
@@ -77,17 +79,14 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
       : intent.action === 'locate' ? '点击定位，观察页面上的原件。' : entry.tryIt
     return () => answer(reply, { toolName: 'exploreSite', input: intent, output: exploreSite(intent) })
   }
-  const match = /^(?:我想|我要)?(?:找(?:一篇|几篇|找)?|搜索|查找|打开|只看|只要|有哪些|有没有|有关于)(?:站内|博客里)?(?:关于)?(.{1,40}?)(?:相关)?的?(?:文章|笔记|原文)$/.exec(text)
-  // Keep the term intact. Don't fold several words or a whole question into a lookup.
-  const topicFirst = /^([a-z][a-z0-9]{1,39})\s*有哪些(?:相关)?的?(?:文章|笔记|原文)[。!?.]*$/.exec(normalized.trim())
   const named = /^(?:打开|我想看|带我读|读一读|查看|看看|找一篇|请推荐)《?([^《》]{1,48})》?$/.exec(text)?.[1]
   const exact = knowledge.articles.find(item => searchKey(item.title) === named)
-  const term = (exact ? exact.title : match?.[1] ?? topicFirst?.[1])?.replace(/[《》]/g, '')
+  const term = exact?.title ?? requestedTopic(query)
   if (term && (exact || !/介绍|分析|并|[，,、]/.test(term))) return (report?: ReportTrace) => {
-    const alias = !exact && knowledge.articles.find(item => item.aliases?.some(name => searchKey(name) === term))
+    const alias = !exact && knowledge.articles.find(item => item.aliases?.some(name => searchKey(name) === searchKey(term)))
     const articles = alias
       ? fixedSources(report, { ...articleSource(alias), version: knowledge.version })
-      : lookup(knowledge, exact?.title ?? query.match(/《([^》]+)》/)?.[1] ?? term, report, false, enhanced)
+      : recommendations(knowledge, term, enhanced, report)
     const first = articles[0]
     if (!first) return answer('没有找到匹配的文章。可以换一个关键词，或[浏览文章](/posts/)。')
     const reason = first.heading && first.heading !== first.title && first.description && first.description.length <= 100
@@ -96,4 +95,19 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
       toolName: 'recommendArticles', input: { query: term }, output: { articles },
     })
   }
+}
+
+function recommendations(knowledge: Knowledge, term: string, enhanced: boolean, report?: ReportTrace) {
+  const start = performance.now()
+  const matches = catalogSources(knowledge, term, enhanced)
+  if (!matches.length) return lookup(knowledge, term, report, false, enhanced)
+  // A topic can also have related passages. Only extend the list if both searches agree on the lead page.
+  if (enhanced && matches.length < sourceLimit) {
+    const related = retrieve(knowledge, term)
+    if (related[0]?.path === matches[0]?.path) {
+      matches.push(...related.filter(item => !matches.some(hit => hit.path === item.path)).slice(0, sourceLimit - matches.length))
+    }
+  }
+  report?.({ stage: 'search', method: 'list', duration: Math.round(performance.now() - start), paths: matches.map(s => s.path) })
+  return matches.map(source => ({ ...source, version: knowledge.version }))
 }

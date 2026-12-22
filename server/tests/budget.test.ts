@@ -68,6 +68,37 @@ test('moving a topic before 有哪些 keeps source links and skips generation on
   assert.equal(calls, 1)
 })
 
+test('directory searches outrank incidental body mentions and explicit requests skip generation', async () => {
+  const site = { ...context, knowledge: staticKnowledgeStore({ version: 'test', articles: [
+    { path: '/posts/test/cache/', title: '浏览器缓存', description: '对照', category: '前端',
+      catalog: { fields: ['浏览器'], work: false, publicationOrder: 1 },
+      sections: [{ heading: '缓存', anchor: 'browser', text: '前缀缓存只在这里提过。' }] },
+    { path: '/posts/test/model/', title: '第一段回答', description: '对照', category: '推理',
+      catalog: { fields: ['前缀缓存', 'KV Cache', '首段延迟'], work: false, publicationOrder: 2 },
+      sections: [{ heading: '实验', anchor: 'timing', text: '重复发送，观察等待时间。' }] },
+  ] }) }
+  for (const mode of ['true', 'false']) {
+    const cfg = settings({ AI_SECTION_SEARCH: mode })
+    let calls = 0
+    const app = createApp(site, cfg, createLiveService(site, cfg, async () => { calls++; return stream(usage) }))
+    for (const q of ['前缀缓存', 'ＫＶ　ｃＡＣＨＥ', '首段延迟 回答', '请帮我找几篇关于首段延迟的文章？']) {
+      const res = await app.request('/api/articles?q=' + encodeURIComponent(q))
+      assert.equal(res.status, 200)
+      const { articles } = await res.json()
+      assert.equal(articles.length, 1)
+      assert.equal(articles[0].path, '/posts/test/model/')
+      assert.equal(articles[0].anchor, 'timing')
+      assert.equal(articles[0].excerpt, '重复发送，观察等待时间。')
+      assert.ok(!('catalog' in articles[0]))
+    }
+    const response = await app.request('/api/chat', post({ messages: [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: '有哪些关于首段延迟 回答的文章？' }] },
+    ] }))
+    assert.match(await response.text(), /推荐《第一段回答》/)
+    assert.equal(calls, 0)
+  }
+})
+
 test('disabled service accepts no key, invalid budgets and trusted proxy values fail closed', () => {
   assert.equal(readConfig({ AI_ENABLED: 'false' }).AI_ENABLED, false)
   assert.equal(settings().AI_CHAT_DAILY_TOKENS, undefined)

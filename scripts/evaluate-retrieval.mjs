@@ -1,4 +1,8 @@
 import { retrieve } from '../server/src/retrieval.ts'
+import { findArticles } from '../server/src/articleSearch.ts'
+import { articleRows, workPages, searchRows } from '../src/lib/articleList.ts'
+import { catalogSearchData, latestArticles } from '../src/content/catalog.ts'
+import { sourceLimit } from '../shared/ai/ranking.ts'
 import assert from 'node:assert/strict'
 import { KnowledgeStore, loadKnowledgeIndex, searchArticles } from '../server/src/knowledge.ts'
 import { questions, absent, variants } from './retrieval-cases.mjs'
@@ -122,3 +126,38 @@ for (const [question, expected] of [
   assert.deepEqual(result.reading?.sources.map(s => studyKeyFor(s.path, s.anchor)), expected.map(s => '/posts/' + s), question)
 }
 console.log('Verified', bridges.length, 'connections and', Object.keys(tasks).length, 'guided topics')
+
+// Exercise the serialized snapshot, including order across shards, against the reader's directory.
+const queries = new Set(['Ａｇｅｎｔ', '  KV  Cache ', 'AI 订单', '评分'])
+for (const { article, category } of [...articleRows, ...workPages]) {
+  for (const name of [article.title, article.part, ...(article.aliases ?? []), ...catalogSearchData(article, category).fields]) {
+    if (name) queries.add(name)
+  }
+}
+for (const query of queries) {
+  const rows = [...searchRows(articleRows, query), ...searchRows(workPages, query)]
+  const expected = rows.slice(0, sourceLimit).map(row => row.article.path + '/')
+  assert.ok(expected.length, query)
+  for (const enhanced of [true, false]) {
+    const results = findArticles(knowledge, query, enhanced)
+    assert.deepEqual(results.map(s => s.path), expected, query)
+    for (const result of results) {
+      const section = findArticle(result.path).sections.find(s => s.anchor === result.anchor)
+      assert.ok(section && result.excerpt && section.text.includes(result.excerpt.replace(/^…|…$/g, '')), query + ' ' + result.path)
+    }
+  }
+}
+assert.deepEqual(findArticles(knowledge, '  ').map(s => s.path), latestArticles.slice(0, 5).map(row => row.article.path + '/'))
+for (const [query, slug, anchor] of [
+  ['前缀缓存', 'ai/context-first-text'], ['有哪些关于首段延迟的文章？', 'ai/context-first-text'],
+  ['研究 Agent', 'ai/research-agent-or-tools'], ['评分', 'ai/llm-sse-to-ai-sdk', 'coach-score'],
+  ['动手写 React', 'frontend/react-for-vue', 'reply-chunks'], ['事件循环', 'js_core', 'heading-7'],
+]) {
+  for (const enhanced of [true, false]) {
+    const [hit] = findArticles(knowledge, query, enhanced)
+    assert.equal(hit?.path, '/posts/' + slug + '/', query)
+    if (anchor) assert.equal(hit.anchor, anchor, query)
+  }
+}
+for (const query of absent) assert.deepEqual(findArticles(knowledge, query), [], query)
+console.log('Verified directory order, API results and original excerpts for', queries.size, 'queries in both search modes')

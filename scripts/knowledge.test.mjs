@@ -15,6 +15,14 @@ test('emphasizing a phrase preserves the original quotation', () => {
   const html = '<main><p data-reading-point><strong>我又怎么知道<em>自己有没有学会</em>？</strong></p></main>'
   assert.equal(extractSections(html, '文章')[0].text, '我又怎么知道自己有没有学会？')
 })
+test('only a declared inline entry splits a chapter and keeps its own excerpt', () => {
+  const html = '<main><h2 id="intro">状态</h2><p>读取</p><span id="unused"></span><p>计算</p><span id="edit"></span><p>拼接文字</p></main>'
+  assert.deepEqual(extractSections(html, 'React', 'edit'), [
+    { heading: '状态', anchor: 'intro', text: '读取\n计算' },
+    { heading: '状态', anchor: 'edit', text: '拼接文字' },
+  ])
+})
+
 test('knowledge export fails for missing static body', () => {
   assert.throws(() => extractSections('<div>missing</div>', '正文'), /Missing article main/)
 })
@@ -33,6 +41,16 @@ test('knowledge rejects stale versions, missing anchors, missing articles and un
   assert.match(auditKnowledge({ version: 'stale', articles: [{ ...article, path: '/posts/unpublished/' }] }, catalog, () => '').join('\n'), /unpublished or unknown/)
   assert.match(auditKnowledge({ version: 'stale', articles: [] }, [], () => '').join('\n'), /content version is stale/)
 })
+test('knowledge audit rejects stale directory terms and missing search destinations even with a current hash', () => {
+  const page = { path: '/posts/test/a', title: 'A', description: '摘要', status: 'published', searchTerms: ['首段延迟'], startAt: 'timing' }
+  const articles = [{ ...page, path: page.path + '/', catalog: { fields: ['测试'], work: false },
+    sections: [{ heading: 'A', anchor: 'intro', text: '正文' }] }]
+  const errors = auditKnowledge({ version: knowledgeVersion(articles), articles }, [{ label: '测试', articles: [page] }],
+    () => '<main><h1 id="intro">A</h1><p>正文</p></main>')
+  assert.match(errors.join('\n'), /metadata differs/)
+  assert.match(errors.join('\n'), /Unindexed search destination.*#timing/)
+})
+
 test('shard packing splits oversized categories, keeps small ones whole and preserves catalog order', () => {
   const article = (path, size) => ({ path, size })
   const measure = batch => batch.reduce((total, item) => total + item.size, 0)

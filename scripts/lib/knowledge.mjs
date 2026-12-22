@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { parse } from 'parse5'
+import { catalogSearchData } from '../../src/content/catalog.ts'
 
 function children(node) { return node.childNodes || [] }
 function find(node, predicate) {
@@ -28,13 +29,19 @@ export function activityIndex(html, path, sections, registry) {
   })
 }
 
-export function extractSections(html, title) {
+export function extractSections(html, title, startAt) {
   const main = find(parse(html), node => node.tagName === 'main')
   if (!main) throw new Error(`Missing article main: ${title}`)
   const sections = []
   let current = { heading: title, anchor: '', text: '' }
   function visit(node) {
     if (attribute(node, 'data-knowledge-exclude') !== undefined) return
+    // Some interactive entry points are inline bookmarks inside a longer chapter.
+    if (startAt && node.tagName === 'span' && attribute(node, 'id') === startAt) {
+      if (current.text.trim()) sections.push(current)
+      current = { heading: current.heading, anchor: startAt, text: '' }
+      return
+    }
     if (/^h[1-3]$/.test(node.tagName || '')) {
       if (current.text.trim()) sections.push(current)
       current = { heading: text(node, '').replace(/\s+/g, ' ').trim(), anchor: attribute(node, 'id') || '', text: '' }
@@ -94,7 +101,9 @@ export function auditKnowledgeIndex(index, shards) {
 
 export function auditKnowledge(knowledge, categories, htmlForRoute) {
   const errors = []
-  const expected = new Map(categories.flatMap(category => category.articles.filter(article => article.status === 'published').map(article => [`${article.path}/`, article])))
+  const expected = new Map(categories.flatMap(category => category.articles
+    .filter(article => article.status === 'published')
+    .map(article => [`${article.path}/`, { ...article, catalog: catalogSearchData(article, category) }])))
   const seen = new Set()
   for (const article of knowledge.articles) {
     const metadata = expected.get(article.path)
@@ -102,7 +111,11 @@ export function auditKnowledge(knowledge, categories, htmlForRoute) {
     if (seen.has(article.path)) errors.push(`Knowledge contains duplicate route: ${article.path}`)
     seen.add(article.path)
     if (article.title !== metadata.title || article.description !== metadata.description ||
-      JSON.stringify(article.aliases) !== JSON.stringify(metadata.aliases)) errors.push(`Knowledge metadata differs from catalog: ${article.path}`)
+      JSON.stringify(article.aliases) !== JSON.stringify(metadata.aliases) ||
+      JSON.stringify(article.catalog) !== JSON.stringify(metadata.catalog)) errors.push(`Knowledge metadata differs from catalog: ${article.path}`)
+    for (const anchor of [metadata.startAt, metadata.searchTarget?.startAt]) {
+      if (anchor && !article.sections.some(section => section.anchor === anchor)) errors.push(`Unindexed search destination: ${article.path}#${anchor}`)
+    }
     const tree = parse(htmlForRoute(article.path))
     if (!article.sections.length) errors.push(`Knowledge has no body sections: ${article.path}`)
     for (const section of article.sections) if (section.anchor && !find(tree, node => attribute(node, 'id') === section.anchor)) errors.push(`Knowledge has missing anchor: ${article.path}#${section.anchor}`)

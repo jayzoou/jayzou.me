@@ -34,7 +34,7 @@ import { type Knowledge, contractVersion, sourceReferenceSchema } from '../../sh
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
-import { articleSource, resolveSources, searchArticles } from './knowledge.js'
+import { resolveSources } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
 import { createProjectFeed } from './activity.js'
 import { codexWorking } from './codexPresence.js'
@@ -45,7 +45,7 @@ import { createWorkStretch } from './workStretch.js'
 import { deskCatPath } from '../../shared/deskCat.js'
 import { weatherPath, type DeskWeather } from '../../shared/deskWeather.js'
 import { catRequest, createCatCounter } from './deskCat.js'
-import { retrieve } from './retrieval.js'
+import { findArticles } from './articleSearch.js'
 import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActions, eventLoopExercises, eventLoopExerciseIds, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
@@ -316,7 +316,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   app.get('/api/articles', async c => {
     const query = z.string().max(200).parse(c.req.query('q') || '')
     const knowledge = await context.knowledge.snapshot()
-    return c.json({ articles: query ? (config.AI_SECTION_SEARCH ? retrieve : searchArticles)(knowledge, query) : knowledge.articles.slice(0, 5).map(article => articleSource(article)) })
+    return c.json({ articles: findArticles(knowledge, query, config.AI_SECTION_SEARCH) })
   })
   app.post(guidePath, async c => {
     c.header('Cache-Control', 'no-store')
