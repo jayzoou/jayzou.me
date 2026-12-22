@@ -3,10 +3,10 @@ import { test, expect } from './fixtures'
 const path = '/posts/ai/why-ai-is-smart/'
 
 test('find the ticket, train both models and distinguish a confident miss from the answer', async ({ page }) => {
-  await page.goto('/posts/?category=ai-basics&q=神经网络')
-  await expect(page.getByRole('searchbox')).toHaveValue('神经网络')
-  await page.getByRole('link', { name: /^语言模型靠预测下文/ }).click()
-  await expect(page).toHaveURL(path)
+  await page.goto('/projects/')
+  await page.getByRole('link', { name: '换柜实验' }).click()
+  await expect(page).toHaveURL(path + '#heading-6')
+  await expect(page.locator('#heading-6')).toBeInViewport()
   const puzzle = page.getByRole('region', { name: '找电影票' })
   await puzzle.getByRole('button', { name: '3 号柜' }).click()
   await expect(puzzle).toContainText('找到了！票在 3 号柜')

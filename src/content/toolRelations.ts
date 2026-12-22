@@ -9,7 +9,7 @@ const agent = '/posts/ai/agent-loop-guardrails-mcp'
 const rag = '/posts/ai/rag-knowledge-base'
 export const toolRelations: Readonly<Partial<Record<string, ToolRelation>>> = {
   chatgpt: { skill: 'ai-apps' },
-  codex: { skill: 'agent-mcp', project: 'ai-frontend-workflow', article: agent },
+  codex: { skill: 'ai-collaboration', project: 'ai-frontend-workflow', article: '/posts/ai/codex-independent-judgment' },
   'deepseek-harness': { skill: 'ai-apps', article: agent },
   'visual-studio-code': { skill: 'javascript', project: 'sidepages' },
   'node-js': { skill: 'node', project: 'sidepages', article: '/posts/ai/llm-sse-streaming-chat' },

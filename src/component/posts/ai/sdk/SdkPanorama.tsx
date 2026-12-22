@@ -47,7 +47,7 @@ function payload(key: string, e: SdkExperiment) {
 const previous = import.meta.glob<[string,string][][]>('/pages/posts/ai/streaming/**/*.txt', { query:'?lesson', import:'default' })
 const course: PanoramaCourse<SdkExperiment> = {
   id:'sdk', project:'interview-coach · ai@7.1.1', title:'AI SDK 全景教程', revision:sdkRevision, helpPath:sdkHelpPath,
-  intro:<>面试教练回复「你好青梧」，聊天气泡里只有文字。换成「出道题」，页面还得显示查题进度和题卡。<strong>AI SDK 把这些内容分成了不同的消息部件。</strong></>,
+  intro:<>我给面试教练接入 AI SDK 时，模型和页面都用 SSE。<strong>为什么把回复原样转发，页面却读不懂？</strong>先试「直接接 useChat」，看看浏览器收到了什么。<br/><small>面试教练 · ai@7.1.1 · 本地模拟</small></>,
   paths:sdkPaths, initialView, selectNode, encodeView, decodeView, payload,
   lanes:path => lanes.filter(l => path.nodes.some(n => n.lane === l.id)),
   label:view => labels[view.path],

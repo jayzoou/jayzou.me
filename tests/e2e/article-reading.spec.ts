@@ -2,10 +2,9 @@ import { test, expect } from './fixtures'
 
 test.use({ reducedMotion: 'reduce' })
 
-test('section steps keep the reading mode and list origin, even from a subsection', async ({ page, isMobile }) => {
-  await page.goto('/posts/?category=js_core&q=闭包')
-  const row = page.getByRole('link', { name: /^简明 JavaScript/ })
-  await expect(page.getByRole('searchbox')).toHaveValue('闭包')
+test('section steps keep the reading mode and project navigation, even from a subsection', async ({ page, isMobile }) => {
+  await page.goto('/projects/')
+  const row = page.getByRole('link', { name: '点赞与闭包' })
   await row.click()
   await page.getByRole('button', { name: '直接阅读' }).click()
   await page.getByText('两个变量都叫 current，函数读哪一个？').click()
@@ -35,9 +34,8 @@ test('section steps keep the reading mode and list origin, even from a subsectio
   await expect(chapter).toBeFocused()
   await expect(page).toHaveURL(/\?mode=read#heading-3$/)
   if (isMobile) await expect(menu).toBeHidden()
-  await page.getByRole('link', { name: /返回全部文章/ }).first().click()
-  await expect(row).toBeFocused()
-  await expect(page.getByRole('searchbox')).toHaveValue('闭包')
+  await page.getByRole('link', { name: '返回本站幕后' }).click()
+  await expect(page).toHaveURL('/inside/')
 })
 
 test('end of the page reveals the last entry and top navigation stays clear of the text', async ({ page, isMobile }) => {

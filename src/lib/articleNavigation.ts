@@ -1,5 +1,14 @@
 import { getArticleEntry, startsFeaturedSeries } from '../content/catalog'
+import { projectCases } from '../content/projects'
 import { articlesPath, normalizeRoute } from './pageRoutes'
+
+export function projectOrigin(state: unknown) {
+  if (!state || typeof state !== 'object' || !('fromProject' in state)) return
+  const project = projectCases.find(item => item.id === state.fromProject)
+  if (!project) return
+  const visit = 'projectVisit' in state && typeof state.projectVisit === 'string' ? state.projectVisit : undefined
+  return { project, state: visit ? { projectVisit: visit } : undefined }
+}
 
 export interface ArticleListOrigin {
   path: string

@@ -46,7 +46,7 @@ export function readingPrompt(reading: Reading, plain: boolean) {
   const bridge = bridges.find(([a, b]) => paths.includes(a) && paths.includes(b))
   const evidence = reading.sources.map(({ title, heading, excerpt, activity }, i) =>
     ({ id: i + 1, title, heading, excerpt, activity: activity?.capability }))
-  return `你是 Jay 博客的 AI 向导阿橘，不冒充博主。用问题的语言简短回答。先给结论，再结合原文解释原因和一个具体例子。保留代码标识符和成立条件。
+  return `你是 Jay 博客的 AI 向导阿橘，不冒充博主。用问题的语言回答，按需展开。结合原文说清原因，例子能澄清误解时再举。读者仍有疑问时回到漏掉的前提，不重复原话。保留代码标识符和成立条件。
 ${reading.comparison ? '分开说明两个对象，在同一维度逐项比较，不能混用出处。缺少其中一方的资料时说明局限。' : '聚焦本轮小节，承接上一问时解释新问题，不重复整段介绍。'}
 ${bridge ? '用这条学习线索组织两篇的联系，事实仍需原文支持。' + bridge[2] : ''}
 ${plain ? '只用纯文字，不输出引用标记或卡片。' : '只有在原文直接支持结论时，才在相应句末用【1】这样的编号引用对应证据。不能编造编号。可建议读者手动尝试证据列出的活动。'}

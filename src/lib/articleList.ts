@@ -1,48 +1,66 @@
+import { showsArticleList } from './pageRoutes'
+import { searchKey } from '../../shared/ai/ranking'
 import { useHydrated } from './useHydrated'
 import { useSearchParams } from 'react-router-dom'
-import { categories, seriesCatalog, type Article, type Category } from '../content/catalog'
+import { articleTopics, categories, publishedRows, seriesCatalog, topicIds, works, type Article, type Category } from '../content/catalog'
 
 export interface ArticleRow {
   article: Article
   category: Category
+  reason?: string
 }
 
-export const publishedGroups = categories.map(category => ({
-  category,
-  rows: category.articles.filter(article => article.status === 'published').map(article => ({ article, category })),
-})).filter(group => group.rows.length)
+export const publishedGroups = categories.map(category => ({ category, rows: publishedRows(category) })).filter(group => group.rows.length)
+export const articleRows = publishedGroups.flatMap(group => group.rows)
+export const workPages = works.flatMap(publishedRows)
 
-export function articleMatcher(query: string) {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+export function searchRows(rows: ArticleRow[], query: string) {
+  const terms = query.normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean)
+  if (!terms.length) return rows
+  const phrase = terms.join('')
 
-  return ({ article, category }: ArticleRow) => {
+  return rows.flatMap(row => {
+    const { article, category } = row
     const series = article.series && seriesCatalog[article.series.id]
-    const text = [category.label, article.title, article.description, ...(article.searchTerms ?? []),
+    const title = searchKey(article.title)
+    const names = [article.point?.label, article.part, ...(article.aliases ?? [])].map(name => searchKey(name ?? ''))
+    const fields = [category.label, article.description, ...(article.searchTerms ?? []),
       series?.title, ...(series?.searchTerms ?? []), article.series?.topic,
-      article.featured?.summary, article.experiment?.method, article.experiment?.condition]
-      .join(' ').toLowerCase()
-    return terms.every(term => text.includes(term))
-  }
+      article.featured?.summary, article.teaser,
+      ...topicIds.filter(id => article.topics?.[id]).map(id => articleTopics[id].label)]
+    const text = [title, ...names, ...fields.map(field => field && searchKey(field))].join(' ')
+    if (!terms.every(term => text.includes(term))) return []
+    const titleMatch = title === phrase ? 3 : title.includes(phrase) ? 2 : terms.every(term => title.includes(term)) ? 1 : 0
+    const target = article.searchTarget
+    const result = target && terms.includes(searchKey(target.term))
+      ? { ...row, article: { ...article, part: target.part, startAt: target.startAt } }
+      : row
+    return [{ row: result, titleMatch, named: Number(names.includes(phrase)) }]
+  }).sort((a, b) => b.titleMatch - a.titleMatch || b.named - a.named).map(hit => hit.row)
 }
 
-export function useArticleFilters() {
+export function useArticleFilters(page: 'index' | 'category' = 'category') {
   const ready = useHydrated()
   const [params, setParams] = useSearchParams()
   const query = ready ? params.get('q') ?? '' : ''
   const categoryId = ready ? params.get('category') : null
-  const matches = articleMatcher(query)
 
-  function change(name: string, value: string) {
+  function change(fields: Record<string, string>) {
     // A second tap or keystroke can arrive before the router commits the previous render.
     const next = new URLSearchParams(window.location.search)
-    if (value) next.set(name, value)
-    else next.delete(name)
+    for (const [key, value] of Object.entries(fields)) {
+      next.delete(key)
+      if (value) next.set(key, value)
+    }
     setParams(next, { replace: true, preventScrollReset: true, flushSync: true })
   }
 
   return {
-    query, categoryId, matches,
-    onSearch: (value: string) => change('q', value),
-    select: (id: string) => change('category', id),
+    ready, query, categoryId,
+    list: ready && showsArticleList(params),
+    onSearch: (q: string) => change(page === 'index' ? { q, view: 'list' } : { q }),
+    select: (category: string) => change({ category, view: 'list' }),
+    showList: () => change({ view: 'list' }),
+    explore: () => change({ q: '', category: '', view: '' }),
   }
 }

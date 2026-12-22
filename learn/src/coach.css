@@ -1,0 +1,27 @@
+.coach-num{margin-top:24px;font-size:.83rem;letter-spacing:.09em;color:var(--muted)}
+.coach a.coach-card{display:block;text-decoration:none;margin:14px 0;padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.coach-card span{display:block;font-size:.93rem;color:var(--ink)}
+.coach a.coach-card:hover{border-color:var(--mint)}
+.coach-rule{border-top:1px solid var(--line);padding-top:16px}
+.coach-rule b,.coach-rule p{color:var(--mint)}
+.coach-rule .trial-options{margin:10px 0 16px}
+.coach-fruit label{display:flex;align-items:center;gap:14px}
+.coach-fruit input{width:0;flex:1;min-width:0;padding:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;font-size:16px}
+.coach .md-result details{margin:6px 0}
+.coach .md-result strong{display:block;margin:6px 0}
+.coach .md-result button{margin:10px 0}
+.coach pre{font-size:.86rem}
+.coach button{min-height:40px}
+
+.coach .trial-options{gap:8px}
+.coach .trial-options .quiet,.coach .md-result .quiet,.coach-fruit .quiet{
+  border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 12px;min-width:54px;min-height:44px;color:var(--ink)
+}
+.coach .trial-options button[aria-pressed=true]{
+  background:color-mix(in srgb,var(--mint) 9%,var(--panel));border-color:var(--mint);box-shadow:none
+}
+.coach .trial-options button:hover:not(:disabled){border-color:var(--mint)}
+.coach button:disabled{opacity:.54}
+.coach .coach-rule .trial-options button{flex:1;max-width:96px}
+.coach .coach-rule p{margin:8px 0 16px}
+.coach .coach-next{display:block;margin-top:10px}

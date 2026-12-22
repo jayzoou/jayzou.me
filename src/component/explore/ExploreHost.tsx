@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { features, type Feature, type FeatureId } from '../../../shared/explore/features'
 import { skillsForArticle } from '../../content/skills'
-import { askPath, normalizeRoute, skillsPath } from '../../lib/pageRoutes'
+import { articlesPath, askPath, normalizeRoute, skillsPath } from '../../lib/pageRoutes'
 import { createExperiment } from '../../lib/explore/experiment'
 import { targets, type Target, type Readings } from '../../lib/explore/targets'
 import { adapters } from './ExperimentView'
@@ -120,6 +120,7 @@ function FeatureList({ mounted, choose, guide, inspect, article, close }: { clos
   const topics = skillsForArticle(pathname)
   const here = post?.status === 'published'
   const inside = assistant ? { to: '/inside/?spot=stream', title: '阿橘是怎么回答问题的？' }
+    : path === normalizeRoute(articlesPath) ? { to: '/inside/?spot=vectors', title: '滑到中间，为什么 Agent 排第一？' }
     : here ? { to: '/inside/?spot=highlight', title: '这样的文章是怎么做的？' }
     : path === normalizeRoute(skillsPath) ? { to: '/inside/?spot=curves', title: '这张图谱是怎么画的？' }
     : { to: '/inside/', title: '这个博客是怎么做的？' }
@@ -195,7 +196,10 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
   })
   const [mode, setMode] = useState<Mode>(selection && destination?.kind !== 'observe' ? '实验' : '观察')
   const [folded, fold] = useState(false)
-  const [expanded, expand] = useState(!!request.highlight || !!request.insideHint || destination?.kind === 'experiment' || destination?.kind === 'feature')
+  const { hash, search } = useLocation()
+  const fromLesson = hash === '#explore=reply' && new URLSearchParams(search).has('lesson')
+  const [expanded, expand] = useState(fromLesson || hash === '#explore=reply-demo' ||
+    !!request.highlight || !!request.insideHint || destination?.kind === 'experiment' || destination?.kind === 'feature')
   const panel = useRef<HTMLElement>(null)
   useKeyboardViewport(panel)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -252,11 +256,11 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       return <ExploreOverlay key={target.instance} target={target} number={index + 1}
         select={selected ? undefined : () => select({ feature, instance: target.instance })} />
     })}
-    <aside ref={panel} className={styles.panel} aria-label="拆开看看" data-asking={asking || undefined}
+    <aside ref={panel} className={styles.panel} aria-label="本站幕后 · 拆开看看" data-asking={asking || undefined}
       data-flow={flow === 'trace'} data-article={flow === 'article'} data-folded={folded} data-expanded={expanded}>
       <div className={styles.header}>
         {(selected || touring || tracing) && !folded && <button type="button" aria-label={tracing ? '返回探索' : touring ? '离开导览' : '返回功能列表'} onClick={back}><ArrowLeft size={18} aria-hidden /></button>}
-        <h2 ref={heading} tabIndex={-1}>{!folded && !selected && !touring && !tracing && <Layers size={18} aria-hidden />}{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '拆开看看'}</h2>
+        <h2 ref={heading} tabIndex={-1}>{!folded && !selected && !touring && !tracing && <Layers size={18} aria-hidden />}{flow === 'article' ? '文章生成' : tracing ? 'AI 助手' : touring ? '智能导览' : selected?.title || '本站幕后'}</h2>
         {!folded && <button type="button" className={styles.expand} aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? '半屏' : '展开'}</button>}
         <button type="button" aria-expanded={!folded} onClick={() => fold(!folded)}>{folded ? '继续探索' : '收起'}</button>
         <button type="button" aria-label="退出探索" title="退出探索" onClick={onClose}><X size={20} aria-hidden /></button>
@@ -266,7 +270,7 @@ export default function ExploreHost({ onClose, request }: { request: ExploreRequ
       </div>}
       {flow === 'article' && <div hidden={folded} className={styles.body}>
         <Suspense fallback={<p role="status">正在打开文章记录…</p>}>
-          <ArticleFlow folded={folded} onFocus={() => {
+          <ArticleFlow fromFooter={request.trigger?.id === 'explore=highlight'} folded={folded} onFocus={() => {
             if (request.highlight) setNotice('')
             expand(false)
           }} seed={seed?.kind === 'article' ? seed : undefined} />

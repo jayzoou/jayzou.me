@@ -9,6 +9,7 @@ export function useKeyboardViewport(ref: RefObject<HTMLElement | null>, selector
     const clear = () => {
       delete host.dataset.keyboard
       host.style.removeProperty('--keyboard-height')
+      host.style.removeProperty('--keyboard-top')
       host.style.removeProperty('--keyboard-inset')
     }
     const sync = () => {
@@ -17,6 +18,7 @@ export function useKeyboardViewport(ref: RefObject<HTMLElement | null>, selector
         return
       }
       host.style.setProperty('--keyboard-height', viewport.height + 'px')
+      host.style.setProperty('--keyboard-top', viewport.offsetTop + 'px')
       host.style.setProperty('--keyboard-inset', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px')
       host.dataset.keyboard = 'open'
     }

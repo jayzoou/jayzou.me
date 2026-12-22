@@ -165,7 +165,7 @@ const reports=[
 ]
 export const agentPaths:LessonPath[]=[
   {id:'loop',title:'循环怎么跑',summary:'从任务到下一轮决策',nodes:cycle},
-  {id:'guard',title:'什么时候停',summary:'步数、预算与错误恢复',nodes:guards},
+  {id:'guard',title:'什么时候停',summary:'步数、预算与错误恢复',question:'把模型上限从 2 步调到 3 步，任务能完成吗？',nodes:guards},
   {id:'mcp',title:'工具从哪来',summary:'本地函数与 MCP 服务',nodes:mcp},
   {id:'report',title:'报告凭什么',summary:'从证据追到每条结论',nodes:reports},
 ]

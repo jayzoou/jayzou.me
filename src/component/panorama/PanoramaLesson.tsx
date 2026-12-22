@@ -1,4 +1,5 @@
 import { askPath } from '../../lib/pageRoutes'
+import { getArticleEntry } from '../../content/catalog'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -46,8 +47,10 @@ export type PanoramaCourse<E extends LessonExperiment> = {
   cursor?: (view: LessonView<E>) => string | undefined
   supplement?: (path: LessonPath) => { title: string; content: ReactNode } | undefined
   supplementAnchor?: string
+  opening?: (openLab: (path: string, patch: Partial<E>) => void) => ReactNode
 }
-function NodePanel<E extends LessonExperiment>({ course, node, view, update, order, close, session, resumeLine, chat, setChat }: {
+function NodePanel<E extends LessonExperiment>({ course, node, context, view, update, order, close, session, resumeLine, chat, setChat }: {
+  context?: string
   session: TutorThread; resumeLine?: number
   course: PanoramaCourse<E>; node: LessonNode; view: LessonView<E>; update: Update<E>; order: LessonNode[]; close: () => void
   chat: boolean; setChat: (open: boolean) => void
@@ -93,7 +96,10 @@ function NodePanel<E extends LessonExperiment>({ course, node, view, update, ord
   const loader = (file: string) => code['/pages/posts/ai/' + course.id + '/' + file + '.txt']
   return <div className={styles.panel} ref={panel} data-detail="" data-expanded={expanded} role="region" aria-label="节点讲解">
     <div className={styles.between} data-header="">
-      <span className={styles.tag} style={{ color: lane?.color }}>{lane?.title} / {lane?.subtitle}</span>
+      <div>
+        {context && <div className={styles.context}>{context}</div>}
+        <span className={styles.tag} style={{ color: lane?.color }}>{lane?.title} / {lane?.subtitle}</span>
+      </div>
       <button className={styles.icon} onClick={close} aria-label={expanded ? '返回节点' : '关闭讲解'}>
         {expanded ? <><ArrowLeft size={15}/> 返回节点</> : <X size={18}/>}
       </button>
@@ -268,7 +274,10 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [node, close])
-  const panel = node && <NodePanel course={course} key={node.id + generation} node={node} view={view} update={update} order={order}
+  const entry = ready && node?.anchor && location.hash === '#' + node.anchor ? getArticleEntry(location.pathname) : undefined
+  const context = entry?.article.part && entry.article.startAt === node?.anchor
+    ? entry.category.label + ' · ' + entry.article.part : undefined
+  const panel = node && <NodePanel course={course} key={node.id + generation} node={node} context={context} view={view} update={update} order={order}
     close={close} resumeLine={resumeLine} chat={chat ?? !!resumeHash} setChat={setChat}
     session={{ thread, mode, remember: value => remember(value, encodeView(view)),
       setLocal: value => setLocal(value, encodeView(view)) }}/>
@@ -276,11 +285,16 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
     ...n, caption: name(n, technical), detail: technical ? n.steps[n.initial].file.split('/').pop()! : n.name, connection: n.payload,
   }))
   return <section ref={root} className={styles.course} data-course="" aria-label={course.title}>
+    {course.opening && <div className={styles.opening}>{course.opening((id, patch) => {
+      setRecord(false)
+      update({ ...selectNode(view), path: id, build: false, experiment: { ...view.experiment, ...patch } })
+      const tab = root.current?.querySelector<HTMLButtonElement>('[data-path-id="' + id + '"]')
+      tab?.focus({ preventScroll: true })
+      tab?.parentElement?.scrollIntoView({ block: 'start' })
+    })}</div>}
     <div className={styles.intro}>
-      <p>{course.intro} <Link className={styles.observe} data-knowledge-exclude="" to={askPath + '#explore=reply'} state={{ replyCourse: course.id }}>
-        观察阿橘的真实回复 <ArrowRight size={14} aria-hidden/>
-      </Link></p>
-      <div className={styles.switch} aria-label="阅读版本">
+      <p>{course.intro}</p>
+      <div className={styles.switch} role="group" aria-label="阅读版本">
         <button aria-pressed={!technical} onClick={() => chooseMode(false)}><BookOpen size={16}/>通俗版</button>
         <button aria-pressed={technical} onClick={() => chooseMode(true)}><Code2 size={16}/>技术版</button>
       </div>
@@ -290,7 +304,7 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
       {paths.filter(item => item !== path).flatMap(item => item.nodes.map(n =>
         n.anchor && <span key={n.anchor} id={n.anchor} hidden/>))}
       <nav className={styles.paths} data-count={paths.length} aria-label="学习路径">
-        {paths.map((item,i) => <button key={item.id} data-path-anchor={item.nodes[0]?.anchor}
+        {paths.map((item,i) => <button key={item.id} data-path-id={item.id} data-path-anchor={item.nodes[0]?.anchor}
           data-path-title={item.title} aria-pressed={path === item} onClick={() => {
           setRecord(false); update({ ...selectNode(view), path: item.id, build: false })
         }}><span>0{i + 1}</span><span>{item.title}<small>{item.summary}</small></span></button>)}
@@ -310,16 +324,14 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
               setRecord(false)
               update({ ...selectNode(view, node?.id ?? order[0].id), guide: !guide })
             }}>{cat}{guide ? '退出导览' : '阿橘带我走'}</button>
-            <button aria-label="分享当前位置" onClick={() => {
-              const url = new URL(window.location.href)
-              url.hash = encodeView(view)
-              setLink(url.href); void copy(url.href)
-            }}><Link2 size={16}/>{state === 'copied' ? '已复制' : '分享'}</button>
           </div>
         </div>
-        {state === 'failed' && <a className={styles.manual} href={link}>复制链接失败，请手动复制此链接</a>}
         {invalid && <span role="status">这份分享无法还原，已打开默认全景。</span>}
         {course.player && paths.map(item => <span data-lab-anchor="" key={item.id} id={'lab-' + item.id}/>)}
+        {lab && !expanded && <div className={styles.context}>
+          {course.title} · {lab.title}
+          {lab.question && <div>{lab.question}</div>}
+        </div>}
         {!expanded && course.player?.({ view, change: experiment => update({ experiment }, true),
           inspect: id => update(selectNode(view, id)) })}
         {expanded && node ? <div className={styles.workspace}>
@@ -337,6 +349,17 @@ export default function PanoramaLesson<E extends LessonExperiment>({ course }: {
           <span>点节点看讲解 · 点连线圆点看数据 · 点层名看职责</span>
         </div>
       </div>
+      <div className={styles.followUp}>
+        <Link to={askPath + '?lesson=' + encodeURIComponent(course.id) + '#explore=reply'}>
+          观察阿橘的真实回复 <ArrowRight size={14} aria-hidden/>
+        </Link>
+        <button aria-label="分享当前位置" onClick={() => {
+          const url = new URL(window.location.href)
+          url.hash = encodeView(view)
+          setLink(url.href); void copy(url.href)
+        }}><Link2 size={16}/>{state === 'copied' ? '已复制' : '分享'}</button>
+      </div>
+      {state === 'failed' && <a className={styles.manual} href={link}>复制链接失败，请手动复制此链接</a>}
     </div>
     {supplement && <div className={styles.experiment}>
       <button aria-expanded={record} onClick={() => setRecord(!record)}><FlaskConical size={17}/>

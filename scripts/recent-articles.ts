@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import type { Plugin } from 'vite'
-import { getArticle } from '../src/content/catalog.ts'
+import { getArticleEntry } from '../src/content/catalog.ts'
 import { pagePathToRoute } from '../src/lib/pageRoutes.ts'
 
 export function articleChanges(log: string) {
@@ -13,7 +13,9 @@ export function articleChanges(log: string) {
     }
     const [status, file] = line.split('\t')
     if (!at || !file?.endsWith('.mdx') || (status !== 'A' && status !== 'M')) continue
-    const article = getArticle(pagePathToRoute(file))
+    const entry = getArticleEntry(pagePathToRoute(file))
+    if (entry?.category.section === 'work') continue
+    const article = entry?.article
     if (article?.status !== 'published' || changes.has(article.path)) continue
     changes.set(article.path, { path: article.path, at, added: status === 'A' })
   }

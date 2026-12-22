@@ -44,10 +44,19 @@ export function useChatFollow(log: RefObject<HTMLDivElement | null>, question?: 
       setShowLatest(el.scrollHeight - el.scrollTop - el.clientHeight > 32)
     }
     align()
-    const observer = new ResizeObserver(align)
+    // Updating scroll position during ResizeObserver delivery can force another
+    // layout in WebKit as the placeholder is replaced by a streaming reply.
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(align)
+    })
     observer.observe(el)
     if (turn) observer.observe(turn)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [question, log])
 
   useEffect(() => {

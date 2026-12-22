@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #e5ebf5; background: #10151e; color-scheme: dark; font: 15px/1.6 system-ui, sans-serif; }
+main { max-width: 740px; margin: auto; padding: 16px 20px; }
+header, form, .tools { display: flex; align-items: center; gap: 8px; }
+header { font-weight: 600; }
+header::before { content: ''; width: 8px; height: 8px; background: #7fdbba; border-radius: 100%; }
+small, #status, summary, label { color: #acb9cc; font-size: 13px; font-weight: 400; }
+small { margin-left: auto; }
+#list { margin-block: 12px 16px; min-height: 105px; max-height: 220px; overflow: auto; }
+#list:empty { display: grid; place-items: center; border: 1px dashed #303b4c; border-radius: 12px; }
+#list:empty::before { content: '从第一句话开始'; color: #a0b1c8; font-size: 14px; }
+#list div { padding: 8px 13px; margin-block: 8px; width: fit-content; max-width: 86%; overflow-wrap: anywhere; }
+.user { background: #253952; margin-left: auto; border-radius: 12px 12px 3px 12px; }
+.assistant { background: #242e3c; border-radius: 12px 12px 12px 3px; }
+input, button, select { font: inherit; border: 1px solid #39465a; background: #1b2431; color: inherit; border-radius: 8px; padding: 8px; }
+input { flex: 1; min-width: 0; padding-inline: 12px; font-size: 16px; }
+button, select, summary { cursor: pointer; }
+#send, #verify { background: #ffbd68; color: #211509; font-weight: 600; border-color: transparent; }
+form button { min-width: 68px; min-height: 43px; }
+#status { color: #94d8c2; margin-top: 9px; }
+.tools { flex-wrap: wrap; font-size: 13px; margin-top: 12px; }
+select { margin-left: 3px; }
+details { margin-top: 12px; }
+pre { font-size: 13px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 175px; }
+:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid #ffbd68; outline-offset: 2px; }
+@media (max-width: 490px) {
+  main { padding: 14px 12px; }
+  header { font-size: 14px; }
+  label, small { font-size: 12px; }
+  #list { max-height: 186px; }
+  .tools { gap: 6px; }
+  form button { min-width: 55px; }
+}

@@ -6,6 +6,7 @@
   margin: var(--space-xs) 0 0;
   color: var(--color-muted);
   line-height: var(--leading-reading);
+  text-wrap: balance;
 }
 .invite a {
   display: inline-flex;
@@ -32,6 +33,6 @@
 .invite a:is(:hover, :focus-visible) svg:last-child { translate: 2px; }
 .invite a:active span { background: var(--color-press); }
 @media (max-width: 640px) {
-  .invite { column-gap: var(--space-xs); }
+  .invite { column-gap: var(--space-xs); line-height: 1.65; }
   .invite a span { gap: .3125rem; padding-inline: .625rem; }
 }

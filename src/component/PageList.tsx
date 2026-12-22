@@ -1,11 +1,11 @@
 import type { Category } from '../content/catalog'
-import { publishedGroups, useArticleFilters } from '../lib/articleList'
+import { publishedGroups, searchRows, useArticleFilters } from '../lib/articleList'
 import ArticleRows from './ArticleRows'
 import SearchField from './ui/SearchField'
 
 export default function PageList({ category }: { category: Category }) {
-  const { query, matches, onSearch } = useArticleFilters()
-  const rows = publishedGroups.find(group => group.category.id === category.id)?.rows.filter(matches) ?? []
+  const { query, onSearch } = useArticleFilters()
+  const rows = searchRows(publishedGroups.find(group => group.category.id === category.id)?.rows ?? [], query)
   return <div className="page-list">
     <form className="article-search" role="search" onSubmit={event => event.preventDefault()}>
       <SearchField label={`筛选${category.label}文章`} value={query} placeholder="筛选文章" onChange={onSearch} />

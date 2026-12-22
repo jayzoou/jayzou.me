@@ -188,7 +188,7 @@ export default function ArticleJourney({ report, reading, stage, move, focus, pi
             <strong>{title}</strong>
             {live && <span>{live.tag} · {live.size} · 字号 {live.font}</span>}
             <p>{via === '站内切换' ? '这次在站内打开，路由加载文章组件，沿用原来的页面外壳。' :
-              via === '静态页接管' ? '这次从静态页进入。React 接好事件，你就能使用「拆解本文」了。' :
+              via === '静态页接管' ? '这次从静态页进入。React 接好事件，你就能使用「本文如何生成」了。' :
               '这次由浏览器挂载 React 组件。生产首访时，React 会接管已有的静态正文。'}</p>
           </>}
         </div>

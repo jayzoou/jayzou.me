@@ -9,8 +9,13 @@ import rehypeKatex from 'rehype-katex'
 import { Link } from 'react-router-dom'
 import CodeBlock from '../CodeBlock'
 import { categories } from '../../content/catalog'
+import { assistantProjects, projectCases, projectPath } from '../../content/projects'
+
+// Keep the links in earlier replies usable after the recommendations change.
+const projectLinks = new Set([...assistantProjects, ...projectCases].map(project => projectPath(project.id)))
 
 function isPublicPath(href: string) {
+  if (projectLinks.has(href)) return true
   if (!/^\/(?!\/)[\w/-]*$/.test(href)) return false
   const path = href.split('#')[0].replace(/\/$/, '')
   return ['', '/posts', '/skills', '/projects'].includes(path) ||
@@ -39,6 +44,11 @@ function references(children: ReactNode, sources: (Source | undefined)[]) {
   })
 }
 
+// Keep the same anchor between pointer down and click as the reply finishes.
+function PublicLink({ href, children }: { href?: string; children?: ReactNode }) {
+  return href && isPublicPath(href) ? <Link to={href}>{children}</Link> : <>{children}</>
+}
+
 const StreamingMarkdown = ({ text, trace, questionId, part, final, evidence }: {
   evidence?: (Source | undefined)[]
   text: string; trace?: ChatTrace; questionId?: string; part?: number; final?: boolean
@@ -49,12 +59,10 @@ const StreamingMarkdown = ({ text, trace, questionId, part, final, evidence }: {
   return <div className="prose chat-markdown">
   <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} skipHtml components={{
     pre: CodeBlock,
-    p: ({ children }) => <p>{evidence && final ? references(children, evidence) : children}</p>,
-    li: ({ children }) => <li>{evidence && final ? references(children, evidence) : children}</li>,
+    p: evidence && final ? ({ children }) => <p>{references(children, evidence)}</p> : 'p',
+    li: evidence && final ? ({ children }) => <li>{references(children, evidence)}</li> : 'li',
     img: ({ alt }) => alt ? <span>{alt}</span> : null,
-    a: ({ href, children }) => !evidence && href && isPublicPath(href)
-      ? <Link to={href}>{children}</Link>
-      : <>{children}</>,
+    a: evidence ? ({ children }) => <>{children}</> : PublicLink,
   }}>{text}</Markdown>
 </div>
 }

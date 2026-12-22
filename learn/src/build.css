@@ -1,0 +1,37 @@
+.route .start { color: #85dcb2; background: #1b342d; }
+.bench { background: var(--panel); border: 1px solid var(--edge); border-radius: 17px; overflow: hidden; }
+.bench .bench-head { padding: 16px 20px 12px; gap: 12px; }
+.bench-head b { display: flex; align-items: center; gap: 12px; font: 600 14px var(--font-code); color: var(--mint); }
+.bench-head b span { font: 600 16px var(--font-body); color: var(--ink); }
+.variant { display: inline-flex; padding: 3px; background: var(--bg); border-radius: 10px; }
+.variant button { min-height: 34px; color: var(--muted); padding: 0 15px; font-size: 14px; border-radius: 8px; }
+.variant button[aria-pressed=true] { color: var(--amber); background: #3b2f23; }
+.instruction { color: #c4cede; font-size: 15px; padding: 0 20px 16px; }
+.bench iframe { display: block; width: 100%; border: none; background: var(--color-code-bg); }
+.no-preview { padding: 16px 20px; color: var(--muted); }
+.bench-bottom { padding: 10px 20px; }
+.storage-note { font-size: 13px; color: var(--dim); margin-top: 10px; }
+.directions { padding: 0; list-style: none; counter-reset: step; margin: 20px 0; }
+.directions li { position: relative; padding-left: 38px; color: #c4cede; line-height: 1.85; }
+.directions li + li { margin-top: 14px; }
+.directions li::before { counter-increment: step; content: counter(step); position: absolute; inset: 3px auto auto 0; width: 24px; border-radius: 7px; background: #223040; color: #b7d4ff; text-align: center; font: 13px/24px var(--font-code); }
+.code-caption { display: flex; align-items: center; gap: 8px; color: var(--mint); font-size: 14px; margin-bottom: 10px; }
+.explain:has(+ .file-view) { margin-bottom: 0; }
+.file-view { margin-bottom: 24px; padding-block: 18px; }
+.file-view pre { margin-top: 16px; max-height: 65vh; }
+.file-view summary { font-size: 14px; }
+.lab-more { border-radius: 13px; background: #1b2230; margin-bottom: 30px; }
+.lab-more[open] { background: var(--bg); }
+.lab-more summary { padding: 16px; color: #bdcff1; font-size: 15px; border-radius: 12px; }
+.lab-more[open] summary { padding-left: 0; }
+.next-goal { color: var(--muted); margin-top: 26px; line-height: 1.85; }
+@container(max-width: 560px) {
+  .bench .bench-head { padding: 15px 13px 10px; }
+  .variant { width: 100%; }
+  .variant button { flex: 1; font-size: 13px; padding-inline: 4px; }
+  .instruction { font-size: 14px; padding: 0 13px 12px; }
+  .bench-bottom { padding: 8px 13px; }
+  .bench-bottom button { font-size: 13px; }
+  .directions li { font-size: 15px; padding-left: 32px; }
+  .bench-head b span { font-size: 15px; }
+}

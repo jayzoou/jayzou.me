@@ -6,47 +6,6 @@ import s from './Festival.module.css'
 
 const clock = (step: number) => (13 + Math.floor(step / 2)) + (step % 2 ? ':30' : ':00')
 const names = (shows: readonly Show[]) => shows.map(show => show.name).join('、') || '一场都不看'
-const notices = [program.filter((_, i) => i % 2 === 0), program.filter((_, i) => i % 2 === 1)]
-
-export function Merge() {
-  const [merged, set] = useState<Show[]>([])
-  const [mistake, warn] = useState('')
-  const lists = notices.map(list => list.filter(show => !merged.includes(show)))
-  const finished = lists.some(list => !list.length)
-  const rest = lists.flat()
-  function copy(index: number) {
-    const chosen = lists[index][0]
-    const other = lists[1 - index][0]
-    if (chosen.start > other.start) {
-      warn(chosen.name + '前面还漏了一场。' + other.name + '在 ' + clock(other.start) + ' 就开演了。')
-      return
-    }
-    set([...merged, chosen])
-    warn('')
-  }
-  return <Lab title="下一行抄哪一场？">
-    <div className={s.piles}>
-      {lists.map((list, n) => <div key={n}>
-        <span>{n ? '今早加场' : '昨晚公布'}</span>
-        {list.map((show, i) => {
-          const label = clock(show.start) + ' ' + show.name
-          return !i && !finished
-            ? <Button key={show.name} onClick={() => copy(n)}>{label}</Button>
-            : <span key={show.name}>{label}</span>
-        })}
-        {!list.length && <span>抄完了</span>}
-      </div>)}
-    </div>
-    <div className={s.result} role="status">
-      <b>节目单</b>&emsp;{merged.length ? names([...merged, ...(finished ? rest : [])]) : '等你填第一行'}
-      <div>{mistake || (finished ? '一边抄完，剩下的' + names(rest) + '直接接在末尾。' : '点两列中开场更早的第一行。')}</div>
-    </div>
-    <div className={s.controls}>
-      <Button disabled={!merged.length} onClick={() => { set(merged.slice(0, -1)); warn('') }}>退一步</Button>
-      <Button disabled={!merged.length && !mistake} onClick={() => { set([]); warn('') }}>重排</Button>
-    </div>
-  </Lab>
-}
 
 const original = [program[0], program[4], program[5]]
 

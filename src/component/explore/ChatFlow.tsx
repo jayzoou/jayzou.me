@@ -1,7 +1,6 @@
 import ViewSwitch from './ViewSwitch'
 import { askPath } from '../../lib/pageRoutes'
-import { ArrowUpRight } from 'lucide-react'
-import { ReplyJourney, ReplyLessons, TextRace, type ReplySource } from './ReplyJourney'
+import { BackToPrompts, ReplyJourney, ReplyLessons, ReplyPrompts, TextRace, type ReplySource } from './ReplyJourney'
 import ui from './ReplyJourney.module.css'
 import { streamLimit, streamParts as sample, type SharedChat, type Shared } from '../../lib/explore/share'
 import ShareLink from './ShareLink'
@@ -127,7 +126,7 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
   const span = Math.max(1, delta[delta.length - 1] - delta[0])
   return <>
     {recorded ? <div className={ui.record}>
-      <div><small>公开实录 · 站内直达</small><button type="button" onClick={() => record(false)}>换我来问 →</button></div>
+      <div><small>公开实录 · 站内直达</small><BackToPrompts onClick={() => record(false)} /></div>
       <strong>{publicQuestion}</strong>
     </div> : <div className={styles.row}>
       <strong>{replay ? '本轮回放' : '本页第 ' + trace.turn + ' 次请求'}</strong>
@@ -296,15 +295,8 @@ function Current({ home, onFocus, ...observe }: Observe & { onFocus: () => void;
     input?.scrollIntoView({ block: 'center' })
   }
   if (!trace) return <section className={ui.start}>
-    <h2>从一句提问开始</h2>
-    <p>选一句填入提问框，点发送。看看阿橘查了什么，文字又是怎样出现在气泡里的。</p>
-    {[
-      ['站内直达 · 无需模型', '有哪些关于闭包的文章？'],
-      ['模型讲解 · 可能消耗额度', '讲讲闭包，推荐相关文章'],
-    ].map(([hint, question]) => <button key={question} className={ui.pick} type="button" onClick={() => focus(question)}>
-      <span><small>{hint}</small>{question}</span><ArrowUpRight size={17} aria-hidden/>
-    </button>)}
-    <button className={styles.primary} type="button" onClick={() => record(true)}>先看一次站内实录 <span>无需发送 →</span></button>
+    <ReplyPrompts suggest={focus} />
+    <button className={styles.primary} type="button" onClick={() => record(true)}>看实录 · 查找 RAG 文章 <span>无需发送 →</span></button>
     <button type="button" onClick={() => focus()}>去提问框 →</button>
     <p>只观察本页最近一次请求。回放临时读取当前回复，刷新或离开助手页即清空观测记录。</p>
   </section>
@@ -315,9 +307,10 @@ function Current({ home, onFocus, ...observe }: Observe & { onFocus: () => void;
 export default function ChatFlow({ home, onFocus, seed, lab, folded }: {
   lab?: InitialLab; seed?: SharedChat; home: Home; onFocus: () => void; folded: boolean
 }) {
-  const [view, select] = useState<View>(seed || lab ? '实验' : '观察')
   const { hash } = useLocation()
-  const [recorded, record] = useState(hash === '#explore=reply-demo')
+  const demo = hash === '#explore=reply-demo'
+  const [view, select] = useState<View>(seed || lab ? '实验' : demo ? '回放' : '观察')
+  const [recorded, record] = useState(demo)
   const [file, setFile] = useState<ReplySource>()
   const [autoplay, setAutoplay] = useState(false)
   const content = useRef<HTMLDivElement>(null)

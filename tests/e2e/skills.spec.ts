@@ -6,10 +6,8 @@ test('assistant skill lights follow the themed curves, pause between laps, and r
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/ask/')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
-  if (isMobile) {
-    await expect(preview).toBeHidden()
-    await page.getByRole('button', { name: '展开技能图谱' }).click()
-  }
+  await expect(preview).toBeHidden()
+  await page.getByRole('button', { name: '展开技能图谱' }).click()
   const lights = preview.locator('svg path[data-direction]')
   await expect(lights).toHaveCount(4)
 
@@ -111,7 +109,7 @@ test('assistant skill lights follow the themed curves, pause between laps, and r
   await expect(preview.locator('svg path:not([data-direction])')).toHaveCount(4)
 })
 
-test('the assistant opens the selected skill direction and the series link returns to the selection', async ({ page, isMobile }) => {
+test('the assistant opens the selected skill direction and the series link returns to the selection', async ({ page }) => {
   const manifest: Record<string, { file: string }> = JSON.parse(readFileSync('dist/.vite/pages.json', 'utf8'))
   const graphChunk = `/${manifest['pages/skills/Index.mdx'].file}`
   const requests: string[] = []
@@ -119,6 +117,8 @@ test('the assistant opens the selected skill direction and the series link retur
   await page.goto('/ask/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const preview = page.getByRole('navigation', { name: '技能图谱预览' })
+  await expect(preview).toBeHidden()
+  await page.getByRole('button', { name: '展开技能图谱' }).click()
   await expect(preview).toBeInViewport()
   await expect(preview.locator('svg[aria-hidden="true"] path:not([data-direction])')).toHaveCount(4)
   await expect(page.getByRole('textbox', { name: '向 Jay 的助手提问' })).toBeInViewport()
@@ -135,13 +135,13 @@ test('the assistant opens the selected skill direction and the series link retur
   await expect(page).toHaveURL(/\/skills\/\?skill=frontend$/)
   await expect(page).toHaveTitle('技能图谱 · Jay Zou')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/skills/')
-  if (isMobile) await page.getByRole('button', { name: '图谱', exact: true }).click()
+  await page.getByRole('button', { name: '图谱', exact: true }).click()
   const stage = page.getByRole('region', { name: '技能图谱画布' })
   await expect(stage.getByRole('button', { name: '前端', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(stage.getByRole('button', { name: '后端', exact: true })).toHaveAttribute('aria-expanded', 'false')
   expect(requests).toContain(graphChunk)
   await stage.getByRole('button', { name: 'Vue', exact: true }).click()
-  await expect(page).toHaveURL(isMobile ? /\?skill=vue&view=graph$/ : /\?skill=vue$/)
+  await expect(page).toHaveURL(/\?skill=vue&view=graph$/)
   const series = page.getByRole('link', { name: /回放购物车的一次点击/ })
   await series.click()
   await expect(page.getByRole('heading', { name: 'Vue 是怎么更新页面的？', level: 1, exact: true })).toBeVisible()
@@ -158,9 +158,9 @@ test('the assistant opens the selected skill direction and the series link retur
   await expect(page.getByRole('link', { name: '查看技能图谱 →' })).toHaveAttribute('href', '/skills/')
 })
 
-test('the skill overview opens each direction down to its topics', async ({ page, isMobile }) => {
+test('the skill overview opens each direction down to its topics', async ({ page }) => {
   await page.goto('/skills/')
-  if (isMobile) await page.getByRole('button', { name: '图谱', exact: true }).click()
+  await page.getByRole('button', { name: '图谱', exact: true }).click()
   const stage = page.getByRole('region', { name: '技能图谱画布' })
   for (const direction of ['前端', '后端', 'AI', '算法']) {
     await expect(stage.getByRole('button', { name: direction, exact: true })).toHaveAttribute('aria-expanded', 'false')
@@ -171,18 +171,18 @@ test('the skill overview opens each direction down to its topics', async ({ page
 
   const ai = stage.getByRole('button', { name: 'AI', exact: true })
   await ai.click()
-  await expect(page).toHaveURL(isMobile ? '/skills/?skill=ai&view=graph' : '/skills/?skill=ai')
+  await expect(page).toHaveURL('/skills/?skill=ai&view=graph')
   await expect(stage.getByRole('button', { name: 'React', exact: true })).toHaveCount(0)
   await expect(stage.getByRole('button', { name: 'RAG', exact: true })).toBeVisible()
   await ai.click()
-  await expect(page).toHaveURL(isMobile ? '/skills/?view=graph' : '/skills/')
+  await expect(page).toHaveURL('/skills/?view=graph')
   await expect(stage.getByRole('button', { name: 'React', exact: true })).toBeVisible()
 })
 
 test('the complete graph supports moving, zooming, and a readable list', async ({ page, context, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/skills/?skill=algorithm')
-  if (isMobile) await page.getByRole('button', { name: '图谱', exact: true }).click()
+  await page.getByRole('button', { name: '图谱', exact: true }).click()
   const stage = page.getByRole('region', { name: '技能图谱画布' })
   const center = stage.getByText('Jay Zou', { exact: true })
   const zoom = page.getByRole('button', { name: '放大图谱' })
@@ -230,21 +230,21 @@ test('the complete graph supports moving, zooming, and a readable list', async (
 
   await page.getByRole('button', { name: '列表', exact: true }).click()
   await expect(stage).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /六场演出里的四种算法思路/ })).toHaveAttribute('href', '/posts/algorithm/#series-algorithm-ideas')
+  await expect(page.getByRole('link', { name: /六场演出怎么选/ })).toHaveAttribute('href', '/posts/algorithm/')
   await expect(page.getByRole('link', { name: /圈出 100 到 200 元/ })).toHaveAttribute('href', '/posts/algorithm/binary_search/#heading-4')
 })
 
 test('switching views keeps the chosen skill and its reading link within reach', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/skills/')
-  if (isMobile) await page.getByRole('button', { name: '图谱', exact: true }).click()
+  await page.getByRole('button', { name: '图谱', exact: true }).click()
   const stage = page.getByRole('region', { name: '技能图谱画布' })
   const topic = stage.getByRole('button', { name: '二分查找', exact: true })
   if (isMobile) await topic.tap()
   else await topic.click()
   const detail = page.getByRole('complementary', { name: '技能详情' })
   await expect(detail.getByRole('link', { name: /圈出 100 到 200 元/ })).toBeInViewport({ ratio: 1 })
-  await expect(page).toHaveURL(isMobile ? '/skills/?skill=binary-search&view=graph' : '/skills/?skill=binary-search')
+  await expect(page).toHaveURL('/skills/?skill=binary-search&view=graph')
   const views = page.getByRole('group', { name: '浏览方式' })
   await views.getByRole('button', { name: '列表' }).click()
   const item = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '二分查找' }) })
@@ -256,7 +256,7 @@ test('switching views keeps the chosen skill and its reading link within reach',
   await expect(topic).toHaveAttribute('aria-pressed', 'true')
   await expect(topic).toBeInViewport({ ratio: 1 })
   await detail.getByRole('button', { name: '返回总览' }).click()
-  await expect(page).toHaveURL(isMobile ? '/skills/?view=graph' : '/skills/')
+  await expect(page).toHaveURL('/skills/?view=graph')
   await expect(stage).toBeFocused()
   await expect(stage.getByRole('button', { name: 'React' })).toBeVisible()
 })
@@ -264,7 +264,7 @@ test('switching views keeps the chosen skill and its reading link within reach',
 test('the overview leaves controls accessible when exploring a branch or panning on touch', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/skills/')
-  if (isMobile) await page.getByRole('button', { name: '图谱', exact: true }).click()
+  await page.getByRole('button', { name: '图谱', exact: true }).click()
   const stage = page.getByRole('region', { name: '技能图谱画布' })
   if (isMobile) {
     const gestures = page.getByRole('button', { name: '触屏手势' })
@@ -294,10 +294,9 @@ test('速览直达技能，手机首屏能看到主操作，系列内翻篇保�
   const directions = page.getByRole('group', { name: '切换方向' })
   await directions.getByRole('button', { name: /算法/ }).click()
   await expect(detail.getByRole('heading')).toHaveText('算法设计')
-  await detail.getByRole('link', { name: '贪心' }).click()
-  await expect(page).toHaveURL(/\/algorithm\/greedy\/$/)
-  await page.getByRole('link', { name: /第 3 篇/ }).click()
-  await expect(page).toHaveURL(/\/algorithm\/backtracking\/$/)
+  await detail.getByRole('link', { name: '六场演出怎么选？' }).click()
+  await expect(page).toHaveURL(/\/algorithm\/$/)
+  await expect(page.getByRole('region', { name: '沿着一种选法试下去' })).toBeVisible()
   await page.getByRole('link', { name: '← 返回技能图谱' }).first().click()
   await expect(detail.getByRole('heading')).toHaveText('算法设计')
   await expect(page.getByRole('button', { name: '速览' })).toHaveAttribute('aria-pressed', 'true')
@@ -334,7 +333,7 @@ test('列表返回恢复实际打开的技能、焦点和分享链接', async ({
   await expect(list.locator('li[aria-current] h3')).toHaveText('Vue')
   await page.getByRole('group', { name: '切换方向' }).getByRole('button', { name: /算法/ }).click()
   await expect(list.getByRole('heading', { name: /算法.*4 项/ })).toBeInViewport({ ratio: 1 })
-  await expect(list.getByRole('link', { name: '贪心' })).toBeInViewport({ ratio: 1 })
+  await expect(list.getByRole('link', { name: '六场演出怎么选？' })).toBeInViewport({ ratio: 1 })
 })
 
 test('总览不因选择而重排，项目和幕后可返回原入口', async ({ page }) => {
@@ -367,4 +366,34 @@ test('总览不因选择而重排，项目和幕后可返回原入口', async ({
   await page.goBack()
   await expect(project).toBeFocused()
   await expect(project).toBeInViewport()
+})
+
+test('技能先试 Agent 步数限制，再顺着验收问题看 AI 协作', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/skills/')
+  const detail = page.getByRole('complementary', { name: '技能详情' })
+  await expect(page.getByRole('button', { name: '速览' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(detail.getByRole('heading', { name: 'Agent / MCP' })).toBeVisible()
+  const steps = detail.getByRole('link', { name: /步数上限/ })
+  await expect(steps).toBeInViewport({ ratio: 1 })
+  await steps.click()
+  await expect(page).toHaveURL('/posts/ai/agent-loop-guardrails-mcp/#lab-guard')
+  await expect(page.getByText('把模型上限从 2 步调到 3 步，任务能完成吗？')).toBeInViewport()
+  const lab = page.getByRole('region', { name: '本地实验' })
+  const limit = lab.getByLabel('模型上限')
+  await expect(limit).toBeInViewport({ ratio: 1 })
+  await expect(limit).toHaveValue('2')
+  await expect(lab).toContainText('max_steps')
+  await limit.selectOption('3')
+  await expect(lab).toContainText('completed')
+  await page.goBack()
+  await expect(steps).toBeInViewport({ ratio: 1 })
+  await detail.getByRole('button', { name: /怎样验收/ }).click()
+  await expect(detail.getByRole('heading', { name: 'AI 协作' })).toBeVisible()
+  await expect(detail).toContainText('从 35% 改成 70%')
+  const experiment = detail.getByRole('link', { name: /对照 Codex 的判断/ })
+  await expect(experiment).toBeInViewport({ ratio: 1 })
+  await expect(experiment).toHaveAttribute('href', '/posts/ai/codex-independent-judgment/')
+  await expect(detail.getByRole('link', { name: /复查话题空间多出的 2 px/ })).toHaveAttribute('href', '/projects/#project-ai-frontend-workflow')
+  await expect(detail.getByRole('link', { name: 'Codex', exact: true })).toHaveAttribute('href', '/uses/?tool=codex')
 })

@@ -3,9 +3,15 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
+import { importBoundaries } from './scripts/import-boundaries.mjs'
 
 export default tseslint.config(
   { ignores: ['dist', 'build', 'playwright-report', 'test-results'] },
+  {
+    files: ['**/*.{ts,tsx}', 'scripts/**/*.mjs'],
+    plugins: { project: { rules: { 'import-boundaries': importBoundaries } } },
+    rules: { 'project/import-boundaries': 'error' },
+  },
   {
     files: ['scripts/**/*.mjs'],
     ...js.configs.recommended,

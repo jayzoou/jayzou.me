@@ -1,10 +1,11 @@
 import { ArrowLeft, ArrowUpToLine, X } from 'lucide-react'
+import changes from 'virtual:recent-articles'
 import { articleHeadingsContext } from '../articleHeadingsContext'
 import Button from '../ui/Button'
-import { ExploreEntry } from '../../lib/explore/entry'
 import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
 import { useHydrated } from '../../lib/useHydrated'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { getArticleEntry, siteMetadata } from '../../content/catalog'
 import TableOfContents from '../TableOfContents'
 import type { Insight } from '../../../shared/ai/contracts'
 
@@ -19,9 +20,15 @@ function BackToTop() {
   }}><ArrowUpToLine size={18} aria-hidden /></button>
 }
 
+const articleDate = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+})
+
 const ArticleAssistant = () => {
   const { pathname, state } = useLocation()
-  const inspect = useContext(ExploreEntry)
+  const entry = getArticleEntry(pathname)
+  const category = entry?.category
+  const change = changes.find(item => item.path === entry?.article.path)
   const panelId = useId()
   const actions = useRef<HTMLDivElement>(null)
   const firstStep = useRef<number | undefined>(undefined)
@@ -59,7 +66,8 @@ const ArticleAssistant = () => {
     const element = actions.current
     if (!element) return
     const observer = new IntersectionObserver(([entry]) => {
-      setStuck(entry.boundingClientRect.top <= 0 && entry.intersectionRatio < 1)
+      // During the page transition the toolbar can cross the inset by a fraction of a pixel.
+      setStuck(entry.boundingClientRect.top < (entry.rootBounds?.top ?? 1) && entry.intersectionRatio < 1)
     }, { threshold: [0, 1], rootMargin: '-1px 0px 0px 0px' })
     observer.observe(element)
     return () => observer.disconnect()
@@ -83,7 +91,14 @@ const ArticleAssistant = () => {
         <TableOfContents compact />
         <Button ref={trigger} className="article-action" aria-expanded={open} aria-controls={panelId}
           onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</Button>
-        <Button id="explore=highlight" className="article-action" onClick={event => inspect(event.currentTarget, 'article')}>拆解本文</Button>
+        {category && category.section !== 'work' && <div className="article-byline" data-knowledge-exclude="">
+          <Link to="/" rel="author"><span className="sr-only">作者 </span>{siteMetadata.name}</Link>
+          <span> · {category.label}</span>
+          {change && <time dateTime={new Date(change.at).toISOString()}
+            title={change.added ? '正文首次提交（北京时间）' : '正文最近更新（北京时间）'}>
+            <span>{change.added ? '初版' : '更新'} </span>{articleDate.format(change.at).replace(/\//g, '.')}
+          </time>}
+        </div>}
         <BackToTop />
       </>}
     </div>

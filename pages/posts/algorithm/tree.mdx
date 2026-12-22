@@ -1,11 +1,12 @@
 import { Heading2 } from '../../../src/component/HeadingAnchor'
-import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { Takeaway } from '../../../src/component/posts/algorithm/Lesson'
 import TreeWalk, { WalkCompare, Nearest, ReadDiagram } from '../../../src/component/posts/algorithm/TreeWalk'
 import ArticleDiagram from '../../../src/component/ArticleDiagram'
 
 # 同一棵树，两种遍历顺序
 
-<LabPage>
+<Reading>
 
 <Heading2 id="heading-1" className="al-first">第三个，读谁？</Heading2>
 
@@ -56,7 +57,7 @@ function bfs(root, visit) {
 
 回到示例网页。要先读完页头，就选 **logo**。从 header 进去，把 logo、nav 都读完，再回到 page 读 main。这种顺着一条路走到底、走完再回来的办法叫**深度优先遍历**，也叫 DFS。
 
-像[统计部门人数](/posts/algorithm/recursion/)一样，每个节点都能把同一件事交给孩子。page 是根，logo、nav、article 这些没有孩子的节点叫叶子。把每个节点都访问一遍，就是遍历。
+每个节点都能把同一件事交给孩子。page 是根，logo、nav、article 这些没有孩子的节点叫叶子。把每个节点都访问一遍，就是遍历。
 
 ```js
 function walk(node, visit) {
@@ -102,6 +103,6 @@ function walk(node, visit) {
 
 要列出最近一层的**所有**错误，就得读完这一层。假设 header 也报错，读到它就停会漏掉旁边的 main。继续检查同层剩下的节点，轮到下一层之前停下，就不必再查 logo 了。
 
-<Takeaway items={[['先读分支','深度优先。读到 header，接着读它里面的 logo。'],['先读同层','广度优先。读到 header，接着读旁边的 main。']]} next="tree_binary" />
+<Takeaway items={[['先读分支','深度优先。读到 header，接着读它里面的 logo。'],['先读同层','广度优先。读到 header，接着读旁边的 main。']]} />
 
-</LabPage>
+</Reading>

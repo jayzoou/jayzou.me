@@ -6,8 +6,10 @@ test('static styles keep the welcome area and reading column in place as scripts
   for (const [path, selector] of [
     ['/', '#featured-title'],
     ['/posts/', 'main h1'],
-    ['/ask/', '#home-graph'],
+    ['/posts/?view=list', '.index-directory li:first-child .article-row'],
+    ['/ask/', '#chat-input'],
     ['/projects/', 'main h1'],
+    ['/skills/', 'aside[aria-label="技能详情"] a[href="/posts/ai/agent-loop-guardrails-mcp/#lab-guard"]'],
     ['/posts/algorithm/', 'main h1'],
     ['/posts/frontend/react-for-vue/', 'main h1'],
     ['/posts/ai/rag-knowledge-base/', 'main h1'],
@@ -76,8 +78,32 @@ test('navigation stays on one line and touch controls are reachable on a narrow 
   }
 })
 
+test('手机放大文字时保留导航触控面积和完整的项目入口', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/projects/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const nav = page.getByRole('navigation', { name: '主导航' })
+  for (const size of ['125%', '150%']) {
+    await page.evaluate(value => { document.documentElement.style.fontSize = value }, size)
+    const targets = await nav.locator('.site-nav-links > a, summary').evaluateAll(elements => elements.map(item => {
+      const { top, right, width, height } = item.getBoundingClientRect()
+      return { top, right, width, height }
+    }))
+    expect(targets).toHaveLength(5)
+    if (size === '125%') expect(new Set(targets.map(target => target.top)).size).toBe(1)
+    for (const { right, width, height } of targets) {
+      expect(right).toBeLessThanOrEqual(320)
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
+    }
+    await nav.getByText('更多', { exact: true }).click()
+    await expect(nav.getByRole('button', { name: '本站幕后' })).toBeInViewport({ ratio: 1 })
+    await nav.getByText('更多', { exact: true }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
+})
+
 test('clearing a filter restores results and keeps the search field ready', async ({ page }) => {
-  for (const path of ['/posts/frontend/', '/posts/algorithm/?branch=order']) {
+  for (const path of ['/posts/frontend/', '/posts/ai-basics/']) {
     await page.goto(path)
     await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
     const input = page.getByRole('searchbox')
@@ -107,7 +133,7 @@ test('keyboard readers can skip the header and reach every category without side
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: '技术文章' })).toBeFocused()
   const categories = page.getByRole('navigation', { name: '文章分类' }).getByRole('link')
-  await expect(categories).toHaveCount(7)
+  await expect(categories).toHaveCount(3)
   for (const link of await categories.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
@@ -130,10 +156,9 @@ test('only published articles need the reader, and formula styles follow math ac
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   expect(resources).not.toContain(reader)
   expect(resources.some(url => /\/katex-.*\.css$/.test(url))).toBe(false)
-  await page.getByRole('link', { name: /^全部 \d+ 篇/ }).click()
-  await page.getByRole('searchbox').fill('Map 与 Set')
-  await page.getByRole('link', { name: /^Map 与 Set/ }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Map')
+  await page.locator('header').getByRole('link', { name: '项目', exact: true }).click()
+  await page.getByRole('link', { name: '遍历 DOM' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('同一棵树')
   await expect(page.locator('main .katex-mathml').first()).toHaveCSS('position', 'absolute')
   expect(resources.filter(url => url === reader)).toHaveLength(1)
   expect(resources.filter(url => /\/katex-.*\.css$/.test(url))).toHaveLength(1)
@@ -158,7 +183,7 @@ test('switching to wide navigation dismisses the mobile menu until explicitly re
   await expect(menu.getByRole('link', { name: 'GitHub' })).toBeHidden()
   await trigger.press('Enter')
   await page.keyboard.press('Tab')
-  await expect(menu.getByRole('button', { name: '拆开看看' })).toBeFocused()
+  await expect(menu.getByRole('button', { name: '本站幕后' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   await expect(menu).toHaveJSProperty('open', false)
@@ -167,12 +192,30 @@ test('switching to wide navigation dismisses the mobile menu until explicitly re
 test.describe('static reading', () => {
   test.use({ javaScriptEnabled: false })
   test('an article and its reading styles are available without JavaScript', async ({ page }) => {
-    const response = await page.goto('/posts/algorithm/hash/')
+    const response = await page.goto('/posts/algorithm/tree/')
     expect(response?.status()).toBe(200)
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
-    await expect(page.locator('main h1')).toContainText('Map')
+    await expect(page.locator('main h1')).toContainText('同一棵树')
     await expect(page.locator('main .katex-mathml').first()).toHaveCSS('position', 'absolute')
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/posts/algorithm/hash/')
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/posts/algorithm/tree/')
     await expect(page.locator('#root')).not.toHaveAttribute('data-hydrated', 'true')
   })
+})
+
+test('四个栏目标题起点和字号一致，文章切换视图时保持位置', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  const measure = () => page.locator('main h1').first().evaluate(element => {
+    const { x, y } = element.getBoundingClientRect()
+    return [Math.round(x), Math.round(y), getComputedStyle(element).fontSize]
+  })
+  await page.goto('/posts/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const expected = await measure()
+  await page.getByRole('button', { name: /^全部 \d+ 篇$/ }).click()
+  expect(await measure()).toEqual(expected)
+  for (const path of ['/projects/', '/skills/', '/uses/']) {
+    await page.goto(path)
+    await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+    expect(await measure()).toEqual(expected)
+  }
 })

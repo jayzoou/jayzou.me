@@ -1,9 +1,9 @@
 {
   "name": "Jay Zou",
-  "intro": "Jay 写前端、算法和 AI，也把难懂的概念做成可以动手试的实验。",
-  "skills": [],
+  "intro": "Jay 做 AI 应用，也开发前端工具。他喜欢换个条件验证自己的判断。比如给阿橘做文章检索时，他把同一个问题换了个语序，发现两次都找对了原文，却有一次多调了模型。",
+  "skills": ["AI 应用开发、检索增强生成与工具调用", "前端交互、静态站点生成与性能验证"],
   "experience": [],
   "education": [],
-  "projects": [],
+  "projects": ["本站与阿橘，用站内检索找原文，需要讲解时再交给模型。", "面试教练，处理流式对话、面试题和会话保存。", "SidePages，从 MDX 原稿生成静态页面。"],
   "links": [{ "label": "GitHub", "url": "https://github.com/jayzoou" }]
 }

@@ -121,7 +121,7 @@ test('the article remains usable after exploring a feature without a mounted ins
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })
 
-test('opening the inspector during a reply keeps the real stop button accessible', async ({ page, isMobile }) => {
+test('opening the inspector during a reply keeps the real stop button accessible', async ({ page }) => {
   let finish = () => {}
   const gate = new Promise<void>(resolve => { finish = resolve })
   await page.route('**/api/chat', async route => {
@@ -134,8 +134,7 @@ test('opening the inspector during a reply keeps the real stop button accessible
   const stop = page.getByRole('button', { name: '停止生成' })
   try {
     await expect(stop).toBeVisible()
-    if (isMobile) await page.locator('header summary').click()
-    await page.getByRole('button', { name: '拆开看看', exact: true }).click()
+    await openExplorer(page)
     await panelOf(page).getByRole('button', { name: /交互小猫/ }).click()
     await expect(stop).toBeInViewport()
     await stop.click()

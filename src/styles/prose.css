@@ -165,10 +165,22 @@
 .series-end a span { flex: none; color: var(--color-muted); }
 .series-end a span:last-child { margin-left: auto; }
 .series-end a:is(:hover, :focus-visible) { color: var(--color-brand); }
-.article-back { display: inline-flex; align-items: center; min-height: var(--control-height); }
+.article-discovery { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-xs); }
+.article-back { display: inline-flex; align-items: center; min-height: var(--control-height); text-wrap: balance; }
 .article-back:is(:hover, :focus-visible) { color: var(--color-brand); }
 .article-neighbors span, .article-back { font-size: var(--text-control); }
 .article-neighbors strong { color: var(--color-bright); font-size: var(--text-body); line-height: 1.5; text-wrap: pretty; }
+.article-neighbors[data-independent] a {
+  display: flex;
+  align-items: baseline;
+  min-height: var(--control-height);
+  padding: var(--space-xs) 0;
+  background: transparent;
+  text-align: start;
+}
+.article-neighbors[data-independent] span { flex: none; color: var(--color-muted); }
+.article-neighbors[data-independent] strong { font-weight: 500; text-wrap: balance; }
+.article-neighbors[data-independent] a:is(:hover, :focus-visible) strong { color: var(--color-brand); }
 @media (max-width: 640px) {
   .prose :is(th, td) { padding: var(--space-xs) .6rem; }
   .page-content.prose > p { margin-block: var(--space-md); }

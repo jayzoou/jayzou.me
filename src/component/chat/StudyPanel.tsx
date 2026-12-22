@@ -6,7 +6,7 @@ import styles from './StudyCard.module.css'
 import type { SourceReference } from '../../../shared/ai/contracts'
 import type { Study } from '../../../shared/ai/study'
 import { guidePresets } from '../../../shared/explore/guide'
-import { categories } from '../../content/catalog'
+import { readingGroups } from '../../content/catalog'
 import { sidePages } from '../../content/projects'
 import { type Step, samePlan, stepsFor, published } from '../../lib/ai/learning'
 import { type useReadingIndex } from '../../lib/ai/readingIndex'
@@ -159,12 +159,17 @@ export default function StudyPanel({ plan: initial, study, index, close }: Props
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close()
     }}>
     <header><h2>学习路线</h2><button type="button" onClick={close} aria-label="关闭" title="关闭学习路线"><X size={20} aria-hidden /></button></header>
-    <small>本站文章 · 本地规划，不调用模型</small>
+    <small>文章和交互作品 · 本地规划，不调用模型</small>
     <label>想学什么
       <select value={plan.target} onChange={e => adjust({ target: e.target.value, topic: undefined, omit: [] })}>
-        {categories.map(group => <optgroup key={group.id} label={group.label}>
-          {chapterSets.find(set => set.path === group.path)?.chapters.map(ch => <option key={ch.slug} value={group.path + '/' + ch.slug}>{ch.title}</option>)}
-          {group.articles.filter(a => a.status === 'published').map(a => <option key={a.path} value={a.path}>{a.title}</option>)}
+        {readingGroups.map(group => <optgroup key={group.id} label={group.section === 'work' ? '作品 · ' + group.label : group.label}>
+          {group.articles.filter(a => a.status === 'published').flatMap(article => {
+            const chapters = chapterSets.find(set => set.path === article.path)?.chapters ?? []
+            return [
+              ...chapters.map(ch => <option key={article.path + ch.slug} value={article.path + '/' + ch.slug}>{ch.title}</option>),
+              <option key={article.path} value={article.path}>{article.title}</option>,
+            ]
+          })}
         </optgroup>)}
       </select>
     </label>

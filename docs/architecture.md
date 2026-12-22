@@ -1,5 +1,29 @@
 # 架构与维护入口
 
+## 博客与学习站
+
+博客仍在仓库根目录。[`learn/`](../learn/README.md) 是私有 npm 工作区，有独立的入口、路由、内容、Vite 配置、预渲染和 Playwright 测试。两站各自在 `package.json` 声明依赖，根目录统一安装并锁定版本。两份应用的 TypeScript 配置继承 [tsconfig.base.json](../tsconfig.base.json)，各自选择检查范围。博客的文章目录、导航、阿橘知识库和 API 不读取课程数据。
+
+| 要改的内容 | 维护位置 |
+| --- | --- |
+| 课程顺序、概念关联、练习进度或示例下载 | `learn/src/`，从 [course.ts](../learn/src/course.ts) 开始 |
+| 博客文章结构、文章专属节点和技术讲解 | `pages/`、`src/content/catalog.ts` 和 `src/component/posts/` |
+| 实验数据与模拟逻辑 | `shared/ai/` 的 `ragLab`、`streamLab`、`sdkLab` 及对应状态模块 |
+| 切换、时间线、数据面板、检索与引用核对 | [shared/experiments](../shared/experiments/)，状态和样式由调用方按需传入 |
+| 颜色、字体等基础变量与图标 | [shared/brand](../shared/brand/)，博客的 `public/favicon.svg` 用相对符号链接保留原地址 |
+
+只在两站实际复用时提取组件。博客保留 [LabControls](../src/component/panorama/LabControls.tsx) 的原导出路径。[博客的 RAG 实验](../src/component/posts/ai/rag/Experiment.tsx) 负责文章节点和步骤映射，学习站直接使用共享实验。两站独立管理页面样式和交互进度。[ESLint 规则](../scripts/import-boundaries.mjs)检查导入、转导出和字面量动态导入，阻止应用互相引用和共享实验依赖站点实现。
+
+### 各自检查与构建
+
+| 变更 | 本地检查 | 推送到 main 或提交 PR |
+| --- | --- | --- |
+| 仅 `learn/**` 或学习站工作流 | `npm run check:learn` | [学习站检查](../.github/workflows/learn.yml) |
+| 仅博客、API、文章或博客专用工具 | `npm run check` | [博客检查](../.github/workflows/check.yml) |
+| 共用的三个目录、依赖锁、运行环境、公共检查配置或同时改两站 | `npm run check:all` | 两套检查各自运行 |
+
+两套工作流也能分别手动触发。学习站 CI 只检出学习站、所需的共享目录、脚本和根文件。它生成 `build/learn/` 和预渲染中间文件 `build/learn-render/`，失败诊断在 `build/learn-tests/`，不发布站点。博客独立生成 `dist/` 和 `build/api/`，API 的锁文件由根锁裁剪，排除本地工作区。
+
 ## 内容只有一份目录
 
 `src/content/catalog.ts` 是分类、系列、文章标题/摘要、显示顺序和发布状态的唯一来源。分类列表、栏目导航、文章页目录判断、静态 HTML 的 title/description/canonical、客户端导航后的页面信息，以及内容校验都读取它。正文仍在 `pages/`，文件路径仍决定 URL。
@@ -11,14 +35,14 @@
 新增文章只需添加 MDX 和相应分类的目录项。例如：
 
 ```ts
-{ path: '/posts/algorithm/new-topic', title: '新主题', description: '文章摘要', status: 'published' }
+{ path: '/posts/ai/new-topic', title: '新主题', description: '文章摘要', topics: { agent: 3, tools: 2 }, status: 'published' }
 ```
 
 新增分类时，在目录中填写分类名称 `label`、简介 `description` 和文章列表，并创建 `Index.mdx`：导入通用 `CategoryPage`，传入该分类的 `id`。一级栏目和二级分类读取目录，公开列表按目录顺序展示已发布文章。`navigation: false` 的分类不会出现在分类导航中。如果栏目只有一篇独立教程，允许唯一的已发布文章与分类共用路径，直接将正文写入该目录的 `Index.mdx`。导航可直接指向教程，同分类只允许另有 reserved 历史空白页。
 
-系列定义放在 `seriesCatalog`，包含标题、简介和状态（`completed` 或 `ongoing`）。可选的 `featured` 控制首页推荐，`followUp` 指定末篇推荐的另一个系列。文章通过 `series: { id: 'how-ai-works', topic: '预测' }` 指定系列和导航短标题。省略 `series` 即为独立文章。一个分类可以有多个系列，篇序、总数和相邻篇只依据同系列已发布文章在目录中的顺序计算。
+系列定义放在 `seriesCatalog`，包含标题、简介和状态（`completed` 或 `ongoing`）。可选的 `featured` 控制首页推荐，`followUp` 指定末篇推荐的另一个系列。文章通过 `series: { id: 'how-ai-works', topic: '训练' }` 指定系列和导航短标题。省略 `series` 即为独立文章。一个分类可以有多个系列，篇序、总数和相邻篇只依据同系列已发布文章在目录中的顺序计算。
 
-分类与文章 URL 分开维护。比如 `ai-basics` 的目录在 `/posts/ai-basics/`，正文仍用原来的 `/posts/ai/…` 地址。调整分类时移动目录项，保留文章路径和 MDX 文件。[文首导航](../src/component/ArticleSeries.tsx)和[页尾翻篇](../src/component/ArticlePagination.tsx)由文章布局挂载，不用在 MDX 手写目录。系列末篇分开列出同类独立文章和后续系列，独立文章之间的翻页保留原有的算法分支规则。
+分类与文章 URL 分开维护。比如 `ai-basics` 的目录在 `/posts/ai-basics/`，正文仍用原来的 `/posts/ai/…` 地址。调整分类时移动目录项，保留文章路径和 MDX 文件。[文首导航](../src/component/ArticleSeries.tsx)和[页尾翻篇](../src/component/ArticlePagination.tsx)由文章布局挂载，不用在 MDX 手写目录。系列末篇分开列出同类独立文章和后续系列，独立文章之间按同分类中的顺序翻页。
 
 `check:content` 会检查系列定义与短标题缺失、同系列散落在多个分类、元数据遗漏、状态/源文件矛盾、重复路径、分类首页缺失及静态 head 与目录不一致。`scripts/content-policy.mjs` 只是目录中 reserved 项的兼容导出，不单独维护例外。
 
@@ -39,9 +63,9 @@
 
 ### 首页最近动态与独立时间线
 
-[首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskCat](../src/component/DeskCat.tsx)、`CatFace` 和 `lookAt`。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
+[首页工作台](../src/component/HomeActivity.tsx) 与 [动态时间线](../src/component/ActivityTimeline.tsx) 共享 [DeskStatus](../src/component/DeskStatus.tsx)、[DeskCat](../src/component/DeskCat.tsx) 和[工作台文案](../src/content/desk.ts)。两处都从 `useActivity` 获取当前工作、任务和歌曲。时间线页头完整显示歌名，无实时活动时显示「阿橘和 Jay 的日常」。首页原生 `details` 在静态 HTML 中也可以展开，文章通过 `fromActivity` 返回 `/#activity`。独立页 `/activity/` 按北京时间分月，`?source=articles` 和 `?source=github` 筛选来源。文章通过 `fromTimeline` 返回对应筛选和锚点。项目在新标签页打开。
 
-阿橘根据列表首条动态的 `kind` 选择[桌面道具](../src/component/DeskScenes.tsx)。时间线使用筛选后的第一条。文章对应翻书，新建仓库对应看蝴蝶，推送或仓库更新对应纸飞机，发布版本对应发射火箭。没有动态时保留原来的桌面。Codex 工作时在键盘上踩奶，摸头或喂鱼时暂停道具动作。系统开启减少动态效果后只显示静态姿势。场景切换复用已有订阅，不增加请求或定时器。
+没有实时活动时，阿橘根据列表首条动态的 `kind` 选择[桌面道具](../src/component/DeskScenes.tsx)。时间线使用筛选后的第一条。文章对应翻书，新建仓库对应看蝴蝶，推送或仓库更新对应纸飞机，发布版本对应发射火箭。没有动态时保留原来的桌面。Codex 工作时在键盘上踩奶，摸头或喂鱼时暂停道具动作。系统开启减少动态效果后只显示静态姿势。场景切换复用已有订阅，不增加请求或定时器。
 
 首页工作台沿用动态的北京时间。测试、部署、写博客或使用 Codex 时，22:00 至次日 06:00 打开暖黄色台灯，零点后阿橘偶尔抬头打哈欠。听歌时仍戴耳机。互动和提示会打断哈欠，减少动态效果时保留静态灯光。时间来自 `useActivity` 的半分钟时钟，按整分和半分刷新，收到工作状态时也会校时。夜间效果只在首页渲染。
 
@@ -113,11 +137,11 @@ SQLite 在同一事务内按动作与标识的 HMAC 摘要去重并查询人数�
 
 [写作监听](../server/src/blogWriting.ts)在本机开发 API 启动后监听 `pages/posts/`，设 `BLOG_WRITING=false` 可关闭。它只检查文件事件和元数据，普通 MDX 新稿无需先登记。对 `Index.mdx` 则根据已发布文章路径区分正文与目录。忽略隐藏文件、空文件、删除和资源变更。工作台只接收布尔状态，不读取正文，不发送标题、文件路径或修改时间。自动保存、Codex 代写和批量更新正文也可能触发，未保存的输入无法感知。
 
-最后一次有效保存后五分钟内，首页写作优先于 Codex，音乐状态独立更新。到期后按 Codex、听歌、最近动态的顺序切回。独立时间线仍只显示 Codex 和原有动态。
+最后一次有效保存后五分钟内，首页和时间线页头都优先显示写作，其次是 Codex。音乐状态独立更新。到期后两处都回到仍有效的状态。
 
 ### 正在测试与部署
 
-首页按部署、测试、写作、Codex、听歌、最近动态的顺序显示。写作时铅笔平放在手账上，测试时阿橘看着清单逐项点亮，部署时抬头看小火箭。勾选和点火都是循环动画，不表示进度和成败。任务结束后恢复仍有效的状态，保留音乐提示和歌名。两种任务都不进入动态列表或时间线。
+首页和时间线页头按部署、测试、写作、Codex 的优先级显示工作状态。音乐可与任一工作状态同时显示，也可单独显示。写作时铅笔平放在手账上，测试时阿橘看着清单逐项点亮，部署时抬头看小火箭。勾选和点火都是循环动画，不表示进度和成败。任务结束后恢复仍有效的状态，保留音乐提示和歌名。两种任务都不进入历史列表。
 
 - 本仓库的 `check`、`check:quick`、`check:base` 和 `test:checks`、`test:api`、`test:retrieval`、`test:e2e`、`test:live` 通过[启动脚本](../scripts/mark-testing.mjs)在 `build/.desk-tests/` 留下按命令进程编号区分的空文件。CI 跳过。直接运行底层工具、单独构建或打开报告不触发。无需读取进程列表、参数和输出。
 - [读取器](../server/src/deskTasks.ts)只检查标记对应的进程是否存在，清理已退出或超过两小时的标记。嵌套或并行检查保留到最后一条命令退出。API 和同步程序按秒检查，短任务可能在两次采样间结束。
@@ -142,7 +166,7 @@ SQLite 在同一事务内按动作与标识的 HMAC 摘要去重并查询人数�
 
 Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 状态共用开发模式、回环地址及来源检查。设 `NETEASE_MUSIC=false` 可独立关闭本机读取。生产 API 不直接读取设备。已在 macOS 27.2.1、网易云音乐 3.1.12、media-control 0.9.1 上验证。系统或播放器更新后可能需要重新检查兼容性。
 
-[音乐读取器](../server/src/neteaseMusic.ts)调用 `media-control get --bundle-id=com.netease.163music --no-artwork`，只接受来源匹配、正在播放且速率大于零的歌曲。切歌时短暂暂停，等 750 毫秒再确认。若同一首合唱曲暂停后只返回第一位歌手，优先保留这次播放已知的完整署名。读不到有效数据就撤下。只有首页的实时区域使用歌曲，列表与时间线只合并公开项目和文章。
+[音乐读取器](../server/src/neteaseMusic.ts)调用 `media-control get --bundle-id=com.netease.163music --no-artwork`，只接受来源匹配、正在播放且速率大于零的歌曲。切歌时短暂暂停，等 750 毫秒再确认。若同一首合唱曲暂停后只返回第一位歌手，优先保留这次播放已知的完整署名。读不到有效数据就撤下。首页工作台和时间线页头显示歌曲，两处的历史列表只合并公开项目和文章。
 
 听歌时，唱片、耳机指示灯和音符共用每拍 500 毫秒的模拟节奏，耳朵和尾巴动作更慢。边工作边听时，保留工作道具与轻微踩奶动作，音符从三组减为两组轮流出现，同一时刻最多一组。预览面板可以切换舒缓、标准和轻快三档。节拍仅用于画面，不读取音频或测算歌曲速度。开启减少动态效果后保留静态音符、头饰和文字。
 
@@ -164,19 +188,27 @@ Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 
 
 ### 文章入口与助手
 
-- `/` 从 [catalog.ts](../src/content/catalog.ts) 取推荐系列的首篇作为入口。系列在首页优先显示 `homeSummary`，省略时按顺序列出各篇的 `topic`。分类目录和文章索引仍显示系列的 `description`。精选文章按 `featured.order` 升序展示完整文章标题和 `featured.summary` 短摘要。两处指向同一篇时只显示系列入口。篇数按全部已发布文章计算。
-- `/posts/` 由 [ArticleIndex](../src/component/ArticleIndex.tsx) 按目录顺序分组，包含直接进入正文的单页教程。分类与关键词存入 `category` 和 `q`。分类计数随关键词变化，清除关键词保留分类。分类目录与选中单个分类的索引在无关键词时展示分类简介。独立目录的页面描述也取自这段简介，单篇教程仍使用文章摘要。无关键词时在分类内按系列列出篇目，混合分类再列独立文章。筛选时直接显示命中的文章及原篇序。系列名、短标题和其他目录字段均参与匹配，不请求后端或下载正文。文章和系列都可用 `searchTerms` 保留旧标题或补充选读主题。简明 JavaScript 的七个主题从 `jsChapters` 派生。
+- 首页展示文章的 `featured` 摘要，按 `order` 排序。首页、索引、最近文章和站内目录示例以 [catalog.ts](../src/content/catalog.ts) 的 `categories` 为准。交互作品的步骤保存在 `works`，由[项目分组](../src/content/projectGroups.ts)生成入口。`part` 是步骤名，可用 `startAt` 指向具体练习。作品内的步骤链接和上一步、下一步使用同一地址。全景教程通过 `startAt` 进入节点时在讲解里显示作品和步骤名。`#lab-` 链接在实验前显示教程和路径，可通过路径的 `question` 提示读者动手尝试。
+- `readingGroups` 包含文章和作品，供静态生成、元数据、阅读工具、学习路线和知识快照使用。作品仍使用原 URL，导航高亮「项目」，快照以「作品 · 名称」标明出处。正文与作品入口分开维护，学习路线只推荐仍有正文的内容。
+- [文章索引](../src/component/ArticleIndex.tsx) 的静态 HTML 包含话题入口和全部已发布文章链接。导航栏「文章」进入默认的[话题空间](../src/component/topics/TopicSpace.tsx)。`view=list`、`category` 或 `q` 打开完整目录。默认使用 `latestArticles`，按 `publicationOrder` 降序，标题旁显示系列篇序。分类视图按系列和独立文章分组，搜索先排标题完整相等、包含完整词组、包含全部查询词的文章，其次匹配其他字段。同一档中站内别名、文章点短名或作品步骤名完全相符的优先，其余保留目录顺序。静态目录中系列第一篇保留系列锚点，选定分类后由分组标题接替。构建时只在文章索引页的 head 注入 `showsArticleList` 判断。脚本在首屏绘制前标记列表入口，CSS 仅在 `data-static` 阶段隐藏话题图。接管后由路由应用筛选和搜索。分类筛选按需展开，选定分类时展示分类介绍。搜索匹配话题名、系列名、文章点短名和原有目录字段，`searchTerms` 可补充旧标题和检索词，`aliases` 只填能唯一指向该文的站内称呼。匹配时用 NFKC 统一全半角，忽略大小写和单个字段内的空白。查询按空白分词，每个词都要命中，输入框保留原文。首页总篇数和下线说明直接指向 `?view=list`。有关键词时，文章和 `works` 中的已发布页面使用同一规则，完整匹配项目名、ID 或项目 `searchTerms` 可直达项目锚点。全部分类按项目、文章和交互作品分组展示，实验链接使用 `readingLink`。选定分类后只显示该类文章。搜索页的「问阿橘」用一次性路由状态传递关键词，经过既有的草稿冲突处理，不会自动发送。
+- [RSS 订阅](../scripts/article-feed.ts) 与无筛选目录共用 `latestArticles`，只收录 `categories` 中已发布的文章。构建时生成 `/rss.xml`，开发服务用同一生成器，页面头部用 `rel="alternate"` 声明。条目以 canonical 地址作为 GUID，不推测发布日期。`publicationOrder` 在全部文章中唯一，记录发布先后，同批内容按编辑顺序编号。动态时间线继续按 Git 变动记录排序。
+- `catalog.ts` 的 `articleTopics` 定义稳定 ID、名称和关联项目。文章的 `topics` 是稀疏向量，权重 3、2、1 分别表示核心、重点和延伸话题，其余为零。每篇发布文章至少指定一个核心话题，作品步骤不参与。文章点按 `point.order` 排列，短名默认取首个核心话题，可用 `point.label` 指定。排布只用于展示。多篇结果优先使用 `teaser` 或首页精选短句。
+- [话题匹配](../src/lib/articleTopics.ts) 直接在浏览器计算，无需请求模型或正文。一个 `topic` 列出全部命中项，两个取严格交集，按权重之和降序排列，同分优先精选，再按目录顺序。两条滑动方向在 `directions` 中定义，`mix=0…100` 表示第二个话题的百分比。加权和取正分前三，同分先比较左侧权重，再看目录顺序。`near` 用文章路径去掉 `/posts/` 后的部分定位文章，列出原文和余弦相似度为正的前两篇相邻文章。展开「为什么相关？」可核对推荐依据。
+- 悬停或键盘预览不改网址，点按固定，滑块松手时保存比重。浏览器后退时按历史记录键恢复最近 32 个临时预览，文首返回链接带回打开文章时的选择。切换到列表或搜索不会清除已固定的选择。手机上选定话题后，若首篇标题超出屏幕下沿，仅滚动到能读完整标题的位置。悬停和拖动预览不触发滚动。
+- [空间背景](../src/component/topics/SpaceSurface.tsx) 横向铺满页面，底层画布随尺寸变化重绘点阵，上层按同一曲面以约 30 帧每秒绘制光点。话题区可见面积低于一半、打开本站幕后、页面进入后台、主动暂停或系统要求减少动态效果时停止逐帧绘制。原生按钮和滑块处理交互，SVG 根据实际控件位置连接当前结果。手机上滑块允许纵向滚动，第二个词可从「组合话题」选取。滑动或查看相邻文章时，图例原位展示排序，复用下方列表结果。
 - 首页、聚合页和通用分类页复用 [ArticleRows](../src/component/ArticleRows.tsx)。文章链接使用结尾斜杠，避免刷新时重定向丢失历史状态。`articleList` 仅允许当前分类、文章索引或首页的推荐入口。返回时恢复筛选、滚动与焦点。`useHydrated` 区分静态接管与站内切换，避免首次渲染读取历史状态导致标记不匹配。
-- 首页问候语下的 [HomeInvite](../src/component/HomeInvite.tsx) 和页底入口都链接到 `/ask/`。助手、技能预览及会话恢复仅在助手页加载。章节提问、引用返回和学习路线均跳到助手页。旧书签 `/#explore=reply` 和 `/#explore=reply-demo` 由布局替换为助手页的同名片段，保留路由状态。版本化分享仍走原解析逻辑。
-- 欢迎页三个快捷问题由站内资料直接回答。技术背景使用公开简介，项目复用 [featuredProjects](../src/content/projects.ts)。[知识快照](../scripts/export-knowledge.mjs) 用首页同一函数导出精选顺序 `featuredOrder`，助手按此顺序返回最多五篇文章。旧快照没有精选信息时引导读者浏览文章索引。
+- 首页问候语和个人介绍下的 [HomeInvite](../src/component/HomeInvite.tsx) 链接到 `/ask/`。助手、技能预览及会话恢复仅在助手页加载。章节提问、引用返回和学习路线均跳到助手页。旧书签 `/#explore=reply` 和 `/#explore=reply-demo` 由布局替换为助手页的同名片段，保留路由状态。版本化分享仍走原解析逻辑。
+- 欢迎页的三道常用问题都由站内资料直接回答。介绍 Jay 时使用公开简介，并链接到本站与阿橘和面试教练，项目取自 [assistantProjects](../src/content/projects.ts)。[知识快照](../scripts/export-knowledge.mjs) 用首页同一函数导出精选顺序 `featuredOrder`，助手按此顺序返回最多五篇文章。旧快照没有精选信息时引导读者浏览文章索引。
 
-助手页与拆解面板共用 [useComposer](../src/component/chat/useComposer.ts) 和 [输入区样式](../src/component/chat/composer.css)。输入框随草稿和可用宽度调整高度，中文输入法组字时跳过提交。每个表单独立管理请求、草稿、停止和重试。拆解对话仅随实验实例存在，不读写助手页的会话。手机使用 [useKeyboardViewport](../src/lib/useKeyboardViewport.ts) 监听可视区域的尺寸和位置，仅为焦点所在的区域调整键盘占用空间。
+助手页与拆解面板共用 [useComposer](../src/component/chat/useComposer.ts) 和 [输入区样式](../src/component/chat/composer.css)。输入框随草稿和提示语调整高度。可用宽度变化时，下一帧重新测量换行，避免在尺寸监听回调中同步改动高度。中文输入法组字时跳过提交。每个表单独立管理请求、草稿、停止和重试。拆解对话仅随实验实例存在，不读写助手页的会话。手机使用 [useKeyboardViewport](../src/lib/useKeyboardViewport.ts) 监听可视区域的尺寸和位置，仅为焦点所在的区域调整键盘占用空间。
 
 构建后运行 `npm run test:e2e -- reading-index.spec.ts layout.spec.ts` 检查静态内容、按需加载、窄屏导航、筛选和返回。
 
-分类列表在 hydration 后从 URL 的 `q` 参数读取筛选词，并用与全部文章相同的规则筛选已发布文章。从列表打开文章时，路由历史记录关联原分类、筛选条件与文章项，页内返回链接据此恢复筛选并定位原条目。直接访问文章时返回分类首页。跨页导航等待满 800 ms 时，视口顶部显示 2px 加载细线，读屏软件可读出等待提示。开启减少动态效果时细线保持静止。
+分类列表在 hydration 后从 URL 的 `q` 参数读取筛选词，并用与全部文章相同的规则筛选已发布文章。从列表打开文章时，路由历史记录关联原分类、筛选条件与文章项，页内返回链接据此恢复筛选并定位原条目。从旧分类 URL 打开的正文仍返回原分类。文章在阅读工具旁显示署名和最近一次正文提交的日期。`ArticleAssistant` 复用动态的 `virtual:recent-articles`，按北京时间区分初版和更新，没有历史记录时省略日期。窄屏先收起分类和日期前缀，手机吸顶后隐藏署名和日期。独立文章文末用文字链接翻篇，系列保留前后篇卡片。文末的项目、生成说明和 RSS 入口共用一行，空间不足时换行。交互作品只显示生成说明。从项目案例进入时，文首文末返回同一案例，保留对照选项，省去重复的实践和项目总入口。直接打开正文时，文首和文末指向 `?view=list`，文末另有 `?near=` 入口，独立英语文章也沿用同一套导航。系列入口使用统一列表的分类参数与系列锚点。跨页导航等待满 800 ms 时，视口顶部显示 2px 加载细线，读屏软件可读出等待提示。开启减少动态效果时细线保持静止。
 
 ## 文章实验与全景图
+
+[站内找文章](../pages/posts/ai/aju-article-lookup.mdx)和[验收动画](../pages/posts/ai/codex-animation-check.mdx)是 AI 应用开发分类下的独立文章。从项目案例进入时，文首按路由状态返回已展开的案例。直接访问仍指向全部文章。前一篇对照表里的重复测试问句不进入索引，结论保留在正文。后一篇的 [OrbitCheck](../src/component/posts/ai/OrbitCheck.tsx) 复用阅读模式和选择控件，仅展示四组本地记录。
 
 [实验样式](../src/component/lab/lab.css) 统一面板、按钮与选中状态，复用全站颜色和控件尺寸。专题样式负责图形布局与数据含义。AI 教程的实验通过 CSS Modules 组合 [workbench](../src/component/panorama/LabControls.module.css)，保留各自的流程图和数据检查区。
 
@@ -188,7 +220,7 @@ Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 
 
 ## AI 通识
 
-四篇的系列名、短标题和顺序来自 [catalog](../src/content/catalog.ts)。[系列导航和篇内链接](../src/component/ArticleSeries.tsx)与页尾翻篇共用当前文章的阅读模式。直接阅读在同系列链接上携带 `?mode=read`，保留章节锚点，离开系列不带模式。静态渲染默认交互阅读，挂载后按网址切换，不写浏览器存储。
+三篇的系列名、短标题和顺序来自 [catalog](../src/content/catalog.ts)。[系列导航和篇内链接](../src/component/ArticleSeries.tsx)与页尾翻篇共用当前文章的阅读模式。直接阅读在同系列链接上携带 `?mode=read`，保留章节锚点，离开系列不带模式。静态渲染默认交互阅读，挂载后按网址切换，不写浏览器存储。
 
 [语言模型靠预测下文，怎么还能推理？](../pages/posts/ai/why-ai-is-smart.mdx) 使用现有的阅读模式和回放控件。[实验组件](../src/component/posts/ai/intuition/)只随本篇加载。静态正文保留样本解释、研究出处和结论，实验操作区排除在知识快照之外。文章内的黑白棋由[开局规则](../src/lib/lab/othello.ts)计算，只覆盖两条四手开局，未加载 Othello-GPT。
 
@@ -214,11 +246,11 @@ Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 
 
 第三至六节的[试账助手](../src/lib/lab/checkout.ts)使用同一结构、另一套词表与参数。先用九行例子训练 60 轮，再以同一份参数分别从正常和对调指令的八行示范微调 60 轮，重新初始化优化器状态。问法、店规、回单按固定格式编码。页面分步接收助手生成的请求，核对格式与权限，试算代码模型第 14 轮的判断式。只改内存副本，最多改一次，软件自动复测四张并把会员实收金额交还助手。没有外部推理、脚本执行或落盘。第五张小票可选会员买 9、10、15、19 或 21 元的冷冻鲜鱼。按原店规单独算应收，用第 24 和第 60 轮的修改建议分别试算。展开可核对原来四张的应收、原稿和两份修改结果。三张实收 11 元的对照另用第一篇的运费规则重算，分别保留严格大于、门槛 50、买 19 元三个条件。第 60 轮的小助手只收店规和实收，按提议仅改数字，再用原单核验。搜文件、改比较符的工作记录是手写示意。切换阅读模式暂停自动演示，关闭实验清理定时器。
 
-文末选读沿用第三篇第 60 轮的名词分布。[接话模型](../src/lib/lab/instruction.ts)单独训练 28 个参数，先拟合四份续文，再比较两组示范。两处偏好实验从正常示范末轮的副本分别出发，对完整回答计算 DPO 损失。固定的名词项在当前模型与底稿相减时抵消，落选的是横线时也成立。投票不上传、不持久化。运行 `node --experimental-strip-types --test scripts/instruction.test.mjs` 复核代码生成、试账、指令、梯度和两种投票结果。
+文末选读沿用注意力实验第 60 轮的名词分布。[接话模型](../src/lib/lab/instruction.ts)单独训练 28 个参数，先拟合四份续文，再比较两组示范。两处偏好实验从正常示范末轮的副本分别出发，对完整回答计算 DPO 损失。固定的名词项在当前模型与底稿相减时抵消，落选的是横线时也成立。投票不上传、不持久化。运行 `node --experimental-strip-types --test scripts/instruction.test.mjs` 复核代码生成、试账、指令、梯度和两种投票结果。
 
 ## 全景交互教程
 
-[AgentPanorama](../src/component/posts/ai/agent/AgentPanorama.tsx)、[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx)、[SdkPanorama](../src/component/posts/ai/sdk/SdkPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，排除画布、交互控件和实时状态。[导出脚本](../scripts/export-knowledge.mjs) 直接从流式对话、AI SDK 和 Agent 节点提取两版讲解与知识提示。流式对话原有的六个、AI SDK 和 Agent 各自原有的八个 `#heading-N` 链接指向对应节点，其他节点使用 `#stream-节点ID`、`#sdk-节点ID` 或 `#agent-节点ID`。打开链接时自动切换路径并展开节点。
+[AgentPanorama](../src/component/posts/ai/agent/AgentPanorama.tsx)、[RagPanorama](../src/component/posts/ai/rag/RagPanorama.tsx)、[SdkPanorama](../src/component/posts/ai/sdk/SdkPanorama.tsx) 和 [StreamPanorama](../src/component/posts/ai/streaming/StreamPanorama.tsx) 各自从所在文章的 MDX 加载。它们把路径、层、源码加载器、导览、实验和分享编码交给 [PanoramaLesson](../src/component/panorama/PanoramaLesson.tsx)。Agent 开场以 R10 记录为例，原生折叠区只收起核对结果，实验和章节链接始终可用。全景用 CSS Module 限定文章宽度，[FlowMap](../src/component/panorama/FlowMap.tsx) 负责泳道、连线与就近定位，[CodeReader](../src/component/panorama/CodeReader.tsx) 负责选行、文件和复制。知识导出保留 RAG 定义和增强实验的说明，排除画布、交互控件和实时状态。[导出脚本](../scripts/export-knowledge.mjs) 直接从流式对话、AI SDK 和 Agent 节点提取两版讲解与知识提示。流式对话原有的六个、AI SDK 和 Agent 各自原有的八个 `#heading-N` 链接指向对应节点，其他节点使用 `#stream-节点ID`、`#sdk-节点ID` 或 `#agent-节点ID`。打开链接时自动切换路径并展开节点。
 
 交互源码使用 Vite 的 `?lesson` 查询，在编译期通过同版本 Shiki 输出文本与颜色。浏览器按需加载当前文件，使用 React 文本节点渲染，静态 MDX 仍走原有 rehype 高亮和 CodeBlock。API 构建会同时携带对应的教学文本。服务端校验课程位置后读取匹配范围，使用现有阅读模式的单次模型流和 chat 预算。详见[实现说明](rag-panorama.md)。
 
@@ -236,31 +268,11 @@ Mac 安装 `brew install media-control` 后重启开发服务。与本机 Codex 
 
 [LessonTutor](../src/component/panorama/LessonTutor.tsx) 在明确提问后向 `/api/articles/rag/help`、`/api/articles/streaming/help`、`/api/articles/sdk/help` 或 `/api/articles/agent/help` 发送有界上下文。[streamTutor](../server/src/streamTutor.ts) 只按已登记节点选择文件和行，区分已保存历史、下一次请求和阿橘对话。生产环境下四个入口共用 chat 限额，按课程和源码版本隔离签名及短期缓存，保留 RAG 原签名格式和 SSE 元数据字段 `ragRecord`。本机学习记录分别为 `jay.rag.learning.v1`、`jay.streaming.learning.v1`、`jay.sdk.learning.v1` 和 `jay.agent.learning.v1`。
 
-## 六场演出里的四种算法思路
+## 交互作品与历史链接
 
-算法分类以 `algorithm-ideas` 系列开篇。[四篇正文](../pages/posts/algorithm/)共用六场演出的开场顺序，逐篇从归并两份通知、换票保留场数走到枚举行程与复用剩余最高分。[实验组件](../src/component/posts/algorithm/Festival.tsx)复用 Reading、Lab 和 Choices，直接阅读仍保留时间表、选择依据和反例。站内助手把「想学算法」指向分治，指定主题时仍可单独学习。
+[六场演出](../pages/posts/algorithm/Index.mdx)共用一份[节目数据](../src/lib/lab/festival.ts)，把换票、回溯和最高分放在同一页。[旧链接映射](../scripts/article-redirects.ts)将三个旧入口分别定位到第 1、4、7 节。浏览器根据原书签的章节号换算新位置，保留查询参数。旧学习计划按对应目标恢复。
 
-[节目数据和计算](../src/lib/lab/festival.ts)以 13:00 起每半小时为一格，前场散场时间等于后场开场时间时允许入场。回溯按保留的决定恢复待选节目，枚举所有可行后续。动态规划从末行向前比较看与不看的最高分。运行 `node --test scripts/festival.test.mjs`，用所有子集对照各行在不同分数下的结果。
-
-分类可在 catalog 指定 `supplement`，将系列之外的独立文章收进[选读区](../src/component/Supplement.tsx)。文章索引与算法目录默认收起选读，搜索时直接展示命中项。分类的 `branch` 链接、选读文章的返回链接和浏览器后退均可重新展开。学习路线沿同一系列或选读区取相邻篇，跨主题跳转由 `shared/ai/study.ts` 的连接指定。
-
-### 从四条订单看时间复杂度
-
-[时间复杂度入门](../pages/posts/algorithm/algorithm_analysis.mdx)沿用算法分析的地址和原章节锚点，旧标题保留为搜索词。分类页使用 CategoryPage 的自定义正文，选读区包含这篇文章和全景图。全景图按 catalog 的 `experiment.branch` 分组，仅链接已发布的实验，名称与入口条件由同一条目的 `method` 和 `condition` 提供。后续文章仍按原路由按需加载。
-
-[算法实验室](../src/component/posts/algorithm/Directory.tsx)、文章末尾和 13 个实验的原生对话框共用 [Panorama](../src/component/posts/algorithm/Panorama.tsx)。分类页在查询参数 q 和 branch 中保留筛选与展开状态。返回时按来源恢复链接焦点，浏览器后退沿用路由的滚动恢复。文末全景图选中的分支存于当前历史记录，不改动原章节锚点。实验页底部按分支给出相邻文章。
-
-[LabPage](../src/component/posts/algorithm/Lesson.tsx) 复用交互阅读和直接阅读。合并订单按请求顺序和版本重算，双指针、滑动窗口和二分查找用可回退的实验步骤。切到直接阅读或打开全景图会暂停播放，组件卸载清除定时器。主实验的代码由 MDX 在构建时高亮，步骤只选择对应的行。滑动窗口支持拖动图形和键盘调整滑块，统计加减次数。二分查找统计访问的中点，另计复制结果的成本。
-
-「安排先后」的三篇共用上述入口和阅读模式。画板记录操作，切换撤销规则时按同一组操作重放。上传时间线按预设耗时计算各个文件的起止时刻，演示整批等待和空位补齐，失败也占用原有耗时。缓存将同一组读写交给 FIFO 与 LRU，用 [Map 和双向链表](../src/component/posts/algorithm/linkModel.ts) 维护节点顺序，支持预设步骤和自由读写。
-
-「留下候选」的三个实验从第一次有选择的地方开始，重置或重播可从头观察。单调栈按日期入栈和出栈回放，统计整组气温的比较次数。单调队列从同一份[操作记录](../src/component/posts/algorithm/monotone.ts)读取整天结果和两端进出的步骤。堆与 Top K 按已读份数重算[小顶堆](../src/component/posts/algorithm/topK.ts)，节点按输入位置标识，换位练习读取每次交换前的树。记录只用于短样例回放，正文复杂度指不保留历史的实现。
-
-「拆开问题」的三篇共用可点选的[树图](../src/component/posts/algorithm/TreePlot.tsx)。递归从实际调用与返回记录每一级的小计。示例网页、文章开头两段与汽水订单共用[遍历逻辑](../src/component/posts/algorithm/walkTrace.ts)，生成深度、广度两种顺序和每一步待处理的栈或队列，切换策略保持已访问的节点数。直接阅读时显示 Mermaid 结构图。旧剧场的章节锚点和阅读模式参数仍有效，实验不读取旧的解锁记录。二叉搜索树按插入顺序构造，查找路径、树高和中序遍历均取自实际生成的树。最后一篇可回到时间复杂度一文末尾的全景图。
-
-[演示](../src/component/posts/algorithm/)沿用 Reading。实验和动态结果排除在知识库外，正文和 Shiki 代码静态输出。四件商品按实际查找轨迹点亮，切换阅读模式保留选择并暂停回放。大规模订单、增长曲线和批次对比按公式推算操作次数，不测运行耗时。按批次更新时，每两个相邻批次间同步一个改名项。
-
-[旧链接](../scripts/article-redirects.ts)将频率计数和渐近记号分别导向 heading-30 与 heading-31，查询参数和已知小节片段随链接迁移。旧学习目标按主题恢复到本文的相应章节。构建后运行 `npm run test:e2e -- algorithm` 检查四篇交互、直接阅读、迁移、全景分支、计数与各分支实验。检索回归逐题核对四种算法思想、频率计数和时间复杂度的来源章节与支持片段。
+合并后仍有正文的其他作品继续支持旧链接，包括 JavaScript、Vue 和英语的历史分章。撤稿和没有替代内容的旧章由 [enrich-html.mjs](../scripts/enrich-html.mjs) 输出独立的 `noindex` 下线说明，提供文章和项目入口。这些地址不进入 MDX 路由、文章索引或知识快照。
 
 ## 会 Vue，怎么写 React？
 
@@ -320,16 +332,6 @@ MutationObserver 跟随局部文字和子节点变化。只有新旧数字来自
 
 开场位移来自按钮和原位标记的相对位置，布局卡用 ResizeObserver 跟踪尺寸。读写对照对同一批独立元素执行两种操作，耗时包含最后一次几何读取。加载模型按 100 ms 一格推演头部两份外部经典脚本，首屏取示例商品已解析、样式表就绪且主线程可用的时刻。绘制分层、合成路径和屏幕回放仅作示意，综合实验按示例条件给出相对压力档位。构建后运行 `npm run test:e2e -- browser-rendering.spec.ts` 检查桌面、手机与窄屏。
 
-<a id="设计模式的底层逻辑"></a>
-
-## 八种设计模式的选择与组合
-
-[单页教程](../pages/posts/design_patterns/Index.mdx) 是设计模式分类唯一的文章。四个小店场景、八个模式、包装对比、综合实验和判断图共用一个目录。实验位于 [design-patterns](../src/component/posts/design-patterns/)，沿用 JavaScript 教程的阅读开关。切换直接阅读时保留实验状态，暂停播放。各节正文、示例和答案静态输出，实验和动态结果用 `data-knowledge-exclude` 排除在知识库外。
-
-同一笔订单共享配送方式和奶茶小料。查询实验从内向外组合用户选择的函数，每轮用独立缓存查询两次。结果、日志、读库次数和回放均来自实际调用。页面不请求真实商品数据。`shared/ai/chapters.ts` 将八个旧标识解析到新章节，学习路线和助手对照按章节定位。`scripts/article-redirects.ts` 在开发和静态构建中把旧链接导向相应实验，保留阅读参数，日志和代理的对比锚点指向第五节。
-
-<a id="javascript-的底层逻辑"></a>
-
 <a id="简明javascript"></a>
 
 ## 简明 JavaScript
@@ -372,7 +374,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 [本站幕后](../pages/inside/Index.mdx)是独立页，元数据在 `standalonePages`。文章节选使用同一段 createCounter 和现有 MDX 编译管线，SidePages 输出技术全景、默认预览和全部 96 问。关闭脚本仍可逐组展开原生 details、查看源码。
 
-[首页工作台](../src/component/HomeActivity.tsx)和探索列表共用 [InsideLink](../src/component/InsideLink.tsx)，只提供页面链接，不在入口处加载问题库。首页链接位于动态折叠区外。悬停或键盘聚焦期间暂停摸头、喂鱼提示，转头只改变本地姿势，正在播放的互动优先。探索列表在首页、文章、技能、问答页分别定位到技术全景、`highlight`、`curves`、`stream`，在本站幕后自身隐藏该入口。项目页和助手概览卡也可进入。
+[首页工作台](../src/component/HomeActivity.tsx)和探索列表共用 [InsideLink](../src/component/InsideLink.tsx)，只提供页面链接，不在入口处加载问题库。首页链接位于动态折叠区外，先打开「本站与阿橘」的检索实录，保留进入技术全景的链接。悬停或键盘聚焦期间暂停摸头、喂鱼提示，转头只改变本地姿势，正在播放的互动优先。探索列表在首页、文章、技能、问答页分别定位到技术全景、`highlight`、`curves`、`stream`，在本站幕后自身隐藏该入口。项目页和助手概览卡也可进入。
 
 - [技术全景](../src/component/inside/Panorama.tsx)从 [techMap.ts](../src/component/inside/techMap.ts) 读取四组技术及两条演示的步骤。进入单项体验用 `?tech=highlight`，分步演示用 `?journey=article&step=5` 或 `?journey=answer&step=3`。切换步骤替换当前历史记录，进入示例后可从顶部继续演示。[SiteFlow](../src/component/inside/SiteFlow.tsx) 在全景和问答第一步复用网页与知识库分支，`?recap=1` 回顾搭建顺序。技术的运行环境和选型说明、每一步的当前环境也由 techMap 维护。手机可按功能或运行环境定位技术，跨环境的技术可在两处找到。全景按发布、访问、提问三个时刻播放，演示中用方向标记静态网页、API 请求和 SSE 回复。章节提取动画回放构建过程，不在提问时重新读网页。
 - [全景状态](../src/component/inside/useSiteFlow.ts)按发布、阅读、提问定义分步序列。点击全景中的技术名会暂停并定位到主序列的对应时刻。附加技术复用已有环节，按环境选择时区分 React 的静态渲染和水合，以及 SSE、AI SDK 的两端。播放进度的动画结束事件推进游标，图中的产物、技术列表和说明由同一环节派生。暂停、打开[示例数据](../src/component/inside/PacketSheet.tsx)、技术目录、探索或切到后台时冻结播放。手机只保留阶段技术和目录入口，手动步进只播放当前步骤的动效，不推进游标。
@@ -384,7 +386,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 - [scenes.ts](../src/component/inside/scenes.ts) 把选区关联到 [inventory.ts](../src/component/inside/inventory.ts) 的问题 id。每条问题保留稳定编号与分享地址，按用途归入八组。一个问题可以关联多个部位，例如文章日期与项目事件。用 `?spot=highlight` 定位示例，`?item=highlight#parts` 直达问题，`?q=Shiki` 恢复搜索。接管完成前只用静态默认值。原来的 `?part=stream#lab` 与 `?part=react#machine` 仍可直接进入按需加载的实验和博客机。
 - [Scene](../src/component/inside/Scene.tsx) 用 ResizeObserver 保持一条标注线的位置。窄屏改用上下排版。[Reading](../src/component/inside/Reading.tsx) 通过 MDXProvider 注入演示用的 pre，复用站内代码样式。看 HTML 时读取已编译节点的标签文本。复制仅预览，不写剪贴板。真实文章仍由 CodeBlock 处理。点赞复用原文计数器。
 - [首页、问答与构建示例](../src/component/inside/Samples.tsx) 复用签名、CatFace、lookAt 和 DeskCat。动态列表、工作状态、对话增量与发布文件名为本地示意，不订阅线上状态或调用聊天接口。点回放后才启动计时器，离开目标或打开探索时停止或暂停。
-- [Inside](../src/component/inside/Inside.tsx) 按 `chapters` 组织五个栏目和 16 个示例。每页只突出一处，另列同页的其他操作。68 个选区对应 67 个问题。扩展示例各自按需加载，不在默认阅读示例中加载编译器、图表引擎或沙箱。
+- [Inside](../src/component/inside/Inside.tsx) 按 `chapters` 组织五个栏目和 16 个示例。每页只突出一处，另列同页的其他操作。69 个选区对应 67 个问题。找文章示例中的 [话题排名](../src/component/inside/Catalog.tsx) 复用文章页的权重、排序和查询参数，保留混合比例或严格交集。扩展示例各自按需加载，不在默认阅读示例中加载编译器、图表引擎或沙箱。
 - [找文章](../src/component/inside/Catalog.tsx) 与文章索引共用已发布目录、搜索匹配和页面元数据，筛选条件只在打开索引时带过去。[图表与公式](../src/component/inside/Figures.tsx) 与[算法回放](../src/component/inside/Algorithm.tsx) 共享二分查找的例子，两个小型 MDX 片段复用编译期 KaTeX 和 Shiki。表格、Mermaid、图片预览和播放器复用原文组件或 Hook。
 - [动手写](../src/component/inside/Editor.tsx) 在手动运行时才启动教程的 TypeScript Worker 和隔离的 iframe，草稿只存在于示例组件内。[拆开看看](../src/component/inside/Inspect.tsx) 在局部面板中复用转头计算、真实源码与分享校验。[回复实录](../src/component/inside/Trace.tsx) 读取已有公开样本，不访问用户对话。[发布检查](../src/component/inside/Checks.tsx) 使用示意数据及本站的共享脚本预算，不触发真实发布。
 - [技能与项目](../src/component/inside/Connections.tsx) 复用技能图谱连线、在用工具关联和项目截图预览。[长文阅读](../src/component/inside/Layout.tsx) 用原文两张插图和容器查询演示排版，手动控制图片是否可见，不修改网络条件。
@@ -392,7 +394,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 - [写消息](../src/component/inside/Compose.tsx) 复用 useComposer、StreamingMarkdown 和 CodeBlock。只播放固定片段，停止会取消计时，输入不出页面。代码块的复制按钮与真实回复一样会写剪贴板。[打开网页](../src/component/inside/Loading.tsx) 以示意图比较加载顺序，点击核对时才读取并校验 /posts/js_core/article-trace.json，开发环境单独标记上次构建的 HTML。
 - [技术索引](../src/component/inside/PartsIndex.tsx) 在展开的问题里显示一个操作提示。余下 29 问中，17 问直达原文，5 问打开探索面板，4 问进入站内功能，3 问链接到具体架构章节。入口与提示就近维护在问题的 `target`，原文链接随静态 HTML 输出，构建检查目标锚点。见[逐项取舍](./inside-scenes.md#原文实验和拆开看看)。
 - [示例讲解](../src/component/inside/Scene.tsx) 和技术索引共用 [TryIt](../src/component/inside/TryIt.tsx)。选区的 `next` 只填问题 id 和当前动作，`nextSteps` 按问题去重，优先显示当前动作。展开后才渲染同页中操作相关的入口。原文实验的提示只通过路由状态传递，直接访问原文章节保留默认工具栏。转头和连线示例用 `experiment` 目的地把当前参数传给探索面板，沿用分享链接的实验副本初始化逻辑。面板修改不写回示例。从幕后页打开本地面板时增加一条同地址的浏览记录，返回时先关闭面板并归还焦点。
-- [全景教程](../src/component/panorama/PanoramaLesson.tsx) 的 `#lab-路径名` 只选择已有实验路径，例子有 `#lab-mcp` 和 `#lab-speed`。章节锚点前加 `?view=code` 可展开该节点默认步骤的源码并定位到代码区。链接不写入阅读偏好，原有分享快照仍按自身参数还原。普通章节保留节点讲解。首页示例和技术索引都不导入教程播放器。
+- [全景教程](../src/component/panorama/PanoramaLesson.tsx) 的 `#lab-路径名` 只选择已有实验路径，例子有 `#lab-mcp` 和 `#lab-speed`。章节锚点前加 `?view=code` 可展开该节点默认步骤的源码并定位到代码区。链接不写入阅读偏好，原有分享快照仍按自身参数还原。普通章节保留节点讲解。Agent 和 RAG 在全景图前共用 `opening` 区域，各用一个原生折叠入口核对工具记录或引用。图书馆例子使用 `ragLab.replay` 的模拟数据，T03 排名数据与环境取自 `scripts/rag-lab/results` 的本地实测，两者单独说明。首页示例和技术索引都不导入教程播放器。
 - [Workbench](../src/component/inside/Workbench.tsx) 复用文章的计数器，静态 HTML 对照只切换局部样本。构建记录按点击加载并校验，缺失时保留原文。下载量来自[历史实测](./assettally.md)。提问摘录放在 [evidence.ts](../src/component/inside/evidence.ts)，`test:retrieval` 会核验实际首条命中。
 - 五件零件的装配状态由 Workbench 持有，切换部件保留计数和选项。[assembly.ts](../src/component/inside/assembly.ts) 统一管理 SVG 坐标、按钮位置和吸附范围。[useAssemblyDrag](../src/component/inside/useAssemblyDrag.ts) 用 Pointer Events 捕获拖动，移动时只预览，松手才提交。取消、失焦或放错槽都保留原状态。按钮和拖放共用拆装逻辑。[小屏幕](../src/component/inside/Screen.tsx) 模拟局部功能，拔卡不会移除已发布的页面、卸载本站 React 或请求模型。
 - [Reply](../src/component/inside/Reply.tsx) 区分固定教学事件与 [publicReply](../src/lib/ai/publicReply.ts) 的站内直达实录。播放中打开探索会暂停。Vue 在插入后动态导入，卸载时销毁实例。训练复用 AI 教程的 Worker，离开后终止。展示页不用聊天接口。
@@ -462,7 +464,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 ### M7 助手对话拆解
 
-最新回复、导航栏「拆开看看」、站点探索卡和导览共用按需加载的 `ChatFlow`。从 AI 应用开发四篇全景的 `/ask/#explore=reply` 入口进入时，路由状态只指定关注的环节。预设问题复用助手页草稿冲突处理，仍需读者发送。观察面板的教程链接在新标签页打开对应节点，保留原页面的流和回放位置。关闭观察面板只取消订阅。源码视图使用显式静态导入。
+最新回复、导航栏「拆开看看」、站点探索卡和导览共用按需加载的 `ChatFlow`。四篇全景教程的观察和分享入口位于全景图下方。进入 `/ask/?lesson=<id>#explore=reply` 时，仅用已登记的课程 ID 选取示例问题和初始观察环节。普通观察入口继续使用默认问题，`#explore=reply-demo` 直接停在公开实录的回放起点。四篇教程共用「查找 RAG 文章」的公开实录，入口标明录制内容，退出回放时可回到对应教程的提问。教程和实录在手机上展开面板，选取问题时收回半屏。预设问题复用助手页草稿冲突处理，仍需读者发送。观察面板的教程链接在新标签页打开对应节点，保留原页面的流和回放位置。关闭观察面板只取消订阅。源码视图使用显式静态导入。
 
 1. `ChatWorkspace` 在提交或重试时新建本轮快照，助手页普通聊天随原请求发送 `trace: true`。拆解问答和文章助手不参与。服务端在同一条 SSE 流中发送临时 `data-chatTrace` 事件。未启用时保持旧协议。
 2. `shared/ai/trace.ts` 限定路由、检索、模型、站点附带出处和回退事件。模型事件在费用预留成功后、模型流发出前上报，附带裁剪后的提问数和来源数。工具往返可以触发多次。回退保留先前的模型请求记录。站点附带的推荐卡单独标明，不能用卡片推断模型选择了工具。事件不含提示词、检索原文、鉴权信息或模型输出。
@@ -490,7 +492,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 **静态产物**　仅为 catalog 中已发布的文章生成同目录 `article-trace.json`。构建在写入 head 后通过 parse5 读取最终页面，检查路径与 main，记录整页字节数、元数据、正文标题、二三级锚点和高亮块数。第一个高亮块只截取开头的 HTML 和最多六行、每行最多 80 个片段、合计最多 800 个文本单位的样本。样式仅保留十六进制颜色。缺少编译记录或路径不匹配会让构建失败。静态样本另保留前 64 个合法章节锚点的标题文字和级别，跳过按钮、脚本和隐藏文字。展示章节片段时仅还原标签、锚点和转义后的文字。开发服务始终以当前编译记录为准。若存在对应生产记录且原稿没有更新，附上标明「上次构建」的静态样本。组件单独改动后需重新构建才能更新样本。
 
-**浏览器**　标题下的入口与功能列表共用 `ExploreEntry` 的 article 意图。按需加载的 `ArticleFlow` 仅请求当前记录，通过 `articleReport` 校验结构和路径。切换文章时取消请求、重置实验。代码预览以 React 文本和颜色片段展示，不执行 HTML、不引入客户端高亮器。源码仅在选中时按需加载。
+**浏览器**　文末「本文如何生成」与功能列表共用 `ExploreEntry` 的 article 意图。文末入口从文章主标题开始，章节内的入口跟随当前阅读位置。按需加载的 `ArticleFlow` 仅请求当前记录，通过 `articleReport` 校验结构和路径。切换文章时取消请求、重置实验。代码预览以 React 文本和颜色片段展示，不执行 HTML、不引入客户端高亮器。源码仅在选中时按需加载。
 
 **观察与接管实验**　已发布文章的 `#explore=article` 直接打开观察，`#explore=highlight` 直接进入代码高亮实验。分享链接仍使用原有版本的结构化片段，增加可选的步骤、固定标题 ID、接管与点亮状态。浏览器现场通过 main 的站内切换标记、静态入口标记和开发环境区分进入方式。面板用 ResizeObserver 读取所选标题尺寸。桌面打开和退出时按当前章节标题的位移补偿滚动。收起或切换视图会清掉正文标记、监听器与临时展开的代码折叠区。
 
@@ -519,7 +521,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 ## 技能图谱
 
-助手页欢迎区与图谱总览共用 `src/content/skills.ts` 每个方向标为 `featured` 的三项技能。助手页用数量标出其余技能。点总览中的代表技能只更新选中状态和详情，点方向展开整个分支。技能 ID 保持稳定，`/skills/?skill=<id>` 可以指定方向或技能。`view=quick|graph|list` 指定速览、图谱或列表，`branch=all` 保留选中代表技能时已展开的分支。静态 HTML 输出完整列表和资源链接。hydration 后，普通访问默认在宽屏显示图谱，在小于 67rem 的窄屏显示速览。
+助手页欢迎区与图谱总览共用 `src/content/skills.ts` 每个方向标为 `featured` 的三项技能。助手页用数量标出其余技能。点总览中的代表技能只更新选中状态和详情，点方向展开整个分支。技能 ID 保持稳定，`/skills/?skill=<id>` 可以指定方向或技能。`view=quick|graph|list` 指定速览、图谱或列表，`branch=all` 保留选中代表技能时已展开的分支。静态 HTML 与接管后的默认视图都从「速览」的 Agent / MCP 开始。脚本尚未接管时，完整列表和资源链接可在速览下方用原生折叠区打开。显式视图、展开分支和探索入口可打开图谱。
 
 每项技能展示两个主要入口，可折叠的补充案例和一项相关技能按内容配置。文章、系列和分类从 catalog 解析，文章反查包含直接引用和所属系列。导览仍使用 `getSkillDestination` 读取文章入口。`scripts/skills.test.mjs` 校验精选数量、关联、幕后和项目引用，构建后的内容检查覆盖静态链接。幕后数据和组件无需打进技能页。
 
@@ -533,7 +535,7 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 ## 在用清单
 
-`/uses/` 的静态 HTML 包含所有分类，浏览器接管后切换为工具列表和详情。窄屏在选中项下方展开详情。构建和阅读均只使用 `src/content/uses.generated.json`，图标由博客维护。
+`/uses/` 的静态 HTML 包含所有分类，浏览器接管后切换为工具列表和详情。窄屏在选中项下方展开详情。工具清单和配置来自 `src/content/uses.generated.json`，图标和个人用法由博客维护。Chrome 条目与 AssetTally 项目共用[预加载实测](./assettally.md)链接。
 
 在 [setup](https://github.com/jayzoou/setup) 中更新清单和配置后，在博客目录运行 `npm run sync:uses`。默认通过 GitHub 公开 API 读取 main 的同一提交。加 `-- --local ../setup` 可离线读取本地仓库的 HEAD，忽略工作区未提交的内容。两种模式均可加 `--ref` 指定完整提交号。先核对生成文件中的提交号、清单差异和配置，再运行 `npm run check:quick`。提交生成文件后，下一次发布才会更新页面。
 
@@ -545,11 +547,18 @@ Vue 分类直接展示[单页教程](../pages/posts/vue/Index.mdx)。独立正�
 
 ## 项目目录
 
-`src/content/projects.ts` 维护 `/projects/` 的精选顺序、分组和入口。只展示已可使用的作品或可核对的工程实践。合并为案例时，可在对应源码链接上保留原项目的锚点。站内体验由 React Router 跳转，外部链接在新标签页打开。本站的前后端入口分别指向同仓的 `src/` 和 `server/`。
+[项目资料](../src/content/projects.ts)中的 `homeProjects` 和 `assistantProjects` 分别决定首页和助手的推荐顺序。[项目分组](../src/content/projectGroups.ts)中的 `featuredProjects` 以面试教练开头，实验链接从文章目录生成。三个代表作品用 `scenario` 介绍使用场景，随后显示原有的实验问题。首页和助手通常用 `summary` 简述作品，用 `projectPath` 链接到 `/projects/#project-<id>`。首页第一个作品是面试教练，第二个是阿橘的 `replyReplay` 公开回放，工作台仍指向阿橘的项目案例。聊天正文仅允许当前和上一版推荐的完整项目锚点。文章的核心话题关联 `projectCases` 中的案例时，文末显示对应实践入口，排除在知识导出之外。[项目分组](../src/content/projectGroups.ts)把精选和常规分组合并成 `projects`，供话题和工具查找。每件作品只在项目页出现一次，换组时保留 ID 和旧链接。站内体验由 React Router 跳转，外部链接在新标签页打开。本站的前后端入口分别指向同仓的 `src/` 和 `server/`。
 
-WebProbe 截图来自使用示例数据运行的本地 4.0 版，点按后由 `MediaPreview` 放大。发布流程链接指向公开的 3.0 文档。AssetTally 卡片展示[本站 0.2.0 预加载实测](./assettally.md)中模拟手机上的 React 接管时间变化。SidePages 卡片的数据取自[本站迁移记录](./sidepages-migration.md)，表示当时的迁移规模。「在线体验」中的句间用原生 `details` 收起固定批注示例，接受与撤销只更新组件状态，不请求 API。
+[项目页](../src/component/Projects.tsx)把[案例](../src/component/ProjectCases.tsx)写到原生 `details` 中，默认收起。脚本接管后根据项目锚点展开对应案例，切换时替换当前历史条目，保留浏览器返回路径。旧的 `#project-agent-skills` 和 `#project-ai-learning-workbench` 也会展开所在案例。原生锚点跳转可能先于折叠发生，目标变化时在下一帧检查位置，必要时把目标移回视口。无脚本时能直接展开阅读主记录。案例切换不请求模型、不触发实测。对照项按本次访问的历史键和项目 ID 保存在内存中，最多 32 项。原文返回链接带回访问键，刷新或新开链接仍使用默认项。
 
-构建时输出完整静态 HTML。分类导航、相关 npm 包和早期项目折叠使用原生 HTML。分类栏吸顶后，`ResizeObserver` 将栏高同步给锚点偏移。滚动时按帧更新 `aria-current`，不改写地址或浏览历史。短分组在页尾可能共享同一滚动位置，此时优先标记标题仍可见的目标分组。
+- 面试教练和原文的 SDK 实验共用[会话提交逻辑](../shared/ai/sessionCommit.ts)。项目页只模拟回执丢失和提交前停止，刷新按钮读模拟结果，不请求模型、写入会话或刷新网页。切换到同一作品的另一篇原文时继续保留项目来源。
+- 阿橘的「找文章」和助手回放共用[公开实录](../src/lib/ai/publicReply.ts)。实录来自关闭生成服务时的本地请求，保留录制时的索引规模和问题，原文链接按实录命中的路径查当前目录。「问原因」是流程示例，链接到 RAG 教程的观察入口。
+- 「工程实践」里的 AI 协作展示本站话题空间的一次开发验收。WebKit 模拟 320 × 568 视口，选中「模型训练」前开始逐帧采集 `document.documentElement.scrollWidth`，对照动画期间峰值与结束值。移动端光环初始倍率和角度从 1.6、22° 调整为 1.18、14°。峰值 322 → 320 px，两次结束值均为 320 px。这是当次实测，复查时要启用动画并使用相同视口。
+- SidePages 取自[本站迁移记录](./sidepages-migration.md)，35 页指 1.0.1 升到 1.1.0 时的规模。展示本机交替构建 5 对的中位数，保留耗时区间重叠的限制。
+
+「工程实践」中的 WebProbe 截图来自使用示例数据运行的本地 4.0 版，点按后由 `MediaPreview` 放大。发布流程链接指向公开的 3.0 文档。「工程实践」中的 AssetTally 展示[本站 0.2.0 预加载实测](./assettally.md)中模拟手机上的 React 接管时间变化。「AI 应用」中的句间用原生 `details` 收起固定批注示例，按项目锚点访问时直接展开，接受与撤销只更新组件状态，不请求 API。
+
+构建时输出完整静态 HTML。分类导航、相关 npm 包和早期项目折叠使用原生 HTML。分类栏在窄屏大字号下改用两字简称，保留完整的无障碍名称。吸顶后，`ResizeObserver` 将栏高同步给锚点偏移。滚动时按帧更新 `aria-current`，不改写地址或浏览历史。短分组在页尾可能共享同一滚动位置，此时优先标记标题仍可见的目标分组。
 
 ## 代码块只有一条渲染路径
 
@@ -561,7 +570,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 ## 文章目录与阅读位置
 
-[ArticleHeadings](../src/component/ArticleHeadings.tsx) 在挂载时收集二、三级标题，按文档顺序关联父章节。文章目录与项目分类共用 [observePagePosition](../src/lib/observePagePosition.ts)，按帧合并滚动读数，按文档顺序二分查找当前标题。`ResizeObserver` 监听正文和工具栏尺寸。锚点偏移随吸顶工具栏高度变化，页尾以最后一个标题为准。阅读进度条直接更新缩放比例，超过一屏半时显示返回顶部按钮。手机将按钮放在阅读工具栏中，避免遮挡正文。
+[ArticleHeadings](../src/component/ArticleHeadings.tsx) 在挂载时收集二、三级标题，按文档顺序关联父章节。文章目录与项目分类共用 [observePagePosition](../src/lib/observePagePosition.ts)，按帧合并滚动读数，按文档顺序二分查找当前标题。`ResizeObserver` 监听正文和工具栏尺寸。锚点偏移随吸顶工具栏高度变化，正文页尾以最后一个标题为准。多个项目锚点共用页尾位置时，项目分类优先高亮当前网址中可见目标所属的分组。阅读进度条直接更新缩放比例，超过一屏半时显示返回顶部按钮。手机将按钮放在阅读工具栏中，避免遮挡正文。
 
 [TableOfContents](../src/component/TableOfContents.tsx) 在桌面展开当前组，手机保留完整列表。相邻章节和目录链接共用跳转逻辑，保留地址栏中的阅读参数与路由来源，焦点交给目标标题。标题工具用图标和 CSS 显示操作文案，避免污染标题文本和知识导出。学习路线的进度卡延后挂载时，仅在标题偏移落入卡片高度范围内校正目标位置。
 
@@ -584,9 +593,9 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 公共界面从 `tokens.css` 取值。品牌色用于选中和焦点状态，信息、成功和错误各有语义色。文章主标题为 28–36px，正文在桌面和手机分别为 17px 和 16px。间距从 4、8、12、16、20、32px 选取，控件圆角 8px，面板圆角 12px 或 16px。字号与间距按默认根字号换算。
 
-页头的「跳到正文」在键盘聚焦时显示，接管后保留当前地址与历史记录。桌面导航直接提供 GitHub 链接。手机导航把 GitHub 与「拆开看看」放进「更多」。七个技术分类在窄容器中分成两行，第一行三个，第二行四个，不依赖浏览器脚本定位当前分类。
+页头的「跳到正文」在键盘聚焦时显示，接管后保留当前地址与历史记录。桌面和手机的主导航依次为「文章」「项目」「技能」「在用」「更多」。「更多」中提供「本站幕后」与 GitHub。手机放大文字时，导航先收窄标签内边距，保留至少 44px 的触控宽度和高度，空间不足时换行。文章、项目、技能、在用共用 `directory-page` 和 `directory-heading` 控制版心、标题与留白。窄屏下分类导航自动分行，不依赖浏览器脚本定位当前分类。
 
-通用操作使用 [Button](../src/component/ui/Button.tsx)，原生目录 summary 共用同一套按钮样式。主导航、阅读工具和筛选框使用 44px 最小高度。分类页和算法实验室共用 [SearchField](../src/component/ui/SearchField.tsx)，清除后回到输入框，页面组件维护 URL 和筛选逻辑。窄屏与静态页面接管的回归见 [layout.spec.ts](../tests/e2e/layout.spec.ts)。
+通用操作使用 [Button](../src/component/ui/Button.tsx)，原生目录 summary 共用同一套按钮样式。主导航、阅读工具和筛选框使用 44px 最小高度。分类页和全部文章共用 [SearchField](../src/component/ui/SearchField.tsx)，清除后回到输入框，页面组件维护 URL 和筛选逻辑。窄屏与静态页面接管的回归见 [layout.spec.ts](../tests/e2e/layout.spec.ts)。
 
 助手页对话的 `chat.css`、文章学习进度的 `StudyProgress.css` 和各教程样式由所属模块导入。技能预览、完整图谱与助手页学习路线卡片使用各自的 CSS Module 并复用站点 tokens。路线卡片的山景插图只随助手页模块加载。
 
@@ -616,13 +625,15 @@ Mermaid 的大依赖只在相关文章或用户打开 AI 脑图后使用。
 
 行内揭晓与折叠解析共用 `ContentReveal`，动画遵循系统的减少动态效果设置。
 
-算法实验室收录四篇系列文章，选读区另有一篇时间复杂度入门和 13 个独立实验。每个实验沿用原网址，进入即可操作，也可切到直接阅读。交互组件位于 `src/component/posts/algorithm/`，使用本地数据，上传时间线按固定时长推算，不发请求。演示区不进入知识快照，推导、代码和示例结果保留在静态正文。
+选演出、树遍历和二分查找使用本地数据。交互组件位于 `src/component/posts/algorithm/`，演示区不进入知识快照，推导、代码和示例结果保留在静态正文。
 
 `shared/ai/contracts.ts` 是 v1 的 DTO、Zod Schema、消息类型和版本的来源。SSE 使用 AI SDK UI Message Stream，客户端把校验后的 parts 映射到固定工具组件；ToolCard 用按工具名注册的渲染表，新增工具只需添加渲染器与契约 Schema。助手页在当前标签页保存草稿、待完成问题和最近的完整对话轮次，流式期间存储写入经 400ms 防抖并在页面隐藏/卸载时落盘；会话恢复与持久化、滚动跟随、撤销计时分别由 `useChatSession`、`useChatFollow`、`useChatUndo` 承担。未收到结束事件的流标记为中断，重试成功后才替换原回复。文章问答传输有界的用户问题及所选章节、近期列表的路径、锚点和可选版本，由 API 从已发布快照解析。停止和页面离开会取消请求，服务端将取消传给模型上游并清理并发槽位。
 
 <a id="首页文章检索与追问"></a>
 
 ### 助手文章检索与追问
+
+知识快照保留文章的可选 `aliases`。明确找文章且检索词完整命中别名时，助手直接返回该文，普通提问仍走章节检索。站内找文章的直达规则支持「有哪些 RAG 相关文章」和「RAG 有哪些相关文章」。后一种要求单个英文标识符，限制为字母开头的 2～40 个字母或数字，整句匹配。用[本地接口测试](../server/tests/budget.test.ts)核对返回的章节和生成请求次数，用[检索题集](../scripts/retrieval-cases.mjs)检查构建后的知识库能区分概念解释与本站实现。
 
 1. `scripts/export-knowledge.mjs` 保留段落与代码块的换行边界。构建按 `shared/ai/activities.ts` 核对交互组件标记、目标与关联锚点，仅登记 JavaScript 闭包章节的点赞和循环变量实验。部署到静态站的 `reading-index.json` 只列版本和已发布文章的可用锚点。文章页和有来源卡片的对话按需读取该文件，未通过核对时不提供相应操作。
 2. 每份知识快照第一次执行章节查询时建立内存倒排索引。正文每段最多约 440 字符，超长块相邻片段重叠 80 字符。中文用 `Intl.Segmenter` 配合技术词表和语法术语，英文保留标识符和成员访问。问题里只有一个明确的英文标识符时，正文中该词的匹配权重提高四分之一。按词的稀有度、正文词频及长度打分，结合标题、摘要、小节、实验词和覆盖率，降低只复述问题的片段排名。每篇取最佳片段，保留最高分 52% 以上的前三篇。无明确对象且前两名接近时先询问读者。
@@ -660,8 +671,8 @@ Mermaid 的大依赖只在相关文章或用户打开 AI 脑图后使用。
 - `shared/explore/site.ts` 按稳定 ID 组织公开实现说明、典型问题、关键词、读者操作、源码路径、关联主题和导览步骤。目标区分知识讲解、可调实验、助手观测和文章记录。小猫与图谱沿用 `features` 的说明与源码，控件和版本仍从功能定义读取。阅读路径由导览步骤的专题 ID 经技能目录和文章目录解析。
 - 助手页先通过 `server/src/direct.ts` 处理明确的站内查找、项目入口、问候、公开联系方式、实验定位和导览请求。直达沿用来源和 IP 防刷限制，跳过付费准入，使用同一消息流，标明 direct，不伪造模型事件。解释类问题仍使用 `siteContext.ts` 的公开事实和受预算约束的模型路径。实验快照继续走独立分支。指代不清时优先用站内原文候选澄清。手选章节仅发送路径和锚点，由服务端核对已发布快照。
 - 助手页只在导航栏渲染小猫，首条助手回复只显示「阿橘」的文字署名。静态 HTML 和首次渲染使用相同的输入框提示，挂载、回到窗口和新对话时按本机时间问候。`useGuideActivity` 根据输入框焦点、草稿是否为空和 `ChatTrace` 的阶段变化，通过布局向 `InteractiveCat` 传递状态枚举。页头不读取对话正文。短请求跳过短暂的等待姿势，停止、出错和离页时取消反馈。打开探索时恢复原有指针跟随，系统减少动态效果时关闭状态动画。
-- 欢迎页由 `ChatWorkspace` 把 `HomeSkills` 放在输入框上方，短屏默认收起预览。隐私提示居中显示在输入框下方，随后是三个快捷问题，与编辑重问共用草稿处理。学习路线通过提问、文章出处的「查看学习路线」或文章内的返回链接打开。闭包实验链接指向已核验的原文章节。卡片的时长调整先在组件内预览，确认后同步更新这条本地消息中的路线和有序引用。点击「开始学习」才会采用路线并导航，替换已有路线前需要确认。
-- `useChatFollow` 将新的问题作为滚动边界。读者上滑暂停跟随，点回到最新后继续跟随。打开来源前临时记住列表折叠状态和阅读位置，返回时恢复。临时对话不保留跨页面的阅读位置。
+- 助手欢迎页在输入框下方依次展示隐私提示、文章、项目和个人介绍三个快捷问题，以及可展开的 `HomeSkills`。展开或进入探索时挂载技能预览。所有问题与编辑重问共用草稿处理。聚焦时随输入区和可视视口变化调整滚动，让草稿和发送键一起可见。学习路线通过提问、文章出处的「查看学习路线」或文章内的返回链接打开。闭包实验链接指向已核验的原文章节。卡片的时长调整先在组件内预览，确认后同步更新这条本地消息中的路线和有序引用。点击「开始学习」才会采用路线并导航，替换已有路线前需要确认。
+- `useChatFollow` 将新的问题作为滚动边界。`ResizeObserver` 触发的滚动校准放到下一帧，切换问题或卸载时取消，避免 WebKit 在同一轮布局中重复触发观察。读者上滑暂停跟随，点回到最新后继续跟随。打开来源前临时记住列表折叠状态和阅读位置，返回时恢复。临时对话不保留跨页面的阅读位置。
 - 输入框左下角的「新对话」会中止生成，`useChatUndo` 在内存中保留上一段消息、草稿、引用和阅读位置 8 秒。焦点、悬停、后台和输入框内的确认区会暂停倒计时。出现两份不同的草稿时用 `ChatDecision` 原位对比和选择，发送或切换保存模式会丢弃快照。撤销不重发问题，不恢复生成。
 - 空白会话可直接切换保存模式。已有消息、草稿、引用或撤销机会时由 `ChatDecision` 在工具栏下方说明影响，确认后才切换。取消与 Esc 会把焦点还给入口，点击外部不抢焦点。即时写入和延迟写入都反馈存储失败，临时模式阻止后续写入。
 - 新增主题时扩展 `shared/ai/siteTool.ts` 中的 `siteTopic` 枚举和目录，补充 `server/tests/site.test.ts` 的匹配与引用校验。卡片与工具使用相同的主题 ID，站点根据目录解析实际目标。公开文件名只作说明，浏览器源码面板保留显式的静态导入，不接受外部路径。

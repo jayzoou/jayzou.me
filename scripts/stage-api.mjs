@@ -40,11 +40,20 @@ for (const course of ['rag', 'streaming', 'sdk', 'agent']) {
   })
 }
 await Promise.all([
-  ...['package-lock.json', '.nvmrc', '.npmrc', 'scripts/check-env.mjs']
+  ...['.nvmrc', '.npmrc', 'scripts/check-env.mjs']
     .map(file => copyFile(new URL(file, root), new URL(file, api))),
   writeFile(new URL('package.json', api), JSON.stringify(manifest, null, 2) + '\n'),
   copyFile(new URL('server/data/profile.json', root), new URL('server/data/profile.json', api)),
 ])
+
+// npm 10 keeps local workspaces as "extraneous" even after pruning the API graph.
+// Give it only the root and installed registry packages for this standalone build.
+const apiLock = JSON.parse(await readFile(new URL('package-lock.json', root), 'utf8'))
+delete apiLock.packages[''].workspaces
+for (const [path, entry] of Object.entries(apiLock.packages)) {
+  if (path && (!path.startsWith('node_modules/') || entry.link)) delete apiLock.packages[path]
+}
+await writeFile(new URL('package-lock.json', api), JSON.stringify(apiLock))
 
 // Let npm prune the root lock to the API graph without installing packages or reaching the registry.
 const lock = spawnSync(process.execPath, [

@@ -3,60 +3,31 @@ import { Check, RotateCcw } from 'lucide-react'
 import type { RagNode } from '../../../../../shared/ai/rag'
 import { defaults, replay, type Experiment } from '../../../../../shared/ai/ragLab'
 import styles from '../../../panorama/Panorama.module.css'
+import { RagExperiment } from '../../../../../shared/experiments/RagExperiment'
 import NodeDemo from './NodeDemo'
 
 type Props = { node: RagNode; technical: boolean; step: number; value: Experiment; change: (next: Experiment) => void }
 
 export default function Lab({ node, technical, step, value, change }: Props) {
   const { id } = node
-  const { hits, paragraphs, answer, cited, covered, supported } = replay(value)
-  const [open, setOpen] = useState(false)
-  const [run, setRun] = useState(false)
-  const update = (patch: Partial<Experiment>) => { setRun(false); change({ ...value, ...patch }) }
-  const reset = <button aria-label="重置图书馆实验" onClick={() => update(defaults)}><RotateCcw size={14}/></button>
-  const k = <div className={styles.row}>
-    <b>{technical ? '实验参数 K' : '最多保留几条'}</b>
-    {[1, 2, 3, 4, 5].map(n => <button key={n} aria-pressed={value.k === n} onClick={() => update({ k: n })}>{n}</button>)}
-    {reset}
-  </div>
-  const drop = <button aria-pressed={value.omit} onClick={() => update({ omit: !value.omit })}>{value.omit ? '恢复周日资料' : '移除周日资料'}</button>
   const numbering = id === 'citation' || (id === 'retrieve' && technical && node.steps[step].label === '映射来源') || id === 'number'
-  const toggle = <button onClick={() => update({ wrong: !value.wrong })}>{value.wrong ? '恢复原回答' : '换成周六的时间'}</button>
-  if (numbering || id === 'check') return <div className={styles.lab}>
-    <div className={styles.row}><b>核对固定回答</b>{reset}</div>
-    <div>{answer.slice(0, -3)}<button aria-expanded={open} onClick={() => setOpen(!open)}>[1]</button></div>
-    {open && <div className={styles.output}>《图书馆指南》 · {cited?.content ?? '本轮没有这个编号'}</div>}
-    {numbering && technical && <div className={styles.row}>
-      <span>编号 n =</span>
-      <button aria-pressed={value.zero} onClick={() => update({ zero: true })}>index</button>
-      <button aria-pressed={!value.zero} onClick={() => update({ zero: false })}>index + 1</button>
-    </div>}
-    <div className={styles.row}>{id === 'check' ? toggle : drop}
-      <button className={styles.secondary} onClick={() => { setOpen(true); setRun(true) }}>运行核对</button>
-    </div>
-    {run && <div role="status" data-fail={!supported} className={styles.output}>
-      {supported ? '通过 · 原文支持这句话。' : !cited ? '失败 · 没有编号 1。' : '失败 · 编号存在，时间或日期不符。'}
-    </div>}
-    {technical && <small>在副本中测试引用，项目源码保持原样。</small>}
-  </div>
+  if (numbering || ['check','retrieve','filter','context','coverage','generate'].includes(id)) {
+    const mode = numbering ? 'number' : id === 'check' || id === 'generate' ? id : 'retrieve'
+    return <RagExperiment mode={mode} styles={styles} technical={technical} value={value} change={change}/>
+  }
   if (['request','encode','validate','stream','progress','capture','diagnose','metrics'].includes(id)) return <NodeDemo id={id} value={value}/>
-  if (['retrieve','filter','context','coverage','generate'].includes(id)) return <div className={styles.lab}>
-    {k}
-    {technical && <div className={styles.mono}>LIMIT $4 · $4 = {value.k}</div>}
-    <div aria-live="polite" className={styles.hits}>
-      {hits.map(item => <span key={item.n}><b>[{item.n}]</b> {item.content}</span>)}
+  if (['parse','chunk','embed','store','schema'].includes(id)) {
+    const { paragraphs } = replay(value)
+    return <div className={styles.lab}>
+      <div className={styles.row}><b>分段示意</b>
+        <button aria-pressed={!value.grouped} onClick={() => change({ ...value, grouped: false })}>按天</button>
+        <button aria-pressed={value.grouped} onClick={() => change({ ...value, grouped: true })}>按栏目</button>
+        <button aria-label="重置图书馆实验" onClick={() => change(defaults)}><RotateCcw size={14}/></button>
+      </div>
+      <div className={styles.hits}>{paragraphs.map(item => <span key={item}>{item}</span>)}</div>
+      <small>{paragraphs.length} 个片段 → {paragraphs.length} 条向量。项目按 token 预算切分。</small>
     </div>
-    <div className={styles.row}>{drop}<span className={styles.output} data-fail={!covered}>{covered ? '找到周日时间' : '缺少周日时间'}</span></div>
-    <small>本地截取预排样本 · {hits.length} / {paragraphs.length} 段。{id === 'generate' && (covered ? '示例回答为周日 17:00 闭馆。' : '资料不足，应当拒答。')}</small>
-  </div>
-  if (['parse','chunk','embed','store','schema'].includes(id)) return <div className={styles.lab}>
-    <div className={styles.row}><b>分段示意</b>
-      <button aria-pressed={!value.grouped} onClick={() => update({ grouped: false })}>按天</button>
-      <button aria-pressed={value.grouped} onClick={() => update({ grouped: true })}>按栏目</button>{reset}
-    </div>
-    <div className={styles.hits}>{paragraphs.map(item => <span key={item}>{item}</span>)}</div>
-    <small>{paragraphs.length} 个片段 → {paragraphs.length} 条向量。项目按 token 预算切分。</small>
-  </div>
+  }
   return <div className={styles.sample}>{node.example}</div>
 }
 
@@ -72,6 +43,8 @@ export function RankingLab() {
   const [limit, setLimit] = useState(3)
   return <div className={styles.record}>
     <h2 id="heading-4">RRF 如何合并两路候选？</h2>
+    {/* Environment of the frozen T03 run in scripts/rag-lab/results/run.json, separate from the library demo. */}
+    <small>本地评测 · <time dateTime="2026-12-07T18:03:14.868Z">2026-12-07 UTC</time> · ONNX · bge-small-zh-v1.5 / bge-reranker-base</small>
     <p>关键词检索和向量检索的分数尺度不同，不能直接相加。RRF 融合只认名次不认分数，同一片段在两路都排得靠前，就更容易排到前面。</p>
     <b>T03 writableFinished 为 false 说明什么？</b>
     <p>关键词路把正确段落带进融合结果的第 4 名，重排后到了第 1。试着只保留前三条，看看它在哪一步留下来。</p>
@@ -85,7 +58,9 @@ export function RankingLab() {
         <small>{rows.slice(0,limit).includes(target) ? '保留正确证据' : '没有正确证据'}</small>
       </div>)}
     </div>
-    <p>45 篇站内文章 · 16 道可答题。前五命中数依次为 9、12、16，本地重排耗时中位数 906 ms。这次对照只裁剪各组已保存的前五条。kb-qa 的主流程没有执行融合或重排。</p>
+    <p>上面的实验用 45 篇站内文章回答 16 道题。三种方法的前五命中数依次为 9、12、16，本地重排用时中位数为 906 ms。切换条数时，页面只裁剪已经保存的前五条。</p>
+    <p><strong>换一份资料，重排也可能把正确段落往后推。</strong> 在 kb-qa 的单文档实验里，有一道题问线上错误的上报比例。写着平时和大促两种采样率的段落，向量检索排第 3，融合后排第 1。把同一批候选交给重排模型，它掉到了第 4。</p>
+    <p>如果只看前五条，这三次都找齐了证据。只发前三条，重排后恰好丢了最需要的那段。所以要先问一句，模型最后能读到几条？两次实验用的资料和题目不同，命中数要分开看。</p>
   </div>
 }
 

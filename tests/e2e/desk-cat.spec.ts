@@ -1,8 +1,8 @@
 import { test, expect } from './fixtures'
 
 test('scrolling the desk away freezes the rain, the cat and the status, then resumes the same scene', async ({ page, isMobile }) => {
-  // Taller phones can fit the entire list with the desk still partly visible.
-  if (isMobile) await page.setViewportSize({ width: 375, height: 640 })
+  // With only three featured articles, use a short viewport so the desk can leave it entirely.
+  await page.setViewportSize({ width: isMobile ? 375 : 1280, height: 400 })
   const at = Date.parse('2026-03-24T15:00:00+08:00')
   await page.clock.setFixedTime(new Date(at))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -787,7 +787,7 @@ test('rest changes only the portrait, yields to play, then wakes for a real Code
   await expect(cat).toHaveAttribute('data-scene', 'wake')
   await expect(cat.locator('[data-lamp]')).toBeVisible()
   await expect(cat.locator('[data-headphones]')).toBeVisible()
-  await expect(summary).toContainText('正在用 Codex 工作')
+  await expect(summary).toContainText('在用 Codex 干活')
   await page.clock.fastForward(2400)
   await expect(cat).toHaveAttribute('data-scene', 'coding')
   headers['x-cat-pose'] = 'nap'
@@ -881,7 +881,7 @@ test('testing and deployment take turns above writing and never become timeline 
   const desk = page.locator('#activity')
   const summary = desk.locator('summary')
   const cat = desk.locator('svg[data-scene]')
-  await expect(summary).toContainText('正在测试')
+  await expect(summary).toContainText('在跑一轮测试')
   await expect(cat.locator('[data-lamp]')).toBeVisible()
   await expect(cat.locator('[data-yawn]')).toHaveCount(0)
   for (let i = 0; i < 32 && await cat.getAttribute('data-micro') !== 'yawn'; i++) await page.clock.fastForward(1000)
@@ -891,13 +891,14 @@ test('testing and deployment take turns above writing and never become timeline 
   expect(await checks.evaluate(el => el.getAnimations({ subtree: true }).some(a => a.playState === 'running'))).toBe(true)
   headers['x-codex-working'] = '1'
   headers['x-blog-writing'] = '1'
-  headers['x-netease-track'] = encodeURIComponent(JSON.stringify({ title: '夜曲', artist: '乐手' }))
+  headers['x-netease-track'] = encodeURIComponent(JSON.stringify({ title: '晴天', artist: '周杰伦' }))
   headers['x-desk-task'] = 'deploying'
   await page.clock.fastForward(6000)
-  await expect(summary).toContainText('正在部署')
+  await expect(summary).toContainText('在更新博客后台')
   await expect(cat.locator('[data-yawn]')).toHaveCount(0)
-  await expect(summary).toContainText('夜曲')
-  await expect(summary).toContainText('乐手')
+  const song = summary.getByText('一边听')
+  await expect(song).toHaveText('一边听 晴天 · 周杰伦')
+  expect(await song.evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true)
   await expect(checks).toHaveCount(0)
   const rocket = cat.locator('[data-deployment]')
   await expect(rocket).toBeVisible()
@@ -911,21 +912,35 @@ test('testing and deployment take turns above writing and never become timeline 
   expect(await rocket.evaluate(el => el.getAnimations({ subtree: true }))).toHaveLength(0)
   headers['x-desk-task'] = 'testing'
   await page.clock.fastForward(6000)
-  await expect(summary).toContainText('正在测试')
+  await expect(summary).toContainText('在跑一轮测试')
+  await expect(song).toHaveText('一边听 晴天 · 周杰伦')
   await expect(checks).toBeVisible()
   expect(await checks.evaluate(el => el.getAnimations({ subtree: true }))).toHaveLength(0)
   await expect(cat.locator('[data-headphones]')).toBeVisible()
   await summary.click()
-  await expect(desk.locator('ul')).not.toContainText(/正在测试|正在部署/)
+  await expect(desk.locator('ul')).not.toContainText(/在跑一轮测试|在更新博客后台/)
   headers['x-desk-task'] = 'unknown'
   await page.clock.fastForward(6000)
-  await expect(summary).toContainText('正在写博客')
+  await expect(summary).toContainText('在写博客')
   await expect(cat.locator('[data-notebook]')).toBeVisible()
   headers['x-desk-task'] = 'deploying'
   await desk.getByRole('link', { name: '查看动态时间线' }).click()
   await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
-  await expect(page.locator('main')).not.toContainText(/正在测试|正在部署/)
-  await expect(page.locator('main [data-deployment]')).toHaveCount(0)
+  const header = page.locator('main header')
+  await expect(header).toContainText('在更新博客后台')
+  await expect(header).toContainText('一边听 晴天 · 周杰伦')
+  await expect(header.locator('[data-deployment]')).toBeVisible()
+  const history = page.locator('main ol li')
+  await expect(history.first()).toBeVisible()
+  const before = await history.allTextContents()
+  expect(before.join('')).not.toMatch(/在跑一轮测试|在更新博客后台|一边听 晴天/)
+  headers['x-desk-task'] = 'testing'
+  await page.clock.fastForward(6000)
+  await expect(header).toContainText('在跑一轮测试')
+  await expect(header.locator('[data-checklist]')).toBeVisible()
+  await expect(header.locator('[data-deployment]')).toHaveCount(0)
+  await expect(header.locator('[data-headphones]')).toBeVisible()
+  expect(await history.allTextContents()).toEqual(before)
 })
 
 test('writing wins on the home desk, keeps headphones and light, then yields to the current activity', async ({ page, isMobile }) => {
@@ -946,20 +961,23 @@ test('writing wins on the home desk, keeps headphones and light, then yields to 
   const summary = desk.locator('summary')
   const cat = desk.locator('svg[data-scene]')
   const notebook = cat.locator('[data-notebook]')
-  await expect(summary).toContainText('正在写博客')
+  const writingLabel = summary.getByText('在写博客', { exact: true })
+  await expect(writingLabel).toBeVisible()
+  await expect(summary).toHaveAccessibleName(/阿橘和 Jay 的日常.*在写博客/)
+  await expect(summary).not.toContainText('一边听')
   await expect(cat).toHaveAttribute('data-scene', 'writing')
   await expect(notebook).toBeVisible()
   await expect(cat.locator('[data-lamp]')).toBeVisible()
   expect(await notebook.evaluate(el => el.getAnimations({ subtree: true }).some(a => a.playState === 'running'))).toBe(true)
   await summary.click()
-  await expect(desk.locator('ul')).not.toContainText('正在写博客')
+  await expect(desk.locator('ul')).not.toContainText('在写博客')
   coding = true
   music = true
   await page.clock.fastForward(6000)
-  await expect(summary).toContainText('夜曲')
-  await expect(summary).toContainText('琴手')
-  await expect(summary).toContainText('正在写博客')
-  await expect(summary).not.toContainText('正在用 Codex 工作')
+  await expect(summary).toContainText('一边听 夜曲 · 琴手')
+  await expect(summary).not.toContainText('阿橘和 Jay 的日常')
+  await expect(writingLabel).toBeVisible()
+  await expect(summary).not.toContainText('在用 Codex 干活')
   await expect(cat.locator('[data-headphones]')).toBeVisible()
   await expect(notebook).toBeVisible()
   await cat.click()
@@ -968,12 +986,14 @@ test('writing wins on the home desk, keeps headphones and light, then yields to 
   writing = false
   await page.clock.fastForward(6000)
   await expect(cat).toHaveAttribute('data-scene', 'coding')
-  await expect(summary).toContainText('正在用 Codex 工作')
+  await expect(summary).toContainText('在用 Codex 干活')
   await expect(notebook).toHaveCount(0)
   await expect(cat.locator('[data-headphones]')).toBeVisible()
   coding = false
   await page.clock.fastForward(6000)
   await expect(cat).toHaveAttribute('data-scene', 'listening')
+  await expect(summary).toContainText('在听歌')
+  await expect(summary).not.toContainText('一边听')
   await expect(cat.locator('[data-lamp]')).toHaveCount(0)
   writing = true
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -982,8 +1002,11 @@ test('writing wins on the home desk, keeps headphones and light, then yields to 
   expect(await notebook.evaluate(el => el.getAnimations({ subtree: true }))).toHaveLength(0)
   await desk.getByRole('link', { name: '查看动态时间线' }).click()
   await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
-  await expect(page.locator('main')).not.toContainText('正在写博客')
-  await expect(page.locator('[data-notebook]')).toHaveCount(0)
+  const header = page.locator('main header')
+  await expect(header).toContainText('在写博客')
+  await expect(header).toContainText('一边听 夜曲 · 琴手')
+  await expect(header.locator('[data-notebook]')).toBeVisible()
+  await expect(page.locator('main ol').filter({ hasText: /在写博客|夜曲 · 琴手/ })).toHaveCount(0)
 })
 
 test('the home desk follows Beijing nights, including music, interaction and daybreak', async ({ page }) => {
@@ -1118,7 +1141,7 @@ test('a work stretch keeps both paws grounded, raises the back, bows and resumes
   await expect(arms).toHaveCount(0)
   await expect(cat).toHaveAttribute('data-scene', 'coding')
   await expect(cat.locator('[data-notes="work"]')).toBeVisible()
-  await expect(desk.locator('summary')).toContainText('正在用 Codex 工作')
+  await expect(desk.locator('summary')).toContainText('在用 Codex 干活')
 })
 
 test('interaction or reduced motion cancels a work stretch, and listening alone cannot start one', async ({ page }) => {
@@ -1150,7 +1173,7 @@ test('interaction or reduced motion cancels a work stretch, and listening alone 
   await expect(arms).toHaveCount(0)
 })
 
-test('music stays on the desk through work and play and clears independently of Codex and the timeline', async ({ page, isMobile }) => {
+test('music follows work and play into the timeline header without changing history', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 660 })
   await page.clock.install({ time: new Date('2026-12-21T10:00:00+08:00') })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -1168,7 +1191,8 @@ test('music stays on the desk through work and play and clears independently of 
   const summary = desk.locator('summary')
   const cat = desk.getByRole('button', { name: '摸摸阿橘的头' }).locator('svg')
   const headphones = cat.locator('[data-headphones]')
-  await expect(summary).toContainText('正在听网易云音乐')
+  await expect(summary).toContainText('在听歌')
+  await expect(summary).not.toContainText('一边听')
   await expect(summary).toContainText(first.title)
   await expect(summary).toContainText(first.artist)
   await expect(cat).toHaveAttribute('data-scene', 'listening')
@@ -1180,12 +1204,17 @@ test('music stays on the desk through work and play and clears independently of 
   expect(await notes.evaluate(group => group.getAnimations({ subtree: true }).length)).toBe(3)
   await summary.click()
   await expect(desk.locator('ul')).not.toContainText(first.title)
+  await summary.click()
   working = true
   track = second
   await page.clock.fastForward(6000)
-  await expect(summary).toContainText('正在用 Codex 工作')
-  await expect(summary).toContainText(second.title)
-  await expect(summary).toContainText(second.artist)
+  await expect(summary).toContainText('在用 Codex 干活')
+  await expect(summary).toContainText(`一边听 ${second.title} · ${second.artist}`)
+  const song = summary.getByText('一边听')
+  await expect(song).toBeVisible()
+  expect(await song.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+  await summary.click()
+  await expect.poll(() => song.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
   await expect(summary).not.toContainText(first.title)
   await expect(cat).toHaveAttribute('data-scene', 'coding')
   await expect(notes).toHaveAttribute('data-notes', 'work')
@@ -1201,6 +1230,8 @@ test('music stays on the desk through work and play and clears independently of 
   track = undefined
   await page.clock.fastForward(6000)
   await expect(summary).not.toContainText(second.title)
+  await expect(summary).not.toContainText('一边听')
+  await expect(summary).toHaveAccessibleName(/阿橘和 Jay 的日常.*在用 Codex 干活/)
   await expect(headphones).toHaveCount(0)
   await expect(notes).toHaveCount(0)
   await expect(cat).toHaveAttribute('data-scene', 'coding')
@@ -1219,8 +1250,33 @@ test('music stays on the desk through work and play and clears independently of 
   await expect(summary).toContainText(first.title)
   await desk.getByRole('link', { name: '查看动态时间线' }).click()
   await expect(page.getByRole('heading', { name: '动态时间线' })).toBeVisible()
-  await expect(page.locator('main')).not.toContainText(first.title)
-  await expect(page.locator('main [data-headphones]')).toHaveCount(0)
+  const header = page.locator('main header')
+  await expect(header).toContainText('在听歌')
+  await expect(header).toContainText(first.title)
+  await expect(header).toContainText(first.artist)
+  await expect(header.locator('[data-headphones]')).toBeVisible()
+  await page.getByRole('navigation', { name: '动态来源' }).getByText('文章').click()
+  const history = page.locator('main ol li')
+  await expect(history.first()).toBeVisible()
+  const before = await history.allTextContents()
+  expect(before.join('')).not.toContain(first.title)
+  working = true
+  track = second
+  await page.clock.fastForward(6000)
+  await expect(header).toContainText('在用 Codex 干活')
+  await expect(header).toContainText(`一边听 ${second.title} · ${second.artist}`)
+  await expect(header.locator('[data-notes="work"]')).toBeVisible()
+  expect(await header.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await header.getByText('一边听').evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true)
+  working = false
+  track = undefined
+  await page.clock.fastForward(6000)
+  await expect(header).toContainText('阿橘和 Jay 的日常')
+  await expect(header).not.toContainText(second.title)
+  await expect(header.locator('[data-headphones]')).toHaveCount(0)
+  await expect(header.locator('[data-scene="reading"]')).toBeVisible()
+  await expect(page).toHaveURL(/\/activity\/\?source=articles$/)
+  expect(await history.allTextContents()).toEqual(before)
 })
 
 test('the desk follows the newest event, with live coding taking priority', async ({ page }) => {
@@ -1404,7 +1460,7 @@ test('narrow desk keeps touch targets separate, stops hints, and resumes typing 
   await expect(cat).not.toHaveAttribute('data-working')
   await expect(food).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(food.locator('span')).not.toHaveCSS('animation-name', 'none')
-  await expect(desk.locator('summary')).toContainText('正在用 Codex 工作')
+  await expect(desk.locator('summary')).toContainText('在用 Codex 干活')
   const bounds = await food.boundingBox()
   if (!bounds) throw new Error('Missing feed button')
   const start = await cat.evaluate(svg => {

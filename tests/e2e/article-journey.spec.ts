@@ -26,7 +26,7 @@ test('follow a real heading from its MDX line to the static document, live box a
   const source = readFileSync('pages/posts/frontend/click-to-screen.mdx', 'utf8').split('\n')
   const html = await (await request.get(story)).text()
   await open(page, story + '?unrelated=private')
-  await press(page, '拆解本文')
+  await press(page, '本文如何生成')
   const view = panel(page)
   const list = view.getByRole('list', { name: '文章生成过程' })
   const heading = page.locator('main h1')

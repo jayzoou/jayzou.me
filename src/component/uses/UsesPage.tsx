@@ -7,6 +7,7 @@ import {
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toolPath } from '../../content/toolRelations'
+import { preloadReport } from '../../content/projects'
 import ToolLinks from './ToolLinks'
 import ToolShare from './ToolShare'
 import data from '../../content/uses.generated.json'
@@ -46,8 +47,11 @@ function External({ href, children }: { href: string; children: ReactNode }) {
 }
 
 function description(tool: Tool) {
-  if (tool.id === 'codex') return '什么时候该质疑我的判断，什么时候可以直接动手？我把这些取舍写进了全局工作约定。'
+  if (tool.id === 'codex') return '请 Codex 帮我做选择时，我先给目标、限制和证据，等它答完再说我的猜测。已经选好了，就直接告诉它怎么做。'
+  if (tool.id === 'google-chrome') return '我在 Chrome 里交替加载新旧两版，模拟手机访问。给本站加了预加载后，React 更早接管了两篇教程，首屏绘制却没稳定变快。'
   if (tool.id === 'visual-studio-code') return '我的编辑器外观基本沿用 VS Code 和 macOS 的内置配置。'
+  if (tool.id === 'ollama') return '在知识库示例里，我用 Ollama 把原文和问题转成向量。输入太长时让它报错，免得原文存了整段，检索却漏掉了结尾。'
+  if (tool.id === 'postgresql') return '我把原文片段和向量放在 PostgreSQL 的同一张表里。检索时先限定文档和向量模型，再用 pgvector 比较距离。'
   return tool.summary
 }
 
@@ -68,6 +72,7 @@ function Detail({ tool }: { tool: Tool }) {
     </div>}
     {tool.notes.map((note, index) => <p key={index}>{note}</p>)}
     <div className={styles.links}>
+      {tool.id === 'google-chrome' && <External href={preloadReport.href}>{preloadReport.label}</External>}
       {codex && <>
         <External href={files + 'ai/codex/AGENTS.md'}>完整约定</External>
         <External href={files + 'ai/codex/README.md'}>设计思考</External>
@@ -88,6 +93,7 @@ function StaticList() {
     <h2>{group.name}</h2>
     {group.entries.map(tool => <details key={tool.id}>
       <summary>{tool.name} · {tool.summary}{tool.status && ` · ${tool.status}`}</summary>
+      {description(tool) !== tool.summary && <p>{description(tool)}</p>}
       <Detail tool={tool} />
     </details>)}
   </section>)
@@ -173,8 +179,8 @@ function Inventory() {
 
 export default function UsesPage() {
   const hydrated = useHydrated()
-  return <section className={styles.page} aria-labelledby="uses-title">
-    <header className={styles.heading}>
+  return <section className={'directory-page ' + styles.page} aria-labelledby="uses-title">
+    <header className="directory-heading">
       <h1 id="uses-title">在用</h1>
       <External href={repository}><BookMarked size={16} aria-hidden />jayzoou/setup</External>
     </header>

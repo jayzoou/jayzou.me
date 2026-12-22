@@ -16,6 +16,8 @@ type Trial = {
   working: boolean
   direction: number
   step: number
+  blend: number
+  intersection: boolean
   bend: number
   links: boolean
   rotation: number

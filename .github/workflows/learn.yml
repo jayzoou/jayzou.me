@@ -1,0 +1,77 @@
+name: Learning site checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'learn/**'
+      - 'shared/ai/**'
+      - 'shared/experiments/**'
+      - 'shared/brand/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.npmrc'
+      - '.nvmrc'
+      - 'tsconfig.base.json'
+      - 'eslint.config.js'
+      - 'postcss.config.mjs'
+      - 'scripts/check-env.mjs'
+      - 'scripts/import-boundaries*.mjs'
+      - '.github/workflows/learn.yml'
+  pull_request:
+    paths:
+      - 'learn/**'
+      - 'shared/ai/**'
+      - 'shared/experiments/**'
+      - 'shared/brand/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.npmrc'
+      - '.nvmrc'
+      - 'tsconfig.base.json'
+      - 'eslint.config.js'
+      - 'postcss.config.mjs'
+      - 'scripts/check-env.mjs'
+      - 'scripts/import-boundaries*.mjs'
+      - '.github/workflows/learn.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Learning site lint, types, build and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: learn-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          # Keep blog pages, components and the API out of the learning site build.
+          sparse-checkout: |
+            learn
+            shared/ai
+            shared/brand
+            shared/experiments
+            scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Use the project's npm version
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:learn
+      - name: Upload learning site browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: learn-playwright-diagnostics
+          path: build/learn-tests/
+          if-no-files-found: ignore
+          retention-days: 7

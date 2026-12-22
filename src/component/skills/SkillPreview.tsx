@@ -47,7 +47,10 @@ export default function SkillPreview() {
     if (!origin || !frame || !list) return
 
     const cards = Array.from(list.children)
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver(entries => {
+      // A phone's reply panel hides the graph. Reading its geometry while
+      // WebKit reports only empty boxes can trigger another layout in this pass.
+      if (entries.every(entry => !entry.contentRect.width)) return
       const area = frame.getBoundingClientRect()
       if (!area.width || !area.height) return
 

@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Link2, List, Network, Rows3 } from 'lucide-react'
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { skillDirections, type SkillDirection } from '../../content/skillDirections'
 import { featuredSkills, getSkillSelection, skillResource, skillTopics, type SkillTopic } from '../../content/skills'
@@ -13,13 +13,7 @@ import SkillCanvas from './SkillCanvas'
 import styles from './SkillMap.module.css'
 
 const topicCount = Object.values(skillTopics).flat().length
-// The two-column graph needs a 63rem container plus 4rem of page gutters.
-const smallScreen = '(width < 67rem)'
-function subscribe(change: () => void) {
-  const media = window.matchMedia(smallScreen)
-  media.addEventListener('change', change)
-  return () => media.removeEventListener('change', change)
-}
+const firstCase = getSkillSelection('agent-mcp')
 const views = [
   { id: 'quick', label: '速览', icon: Rows3 },
   { id: 'graph', label: '图谱', icon: Network },
@@ -111,7 +105,6 @@ function TopicDetail({ topic, select, ...context }: Selection & { select: Select
 
 export default function SkillMapPage() {
   const ready = useHydrated()
-  const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(smallScreen).matches, () => false)
   const exploring = useContext(ExploreActive)
   const [initialExplore] = useState(exploring)
   const [search] = useSearchParams()
@@ -119,13 +112,15 @@ export default function SkillMapPage() {
   const location = useLocation()
   const navigation = useNavigationType()
   const mode = ready && search.get('view')
-  const defaultView = narrow && !initialExplore ? 'quick' : 'graph'
+  const defaultView = initialExplore || (ready && search.get('branch') === 'all') ? 'graph' : 'quick'
   const view = views.find(item => item.id === mode)?.id ?? defaultView
   const quick = view === 'quick'
   const selection = getSkillSelection(ready ? search.get('skill') : null)
-  const direction = selection.direction ?? (quick ? skillDirections[0] : undefined)
-  const topic = selection.topic ?? (quick && direction ? featuredSkills(direction.id)[0] : undefined)
-  const expanded = !!direction && (!topic || !topic.featured || search.get('branch') === 'all')
+  const direction = selection.direction ?? (quick ? firstCase.direction : undefined)
+  const topic = selection.topic ?? (quick && direction
+    ? direction === firstCase.direction ? firstCase.topic : featuredSkills(direction.id)[0]
+    : undefined)
+  const expanded = !!direction && (!topic || !topic.featured || (ready && search.get('branch') === 'all'))
   const branch = expanded ? direction : undefined
   const viewport = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLElement>(null)
@@ -179,12 +174,12 @@ export default function SkillMapPage() {
     const next = getSkillSelection(id ?? null)
     const keep = !!branch && branch === next.direction && next.topic?.featured && !quick
     action.current = intent
-    void navigate(skillPath(id, nextView === defaultView && !initialExplore ? undefined : nextView, keep),
+    void navigate(skillPath(id, nextView === 'quick' && !initialExplore ? undefined : nextView, keep),
       { replace: true, preventScrollReset: true })
   }
   const select: Select = id => change(id, view, 'select')
   const selected = selection.topic?.id ?? selection.direction?.id
-  return <section ref={page} className={styles.page} aria-labelledby="skill-map-title" data-skill-palette
+  return <section ref={page} className={'directory-page ' + styles.page} aria-labelledby="skill-map-title" data-skill-palette
     onClick={event => {
       const link = event.target instanceof Element && event.target.closest('a')
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -193,24 +188,24 @@ export default function SkillMapPage() {
       visits.set(location.key, { topic: id, href: link.href })
       if (visits.size > 32) visits.delete(visits.keys().next().value!)
     }}>
-    <header className={styles.heading} data-sticky={view === 'list' || undefined}>
-      <h1 id="skill-map-title">技能图谱</h1>
-      {ready && <div className={styles.views} aria-label="浏览方式" role="group">
-        {views.map(({ id, label, icon: Icon }) => <Button key={id} aria-pressed={view === id}
-          onClick={() => change(selected, id, 'view')}><Icon size={16} aria-hidden />{label}</Button>)}
-      </div>}
+    <header className={'directory-heading ' + styles.heading} data-sticky={view === 'list' || undefined}>
+      <h1 id="skill-map-title">技能</h1>
+      <div className="directory-views" aria-label="浏览方式" role="group">
+        {views.map(({ id, label, icon: Icon }) => <button type="button" key={id} aria-pressed={view === id}
+          onClick={() => change(selected, id, 'view')}><Icon size={16} aria-hidden />{label}</button>)}
+      </div>
       {ready && view === 'list' && <Directions current={direction} select={select} />}
     </header>
     <p className={styles.summary}>
       {skillDirections.length} 个方向 · {topicCount} 项技能
       {ready && view === 'graph' && <Link to="/inside/?spot=curves">这些线怎么画的？</Link>}
     </p>
-    {!ready || view === 'list' ? <SkillList selected={selected} select={id => change(id, defaultView, 'view')} /> :
+    {view === 'list' ? <SkillList selected={selected} select={id => change(id, defaultView, 'view')} /> :
       <div className={quick ? styles.quick : styles.workbench}>
         {quick ? <Directions current={direction} select={select} /> :
           <SkillCanvas viewport={viewport} direction={branch} topic={topic} select={select} />}
         <aside ref={detail} className={styles.detail} tabIndex={-1} aria-label="技能详情"
-          data-entry={topic?.id} data-direction={direction?.id}>
+          data-entry={topic?.id} data-direction={quick ? undefined : direction?.id}>
           <div aria-live="polite">
             {topic ? <TopicDetail key={topic.id} topic={topic} view={view} expanded={!!branch && !quick}
               select={id => change(id, view, 'related')} /> :
@@ -226,10 +221,15 @@ export default function SkillMapPage() {
           {!quick && direction && <Button className={styles.back} onClick={() => select()}><ArrowLeft size={15} aria-hidden />返回总览</Button>}
           {!quick && !topic && <Directions current={branch} select={select} />}
         </aside>
-        {quick && direction && <div className={styles.siblings} role="group" aria-label={direction.label + '技能'} data-direction={direction.id}>
+        {quick && direction && <div className={styles.siblings} role="group" aria-label={direction.label + '技能'}>
+          <h2>{direction.label} 方向</h2>
           {skillTopics[direction.id].map(item => <button type="button" key={item.id} aria-pressed={topic === item}
             onClick={() => select(item.id)}>{item.label}</button>)}
         </div>}
       </div>}
+    {!ready && <details className={styles.fallback}>
+      <summary>查看全部技能</summary>
+      <SkillList select={select} />
+    </details>}
   </section>
 }

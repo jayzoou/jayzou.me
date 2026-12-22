@@ -10,8 +10,11 @@
   transition: color var(--motion-tap);
 }
 .inline {
-  margin-top: var(--space-xs);
+  margin-top: var(--space-2xs);
   border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--text-control);
+  font-weight: 400;
 }
 .summary {
   width: 100%;
@@ -22,6 +25,8 @@
 .summary small { display: block; margin-top: .125rem; font-weight: 400; }
 .summary svg { margin-left: auto; }
 .inline svg, .summary svg { flex: none; color: var(--color-brand); transition: translate var(--motion-panel); }
+.inline svg { color: inherit; }
+.inline .mark i { background: currentColor; width: 2px; height: 10px; }
 .mark {
   display: flex;
   flex: none;

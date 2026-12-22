@@ -1,5 +1,5 @@
 .journey, .player, .start { --mint: var(--color-success); overflow-wrap: anywhere; }
-.record > div { display: flex; align-items: center; justify-content: space-between; }
+.record > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .record small, .record button { color: var(--color-brand); }
 .record strong { display: block; margin-bottom: .5rem; font-size: .98rem; }
 .rail { composes: rail from './Journey.module.css'; }

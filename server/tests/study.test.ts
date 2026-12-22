@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { studySchema } from '../../shared/ai/study.ts'
-import { articles } from '../../src/content/catalog.ts'
+import { readingPages } from '../../src/content/catalog.ts'
 import { preference, stepsFor, studyRequest } from '../../src/lib/ai/learning.ts'
 
 test('study goals adapt to time, level, practice and opt-outs', () => {
@@ -25,7 +25,7 @@ test('study goals adapt to time, level, practice and opt-outs', () => {
   const next = studyRequest('接下来读什么？', '/posts/js_core/promise/')?.plan
   assert.ok(next)
   const related = stepsFor(next)
-  assert.ok(related.some(s => s.article.path === '/posts/algorithm/stack_practice' && s.reason.includes('并发')))
+  assert.ok(related.some(s => s.article.path === '/posts/ai/llm-sse-streaming-chat' && s.reason.includes('流式')))
   assert.ok(!related.some(s => s.article.title === 'Promise'))
   assert.equal(studyRequest('帮我制定 Rust 的学习路线')?.plan, undefined)
   assert.equal(studyRequest('为什么 Promise.then 比定时器早？'), undefined)
@@ -33,7 +33,7 @@ test('study goals adapt to time, level, practice and opt-outs', () => {
 })
 
 test('every selectable topic has a finite, unique route to published articles only', () => {
-  for (const article of articles) {
+  for (const article of readingPages) {
     const steps = stepsFor({ ...preference(article.path), minutes: 60 })
     if (article.status !== 'published') { assert.deepEqual(steps, []); continue }
     assert.ok(steps.some(s => s.article.path === article.path))
@@ -43,24 +43,20 @@ test('every selectable topic has a finite, unique route to published articles on
   }
 })
 
-test('algorithm goals start at the series, with specific experiments and legacy plans still reachable', () => {
+test('festival goals and saved plans point to matching sections, retired topics have no steps', () => {
   const plan = studyRequest('我想学算法')?.plan
   assert.ok(plan)
-  assert.equal(plan.target, '/posts/algorithm/divide-and-conquer')
-  assert.deepEqual(stepsFor({ ...plan, minutes: 30 }).map(s => s.article.series?.topic), ['分治', '贪心', '回溯', '动态规划'])
-  for (const topic of ['分治', '贪心', '回溯', '动态规划']) {
-    const direct = studyRequest('我想学' + topic + '算法')?.plan
-    assert.ok(direct)
-    assert.equal(stepsFor(direct).find(step => step.relation === '重点')?.article.series?.topic, topic)
-  }
-  for (const [old, topic, section] of [['frequency_count', '频率计数', 'heading-30'], ['asymptotic_notation', '渐近记号', 'heading-31']]) {
+  assert.equal(plan.target, '/posts/algorithm')
+  for (const [old, topic, section] of [['greedy', '贪心', 'heading-2'], ['backtracking', '回溯', 'heading-5'], ['dynamic-programming', '动态规划', 'heading-7']]) {
     const resumed = studySchema.parse({ ...plan, target: '/posts/algorithm/' + old })
-    assert.equal(resumed.target, '/posts/algorithm/algorithm_analysis')
-    assert.equal(stepsFor(resumed)[1]?.article.path, '/posts/algorithm/hash')
+    assert.equal(resumed.target, '/posts/algorithm')
     assert.equal(stepsFor(resumed)[0]?.anchor, section)
-    const direct = studyRequest('我想学' + topic)?.plan
+    const direct = studyRequest('我想学' + topic + '算法')?.plan
     assert.ok(direct)
     assert.equal(stepsFor(direct)[0]?.anchor, section)
   }
-  assert.equal(studyRequest('我想学滑动窗口算法')?.plan?.target, '/posts/algorithm/sliding_window')
+  for (const slug of ['algorithm/frequency_count', 'algorithm/asymptotic_notation', 'algorithm/hash', 'design_patterns/adapter']) {
+    assert.deepEqual(stepsFor({ ...plan, target: '/posts/' + slug }), [])
+  }
+  assert.equal(studyRequest('我想学滑动窗口算法')?.plan, undefined)
 })

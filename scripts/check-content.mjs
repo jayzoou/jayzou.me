@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { auditContent } from './lib/content.mjs'
-import { reservedPages, categories, getPageMetadata, seriesCatalog } from '../src/content/catalog.ts'
+import { reservedPages, readingGroups as categories, getPageMetadata, seriesCatalog, articleTopics } from '../src/content/catalog.ts'
 import { auditCatalog } from './lib/catalog.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const result = auditContent({ root, reservedPages, metadataForRoute: getPageMetadata })
-result.errors.push(...auditCatalog({ root, categories, seriesCatalog }))
+result.errors.push(...auditCatalog({ root, categories, seriesCatalog, articleTopics }))
 if (result.errors.length) {
   console.error(`Content check failed (${result.errors.length} problems):\n${result.errors.map(error => `- ${error}`).join('\n')}`)
   process.exitCode = 1

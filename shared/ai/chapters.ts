@@ -10,20 +10,8 @@ export const jsChapters = [
 ]
 export const jsPath = '/posts/js_core'
 
-export const designChapters = [
-  { slug: 'adapter', title: '适配器模式', id: 8, sections: [1, 8] },
-  { slug: 'proxy', title: '代理模式', id: 9, sections: [9] },
-  { slug: 'strategy', title: '策略模式', id: 10, sections: [2, 10] },
-  { slug: 'decorator', title: '装饰器模式', id: 12, sections: [12] },
-  { slug: 'factory', title: '工厂模式', id: 13, sections: [3, 13] },
-  { slug: 'singleton', title: '单例模式', id: 14, sections: [14] },
-  { slug: 'observer', title: '发布订阅模式', id: 11, sections: [4, 11] },
-  { slug: 'iterator', title: '迭代器模式', id: 15, sections: [15] },
-]
-
 export const chapterSets = [
   { path: jsPath, chapters: jsChapters },
-  { path: '/posts/design_patterns', chapters: designChapters },
 ]
 
 export function studyChapter(key: string) {

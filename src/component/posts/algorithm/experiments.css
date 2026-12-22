@@ -10,18 +10,20 @@
 /* Short screens need room for the first decision and the playback controls. */
 @media (max-width: 640px) and (max-height: 740px) {
   .prose:has(> .ax-recap) { padding-top: var(--space-2xs); }
-  .prose:has(> .ax-recap) > .article-category:has(+ h1) { float: left; margin: 0 var(--space-sm) 0 0; }
+  .prose:has(> .ax-recap) > .article-category { margin-block: 0; }
+  .prose:has(> .ax-recap) > .article-category nav { width: auto; margin-left: auto; }
+  .prose:has(> .ax-recap) > [aria-label="阅读模式"] { margin-bottom: 0; }
+  .prose:has(> .ax-recap) > h2.al-first { font-size: 1rem; margin-block: var(--space-2xs); }
+  .prose:has(> .ax-recap) > .algo:has(.ax-player) { margin-top: 0; padding-top: var(--space-2xs); }
+  .prose:has(> .ax-recap) .at-plot:not([data-tall=true]) { --rise: 50px; margin-block: var(--space-2xs); }
   .prose:has(> .ax-recap) > h1 {
-    display: flex;
-    align-items: center;
-    min-height: var(--control-height);
+    margin-bottom: 0;
     font-size: clamp(var(--text-section), 7vw, var(--text-title));
     line-height: 1.15;
     text-wrap: balance;
   }
 }
 @media (max-width: 360px) {
-  .prose:has(> .ax-recap) .ax-sales { height: 132px; }
   .prose:has(> .ax-recap) .ax-status { min-height: 3.6em; }
   .prose:has(> .ax-recap) .ax-goal { margin: 0; }
   .prose:has(> .ax-recap) .ax-price { margin-bottom: 1.45rem; }

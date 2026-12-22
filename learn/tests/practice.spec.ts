@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test'
+
+test('静态练习保留答案与收藏，复习不替换原答，重载没有 hydration 错误', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('request', (r) => {
+    if (r.url().includes('/api/')) errors.push(r.url())
+  })
+  await page.goto('/practice/?id=day1-history&mode=edit')
+  await expect(page.locator('.answer-card h2')).toHaveText('模型为什么能接着上一轮聊？')
+  await page.getByLabel('我的答案').fill('练习一')
+  await page.getByRole('button', { name: '保存答案' }).click()
+  await page.getByLabel('收藏此题').click()
+  await page.getByRole('button', { name: '加入复习' }).click()
+  await page.getByRole('button', { name: /· 复习/ }).click()
+  await page.getByLabel('本次闭卷回答').fill('练习二')
+  await page.getByText('对照答案', { exact: true }).click()
+  await page.getByText('还需再练', { exact: true }).click()
+  await page.reload()
+  await expect(page.getByLabel('我的答案')).toHaveValue('练习一')
+  await expect(page.getByLabel('收藏此题')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText(/练习二/)).toHaveCount(1)
+  expect(errors).toEqual([])
+})
+
+test('文档示例可编辑、隔离运行、按项目保留草稿', async ({ page }) => {
+  await page.goto('/projects/?lesson=own')
+  await page.getByLabel('文档正文').fill('# demo\n- [ ] 检查页面\n```html\n<h1>标题</h1>\n```')
+  await page.getByText('载入 1 · html').click()
+  await page.getByLabel('网页代码').fill('<h1>修改后</h1>')
+  await page.getByText('运行预览', { exact: true }).click()
+  const result = page.frameLocator('iframe[title="我的项目预览"]')
+  await expect(result.getByRole('heading')).toHaveText('修改后')
+  await expect(page.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
+  await page.getByLabel('我已按目标验证当前版本').check()
+  await page.reload()
+  await expect(page.getByLabel('网页代码')).toHaveValue('<h1>修改后</h1>')
+  await expect(page.getByLabel('我已按目标验证当前版本')).toBeChecked()
+  await page.getByLabel('选择文档示例').selectOption('request')
+  await page.getByText('查看参考实现').click()
+  await page.getByText('载入本节成品').click()
+  await page.getByText('运行预览', { exact: true }).click()
+  await expect(result.getByText('提问', { exact: true })).toBeVisible()
+})

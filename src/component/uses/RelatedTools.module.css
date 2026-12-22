@@ -1,11 +1,12 @@
-.tools, .toggle {
+.tools {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-sm);
   color: var(--color-muted);
   font-size: var(--text-control);
   line-height: 1.5;
 }
-.tools { flex-wrap: wrap; column-gap: var(--space-sm); }
 .tools a {
   display: inline-flex;
   align-items: center;
@@ -14,33 +15,4 @@
   overflow-wrap: anywhere;
   color: var(--skill-color, var(--tint, var(--color-brand)));
 }
-.more summary {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-xs);
-  align-items: center;
-  cursor: pointer;
-  line-height: 1.65;
-  text-wrap: pretty;
-}
-.more summary > span:first-child { color: var(--color-text); }
-.toggle {
-  min-width: var(--control-height);
-  min-height: var(--control-height);
-  justify-content: end;
-  gap: .375rem;
-  color: var(--tint);
-}
-.toggle::after {
-  content: '';
-  width: .4rem;
-  height: .4rem;
-  border: solid currentColor;
-  border-width: 0 1px 1px 0;
-  transform: translateY(-2px) rotate(45deg);
-}
-.more[open] .toggle::after { transform: translateY(2px) rotate(225deg); }
-.tools a:hover, .more summary:hover .toggle { color: var(--color-bright); text-decoration: underline; text-underline-offset: .22em; }
-@media (max-width: 640px) {
-  .more summary { gap: var(--space-2xs); font-size: var(--text-control); line-height: 1.4; }
-}
+.tools a:hover { color: var(--color-bright); text-decoration: underline; text-underline-offset: .22em; }

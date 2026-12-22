@@ -14,7 +14,7 @@
 ## 在项目里完成初稿
 
 - 按[架构说明](architecture.md)选稳定的 URL。通常在 `pages/posts/<目录>/<slug>.mdx` 写正文，图片放在所属分类的 `assets/`，用相对路径引用。分类和 URL 目录可能不同。保留旧路径、既有锚点和 `Index.mdx` 大小写。新增普通分类时，用 `CategoryPage` 创建对应的 `Index.mdx`。
-- 在 `src/content/catalog.ts` 维护唯一的 `path`、`title`、`description`、`status` 和显示顺序。可进入本地构建的完整正文用 `published`。仅规划用 `planned`，没有正文文件。`reserved` 只保留有明确原因的历史空白 URL。未要求接入网站的独立草稿放在仓库外。
+- 在 `src/content/catalog.ts` 维护唯一的 `path`、`title`、`description`、`status` 和显示顺序。可进入本地构建的完整正文用 `published`。新发布的博客文章在 `publicationOrder` 填入现有最大编号加一，修订旧文沿用原值。这个顺序用于全部文章与 RSS，系列篇序仍按目录排列。仅规划用 `planned`，没有正文文件。`reserved` 只保留有明确原因的历史空白 URL。未要求接入网站的独立草稿放在仓库外。
 - 系列文章核对 `seriesCatalog`，设置 `series: { id, topic }`，用目录顺序安排篇序。独立文章省略该字段。正文确需跨篇跳转时检查目标已发布、锚点有效，同系列可用 [SeriesLink](../src/component/ArticleSeries.tsx)。布局已有系列导航、目录与翻篇。
 - MDX 保留一个与目录一致的一级标题。优先用标准 Markdown 标题、表格、带语言的代码围栏。按需在 MDX 中导入现有组件。新增的专题逻辑放在 `src/component/posts/` 下合适的主题目录，复用路径见组件指南。
 - 把关键前提、观察结果和结论写在可静态阅读的正文中。正文明确区分真实运行、录制回放和简化模型。只排除控件和重复展示，不把唯一的解释藏进 `data-knowledge-exclude`。不点击、直接阅读和窄屏都应读得通。

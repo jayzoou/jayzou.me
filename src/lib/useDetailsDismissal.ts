@@ -9,9 +9,10 @@ export function useDetailsDismissal(onOpen?: (details: HTMLDetailsElement) => vo
     const dismiss = (event: PointerEvent) => {
       if (event.target instanceof Node && !opened.contains(event.target)) opened.open = false
     }
-    // Close the mobile disclosure when rotation switches to desktop navigation.
+    // A layout change can resize the trigger without hiding it.
+    const width = opened.offsetWidth
     const observer = new ResizeObserver(() => {
-      if (opened.getClientRects().length) return
+      if (opened.getClientRects().length && opened.offsetWidth === width) return
       opened.open = false
       setOpened(null)
     })

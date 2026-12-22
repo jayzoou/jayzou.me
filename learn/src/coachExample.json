@@ -1,0 +1,144 @@
+{
+  "model": "Qwen2.5-3B-Instruct-4bit",
+  "rubric": {
+    "concept": "key 用于在同级列表的两次渲染间匹配同一项的身份。",
+    "mechanism": "头插或中插会改变后续索引，旧位置的组件可能被复用给另一条数据。",
+    "impact": "重排时索引描述位置，局部状态或未受控输入可能留在错误行。",
+    "tradeoff": "使用数据自带且同级唯一、跨渲染稳定的 ID。"
+  },
+  "samples": [
+    "使用下标可以让每条数据永久拥有唯一身份，所以插入和排序后 React 都不会复用错。",
+    "key 用来标识同级列表中前后两次渲染的同一项。头部插入会改变后续索引，旧位置上的组件可能被复用给其他数据。",
+    "key 帮 React 在同级列表前后两次渲染中匹配同一数据项。头插会让后续索引变化，旧组件可能被错误复用给另一项。重排也一样，索引绑定位置，未受控输入内容可能留在错误行。应该使用源数据中稳定且同级唯一的 ID。"
+  ],
+  "questions": [
+    {
+      "id": "react-m-01",
+      "topic": "react",
+      "difficulty": "medium",
+      "title": "为什么 React 列表不宜用数组下标作为 key？分别说说插入和重排时的影响。"
+    },
+    {
+      "id": "react-m-02",
+      "topic": "react",
+      "difficulty": "medium",
+      "title": "useEffect 里发起请求时，怎样避免较早发出、较晚返回的响应覆盖新结果？"
+    },
+    {
+      "id": "react-m-03",
+      "topic": "react",
+      "difficulty": "medium",
+      "title": "React.memo 什么时候仍会重新渲染？请从 props 引用和 context 两方面解释。"
+    },
+    {
+      "id": "react-e-01",
+      "topic": "react",
+      "difficulty": "easy",
+      "title": "受控输入框的 value 和 onChange 怎样配合工作？"
+    },
+    {
+      "id": "perf-m-01",
+      "topic": "performance",
+      "difficulty": "medium",
+      "title": "首屏 LCP 变慢时，你会用哪些证据定位时间耗在何处？"
+    },
+    {
+      "id": "perf-m-02",
+      "topic": "performance",
+      "difficulty": "medium",
+      "title": "怎样确认输入卡顿由主线程长任务导致？如何拆分这类工作？"
+    },
+    {
+      "id": "eng-m-01",
+      "topic": "engineering",
+      "difficulty": "medium",
+      "title": "前端发布后怎样用版本号串联产物、错误上报和回滚记录？"
+    }
+  ],
+  "runs": [
+    {
+      "requestId": "831025f1-dec5-4c4d-9572-b53d88e9adfa",
+      "levels": {
+        "concept": "missing",
+        "mechanism": "partial",
+        "impact": "partial",
+        "tradeoff": "missing"
+      },
+      "score": 24
+    },
+    {
+      "requestId": "581aee13-99b7-4f20-a343-ca2560779ea4",
+      "levels": {
+        "concept": "clear",
+        "mechanism": "clear",
+        "impact": "clear",
+        "tradeoff": "clear"
+      },
+      "score": 100
+    },
+    {
+      "requestId": "bbbbf279-09fb-4668-8a3a-e6049a338f2e",
+      "levels": {
+        "concept": "clear",
+        "mechanism": "clear",
+        "impact": "clear",
+        "tradeoff": "clear"
+      },
+      "score": 100
+    },
+    {
+      "requestId": "d25696d9-93dd-4a47-986c-5dfb1bf797f9",
+      "levels": {
+        "concept": "clear",
+        "mechanism": "clear",
+        "impact": "clear",
+        "tradeoff": "clear"
+      },
+      "score": 100
+    },
+    {
+      "requestId": "48bdee26-ea0c-4385-9109-c9626aa21cf5",
+      "levels": {
+        "concept": "clear",
+        "mechanism": "partial",
+        "impact": "clear",
+        "tradeoff": "clear"
+      },
+      "score": 87
+    }
+  ],
+  "invalid": "{\"concept\":\"key 用于在同级列表的两次渲染间匹配同一项的身份。\",\"mechanism\":\"头插或中插会改变后续索引，旧位置的组件可能被复用给另一条数据。\",\"impact\":\"重排时索引描述位置，局部状态或未受控输入可能留在错误行。\",\"tradeoff\":\"使用数据自带且同级唯一、跨渲染稳定的 ID。\"}",
+  "plain": "那么，如果使用数组下标作为 key，React 在进行插入或重排操作时，如何处理这些情况？它会对组件的生命周期和性能产生什么影响？",
+  "guided": "你的回答已经解释了使用数组下标作为 key 的影响，特别是关于头部插入时对后续索引和组件复用的影响。但是，你没有提到插入和重排时 React 列表使用数组下标作为 key 的具体问题。现在，我注意到你没有详细解释插入和重排时的影响。请补充这部分内容。",
+  "followUp": "给第二行填上备注，再把这行移到第一位。备注会跟着谁？",
+  "supplement": "重排以后，未受控输入留在原位置，可能跟错行。我会用数据里同级唯一、跨渲染稳定的 ID。",
+  "changes": [
+    "影响 0 → 25",
+    "取舍 0 → 25"
+  ],
+  "next": "perf-m-01",
+  "why": "四项都有依据，换到性能题，用时间记录解释原因。",
+  "deltas": [
+    "从第一道开始。",
+    "\n\nreact-m-01 · 为什么 React 列表不宜用数组下标作为 key？分别说说插入和重排时的影响。",
+    "\n\nreact-m-02 · useEffect 里发起请求时，怎样避免较早发出、较晚返回的响应覆盖新结果？"
+  ],
+  "events": [
+    "start",
+    "start-step",
+    "tool-input-start",
+    "tool-input-delta",
+    "tool-input-available",
+    "tool-output-available",
+    "finish-step",
+    "start-step",
+    "text-start",
+    "text-delta",
+    "text-delta",
+    "text-delta",
+    "text-end",
+    "finish-step",
+    "finish",
+    "data-session-commit"
+  ]
+}

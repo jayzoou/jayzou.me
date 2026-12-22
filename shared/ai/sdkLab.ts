@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sessionCommit } from './sessionCommit.js'
 import { questions } from './sdkQuestions.js'
 import { levels, topics, type SdkExperiment } from './sdkState.js'
 
@@ -65,26 +66,7 @@ export function gradeRun(e: SdkExperiment) {
 
 export function sessionRun(e: SdkExperiment) {
   const { finish, lock, refreshed, stage } = e
-  const concurrent = finish === 'A 先提交' || finish === 'B 先提交'
-  let revision = 4
-  let saved = '原有历史'
-  function submit(tab: string) {
-    if (lock && revision !== 4) return 'stale_chat'
-    saved = tab + ' 的答复'
-    revision = 5 // Both transactions start with session.revision = 4.
-    return '已确认 · v5'
-  }
-  let b = '等待 · v4'
-  let a = stage === 0 ? '已出字 · v4' : '待提交 · v4'
-  if (stage >= 1 && finish === '提交前停止') a = '停止 · v4'
-  else if (stage >= 2) {
-    if (finish === 'B 先提交') b = submit('B')
-    a = finish === '提交失败' ? 'history_save_failed' : submit('A')
-    if (finish === 'A 先提交') b = submit('B')
-  }
-  const committed = a.startsWith('已确认')
-  const receipt = committed && stage === 3 && finish !== '回执丢失'
-  if (committed && !receipt) a = '未确认 · v4'
+  const { a, b, concurrent, committed, receipt, revision, saved } = sessionCommit(e)
   const first = ['问题 1', '答复 1']
   const history = [[],first,[...first,'问题 2','答复 2'],[...first,'问题 2','新答复 2']][e.historyIndex]!
   const pending = e.historyIndex === 2 ? history.slice(0,-1) : [...history,'问题 ' + (history.length/2 + 1)]

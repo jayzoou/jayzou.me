@@ -169,11 +169,12 @@ function Source({ initial }: { initial: keyof typeof files }) {
   </>
 }
 
-type FlowProps = { seed?: Seed; folded: boolean; onFocus: () => void }
+type FlowProps = { fromFooter?: boolean; seed?: Seed; folded: boolean; onFocus: () => void }
 
-function Inspector({ article, seed, folded, onFocus }: FlowProps & { article: Article }) {
+function Inspector({ article, fromFooter, seed, folded, onFocus }: FlowProps & { article: Article }) {
   const [stage, move] = useState<NonNullable<Seed['stage']>>(seed?.stage ?? 'source')
-  const [focus, pin] = useState(seed?.focus)
+  // Opening from below the article would otherwise select its last passing heading.
+  const [focus, pin] = useState(seed ? seed.focus : fromFooter ? 'title' : undefined)
   const [connected, connect] = useState(seed?.connected ?? false)
   const [lit, light] = useState(!!(seed?.connected && seed.lit))
   const [file, chooseFile] = useState<keyof typeof files>('标题锚点')

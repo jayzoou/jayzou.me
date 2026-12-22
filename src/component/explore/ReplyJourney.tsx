@@ -7,13 +7,44 @@ import { phases, reasons, tools } from './toolLabels'
 import ui from './ReplyJourney.module.css'
 
 const steps = [
-  { id: 'rag', icon: Files, label: '找资料', file: '章节检索', path: '/posts/ai/rag-knowledge-base', anchor: 'rag-retrieve', lesson: 'RAG · 查找片段' },
-  { id: 'agent', icon: Sparkles, label: '生成', file: '工具事件', path: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'heading-2', lesson: 'Agent · 选择下一步' },
-  { id: 'streaming', icon: Waves, label: '传输', file: '接收事件', path: '/posts/ai/llm-sse-streaming-chat', anchor: 'heading-2', lesson: 'SSE · 拼出事件' },
-  { id: 'sdk', icon: Monitor, label: '呈现', file: '显示正文', path: '/posts/ai/llm-sse-to-ai-sdk', anchor: 'heading-3', lesson: 'AI SDK · 渲染消息' },
+  { id: 'rag', icon: Files, label: '找资料', file: '章节检索', path: '/posts/ai/rag-knowledge-base', anchor: 'rag-retrieve', lesson: 'RAG · 查找片段',
+    topic: 'RAG', question: '在 RAG 的图书馆例子里，问周日几点关门，为什么会答成周六的时间？' },
+  { id: 'agent', icon: Sparkles, label: '生成', file: '工具事件', path: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'heading-2', lesson: 'Agent · 选择下一步',
+    topic: 'Agent', question: 'Agent 扫过 55 条，只返回 50 条，初稿里的 54 是怎么来的？' },
+  { id: 'streaming', icon: Waves, label: '传输', file: '接收事件', path: '/posts/ai/llm-sse-streaming-chat', anchor: 'heading-2', lesson: 'SSE · 拼出事件',
+    topic: 'SSE', question: 'SSE 断流时，怎么处理只收到一半的回复？' },
+  { id: 'sdk', icon: Monitor, label: '呈现', file: '显示正文', path: '/posts/ai/llm-sse-to-ai-sdk', anchor: 'heading-3', lesson: 'AI SDK · 渲染消息',
+    topic: 'AI SDK', question: '用了 AI SDK，面试教练怎么确认这条回复存好了？' },
 ] as const
 type Step = typeof steps[number]
 export type ReplySource = Step['file'] | '站内直达' | '观测字段' | '站内回退'
+
+function useReplyStep() {
+  const { hash, search } = useLocation()
+  if (hash !== '#explore=reply') return
+  const lesson = new URLSearchParams(search).get('lesson')
+  return steps.find(step => step.id === lesson)
+}
+
+export function BackToPrompts({ onClick }: { onClick: () => void }) {
+  const step = useReplyStep()
+  return <button type="button" onClick={onClick}>{step ? '回到 ' + step.topic + ' 提问' : '换我来问'} →</button>
+}
+
+export function ReplyPrompts({ suggest }: { suggest: (question: string) => void }) {
+  const step = useReplyStep()
+  const topic = step ? ' ' + step.topic + ' ' : '闭包'
+  return <>
+    <h2>{step ? step.lesson : '从一句提问开始'}</h2>
+    <p>{step ? '选一句，确认发送后查看「' + step.label + '」这一步。' : '选一句填入提问框，点发送。看看阿橘查了什么，文字又是怎样出现在气泡里的。'}</p>
+    {[
+      ['站内直达 · 无需模型', '有哪些关于' + topic + '的文章？'],
+      ['模型讲解 · 可能消耗额度', step?.question ?? '讲讲闭包，推荐相关文章'],
+    ].map(([hint, question]) => <button key={question} className={ui.pick} type="button" onClick={() => suggest(question)}>
+      <span><small>{hint}</small>{question}</span><ArrowUpRight size={17} aria-hidden/>
+    </button>)}
+  </>
+}
 
 function LessonLink({ step }: { step: Step }) {
   const article = getArticle(step.path)
@@ -57,9 +88,8 @@ export function TextRace({ sample, total, text, waiting }: {
 export function ReplyJourney({ trace, text, onReplay, source }: {
   trace: TurnTrace; text?: string; onReplay: () => void; source: (file: ReplySource) => void
 }) {
-  const { hash, state } = useLocation()
-  const [chosen, choose] = useState<Step | undefined>(() => hash === '#explore=reply'
-    ? steps.find(s => s.id === state?.replyCourse) : undefined)
+  const initialStep = useReplyStep()
+  const [chosen, choose] = useState<Step | undefined>(initialStep)
   const models = trace.events.flatMap(({ event }) => event.stage === 'model' ? [event] : [])
   const model = models.length
   const first = models[0]

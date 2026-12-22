@@ -1,0 +1,258 @@
+.plan-library {
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 16px;
+}
+.plan-tools,
+.plan-heading,
+.plan-files > div,
+.studio .plan-grid .between {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.plan-tools select {
+  max-width: min(280px, 100%);
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.plan-tools small,
+.plan-grid small,
+.plan-grid .plan-env p,
+.studio .guide-pick p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.plan-tools small {
+  margin-left: auto;
+}
+.plan-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+  margin-top: 17px;
+  justify-content: space-between;
+}
+.plan-heading h2 {
+  margin-top: 6px;
+  font-size: 21px;
+}
+.plan-heading select {
+  color: var(--mint);
+  max-width: 100%;
+}
+.plan-library details,
+.studio .handoff details,
+.studio .carry,
+.studio .guide-pick {
+  margin: 12px 0;
+}
+.studio .original {
+  margin-bottom: 0;
+}
+.studio .original summary,
+.studio .carry summary,
+.studio .plan-grid summary {
+  color: var(--amber);
+  font-size: 14px;
+}
+.studio .original textarea,
+.studio .handoff textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  resize: vertical;
+}
+.plan-grid .between h2 {
+  margin: 0;
+}
+.plan-sections,
+.plan-files,
+.plan-reading {
+  max-height: 350px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.plan-reading {
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.9;
+  background: var(--bg);
+  padding: 20px;
+  border-radius: 10px;
+  max-height: 560px;
+}
+.plan-files > div,
+.studio .plan-sections label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  padding: 8px;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.studio .plan-files input,
+.studio .plan-sections input {
+  flex: none;
+  margin: 3px 0;
+}
+.plan-files button {
+  font:
+    13px/1.65 ui-monospace,
+    Menlo,
+    monospace;
+  word-break: break-word;
+  text-align: left;
+  display: block;
+}
+.studio .plan-sections label.chosen {
+  color: var(--mint);
+  background: #68dab00c;
+}
+.studio .plan-sections label:hover,
+.plan-files > div:hover {
+  background: var(--raised);
+}
+.plan-grid .source-editor {
+  margin-top: 8px;
+}
+.studio .plan-grid textarea:not(.source-editor) {
+  display: block;
+  resize: vertical;
+  margin: 6px 0 20px;
+}
+.studio .plan-env {
+  margin: 12px 0;
+}
+.studio .plan-env p {
+  margin: 4px 0;
+}
+.studio .handoff .studio-buttons label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.studio .handoff label {
+  display: block;
+  margin: 10px 0;
+}
+.studio .handoff input {
+  display: block;
+}
+.studio .prepare-local {
+  margin-top: 12px;
+}
+.studio .handoff select {
+  max-width: 100%;
+}
+.studio .plan-grid .between,
+.studio .handoff .studio-buttons {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .plan-library {
+    padding: 16px;
+  }
+  .plan-tools {
+    gap: 10px;
+  }
+  .plan-tools select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .plan-tools small {
+    margin-left: 0;
+  }
+  .plan-heading h2 {
+    font-size: 18px;
+  }
+  .plan-sections {
+    max-height: 210px;
+  }
+  .plan-grid {
+    gap: 16px;
+  }
+}
+
+.studio .plan-select {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-files {
+  margin-bottom: 20px;
+}
+.studio .plan-grid aside > h2:first-child {
+  margin-top: 0;
+}
+.studio .plan-heading h2 {
+  line-height: 1.45;
+}
+.plan-reading {
+  white-space: normal;
+}
+.plan-reading .markdown-table-scroll {
+  overflow: auto;
+}
+.plan-reading :is(h1, h2, h3) {
+  margin-block: 12px;
+  font-size: 17px;
+}
+.plan-reading ul,
+.plan-reading ol {
+  padding-left: 20px;
+}
+.plan-reading a {
+  color: var(--amber);
+}
+.plan-grid aside > h2 {
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .plan-select {
+    width: 100%;
+  }
+}
+
+.studio .plan-tools .plan-select {
+  width: min(252px, 100%);
+  margin: 0;
+}
+.studio .plan-tools select {
+  width: 100%;
+}
+.studio .plan-tools .file-label {
+  margin: 0;
+}
+.plan-files .mint {
+  font-weight: 600;
+}
+.plan-grid .studio-work .studio-buttons small {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.plan-grid code {
+  color: var(--mint);
+}
+@media (max-width: 760px) {
+  .studio .plan-tools .plan-select {
+    width: 100%;
+    gap: 2px;
+  }
+  .studio .plan-tools .file-label {
+    order: 1;
+  }
+  .studio .plan-tools button {
+    order: 2;
+  }
+  .studio .plan-tools small {
+    order: 3;
+  }
+}

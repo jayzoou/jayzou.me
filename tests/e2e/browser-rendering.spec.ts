@@ -21,12 +21,12 @@ test.afterEach(async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })
 
-test('the category opens the cart, hiding a row moves checkout inside a stationary viewport', async ({ page }) => {
-  await page.goto('/posts/')
-  await page.getByRole('link', { name: '进入分类 前端开发', exact: true }).click()
-  await expect(page).toHaveURL(/frontend\/?$/)
-  await page.getByRole('link', { name: /^从 HTML 到像素，浏览器的渲染流程/ }).click()
-  await expect(page).toHaveURL(/frontend\/rendering\/?$/)
+test('the project opens the cart, hiding a row moves checkout inside a stationary viewport', async ({ page }) => {
+  await page.goto('/projects/')
+  await page.getByRole('link', { name: '浏览器绘制' }).click()
+  await expect(page).toHaveURL('/posts/frontend/rendering/#heading-22')
+  await expect(page.locator('#heading-22')).toBeInViewport()
+  await page.goto('/posts/frontend/rendering/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('从 HTML 到像素，浏览器的渲染流程')
   const shop = lab(page, '阿橘的购物车')
   const add = shop.getByRole('button', { name: '加一罐', exact: true })

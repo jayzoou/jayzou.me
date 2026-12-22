@@ -29,3 +29,16 @@
 .evidence .json { max-height:6.8rem; }
 @container (max-width:660px) { .trace { gap:.6rem; } .controls { gap:.3rem; } }
 @media(pointer:coarse){.lab button,.lab summary,.lab select { min-height:44px; }}
+
+.counts { display: flex; gap: clamp(.5rem, 4cqw, 3rem); margin: var(--space-lg) 0 .5rem; }
+.counts div { display: flex; flex-direction: column-reverse; }
+.counts dt { color: var(--color-muted); font-size: var(--text-caption); }
+.counts dd { margin: 0; color: var(--color-bright); font: 550 clamp(1.65rem, 5cqw, 2rem)/1.45 var(--font-code); }
+.counts div:last-child dd { color: var(--warm); }
+.verdict { padding-top: var(--space-xs); overflow-wrap: anywhere; }
+.verdict button { color: var(--warm); font-size: var(--text-control); min-height: var(--control-height); }
+.verdict blockquote { font-size: var(--text-lab); }
+@container (width < 24rem) {
+  .counts { justify-content: space-between; }
+  .counts dt { font-size: .78rem; }
+}

@@ -5,6 +5,8 @@ import os from 'node:os'
 import test from 'node:test'
 import { auditCatalog } from './lib/catalog.mjs'
 import rehypeHeadings from './rehype-headings.ts'
+import { articleTopics } from '../src/content/catalog.ts'
+import { projects } from '../src/content/projectGroups.ts'
 
 function fixture(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'jayzou-catalog-'))
@@ -14,12 +16,46 @@ function fixture(t) {
   writeFileSync(path.join(root, 'pages/posts/notes/hello.mdx'), '# Hello')
   return root
 }
-const article = { path: '/posts/notes/hello', title: 'Hello', description: 'Intro', status: 'published' }
+const article = { path: '/posts/notes/hello', title: 'Hello', description: 'Intro', status: 'published', publicationOrder: 1 }
 const category = { id: 'notes', path: '/posts/notes', label: 'Notes', section: 'blog', articles: [article] }
 
 test('valid catalog covers published pages and source-free planned topics', t => {
   const root = fixture(t)
   assert.deepEqual(auditCatalog({ root, categories: [{ ...category, articles: [article, { ...article, path: '/posts/notes/future', status: 'planned' }] }] }), [])
+})
+
+test('the reading list and RSS need a unique publication order for each published post', t => {
+  const root = fixture(t)
+  writeFileSync(path.join(root, 'pages/posts/notes/next.mdx'), '# Next')
+  const audit = publicationOrder => auditCatalog({ root, categories: [{ ...category, articles: [
+    article, { ...article, path: '/posts/notes/next', publicationOrder },
+  ] }] })
+  assert.deepEqual(audit(2), [])
+  for (const order of [undefined, 0, 1, 1.5]) assert.match(audit(order).join(' '), /publicationOrder/)
+})
+
+test('published aliases identify one article even with different spaces and full-width letters', t => {
+  const root = fixture(t)
+  writeFileSync(path.join(root, 'pages/posts/notes/next.mdx'), '# Next')
+  const audit = name => auditCatalog({ root, categories: [{ ...category, articles: [
+    { ...article, aliases: ['AI 助手'] },
+    { ...article, path: '/posts/notes/next', title: 'Next', publicationOrder: 2, aliases: [name] },
+  ] }] })
+  assert.deepEqual(audit('语序实验'), [])
+  assert.match(audit('ａｉ助手').join(' '), /duplicate alias/)
+  assert.match(audit('  ').join(' '), /empty or duplicate alias/)
+})
+
+test('published topics have valid weights and link to existing projects', t => {
+  const root = fixture(t)
+  const audit = topics => auditCatalog({ root, articleTopics, categories: [{ ...category, articles: [{ ...article, topics }] }] })
+  assert.deepEqual(audit({ codex: 3, evidence: 1 }), [])
+  assert.match(audit({}).join(), /primary topic/)
+  assert.match(audit({ codex: 3, missing: 1 }).join(), /invalid topic missing/)
+  assert.match(audit({ agent: 3, tools: 4 }).join(), /invalid topic tools/)
+  const projectIds = new Set(projects.map(project => project.id))
+  assert.equal(projectIds.size, projects.length)
+  for (const topic of Object.values(articleTopics)) if (topic.project) assert.ok(projectIds.has(topic.project), topic.project)
 })
 
 test('missing, duplicated and stale metadata fail with useful diagnostics', t => {

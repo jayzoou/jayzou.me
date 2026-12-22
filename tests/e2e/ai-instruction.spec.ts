@@ -304,22 +304,22 @@ test('three receipts disclose different problems behind the same assistant input
 
 test('reading mode follows the four essays, including chapter links, and ends before development practice', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/posts/ai/why-ai-is-smart/')
+  await page.goto('/posts/ai/how-ai-learns/')
   await page.getByRole('button', { name: '直接阅读' }).click()
   const series = page.getByRole('navigation', { name: 'AI 通识' })
   const footer = page.getByRole('navigation', { name: '继续阅读' })
-  for (const topic of ['预测', '训练', '注意力', '编程']) {
-    if (topic !== '预测') await footer.getByRole('link', { name: /^下一篇/ }).click()
+  for (const topic of ['训练', '注意力', '编程']) {
+    if (topic !== '训练') await footer.getByRole('link', { name: /^下一篇/ }).click()
     await expect(series.locator('[aria-current=page]')).toContainText(topic)
     await expect(page.getByRole('button', { name: '直接阅读' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.lesson-panel:visible')).toHaveCount(0)
     expect(await series.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
-  await expect(footer.getByRole('link', { name: /开发实践/ })).toHaveAttribute('href', '/posts/ai/llm-sse-streaming-chat/')
+  await expect(footer.getByRole('link', { name: /开发实践/ })).toHaveAttribute('href', '/posts/ai/rag-knowledge-base/')
   await page.getByRole('link', { name: '那条绕道的鱼' }).click()
   await expect(page).toHaveURL('/posts/ai/how-attention-works/?mode=read#heading-3')
   await expect(page.locator('#heading-3')).toBeInViewport()
-  await series.getByRole('link', { name: /第 4 篇/ }).click()
+  await series.getByRole('link', { name: /第 3 篇/ }).click()
   await expect(page).toHaveURL(path + '?mode=read')
   await page.getByRole('button', { name: '交互阅读' }).click()
   await footer.getByRole('link', { name: /上一篇/ }).click()

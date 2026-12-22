@@ -110,7 +110,8 @@ test('八组功能完整覆盖 96 问，首页的文章与项目动态可以共�
 test('示例按栏目完整分组，每页只标注三到五处，站内入口保持有效', async () => {
   const { chapters, scenes, notes } = await import('../src/component/inside/scenes.ts')
   assert.deepEqual(chapters.flatMap(group => group.pages).sort(), Object.keys(scenes).sort())
-  assert.equal(notes.length, 68)
+  assert.equal(notes.length, 69)
+  assert.equal(notes.find(note => note.id === 'vectors')?.question, 'catalog')
   assert.equal(new Set(notes.map(note => note.question ?? note.id)).size, 67)
   for (const [key, scene] of Object.entries(scenes)) {
     const entries = notes.filter(note => note.scene === key)

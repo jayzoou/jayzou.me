@@ -16,13 +16,13 @@
   resize: none;
   min-width: 0;
   width: 100%;
-  min-height: 30px;
+  min-height: max(30px, 1.4em + 4px);
   max-height: min(10rem, 24dvh);
   padding: 1px var(--space-2xs) 3px;
   background: transparent;
   color: var(--color-bright);
   border: 0;
-  font: 400 var(--text-body)/26px var(--font-body);
+  font: 400 var(--text-body)/max(26px, 1.4em) var(--font-body);
   outline: none;
   caret-color: var(--color-brand);
   scrollbar-width: thin;

@@ -1,6 +1,7 @@
-import { Braces, CheckCheck, Database, FileSearch, Monitor, Network, Server, Sparkles, Waypoints } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Braces, CheckCheck, ChevronDown, Database, FileSearch, Monitor, Network, Server, Sparkles, Waypoints } from 'lucide-react'
 import { paths, ragNodes, revision, buildOrder, ragHelpPath } from '../../../../../shared/ai/rag'
-import { question, payload, replay, type Experiment } from '../../../../../shared/ai/ragLab'
+import { defaults, question, payload, replay, type Experiment } from '../../../../../shared/ai/ragLab'
 import { initialView, encodeView, decodeView, selectNode } from '../../../../lib/ragView'
 import type { Lane } from '../../../panorama/FlowMap'
 import PanoramaLesson, { type PanoramaCourse } from '../../../panorama/PanoramaLesson'
@@ -22,9 +23,42 @@ const checks: Lane[] = [
   { id: 'human', title: '人工复核', subtitle: '逐句判断', color: '#8ec7ff', icon: <CheckCheck/> },
 ]
 
+// The learning site is a separate build. Do not link public readers to a loopback service.
+function PracticeLink({ ranking = false }: { ranking?: boolean }) {
+  const [origin, setOrigin] = useState('')
+  useEffect(() => {
+    const configured = import.meta.env.VITE_LEARN_ORIGIN
+    if (configured && /^https:\/\/[\w.-]+(:\d+)?\/?$/.test(configured)) setOrigin(new URL(configured).origin)
+    else if (['localhost', '127.0.0.1'].includes(location.hostname)) setOrigin('http://127.0.0.1:5190')
+  }, [])
+  if (ranking && origin) return <p data-knowledge-exclude="">
+    <a href={origin + '/courses/retrieval-decisions/ranking/'}>去学习站重排同一批候选，核对前 3 条和前 5 条 →</a>
+  </p>
+  return origin ? <p data-knowledge-exclude="">
+    如果只拿到请求记录，你会先查哪一步？{' '}
+    <a href={origin + '/courses/grounded-answers/verify/#diagnose'}>去学习站排查一次 RAG 故障 →</a>
+  </p> : null
+}
+
+function CitationCheck() {
+  const original = replay(defaults)
+  const shifted = replay({ ...defaults, zero: true })
+  return <>
+    <p>我用一份模拟的图书馆指南检查 RAG 的引用。关门时间答对了，引用也一定对吗？</p>
+    <blockquote>{question}<br/><strong>{original.answer}</strong></blockquote>
+    <details>
+      <summary>核对引用 [1]<ChevronDown size={16} aria-hidden /></summary>
+      <p>资料按周日、周六排列。从 1 开始编号，[1] 指向「{original.cited?.content}」。</p>
+      <p>保留这句回答，只把资料改成从 0 开始编号。现在周日是 [0]，[1] 指向「{shifted.cited?.content}」。</p>
+      <p><strong>两次都能找到 [1]，只有第一次能证明周日几点关门。</strong></p>
+    </details>
+  </>
+}
+
 const course: PanoramaCourse<Experiment> = {
   id: 'rag', title: 'RAG 全景教程', project: 'kb-qa', revision, helpPath: ragHelpPath,
-  intro: <>图书馆周日几点关门？搜到的第一条资料写的却是周六。RAG 让 AI 先查资料再回答，<strong>可排在最前面的那条，未必答得了这道题。</strong></>,
+  opening: () => <CitationCheck />,
+  intro: <>RAG 让 AI 先查资料再回答。沿着这次提问，看编号怎样从检索结果传到页面。</>,
   initialView, encodeView, decodeView, selectNode, paths, code, payload,
   build: buildOrder.flatMap(id => ragNodes.filter(n => n.id === id)),
   lanes: path => path.id === 'verify' ? checks : lanes,
@@ -35,8 +69,8 @@ const course: PanoramaCourse<Experiment> = {
   nodeLab: ({ node, view, change }) => <Lab node={node} step={view.step} technical={view.technical} value={view.experiment} change={change}/>,
   supplementAnchor: 'heading-4',
   supplement: path => path.id === 'ingest' ? undefined : path.id === 'verify'
-    ? { title: '真实评测 · 证据齐了，为什么还扣分？', content: <EvidenceLab/> }
-    : { title: '增强实验 · 混合检索、融合与重排', content: <RankingLab/> },
+    ? { title: '真实评测 · 证据齐了，为什么还扣分？', content: <><EvidenceLab/><PracticeLink/></> }
+    : { title: '增强实验 · 混合检索、融合与重排', content: <><RankingLab/><PracticeLink ranking/></> },
 }
 
 export default function RagPanorama() {

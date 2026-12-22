@@ -8,8 +8,6 @@ test('lesson maps keep the close control reachable on a narrow screen', async ({
     ['js_core', '一个赞里的 JavaScript'],
     ['vue', 'Vue 全景图'],
     ['frontend/rendering', '浏览器全景图'],
-    ['design_patterns', '设计模式全景图'],
-    ['algorithm/array', '算法全景图'],
   ]) {
     await page.goto('/posts/' + path + '/')
     const trigger = page.getByRole('button', { name: path === 'js_core' ? '拆解点赞' : '全景图', exact: true })

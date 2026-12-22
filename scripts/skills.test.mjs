@@ -2,12 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { featuredSkills, skillTopics, getSkillSelection, skillResource, skillsForArticle } from '../src/content/skills.ts'
 import { skillDirections } from '../src/content/skillDirections.ts'
-import { featuredProjects, projectGroups } from '../src/content/projects.ts'
+import { projects } from '../src/content/projectGroups.ts'
 import { notes } from '../src/component/inside/scenes.ts'
 import { parts } from '../src/component/inside/inventory.ts'
 
 test('技能、关联和精选入口都能指向现有内容', () => {
-  const projects = [...featuredProjects, ...projectGroups.flatMap(group => group.projects)]
   const ids = new Set(skillDirections.map(direction => direction.id))
   for (const direction of skillDirections) {
     assert.equal(featuredSkills(direction.id).length, 3)

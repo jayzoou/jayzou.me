@@ -6,7 +6,7 @@ export type LessonNode = {
   focus: [number, number]; initial: number; steps: LessonStep[]
 }
 
-export type LessonPath = { id: string; title: string; summary: string; nodes: LessonNode[] }
+export type LessonPath = { id: string; title: string; summary: string; question?: string; nodes: LessonNode[] }
 
 export type LessonView<E> = {
   path: string; node?: string; step: number; technical: boolean; expanded: boolean

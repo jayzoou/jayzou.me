@@ -177,7 +177,7 @@ export const notes: Annotation[] = [
   {
     scene: 'catalog', id: 'filters', label: '搜索与筛选', tech: 'React Router', when: '输入时',
     next: { id: 'study', action: '按可用时间挑几篇文章' },
-    why: '输入「算法」或「闭包」，看看文章列表和下面的网址。真实索引把关键词放进查询参数，刷新或返回时还能接着找。',
+    why: '先搜「核对证据」，再换成「RAG」，看看文章列表和下面的网址怎么变。带着条件打开文章索引，刷新后还能接着找。',
     how: '用 URLSearchParams 保存筛选条件。把输入拆成多个词，逐一匹配标题、分类、摘要和主题。示例只预览目标网址。',
     sample: "params.set('q', query)",
   },
@@ -187,6 +187,12 @@ export const notes: Annotation[] = [
     why: '这里的文章和总数来自本站正在用的内容目录。切换分类时，只统计已有正文、允许公开的文章。',
     how: '在一份目录里记录状态、顺序和所属系列。导航、索引、推荐与上下篇从这里读取，发布一篇文章只改一处。',
     sample: "articles.filter(a => a.status === 'published')",
+  },
+  {
+    scene: 'catalog', id: 'vectors', question: 'catalog', label: '话题空间', tech: '向量点积', when: '滑动时',
+    why: '滑到中间，为什么 Agent 排第一？它在「核对证据」上有 1 分，在「工具调用」上有 2 分。各占一半时共得 1.5 分。试着往左滑，看哪篇会超过它。',
+    how: '每篇文章的各项话题权重组成一个向量。滑块只分配两个话题的比重，其余维度为零。两组数逐项相乘再求和，取得分为正的前三篇。同分先比较左侧权重，再按目录顺序排列。',
+    sample: 'score = (left * (100 - percent) + right * percent) / 100',
   },
   {
     scene: 'catalog', id: 'lazy', label: '切换文章', tech: 'React Router + Vite', when: '打开文章时',
@@ -407,7 +413,7 @@ export const notes: Annotation[] = [
   },
   {
     scene: 'cart', id: 'vue', label: '挂载购物车', tech: 'Vue 3 + React', when: '打开实验时',
-    next: { id: 'patterns', action: '给小店换一种运费规则' },
+    next: { id: 'patterns', action: '换一笔会员订单核对运费' },
     why: '试着卸载再装回购物车。数量会重置，外面的说明还在。React 留出一块空白区域，里面的购物车交给 Vue 管理。',
     how: '在 Effect 中把 Vue 应用挂到 ref 指向的元素上。组件消失时卸载应用，并断开观察器，避免上一轮实验继续更新。',
     sample: 'app.mount(host)\nreturn () => app.unmount()',

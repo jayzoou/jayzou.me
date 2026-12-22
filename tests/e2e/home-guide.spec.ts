@@ -2,6 +2,43 @@ import { test, expect } from './fixtures'
 
 test.use({ mockApi: false })
 
+test('小屏大字号能读完整问候语，调整字号后草稿不被截断', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.evaluate(() => { document.documentElement.style.fontSize = '125%' })
+  await page.getByRole('link', { name: '问阿橘', exact: true }).click()
+  const input = page.locator('#chat-input')
+  await expect(input).toBeEnabled()
+  await expect(input).toHaveAttribute('placeholder', /想和阿橘聊点什么/)
+  const clipped = () => input.evaluate(el => el.scrollHeight - el.clientHeight)
+  await expect.poll(clipped).toBeLessThanOrEqual(1)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '100%' })
+  await expect.poll(clipped).toBeLessThanOrEqual(1)
+  const draft = '阿橘是怎么从原文里找答案的？'
+  await input.fill(draft)
+  for (const size of ['125%', '150%']) {
+    await page.evaluate(value => { document.documentElement.style.fontSize = value }, size)
+    await expect.poll(clipped).toBeLessThanOrEqual(1)
+    await expect(input).toHaveValue(draft)
+  }
+  await input.clear()
+  await expect.poll(clipped).toBeLessThanOrEqual(1)
+})
+
+test('阿橘按站内用词直接找回项目案例的原文', async ({ page }) => {
+  await page.goto('/ask/')
+  for (const [name, article] of [
+    ['语序实验', 'aju-article-lookup'], ['话题空间', 'codex-animation-check'], ['AI 助手', 'aju-article-lookup'],
+  ]) {
+    await page.locator('#chat-input').fill('有哪些关于' + name + '的文章？')
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    await expect(page.locator('.ai-article-list').last().locator('.source-card > a').first())
+      .toHaveAttribute('href', new RegExp('^/posts/ai/' + article + '/'))
+    await expect(page.getByRole('button', { name: '停止生成' })).toHaveCount(0)
+  }
+})
+
 test('short phone keeps the composer in view and the skills preview preserves the draft', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const calls: string[] = []
@@ -19,9 +56,9 @@ test('short phone keeps the composer in view and the skills preview preserves th
   await page.getByRole('button', { name: '展开技能图谱' }).click()
   const graph = page.getByRole('navigation', { name: '技能图谱预览' })
   await expect(graph).toBeVisible()
-  const graphBottom = await graph.evaluate(element => element.getBoundingClientRect().bottom)
-  const inputTop = await input.evaluate(element => element.getBoundingClientRect().top)
-  expect(graphBottom).toBeLessThan(inputTop)
+  const graphTop = await graph.evaluate(element => element.getBoundingClientRect().top)
+  const inputBottom = await input.evaluate(element => element.getBoundingClientRect().bottom)
+  expect(graphTop).toBeGreaterThan(inputBottom)
   await page.getByRole('button', { name: '收起技能图谱' }).click()
   await expect(input).toHaveValue(draft)
   await expect(page.locator('#chat-disclosure')).toBeInViewport()
@@ -34,13 +71,51 @@ test('assistant shortcuts preserve a draft without sending a question', async ({
   await page.goto('/ask/')
   const shortcuts = page.getByRole('group', { name: '快捷入口' })
   const composer = page.getByRole('textbox', { name: '向 Jay 的助手提问' })
-  await shortcuts.getByRole('button', { name: '介绍一下 Jay 的技术背景' }).click()
-  await expect(composer).toHaveValue('介绍一下 Jay 的技术背景')
+  await shortcuts.getByRole('button', { name: '介绍一下 Jay' }).click()
+  await expect(composer).toHaveValue('介绍一下 Jay')
   await shortcuts.getByRole('button', { name: 'Jay 做过哪些有趣的项目？' }).click()
   await page.getByRole('button', { name: '保留原文' }).click()
-  await expect(composer).toHaveValue('介绍一下 Jay 的技术背景')
+  await expect(composer).toHaveValue('介绍一下 Jay')
   await expect(shortcuts.getByRole('button')).toHaveCount(3)
   expect(calls).toEqual([])
+})
+
+test('短屏从欢迎页了解 Jay，填好草稿后发送按钮不被顶栏遮挡', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/ask/')
+  await page.addStyleTag({ content: 'html { font-size: 150% !important }' })
+  const button = page.getByRole('group', { name: '快捷入口' }).getByRole('button', { name: '介绍一下 Jay' })
+  await button.click()
+  const input = page.locator('#chat-input')
+  await expect(input).toHaveValue('介绍一下 Jay')
+  await expect(input).toBeFocused()
+  const send = page.getByRole('button', { name: '发送', exact: true })
+  await expect(input).toBeInViewport({ ratio: 1 })
+  await expect(send).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => send.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+  })).toBe(true)
+  await send.click()
+  await expect(page.getByText(/他把同一个问题换了个语序/)).toBeVisible()
+  await expect(page.getByRole('link', { name: '阿橘怎么找文章' })).toHaveAttribute('href', '/projects/#project-jayzou')
+  await expect(page.getByRole('link', { name: '面试教练断线后会怎样' })).toHaveAttribute('href', '/projects/#project-interview-coach')
+  const log = page.getByRole('log', { name: '对话记录' })
+  const latest = page.getByRole('button', { name: '回到最新消息' })
+  await expect(latest).toBeInViewport({ ratio: 1 })
+  const area = await log.boundingBox()
+  const arrow = await latest.boundingBox()
+  if (!area || !arrow) throw new Error('找不到回复或回到最新消息按钮')
+  expect(arrow.y).toBeGreaterThanOrEqual(area.y + area.height)
+  await page.setViewportSize({ width: 320, height: 400 })
+  await expect(latest).toBeHidden()
+  await expect(send).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(latest).toBeInViewport({ ratio: 1 })
+  await latest.click()
+  await expect(latest).toBeHidden()
+  await expect.poll(() => log.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2)
+  await expect(send).toBeInViewport({ ratio: 1 })
 })
 
 test('home shortcuts offer the featured articles and projects only after sending', async ({ page }) => {
@@ -68,8 +143,13 @@ test('home shortcuts offer the featured articles and projects only after sending
   expect(sent).toBe(1)
   await send.click()
   const reply = page.getByRole('article', { name: '助手回复' })
-  await expect(reply).toContainText('SidePages')
+  await expect(reply.getByRole('link')).toHaveText(['句间', 'AskLOL · 英雄联盟问答', 'SidePages', '项目页'])
+  for (const [title, id] of [['句间', 'sentence-workbench'], ['AskLOL · 英雄联盟问答', 'asklol'], ['SidePages', 'sidepages']]) {
+    await expect(reply.getByRole('link', { name: title })).toHaveAttribute('href', '/projects/#project-' + id)
+  }
   await expect(reply.getByRole('link', { name: '项目页' })).toHaveAttribute('href', '/projects/')
+  await reply.getByRole('link', { name: '句间' }).click()
+  await expect(page.getByRole('button', { name: '接受修改' })).toBeInViewport({ ratio: 1 })
   expect(sent).toBe(2)
 })
 

@@ -3,7 +3,9 @@ name: Project checks
 on:
   push:
     branches: [main]
+    paths-ignore: ['learn/**', '.github/workflows/learn.yml']
   pull_request:
+    paths-ignore: ['learn/**', '.github/workflows/learn.yml']
   workflow_dispatch:
 
 permissions:

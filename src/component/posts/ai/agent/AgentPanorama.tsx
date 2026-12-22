@@ -1,4 +1,4 @@
-import { Database, Server, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
+import { ChevronDown, Database, Server, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
 import { agentNodes, agentPaths, agentHelpPath } from '../../../../../shared/ai/agentLesson'
 import { agentRevision, agentData } from '../../../../../shared/ai/agentData'
 import { replay, probe, toolRoute, reportRun, record, messagePairs, trims } from '../../../../../shared/ai/agentLab'
@@ -7,6 +7,7 @@ import { initialView, selectNode, encodeView, decodeView } from '../../../../lib
 import type { Lane, Branch } from '../../../panorama/FlowMap'
 import PanoramaLesson, { type PanoramaCourse } from '../../../panorama/PanoramaLesson'
 import Experiments from './Experiments'
+import s from './Lab.module.css'
 
 const lanes: Lane[] = [
   { id:'host', title:'主程序', subtitle:'任务与调度', icon:<Server/>, color:'#8ec7ff' },
@@ -40,9 +41,31 @@ function payload(key:string,e:State) {
   return JSON.stringify(data[key] ?? '此时还没有这项数据',null,2)
 }
 const coach = import.meta.glob<[string,string][][]>('/pages/posts/ai/sdk/app/api/chat/route.ts.txt',{ query:'?lesson',import:'default' })
+const check = reportRun({ ...initialView.experiment, report: 10 })
 const course: PanoramaCourse<State> = {
   id:'agent', title:'AI Agent 全景教程', revision:agentRevision, helpPath:agentHelpPath, project:'scripts/agent-lab',
-  intro:<>让 Agent 查一个组件仓库。工具扫过 55 个条目，返回 50 个候选，报告初稿却写了 54。<strong>哪个数能填进「共有多少个组件」？</strong></>,
+  opening:openLab=><>
+    <p>我让 Agent 分析一个组件仓库。初稿说找到了 54 个文件，工具却只返回了 50 个。<strong>哪个数能当作组件总数？</strong></p>
+    <dl className={s.counts}>
+      <div><dt>扫过的条目</dt><dd>55</dd></div>
+      <div><dt>返回的候选</dt><dd>50</dd></div>
+      <div><dt>初稿写的数量</dt><dd>54</dd></div>
+    </dl>
+    <details>
+      <summary>核对这次调用<ChevronDown size={16} aria-hidden /></summary>
+      <div className={s.verdict}>
+        <small>R10 · {agentData.model} · <time dateTime={agentData.ranAt}>{agentData.ranAt.slice(0,10)} UTC</time><br/>
+          工具记录 {check.evidence[0].id} · {check.evidence[0].tool}</small>
+        <p><strong>三个数都不能当作组件总数。</strong>工具扫过 55 个条目，只返回了前 50 个候选文件。清单已经截断，初稿写的 54 也没有证据支持。</p>
+        <p>我核对这类报告时，会先看工具有没有把清单传完。后来的结构化报告把数字改成了 50，也写清了它数的是什么。</p>
+        <blockquote>{check.findings[0].claim}</blockquote>
+        <button type="button" data-knowledge-exclude="" onClick={()=>openLab('report',{report:10, finding:0, edit:0})}>
+          复查 R10 的候选截断 →
+        </button>
+      </div>
+    </details>
+  </>,
+  intro:<>从第一轮开始回放，看看模型提出了哪些请求，程序实际执行了几次。</>,
   paths:agentPaths, initialView, selectNode, encodeView, decodeView, payload, build:agentNodes,
   lanes:path=>lanes.filter(l=>path.nodes.some(n=>n.lane===l.id)),
   branches:path=>path.id==='loop'?branches:undefined,

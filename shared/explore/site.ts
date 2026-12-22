@@ -81,9 +81,9 @@ export const site: Record<SiteId, SiteEntry> = {
     target: { kind: 'trace', view: 'agent' }, related: ['stream', 'interactive-cat'], lessons: ['guard'],
   },
   article: {
-    title: '文章生成', question: '一篇文章如何变成静态页面？', terms: ['mdx', 'shiki', '代码高亮', '目录生成', '文章生成', '静态页面'],
+    title: '文章生成', question: '一篇文章如何变成静态页面？', terms: ['mdx', 'shiki', '代码高亮', '目录生成', '文章生成', '本文如何生成', '静态页面'],
     explanation: '构建时编译 MDX、生成标题锚点并用 Shiki 高亮代码。静态渲染生成 HTML，浏览器接管交互，目录读取文章标题。',
-    tryIt: '点「拆解本文」，跟着一个标题从原稿走到浏览器，再亲手给标题副本接上 React。',
+    tryIt: '点「本文如何生成」，跟着一个标题从原稿走到浏览器，再亲手给标题副本接上 React。',
     files: Object.values(articleFiles), target: { kind: 'article' }, related: ['navigation', 'rag'], lessons: [],
   },
   navigation: {

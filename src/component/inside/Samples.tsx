@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import CatFace from '../CatFace'
 import DeskCat from '../DeskCat'
+import { deskTitle } from '../../content/desk'
 import HandwrittenName from '../HandwrittenName'
 import HomeInvite from '../HomeInvite'
 import { lookAt, type CatPose } from '../../lib/catMotion'
@@ -74,7 +75,7 @@ export function Home({ topic, choose }: ExampleProps) {
           <button {...pin('codex', props)}>
             <DeskCat open working={working}/>
             <span><small>{working ? '正在工作' : '1 篇文章 · 1 个项目'}</small>
-              <strong>{working ? '阿橘正在敲键盘' : '阿橘 & jay 的日常'}</strong></span>
+              <strong>{working ? '阿橘正在敲键盘' : deskTitle}</strong></span>
           </button>
           <button {...pin('git', props)}><BookOpen size={17}/>简明 JavaScript<small>文章</small></button>
           <button {...pin('activity', props)}><GitFork size={17}/>SidePages<small>GitHub 动态</small></button>

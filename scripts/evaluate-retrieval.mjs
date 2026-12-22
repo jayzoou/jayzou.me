@@ -6,6 +6,10 @@ import { questions, absent, variants } from './retrieval-cases.mjs'
 const root = new URL('../build/api/server/data/', import.meta.url)
 const store = new KnowledgeStore(await loadKnowledgeIndex(new URL('knowledge.json', root), true), root)
 const knowledge = await store.snapshot()
+const { retiredArticles, articleRedirects } = await import('./article-redirects.ts')
+for (const route of [...retiredArticles, ...articleRedirects.keys()]) {
+  assert.ok(!knowledge.articles.some(article => article.path === route + '/'), 'Obsolete source: ' + route)
+}
 console.log('Snapshot', knowledge.version)
 function evaluate(name, search) {
   let sections = 0, excerpts = 0, first = 0
@@ -111,7 +115,7 @@ for (const [a, b] of bridges) {
 for (const [question, expected] of [
   ['闭包和作用域有什么联系？', ['js_core/closure', 'js_core/scope']],
   ['Promise 和事件循环的关系是什么？', ['js_core/promise', 'js_core/event_loop']],
-  ['缓存代理和装饰器模式的区别是什么？', ['design_patterns/proxy', 'design_patterns/decorator']],
+  ['this 和原型有什么联系？', ['js_core/this', 'js_core/prototype']],
   ['RAG 和 Agent 有什么关联？', ['ai/rag-knowledge-base', 'ai/agent-loop-guardrails-mcp']],
 ]) {
   const result = resolveReading(knowledge, question, {})

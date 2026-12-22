@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Cat, ChevronDown, Fish, Monitor, Pause, PawPrint, Play, RotateCcw, Smartphone, ZoomIn } from 'lucide-react'
 import type { CatAction } from '../../shared/deskCat'
+import { deskTasks } from '../content/desk'
 import { usePreviewMood } from '../lib/usePreviewMood'
 import { useDeskMotion, useDeskVisibility, type Micro } from '../lib/useDeskMotion'
 import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
@@ -30,10 +31,7 @@ const settings = [
   ['深夜满月', '2026-12-24T22:30', 'clear'],
   ['圣诞雪夜', '2026-12-25T23:15', 'snow'],
 ] as const
-const tasks = {
-  coding: '正在用 Codex 工作', writing: '正在写博客', testing: '正在测试', deploying: '正在部署',
-}
-const scenes = { ...tasks, listening: '只听音乐', reading: '看书', gardening: '发呆看蝴蝶', yarn: '玩毛线球', nap: '趴睡' }
+const scenes = { ...deskTasks, listening: '只听音乐', reading: '看书', gardening: '发呆看蝴蝶', yarn: '玩毛线球', nap: '趴睡' }
 type Scene = keyof typeof scenes
 const songs = [
   ['晴天', '周杰伦'],
@@ -43,7 +41,7 @@ const samples = ['从浏览器输入网址到页面显示', '理解 JavaScript �
 
 function snapshot(scene: Scene, setting: number, song: number) {
   const [, stamp, sky] = settings[setting]
-  const working = scene in tasks
+  const working = scene in deskTasks
   const listening = scene === 'listening' || (working && song > 0)
   const task = scene === 'writing' || scene === 'testing' || scene === 'deploying' ? scene : undefined
   const rest = scene === 'nap' || scene === 'yarn' ? scene : undefined
@@ -196,7 +194,7 @@ export default function DeskComparison() {
         setScene(e.target.value as Scene)
         if (e.target.value === 'listening' && !song) setSong(1)
       }}>
-        {Object.entries(scenes).map(([key, text]) => <option key={key} value={key}>{key === 'coding' ? 'Codex 工作' : text}</option>)}
+        {Object.entries(scenes).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
       </select></label>
       <label>环境<select value={setting} onChange={e => setSetting(Number(e.target.value))}>
         {settings.map(([text, time], i) => <option key={time} value={i}>{text} · {time.slice(-5)}</option>)}

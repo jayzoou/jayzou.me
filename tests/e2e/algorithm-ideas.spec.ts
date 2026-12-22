@@ -1,57 +1,25 @@
 import { expect, test } from './fixtures'
 
 const base = '/posts/algorithm/'
-const series = '六场演出里的四种算法思路'
-const slugs = ['divide-and-conquer', 'greedy', 'backtracking', 'dynamic-programming']
-const questions = ['第一场还选它吗？', '会不会又错过了什么？', '从相声开始，后面最多还能拿几分？']
-const experiments = ['下一行抄哪一场？', '自己换一张票', '沿着一种选法试下去', '从这一行起，最多还能拿几分？']
+const slugs = ['greedy', 'backtracking', 'dynamic-programming']
+const experiments = ['自己换一张票', '沿着一种选法试下去', '从这一行起，最多还能拿几分？']
 
-test('the four main questions stay separate from the optional exercises and searches restore focus', async ({ page }) => {
-  await page.goto(base)
-  const chapters = page.getByRole('list', { name: '算法系列' })
-  await expect(chapters.getByRole('link')).toHaveCount(4)
-  await expect(page.getByRole('navigation', { name: '算法全景图' })).toBeHidden()
-  const field = page.getByRole('searchbox')
-  await field.fill('DP')
-  const row = page.getByRole('link', { name: /^一张从后往前填的动态规划表/ })
-  await expect(row).toContainText(series + ' · 4/4')
-  await row.click()
-  const footer = page.getByRole('navigation', { name: '继续阅读' })
-  await expect(footer.getByRole('link', { name: /下一篇/ })).toHaveCount(0)
-  await expect(footer.getByRole('link', { name: /选读/ })).toHaveAttribute('href', base + 'algorithm_analysis/')
-  await footer.getByRole('link', { name: '返回算法目录' }).click()
-  await expect(field).toHaveValue('DP')
-  await expect(row).toBeFocused()
-  await page.goto('/posts/?category=algorithm')
-  await expect(page.getByRole('list', { name: series }).getByRole('link')).toHaveCount(4)
-  const labs = page.getByRole('list', { name: '算法分析与数据结构' })
-  await expect(labs).toBeHidden()
-  await page.getByText(/选读 · 算法分析/).click()
-  await expect(labs.getByRole('link')).toHaveCount(14)
-  const hash = labs.getByRole('link', { name: /^Map 与 Set/ })
-  await hash.click()
-  await page.getByRole('link', { name: /返回全部文章/ }).first().click()
-  await expect(hash).toBeFocused()
+test('a retired page explains the removal and links to both collections', async ({ page }) => {
+  for (const path of [base + 'hash/', base + 'asymptotic_notation/', '/posts/design_patterns/adapter/']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading')).toHaveText('这篇文章已下线')
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+    await expect(page.getByRole('link', { name: '全部文章' })).toHaveAttribute('href', '/posts/?view=list')
+    await expect(page.getByRole('link', { name: '项目页' })).toHaveAttribute('href', '/projects/')
+  }
 })
 
-test('a reader can try a different merge, exchange a ticket, undo a branch and compare tied scores', async ({ page, isMobile }) => {
+test('a reader can exchange a ticket, undo a branch and compare tied scores', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 650 })
-  await page.goto(base + slugs[0] + '/')
+  await page.goto(base)
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  const panel = (index: number) => page.getByRole('region', { name: experiments[index] })
+  const panel = (index: number) => page.getByRole('region', { name: experiments[index - 1] })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  const next = () => page.getByRole('navigation', { name: '继续阅读' }).getByRole('link', { name: /下一篇/ }).click()
-  await button('13:30 魔术').click()
-  await expect(panel(0).getByRole('status')).toContainText('漏了一场')
-  await button('13:00 话剧').press('Enter')
-  await button('退一步').click()
-  await expect(panel(0).getByRole('status')).toContainText('等你填第一行')
-  for (const show of ['13:00 话剧', '13:30 魔术', '14:00 相声', '14:30 民谣', '15:00 杂技']) await button(show).click()
-  await expect(panel(0).getByRole('status')).toContainText('话剧、魔术、相声、民谣、杂技、摇滚')
-  await button('重排').click()
-  await expect(button('13:00 话剧')).toBeVisible()
-
-  await next()
   await panel(1).getByRole('button', { name: /魔术/ }).click()
   await panel(1).getByRole('button', { name: /相声.*可加/ }).click()
   await expect(panel(1).getByRole('status')).toContainText('4 场')
@@ -60,7 +28,6 @@ test('a reader can try a different merge, exchange a ticket, undo a branch and c
   await button('恢复原票').click()
   await expect(panel(1).getByRole('status')).toContainText('话剧、杂技、摇滚')
 
-  await next()
   const solve = panel(2).locator('summary')
   await solve.click()
   await expect(panel(2)).toContainText('共 24 种')
@@ -75,7 +42,6 @@ test('a reader can try a different merge, exchange a ticket, undo a branch and c
   for (const show of ['话剧', '魔术', '相声', '民谣', '杂技', '摇滚']) await button('不看' + show).click()
   await expect(panel(2).getByRole('status')).toContainText('一场都不看')
 
-  await next()
   const result = panel(3).getByRole('status')
   await expect(result).toContainText('17 分')
   await button('6 分').click()
@@ -95,13 +61,10 @@ test('direct reading can start mid-article and continue without experiments or a
   for (const [i, slug] of slugs.entries()) {
     await page.goto(base + slug + '/?mode=read#heading-2')
     await expect(page.getByRole('button', { name: '直接阅读' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('#heading-2')).toBeInViewport()
+    const anchor = '#heading-' + (2 + 3 * i)
+    await expect(page).toHaveURL(base + '?mode=read' + anchor)
+    await expect(page.locator(anchor)).toBeInViewport()
     await expect(page.getByRole('region', { name: experiments[i] })).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
-    if (i < slugs.length - 1) {
-      await page.getByRole('link', { name: questions[i], exact: true }).click()
-      await expect(page).toHaveURL(base + slugs[i + 1] + '/?mode=read')
-      await expect(page.getByRole('button', { name: '直接阅读' })).toHaveAttribute('aria-pressed', 'true')
-    }
   }
 })

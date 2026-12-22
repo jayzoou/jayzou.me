@@ -3,6 +3,9 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { CatAction } from '../../shared/deskCat'
 import type { RestPose } from '../../shared/activity'
+import { getArticle } from '../content/catalog'
+import { deskTitle } from '../content/desk'
+import { projectPath, site } from '../content/projects'
 import { timelinePath } from '../lib/pageRoutes'
 import { useActivity } from '../lib/useActivity'
 import { petSide, setFishOrigin, type PetSide } from '../lib/catMotion'
@@ -19,7 +22,7 @@ import { useHydrated } from '../lib/useHydrated'
 import DeskCat, { type DeskActivity, type HomeTask } from './DeskCat'
 import InsideLink from './InsideLink'
 import { ActivityDot } from './ActivityStatus'
-import DeskStatus, { deskTitle } from './DeskStatus'
+import DeskStatus from './DeskStatus'
 import { activityIcons } from './activityIcons'
 import s from './HomeActivity.module.css'
 
@@ -145,8 +148,7 @@ function CatControls({ open, now, working, task, listening, glancing, activity, 
 
 function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeather }) {
   const location = useLocation()
-  const { items, now, working: coding, task, track, pose, stretch, connected } = useActivity()
-  const working = coding || !!task
+  const { items, now, working, task, track, pose, stretch, connected } = useActivity()
   const [open, setOpen] = useState(false)
   const details = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
@@ -156,6 +158,8 @@ function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeat
   }, [location.hash])
   const latest = items[0]
   if (!latest) return null
+  const showOverview = latest.kind === 'article' && !!getArticle(latest.href)?.featured
+  const label = showOverview ? (latest.at ? '更新' : deskTitle) : latest.label
   const posts = items.filter(item => item.kind === 'article').length
   const projects = items.length - posts
   const overview = [posts && posts + ' 篇文章', projects && projects + ' 个项目'].filter(Boolean).join(' · ')
@@ -170,9 +174,10 @@ function Activity({ glancing, weather }: { glancing: boolean; weather?: DeskWeat
       <summary>
         {working || track ? <DeskStatus working={working} task={task} track={track} /> : <span>
           <span className={s.meta}><ActivityDot working={false} />{open ? overview : <>
-            {latest.label}{latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
+            {label}
+            {latest.at > 0 && <> · <When at={latest.at} now={now} /></>}
           </>}</span>
-          <span className={s.headline} aria-live="polite">{open ? deskTitle : latest.text}</span>
+          <span className={s.headline} aria-live="polite">{open ? deskTitle : showOverview ? '近期 ' + overview : latest.text}</span>
         </span>}
         <span className={s.more}><span>{open ? '收起动态' : '最近动态'}</span><ChevronDown size={17} aria-hidden /></span>
       </summary>
@@ -204,10 +209,10 @@ export default function HomeActivity() {
   return <>
     <Activity glancing={hover || focus} weather={weather ?? undefined} />
     <div className={s.links}>
-      <InsideLink to="/inside/"
+      <InsideLink to={projectPath(site.id)}
         onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
         onFocus={event => setFocus(event.currentTarget.matches(':focus-visible'))} onBlur={() => setFocus(false)}>
-        这个博客是怎么做的？
+        阿橘这次为什么没用大模型？
       </InsideLink>
       {weather && <a className={s.credit} href="https://open-meteo.com/" target="_blank" rel="noreferrer"
         title={'窗景根据 Open-Meteo 天气数据绘制 · ' + new Date(weather.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}>

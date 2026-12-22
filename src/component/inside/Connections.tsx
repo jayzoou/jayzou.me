@@ -4,7 +4,7 @@ import { ChevronDown, Globe, Maximize2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { skillCurve } from '../../lib/skillCurve'
 import { skillTopics } from '../../content/skills'
-import { featuredProjects } from '../../content/projects'
+import { projects } from '../../content/projectGroups'
 import { toolPath, toolRelations } from '../../content/toolRelations'
 import { tools } from '../../content/uses.generated.json'
 import ToolLinks from '../uses/ToolLinks'
@@ -17,7 +17,7 @@ import c from './Details.module.css'
 
 const tool = tools.find(t => t.id === 'google-chrome')
 const relation = toolRelations['google-chrome']
-const project = featuredProjects.find(p => p.id === relation?.project)
+const project = projects.find(p => p.id === relation?.project)
 const skills = skillTopics.frontend.filter(t => ['javascript', 'css', relation?.skill].includes(t.id))
 
 export default function Connections(props: ExampleProps) {

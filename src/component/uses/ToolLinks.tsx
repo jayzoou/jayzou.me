@@ -1,13 +1,12 @@
 import { ArrowRight, BookOpen, FolderGit2, Network } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getArticle } from '../../content/catalog'
-import { featuredProjects, projectGroups } from '../../content/projects'
+import { projects } from '../../content/projectGroups'
+import { projectPath } from '../../content/projects'
 import { getSkillSelection } from '../../content/skills'
 import { toolRelations } from '../../content/toolRelations'
 import { skillsPath } from '../../lib/pageRoutes'
 import styles from './Uses.module.css'
-
-const projects = [...featuredProjects, ...projectGroups.flatMap(group => group.projects)]
 
 export default function ToolLinks({ id }: { id: string }) {
   const relation = toolRelations[id]
@@ -26,7 +25,7 @@ export default function ToolLinks({ id }: { id: string }) {
       <span><Network size={15} aria-hidden />相关技能</span>
       <strong>{skill.label}</strong><ArrowRight size={15} aria-hidden />
     </Link>}
-    {project && <Link to={'/projects/#project-' + project.id}>
+    {project && <Link to={projectPath(project.id)}>
       <span><FolderGit2 size={15} aria-hidden />相关项目</span>
       <strong>{project.title}</strong><ArrowRight size={15} aria-hidden />
     </Link>}

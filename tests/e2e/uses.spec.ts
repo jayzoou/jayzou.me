@@ -15,6 +15,7 @@ test('在用入口、工具分类和配置预览', async ({ page, isMobile }) =>
   const groups = page.getByRole('group', { name: '工具分类' })
   const list = page.getByRole('group', { name: '工具列表' })
   await expect(details.getByRole('heading')).toHaveText('Codex')
+  await expect(details).toContainText('等它答完再说我的猜测')
   await expect(details.getByRole('link', { name: '完整约定' })).toHaveAttribute('href', /\/blob\/[a-f0-9]{40}\/ai\/codex\/AGENTS\.md$/)
   await groups.getByRole('button', { name: /开发环境/ }).click()
   await expect(details.getByRole('heading')).toHaveText('Visual Studio Code')
@@ -34,7 +35,18 @@ test('在用入口、工具分类和配置预览', async ({ page, isMobile }) =>
   await expect(link).toHaveAttribute('href', href!)
   await groups.getByRole('button', { name: /日常使用/ }).click()
   await expect(list.getByRole('button', { name: /^Google Chrome/, pressed: true })).toBeVisible()
+  await expect(details).toContainText('交替加载新旧两版')
+  await expect(details.getByRole('link', { name: '本站优化实测' })).toHaveAttribute('href', /\/docs\/assettally\.md$/)
   expect(requests).toEqual([])
+})
+
+test('知识库工具说明保留具体取舍，能接着读检索原文', async ({ page }) => {
+  for (const [tool, text] of [['ollama', '输入太长时让它报错'], ['postgresql', '先限定文档和向量模型']]) {
+    await page.goto('/uses/?tool=' + tool)
+    const panel = page.locator('#tool-detail')
+    await expect(panel).toContainText(text)
+    await expect(panel.getByRole('link', { name: /检索增强生成/ })).toHaveAttribute('href', '/posts/ai/rag-knowledge-base/')
+  }
 })
 
 test('在用静态清单与窄屏导航', async ({ page, request }) => {
@@ -57,17 +69,23 @@ test('工具详情与技能、项目、已发布文章之间可以往返', async
   await page.goto('/uses/?tool=codex')
   const panel = page.locator('#tool-detail')
   const title = panel.getByRole('heading')
-  await panel.getByRole('link', { name: /相关技能.*Agent/ }).click()
+  await panel.getByRole('link', { name: /相关技能.*AI 协作/ }).click()
   const skill = page.getByRole('complementary', { name: '技能详情' })
-  await expect(skill.getByRole('heading')).toHaveText('Agent / MCP')
+  await expect(skill.getByRole('heading')).toHaveText('AI 协作')
+  await expect(skill.locator('a[href="/uses/?tool=codex"]')).toHaveCount(1)
   await skill.getByRole('link', { name: 'Codex', exact: true }).click()
   await expect(title).toHaveText('Codex')
   await panel.getByRole('link', { name: /相关项目.*AI 协作与验收/ }).click()
   const project = page.getByRole('article', { name: 'AI 协作与验收' })
   await expect(project).toBeInViewport()
   await project.getByRole('link', { name: 'Codex', exact: true }).click()
+  await panel.getByRole('link', { name: /相关文章.*我试着晚一点告诉 Codex 我的猜测/ }).click()
+  await expect(page).toHaveURL('/posts/ai/codex-independent-judgment/')
+  await page.getByRole('main').getByRole('link', { name: 'Codex', exact: true }).click()
+  await expect(title).toHaveText('Codex')
+  await page.getByRole('group', { name: '工具列表' }).getByRole('button', { name: /^DeepSeek Harness/ }).click()
   await panel.getByRole('link', { name: /相关文章.*手写 AI Agent/ }).click()
-  await expect(page).toHaveURL(/\/posts\/ai\/agent-loop-guardrails-mcp\/$/)
+  await expect(page).toHaveURL('/posts/ai/agent-loop-guardrails-mcp/')
   await page.getByRole('main').getByRole('link', { name: 'DeepSeek Harness' }).click()
   await expect(title).toHaveText('DeepSeek Harness')
   await panel.getByRole('link', { name: /相关技能/ }).click()
@@ -126,11 +144,11 @@ test('工具链接支持中文、剪贴板不可用和已下架的条目', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
-test('精选项目展开工具后可以直达 Node.js', async ({ page }) => {
+test('从迁移案例的相关工具直达 Node.js', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/projects/#project-sidepages')
   const card = page.getByRole('article', { name: 'SidePages', exact: true })
-  await card.locator('summary').filter({ hasText: '相关工具' }).click()
+  await expect(card.getByText('相关工具', { exact: true })).toBeVisible()
   await card.getByRole('link', { name: 'Node.js', exact: true }).click()
   await expect(page).toHaveURL(/\/uses\/\?tool=node-js$/)
   await expect(page.locator('#tool-detail h2')).toHaveText('Node.js')

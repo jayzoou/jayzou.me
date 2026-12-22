@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { categories } from '../src/content/catalog.ts'
+import { readingGroups as categories } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
 import { auditKnowledge, auditKnowledgeIndex } from './lib/knowledge.mjs'
 

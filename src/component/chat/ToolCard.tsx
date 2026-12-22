@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { PortfolioMessage, Source } from '../../../shared/ai/contracts'
 import { recommendationsSchema, resumeResultSchema } from '../../../shared/ai/contracts'
 import { activities } from '../../../shared/ai/activities'
+import { getArticleEntry } from '../../content/catalog'
 import { publicSource, type useReadingIndex } from '../../lib/ai/readingIndex'
 
 const SiteCard = lazy(() => import('./SiteCard'))
@@ -44,12 +45,16 @@ const renderers: Record<string, ToolRenderer> = {
     const card = (article: Source) => {
       if (!publicSource(article, index)) return <p key={article.path + article.anchor} className="chat-muted">{index === undefined ? '正在核对出处…'
         : index === null ? '暂时无法核对出处。' : '文章版本已更新，请重新查找。'}</p>
+      const work = getArticleEntry(article.path)?.category.section === 'work'
       const activity = activities.find(item => item.path === article.path && article.activity?.id === item.id
         && item.anchor === article.activity.anchor && item.sections.some(key => key === article.anchor)
         && index?.anchors[article.path]?.includes(item.anchor))
       return <article className="ai-card source-card" key={article.path + article.anchor}>
         <Link state={{ fromChat: true }} to={article.path + (article.anchor ? '#' + article.anchor : '')}>{article.title} <span aria-hidden="true">→</span></Link>
-        <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
+        <div className="source-summary">
+          {work && <small>交互作品 · </small>}
+          <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
+        </div>
         {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path + article.anchor}>
           <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
         </details>}

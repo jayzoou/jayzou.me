@@ -71,7 +71,7 @@ test('route ordinals use displayed chapters without sending local goals or progr
   const card = page.locator('.study-card')
   await card.locator('summary').nth(1).click()
   await expect(card.getByRole('link', { name: '读原文' })).toHaveAttribute('href', /js_core\/#heading-7$/)
-  await expect(card).toContainText('并发上传')
+  await expect(card).toContainText('流式')
   const sent = page.waitForRequest(r => r.url().endsWith('/api/chat'))
   await ask(page, '第二篇讲了什么？')
   const body = (await sent).postDataJSON()
@@ -79,7 +79,7 @@ test('route ordinals use displayed chapters without sending local goals or progr
   expect(body.previousSources).toEqual([
     { path: '/posts/js_core/', anchor: 'heading-6' },
     { path: '/posts/js_core/', anchor: 'heading-7' },
-    { path: '/posts/algorithm/stack_practice/', anchor: 'heading-1' },
+    { path: '/posts/ai/llm-sse-streaming-chat/', anchor: 'heading-2' },
   ])
   expect(JSON.stringify(body)).not.toMatch(/我有基础|"(minutes|practice|bookmark|done|study)":/)
   await expect(page.locator('.source-card a').first()).toHaveAttribute('href', /js_core\/#heading-7$/)
@@ -101,6 +101,8 @@ test('private study does not persist, topics use registered activities and proje
   await page.getByRole('button', { name: '更多设置' }).click()
   const dialog = page.getByRole('dialog', { name: '学习路线' })
   await expect(dialog.getByRole('button', { name: '预览 AI 工程导览 →' })).toBeVisible()
+  await dialog.getByLabel('想学什么').selectOption('/posts/js_core/closure')
+  await expect(dialog.getByLabel('想学什么')).toHaveValue('/posts/js_core/closure')
   await dialog.getByLabel('想学什么').selectOption('/posts/vue')
   await expect(dialog.getByRole('link', { name: /静态构建作品/ })).toHaveAttribute('href', '/projects/#project-sidepages')
   await dialog.getByLabel('想学什么').selectOption('/posts/english/grammar')
@@ -129,7 +131,7 @@ test('the Vue route previews time changes, persists the selection and starts in 
   const button = (name: string) => card.getByRole('button', { name, exact: true })
   await expect(card.getByRole('listitem')).toHaveCount(3)
   await expect(page.locator('.site-brand-cat')).toHaveCount(1)
-  await expect(card.getByRole('link', { name: '开始学习' })).toHaveAttribute('href', /design_patterns\/#heading-11$/)
+  await expect(card.getByRole('link', { name: '开始学习' })).toHaveAttribute('href', /frontend\/rendering\/#heading-1$/)
   await expect(card.getByRole('link', { name: '开始学习' })).toBeInViewport({ ratio: 1 })
   await page.screenshot({ animations: 'disabled', scale: 'css', path: info.outputPath('vue-chat.png') })
   await button('调整路线').click()
@@ -144,7 +146,7 @@ test('the Vue route previews time changes, persists the selection and starts in 
   await expect(page.getByRole('button', { name: '已复制' })).toBeVisible()
   const copied = await page.locator('html').getAttribute('data-copied')
   expect(copied).toContain('1. Vue 是怎么更新页面的？')
-  expect(copied).not.toContain('发布订阅模式')
+  expect(copied).not.toContain('从 HTML 到像素')
   await page.reload()
   await expect(card.getByRole('listitem')).toHaveCount(1)
   await expect(card).toContainText('Vue 是怎么更新页面的？')
@@ -167,7 +169,7 @@ test('after adjusting the route a question uses only the visible article referen
   await ask(page, '第二篇讲了什么？')
   const body = (await sent).postDataJSON()
   expect(body.previousSources).toEqual([
-    expect.objectContaining({ path: '/posts/design_patterns/', anchor: 'heading-11' }),
+    expect.objectContaining({ path: '/posts/frontend/rendering/', anchor: 'heading-1' }),
     expect.objectContaining({ path: '/posts/vue/', anchor: 'heading-2' }),
   ])
   expect(JSON.stringify(body)).not.toMatch(/怎么学习 Vue|"(minutes|practice|bookmark|done|study)":/)

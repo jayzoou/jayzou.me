@@ -1,7 +1,7 @@
 .page {
   max-width: 44rem;
   margin-inline: auto;
-  padding-block: var(--space-lg) var(--space-section);
+  padding-block: 0 var(--space-section);
   container-type: inline-size;
 }
 .back, .filters a {
@@ -14,14 +14,13 @@
 }
 .header {
   display: grid;
-  grid-template-columns: 1fr clamp(5.5rem, 25%, 10rem);
+  grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 25%, 10rem);
   align-items: center;
   gap: var(--space-sm);
-  margin-block: var(--space-sm) var(--space-xl);
+  margin-block: var(--space-2xs) var(--space-md);
 }
-.header h1 { margin: 0; font-size: var(--text-title); color: var(--color-bright); letter-spacing: -.03em; }
-.header p { margin: var(--space-xs) 0 0; color: var(--color-muted); line-height: 1.65; text-wrap: balance; }
-.header p[data-working] { display: flex; align-items: baseline; gap: var(--space-xs); color: var(--color-success); }
+.header h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--color-bright); letter-spacing: -.03em; }
+.header p { margin: var(--space-xs) 0 0; color: var(--color-muted); line-height: 1.65; }
 .filters { display: flex; gap: var(--space-xl); border-bottom: 1px solid var(--color-border); }
 .filters a { font-weight: 550; padding-inline: var(--space-2xs); }
 .filters [aria-current] { box-shadow: inset 0 -2px var(--color-brand); color: var(--color-brand); }
@@ -80,8 +79,6 @@
 .back:is(:hover, :focus-visible), .filters a:hover { color: var(--color-brand); }
 .empty { padding-block: var(--space-xl); color: var(--color-muted); text-align: center; }
 @container (width < 32rem) {
-  .header { margin-block: var(--space-sm) var(--space-lg); }
-  .header h1 { font-size: 1.65rem; }
   .header p { font-size: var(--text-control); }
   .month { --stamp: 4.25rem; --node: 1.75rem; --gap: var(--space-sm); }
   .month a { grid-template-columns: var(--stamp) var(--node) minmax(0, 1fr); }

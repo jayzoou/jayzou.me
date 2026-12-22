@@ -69,17 +69,21 @@ test('the route editor keeps close available while scrolling and returns focus o
 test('a reduced visual viewport leaves the active composer above the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/ask/')
-  const viewport = (height: number) => page.evaluate(height => {
+  const viewport = (height: number, offsetTop = 0) => page.evaluate(({ height, offsetTop }) => {
     const viewport = window.visualViewport!
     Object.defineProperty(viewport, 'height', { configurable: true, value: height })
+    Object.defineProperty(viewport, 'offsetTop', { configurable: true, value: offsetTop })
     viewport.dispatchEvent(new Event('resize'))
-  }, height)
+  }, { height, offsetTop })
   const input = page.locator('#chat-input')
   await expect(input).toBeEnabled()
   await input.fill('还没发的问题')
   await viewport(350)
   const send = page.getByRole('button', { name: '发送', exact: true })
   await expect.poll(() => send.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(350)
+  await viewport(290, 110)
+  await expect.poll(() => input.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(110)
+  await expect.poll(() => send.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(400)
   await viewport(844)
   await input.blur()
   await openExplorer(page)

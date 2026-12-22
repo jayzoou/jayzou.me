@@ -1,5 +1,12 @@
+import StreamPractice from '../../../src/component/posts/ai/streaming/StreamPractice'
 import StreamPanorama from '../../../src/component/posts/ai/streaming/StreamPanorama'
 
 # 徒手实现 LLM 流式对话
 
 <StreamPanorama />
+
+收到第一段数据时，里面可能只有角色名。要量用户等了多久，可以分别记下读到首批字节、取到第一段非空正文和把正文写入页面的时刻。最后一个时刻仍早于屏幕实际显示。
+
+正文已经收齐，星号还留在聊天框里，可以接着看[流式 Markdown 的两种解析结果](/posts/frontend/streaming-markdown/)。
+
+<StreamPractice />

@@ -71,11 +71,21 @@ export default function Scene({ topic, choose, children, controls, local, extra,
   const wire = useRef<SVGSVGElement>(null)
   const dot = useRef<HTMLSpanElement>(null)
   const previous = useRef(topic.id)
+  const pending = useRef<{ id: string; keyboard: boolean } | null>(null)
   const { id, scene } = topic
   const others = notes.filter(n => n.scene === scene && n !== topic)
   useLayoutEffect(() => {
     const root = stage.current, sheet = paper.current, end = dot.current, line = wire.current
     const pin = sheet?.querySelector<HTMLElement>('[data-pin="' + id + '"]')
+    // The next example can replace the controls. Move focus after React commits it.
+    if (pending.current?.id === id) {
+      if (pending.current.keyboard) {
+        const target = pin?.querySelector<HTMLElement>('button:enabled, input:enabled, textarea:enabled, select:enabled, [tabindex="0"]') ?? pin
+        target?.focus({ preventScroll: true })
+      }
+      pending.current = null
+      sheet?.scrollIntoView({ block: 'nearest' })
+    }
     if (!root || !sheet || !end || !line || !pin) return
     if (previous.current !== id && !line.clientWidth && !pin.matches(':has(:is(input, textarea, select):focus)')) {
       // On phones a tap near the top can otherwise leave the new explanation off screen.
@@ -141,14 +151,8 @@ export default function Scene({ topic, choose, children, controls, local, extra,
       <section className={s.others} aria-label="这页还有">
         <h3>这页还有</h3>
         {others.map(n => <button type="button" key={n.id} onClick={event => {
-          const keyboard = event.currentTarget.matches(':focus-visible')
+          pending.current = { id: n.id, keyboard: event.currentTarget.matches(':focus-visible') }
           choose(n.id)
-          if (keyboard) {
-            const target = paper.current?.querySelector<HTMLElement>('[data-pin="' + n.id + '"]')
-            const control = target?.querySelector<HTMLElement>('button:enabled, input, textarea, select, [tabindex="0"]') ?? target
-            control?.focus({ preventScroll: true })
-          }
-          paper.current?.scrollIntoView({ block: 'nearest' })
         }}>{n.label}<span>{n.tech}</span><ChevronRight size={15} aria-hidden/></button>)}
       </section>
     </aside>

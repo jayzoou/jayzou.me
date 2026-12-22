@@ -123,3 +123,33 @@ button.save { font-size: 13px; }
   .row select { max-width: 45%; font-size: 14px; }
   .formula code { font-size: 12px; }
 }
+
+.weights, .scores li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  font-size: var(--text-control);
+}
+.weights span:first-child { color: var(--color-brand); }
+.weights span:nth-child(2) { color: #94dfd5; }
+.body .weights input { grid-column: 1 / -1; width: 100%; min-height: var(--control-height); touch-action: pan-y; }
+.intersection, .body .reset {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  cursor: pointer;
+}
+.intersection input { margin: 0; accent-color: var(--color-brand); }
+.body .reset { justify-content: center; color: var(--color-muted); }
+.body .scores { list-style: none; padding: 0; margin: .5rem 0; }
+.scores li { padding-block: .5rem; }
+.scores div { grid-column: 1 / -1; display: flex; height: 5px; background: var(--line); }
+.scores i { background: var(--color-brand); }
+.scores i + i { background: #94dfd5; }
+.scores b { color: var(--color-bright); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .scores i { transition: width .12s; }
+}

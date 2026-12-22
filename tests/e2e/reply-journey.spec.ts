@@ -45,8 +45,12 @@ test('recording is independent, a prompt respects the draft, direct lookup is di
 
 test('each step lands on the right panorama node and returns to that part of the reply', async ({ page }) => {
   const { panel, button, calls } = controls(page)
-  for (const [label, node] of [['找资料', 'retrieve'], ['生成', 'think'], ['传输', 'frame'], ['呈现', 'paint']]) {
+  for (const [label, node, topic, question] of [
+    ['找资料', 'retrieve', 'RAG', '图书馆'], ['生成', 'think', 'Agent', '55 条'],
+    ['传输', 'frame', 'SSE', '断流'], ['呈现', 'paint', 'AI SDK', '面试教练'],
+  ]) {
     await page.goto('/#explore=reply-demo')
+    await button('观察').click()
     await button(label).click()
     const link = panel.getByRole('region', { name: '拆开这条回复' }).getByRole('link')
     await expect(link).toHaveAttribute('target', '_blank')
@@ -55,9 +59,14 @@ test('each step lands on the right panorama node and returns to that part of the
     await page.goto(target)
     await expect(page.locator('[data-stop="' + node + '"]')).toHaveAttribute('aria-expanded', 'true')
     await page.getByRole('link', { name: '观察阿橘的真实回复' }).click()
-    await expect(panel).toContainText('从一句提问开始')
-    await panel.getByRole('button', { name: /先看一次站内实录/ }).click()
+    await expect(panel.getByRole('button', { name: /站内直达/ })).toContainText('有哪些关于 ' + topic + ' 的文章？')
+    await expect(panel.getByRole('button', { name: /模型讲解/ })).toContainText(question)
+    await expect(panel).not.toContainText('闭包')
+    await panel.getByRole('button', { name: /看实录 · 查找 RAG 文章/ }).click()
+    await expect(panel).toContainText('有哪些关于 RAG 的文章？')
     await expect(button(label)).toHaveAttribute('aria-current', 'step')
+    await button('回到 ' + topic + ' 提问 →').click()
+    await expect(panel.getByRole('button', { name: /模型讲解/ })).toContainText(question)
   }
   expect(calls).toEqual([])
 })

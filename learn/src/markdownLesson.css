@@ -1,0 +1,83 @@
+.md-trial {
+  max-width: 740px;
+  margin: 30px auto 70px;
+  line-height: 1.85;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+.md-trial h1 {
+  font-size: clamp(25px, 5vw, 34px);
+  line-height: 1.3;
+  margin: 16px 0;
+}
+.md-trial h2 {
+  font-size: 17px;
+  margin: 24px 0 6px;
+}
+.md-trial p {
+  margin: 14px 0;
+}
+.md-trial nav {
+  display: flex;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--line);
+  padding: 13px 0;
+  margin: 23px 0;
+  font-size: 14px;
+}
+.md-trial a,
+.md-trial nav [aria-current] {
+  color: var(--mint);
+  text-decoration: underline;
+}
+.md-trial nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.md-trial pre,
+.md-result,
+.md-trial textarea {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.md-result p {
+  margin: 0 0 4px;
+}
+.md-result strong {
+  color: var(--mint);
+}
+.md-trial label {
+  display: block;
+  margin: 16px 0;
+}
+.md-trial input[type='range'],
+.md-trial textarea {
+  display: block;
+  width: 100%;
+  accent-color: var(--mint);
+  margin: 9px 0;
+}
+.md-trial button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.md-trial details { margin: 18px 0; padding: 12px 0; border-block-start:1px solid var(--line) }
+.md-trial summary {cursor:pointer; color:var(--mint); font-weight:600}
+.md-trial .trial-options {display:flex; gap:6px; flex-wrap:wrap; margin:18px 0}
+.md-trial .trial-options button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--mint); color:var(--mint)}
+.md-trial .trial-caption {font-size:.88rem; color:var(--muted)}
+.md-trial .md-result {margin: 15px 0}
+.md-trial ul {padding-inline-start:1.5rem}
+.md-trial table {border-collapse:collapse}
+.md-trial td, .md-trial th {padding:4px 12px; border:1px solid var(--line)}
+.md-trial button {white-space:normal;height:auto;min-height:38px}
+
+.md-trial pre { margin-block:14px; }
+.md-trial details > summary:focus-visible { outline:2px solid var(--mint); outline-offset:4px; }

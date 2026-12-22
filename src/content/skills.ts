@@ -1,4 +1,6 @@
 import { getArticle, getArticleEntry, getSeries, type SeriesId } from './catalog.ts'
+import { projectPath } from './projects.ts'
+import { seriesPath } from '../lib/pageRoutes.ts'
 import { skillDirections, type SkillDirection } from './skillDirections.ts'
 
 type Resource = { label: string } & (
@@ -7,7 +9,7 @@ type Resource = { label: string } & (
   | { spot: string }
   | { item: string }
   | { project: string }
-  | { demo: '/ask/#explore=reply-demo' | '/posts/algorithm/?branch=all' | '/uses/?tool=codex' }
+  | { demo: '/ask/#explore=reply-demo' }
 )
 
 export interface SkillTopic {
@@ -47,7 +49,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { article: '/posts/js_core', label: '给阿橘换围巾，找回点错的赞' },
         { spot: 'components', label: '用闭包让两只猫各自计数' },
-        { article: '/posts/design_patterns', anchor: 'heading-10', label: '用策略模式计算小店运费' },
+        { article: '/posts/js_core', anchor: 'heading-23', label: '把点赞留给点下按钮时的那只猫' },
       ],
       related: { id: 'react', reason: '同一个按钮连加三次会怎样？' },
     },
@@ -87,7 +89,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       related: { id: 'web-performance', reason: '生成网页后还能提前请求什么？' },
     },
     {
-      id: 'web-performance', label: '性能优化', description: '同一批脚本，能让浏览器更早开始下载吗？',
+      id: 'web-performance', label: '性能优化', description: '我在模拟手机上分别测首屏绘制和 React 接管。加了预加载，React 在两篇教程里更早接管，首屏绘制却没稳定变快。',
       resources: [
         { spot: 'preload', label: '开关预加载，对比请求顺序' },
         { project: 'assettally', label: 'AssetTally 的本站优化实测' },
@@ -98,7 +100,7 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
   ],
   backend: [
     {
-      id: 'sse', label: 'SSE', featured: true, description: '阿橘的回复和首页的项目动态，怎样一段段传到浏览器？',
+      id: 'sse', label: 'SSE', featured: true, description: '我把收到的字节先解码，再拼成完整事件。一个汉字可能分两次到，一次也可能收到几条消息。',
       resources: [
         { article: '/posts/ai/llm-sse-streaming-chat', anchor: 'stream-bytes', label: '把一个汉字拆成两次接收' },
         { spot: 'activity', label: '看首页怎样收到项目更新' },
@@ -146,11 +148,12 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       resources: [
         { demo: '/ask/#explore=reply-demo', label: '回放阿橘的一次回复' },
         seriesResource('ai-development'),
+        { article: '/posts/ai/llm-sse-streaming-chat', label: '让回复在半路中断' },
       ],
       related: { id: 'react', reason: '消息怎样显示在对话框里？' },
     },
     {
-      id: 'rag', label: 'RAG', featured: true, description: '检索结果只留前三条，回答需要的证据还在吗？',
+      id: 'rag', label: 'RAG', featured: true, description: '我按最后送给模型的条数检查结果。有次重排把关键段落从第 1 推到第 4，只看前五条就发现不了。',
       resources: [
         { article: '/posts/ai/rag-knowledge-base', anchor: 'heading-4', label: '对比混合检索前后的排名' },
         { spot: 'bm25', label: '阿橘怎样从本站找到原文' },
@@ -158,20 +161,19 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       related: { id: 'agent-mcp', reason: '让助手自己决定何时查资料' },
     },
     {
-      id: 'agent-mcp', label: 'Agent / MCP', featured: true, description: '模型想继续调用工具，谁能让它停下来？',
+      id: 'agent-mcp', label: 'Agent / MCP', featured: true, description: '我让模型选工具，程序限制步数。少给一步，最后四个文件还能读到吗？',
       resources: [
-        { article: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'agent-steps', label: '把步数上限从 2 改成 3' },
+        { article: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'lab-guard', label: '把步数上限从 2 改成 3' },
         { item: 'mcp', label: '看 MCP 工具回放的来源' },
       ],
       related: { id: 'ai-collaboration', reason: '怎样验收助手交付的结果？' },
     },
     {
-      id: 'ai-collaboration', label: 'AI 协作', description: '先把自己的猜测告诉 AI，会影响它的判断吗？',
+      id: 'ai-collaboration', label: 'AI 协作', description: '我把猜测从 35% 改成 70%，Codex 两次都选 B，给专家意见的分量却变了。现在我会先留一份初答。',
       resources: [
         { article: '/posts/ai/codex-independent-judgment', label: '换一句猜测，对照 Codex 的判断' },
-        { project: 'ai-frontend-workflow', label: '看 AI 协作与验收流程' },
+        { project: 'ai-frontend-workflow', label: '复查话题空间多出的 2 px' },
         { spot: 'codex', label: '工作台怎样得知 Codex 在忙' },
-        { demo: '/uses/?tool=codex', label: '我的 Codex 工作约定' },
       ],
       related: { id: 'agent-mcp', reason: '助手能执行哪些操作？' },
     },
@@ -180,19 +182,18 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
     {
       id: 'algorithm-design', label: '算法设计', featured: true, description: '想看最多场，和想看最喜欢的几场，第一张票该怎么选？',
       resources: [
-        seriesResource('algorithm-ideas'),
-        { article: '/posts/algorithm/dynamic-programming', anchor: 'heading-3', label: '把民谣改成 6 分，哪些结果会变？' },
+        { article: '/posts/algorithm', label: '六场演出怎么选？' },
+        { article: '/posts/algorithm', anchor: 'heading-9', label: '把民谣改成 6 分，哪些结果会变？' },
       ],
-      related: { id: 'data-structures', reason: '换成安排文件上传，怎么排队？' },
+      related: { id: 'data-structures', reason: '顺着一棵树找下去，先读哪一个节点？' },
     },
     {
-      id: 'data-structures', label: '数据结构', description: '有 20 个文件，一次只能传 3 个，怎么安排先后？',
+      id: 'data-structures', label: '数据结构', description: '同一棵 DOM 树，先到子节点，还是先看同层？',
       resources: [
-        { demo: '/posts/algorithm/?branch=all', label: '按问题挑选数据结构实验' },
-        { article: '/posts/algorithm/algorithm_analysis', label: '给四条订单补上商品名' },
-        { article: '/posts/algorithm/stack_practice', label: '让第二个文件先上传完' },
+        { article: '/posts/algorithm/tree', label: '对照两种遍历方式' },
+        { article: '/posts/frontend/click-to-screen', anchor: 'heading-5', label: '在购物车里定位数量节点' },
       ],
-      related: { id: 'algorithm-design', reason: '想多看几场节目，怎么选？' },
+      related: { id: 'algorithm-design', reason: '逐条试一试，怎样避免漏掉一种选择？' },
     },
     {
       id: 'binary-search', label: '二分查找', featured: true, description: '筛选商品价格和高亮当前章节，都用到了查找边界的办法。',
@@ -203,10 +204,10 @@ export const skillTopics: Record<SkillDirection['id'], readonly SkillTopic[]> = 
       related: { id: 'browser', reason: '图片加载后，标题为什么会下移？' },
     },
     {
-      id: 'map-set', label: 'Map 与 Set', featured: true, description: '同一笔订单出现两次，应该留下哪条发货状态？',
+      id: 'map-set', label: 'Map 与 Set', featured: true, description: '怎样记录一条回答引用过的证据编号，检查遗漏和重复？',
       resources: [
-        { article: '/posts/algorithm/hash', label: '让旧请求晚到，观察 A02' },
-        { article: '/posts/algorithm/array', label: '换成有序数组原地去重' },
+        { article: '/posts/ai/agent-loop-guardrails-mcp', anchor: 'heading-8', label: '用 Set 核对报告里的证据编号' },
+        { article: '/posts/ai/rag-knowledge-base', label: '核对这一轮回答引用的原文' },
       ],
       related: { id: 'binary-search', reason: '有序数组还能帮你跳过哪些数？' },
     },
@@ -237,9 +238,9 @@ export function skillResource(resource: Resource) {
     const first = series.members[0]
     const category = first && getArticleEntry(first.path)?.category
     if (!category) throw new Error('Empty skill series: ' + series.id)
-    return { kind: '系列', path: category.path + '/#series-' + series.id, series }
+    return { kind: '系列', path: seriesPath(category.id, series.id), series }
   }
-  if ('project' in resource) return { kind: '项目', path: '/projects/#project-' + resource.project }
+  if ('project' in resource) return { kind: '项目', path: projectPath(resource.project) }
   if ('spot' in resource) return { kind: '本站幕后', path: '/inside/?spot=' + resource.spot }
   if ('item' in resource) return { kind: '实现与源码', path: '/inside/?item=' + resource.item + '#parts' }
   return { kind: '站内体验', path: resource.demo }

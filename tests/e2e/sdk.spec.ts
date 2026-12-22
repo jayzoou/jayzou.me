@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('switches protocol consumers, steps through one reply and compares real source lines', async ({page,context}) => {
+  await expect(page.getByText('面试教练 · ai@7.1.1 · 本地模拟')).toBeVisible()
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   const lab = page.getByRole('region',{name:'本地实验'})
   const click = (name:string) => lab.getByRole('button',{name,exact:true}).click()

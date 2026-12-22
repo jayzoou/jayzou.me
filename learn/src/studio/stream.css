@@ -1,0 +1,241 @@
+.stream-goal,
+.stream-columns > section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  min-width: 0;
+}
+.stream-goal {
+  padding: 19px 24px;
+  background: linear-gradient(108deg, #1b292c, #171c25 70%);
+}
+.stream-goal h2 {
+  margin-top: 8px;
+  font-size: 23px;
+}
+.stream-goal .between,
+.stream-lab small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stream-goal p,
+.stream-columns p {
+  margin: 8px 0 14px;
+}
+.stream-prediction,
+.stream-tabs,
+.trial-next,
+.stream-code > .between,
+.stream-hints {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stream-prediction,
+.stream-hints,
+.stream-tabs,
+.trial-next,
+.stream-code > .between {
+  font-size: 14px;
+}
+.stream-prediction button,
+.stream-tabs button {
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  padding: 6px 13px;
+  min-height: 36px;
+}
+.stream-prediction button[aria-pressed='true'],
+.stream-tabs button[aria-pressed='true'] {
+  background: #ffbd6812;
+  border-color: #ffbd68a3;
+  color: var(--amber);
+}
+.stream-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+  align-items: start;
+}
+.stream-tabs {
+  margin: 15px 0;
+}
+.stream-code {
+  background: #0c1017;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.stream-code > .between {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 14px;
+  justify-content: space-between;
+}
+.stream-code .inline-link {
+  font-size: 13px;
+}
+.studio .stream-code textarea {
+  display: block;
+  margin: 0;
+  padding: 16px;
+  resize: vertical;
+  border: 0;
+  min-height: 205px;
+  height: 210px;
+  white-space: pre;
+  font:
+    14px/1.7 ui-monospace,
+    Menlo,
+    monospace;
+  tab-size: 2;
+  color: #e1ece9;
+  background: transparent;
+}
+.stream-code textarea:read-only {
+  color: #b0c3cf;
+}
+.stream-hints {
+  margin: 12px 0;
+  gap: 4px 16px;
+}
+.stream-hints p,
+.stream-hints pre {
+  width: 100%;
+  margin: 4px 0;
+}
+.stream-editor .studio-buttons {
+  margin: 16px 0 0;
+}
+.stream-lab .trial-plan {
+  list-style: decimal-leading-zero;
+  padding-left: 30px;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 18px 0;
+}
+.trial-plan li {
+  padding: 4px 0;
+}
+.trial-action {
+  width: 100%;
+}
+.stream-tests {
+  scroll-margin-top: 14px;
+}
+.stream-tests .trial-running {
+  padding: 10px 0;
+  color: var(--mint);
+}
+.stream-tests .trial-next {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 16px;
+  flex-direction: column;
+  align-items: start;
+  gap: 5px;
+}
+.stream-tests p[role='alert'],
+.stream-tests .unexpected {
+  color: #ffa583;
+}
+.stream-tests p.mint,
+.stream-tests .met summary,
+.stream-tests small.mint {
+  color: var(--mint);
+}
+.stream-tests p.amber {
+  color: var(--amber);
+}
+.stream-tests .trial-results details {
+  border-radius: 10px;
+  background: #10151e;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.stream-tests summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  cursor: pointer;
+}
+.stream-tests summary small {
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.stream-tests summary span {
+  font-size: 13px;
+}
+.trial-results ol {
+  padding-left: 20px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.trial-results li {
+  margin: 4px 0;
+}
+.trial-results p {
+  font-size: 14px;
+}
+.trial-results code {
+  color: var(--muted);
+}
+.studio p.node-notice {
+  border-left: 2px solid var(--amber);
+  padding: 4px 0 4px 10px;
+  color: var(--amber);
+  font-size: 14px;
+}
+.node-notice a {
+  text-decoration: underline;
+}
+@media (max-width: 860px) {
+  .stream-columns {
+    grid-template-columns: 100%;
+  }
+  .stream-goal,
+  .stream-columns > section {
+    padding: 16px;
+  }
+  .stream-tabs,
+  .stream-prediction {
+    gap: 6px;
+  }
+  .stream-tabs button,
+  .stream-prediction button {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .stream-goal h2 {
+    font-size: 20px;
+  }
+  .stream-prediction span {
+    width: 100%;
+  }
+  .studio .stream-code textarea {
+    padding: 10px;
+    height: 210px;
+  }
+  .stream-columns .between {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.stream-editor .stream-task {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.stream-tests .missed summary {
+  color: #ffa583;
+}
+.trial-change {
+  display: block;
+  color: var(--ink);
+  margin-top: 4px;
+}

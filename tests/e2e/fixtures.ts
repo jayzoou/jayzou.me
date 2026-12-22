@@ -7,12 +7,11 @@ import { contractVersion, knowledgeIndexSchema, knowledgeSchema, knowledgeShardS
 export async function openExplorer(page: Page) {
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const nav = page.getByRole('navigation', { name: '主导航' })
-  const button = nav.getByRole('button', { name: '拆开看看' })
+  const button = nav.getByRole('button', { name: '本站幕后' })
   const more = nav.getByText('更多', { exact: true })
-  const mobile = !await button.isVisible()
-  if (mobile) await more.click()
+  await more.click()
   await button.click()
-  return mobile ? more : button
+  return more
 }
 
 export async function inspectChat(page: Page) {

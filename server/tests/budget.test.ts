@@ -42,6 +42,32 @@ function stream(usage: unknown, args?: string) {
 }
 const usage = { prompt_tokens: 100, completion_tokens: 20, prompt_tokens_details: { cached_tokens: 40 } }
 
+test('moving a topic before 有哪些 keeps source links and skips generation only for a lookup', async () => {
+  const cfg = settings()
+  const site = { ...context, knowledge: staticKnowledgeStore({ version: 'test', articles: [
+    { path: '/posts/ai/rag-knowledge-base/', title: 'RAG · 检索增强生成', description: '检索与回答', category: 'AI',
+      sections: [{ heading: 'RAG', anchor: 'heading-0', text: 'RAG 先检索，再根据原文回答。' }] },
+  ] }) }
+  let calls = 0
+  const app = createApp(site, cfg, createLiveService(site, cfg, async () => { calls++; return stream(usage) }))
+  async function ask(text: string) {
+    const response = await app.request('/api/chat', post({ messages: [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text }] },
+    ] }))
+    assert.equal(response.status, 200)
+    return response.text()
+  }
+  for (const text of ['有哪些 RAG 相关文章？', 'RAG 有哪些相关文章？']) {
+    const body = await ask(text)
+    assert.match(body, /推荐《RAG · 检索增强生成》/)
+    assert.match(body, /"url":"\/posts\/ai\/rag-knowledge-base\/#heading-0"/)
+  }
+  assert.match(await ask('Kotlin 有哪些相关文章？'), /没有找到匹配的文章/)
+  assert.equal(calls, 0)
+  assert.match(await ask('RAG 是什么？'), /收到/)
+  assert.equal(calls, 1)
+})
+
 test('disabled service accepts no key, invalid budgets and trusted proxy values fail closed', () => {
   assert.equal(readConfig({ AI_ENABLED: 'false' }).AI_ENABLED, false)
   assert.equal(settings().AI_CHAT_DAILY_TOKENS, undefined)

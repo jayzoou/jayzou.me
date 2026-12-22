@@ -98,7 +98,8 @@ export function auditKnowledge(knowledge, categories, htmlForRoute) {
     if (!metadata) { errors.push(`Knowledge contains unpublished or unknown route: ${article.path}`); continue }
     if (seen.has(article.path)) errors.push(`Knowledge contains duplicate route: ${article.path}`)
     seen.add(article.path)
-    if (article.title !== metadata.title || article.description !== metadata.description) errors.push(`Knowledge metadata differs from catalog: ${article.path}`)
+    if (article.title !== metadata.title || article.description !== metadata.description ||
+      JSON.stringify(article.aliases) !== JSON.stringify(metadata.aliases)) errors.push(`Knowledge metadata differs from catalog: ${article.path}`)
     const tree = parse(htmlForRoute(article.path))
     if (!article.sections.length) errors.push(`Knowledge has no body sections: ${article.path}`)
     for (const section of article.sections) if (section.anchor && !find(tree, node => attribute(node, 'id') === section.anchor)) errors.push(`Knowledge has missing anchor: ${article.path}#${section.anchor}`)

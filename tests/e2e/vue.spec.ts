@@ -2,11 +2,12 @@ import { test, expect } from './fixtures'
 
 const lesson = '/posts/vue/'
 
-test('Vue category opens the shop directly and its map connects to working experiments', async ({ page, isMobile }) => {
-  await page.goto('/posts/ai/')
-  await page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'Vue', exact: true }).click()
+test('the click experiment opens the Vue shop and its map connects to working experiments', async ({ page, isMobile }) => {
+  await page.goto('/projects/')
+  await page.getByRole('link', { name: 'Vue 更新' }).click()
+  await expect(page.locator('#heading-5')).toBeInViewport()
   await expect(page.getByRole('heading', { name: 'Vue 是怎么更新页面的？', level: 1 })).toBeVisible()
-  await expect(page.locator('main .article-category a')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: /三个时刻 · 作品导航/ }).getByRole('link')).toHaveCount(3)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://jayzou.me/posts/vue/')
   const lab = (name: string) => page.getByRole('region', { name, exact: true })
   const shop = lab('阿橘的小店')

@@ -2,6 +2,7 @@ import { ArrowUpRight, Layers } from 'lucide-react'
 import { useContext, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigation } from 'react-router-dom'
 
+import { getArticleEntry } from '../content/catalog'
 import { ExploreEntry } from '../lib/explore/entry'
 import InteractiveCat from './InteractiveCat'
 import HandwrittenName from './HandwrittenName'
@@ -9,14 +10,9 @@ import { useDetailsDismissal } from '../lib/useDetailsDismissal'
 import { articlesPath, normalizeRoute, skillsPath } from '../lib/pageRoutes'
 import type { GuideActivity } from '../lib/ai/guideActivity'
 
-const github = <a className="site-github" href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">
-  GitHub <ArrowUpRight size={15} aria-hidden />
-</a>
-
-const inspect = <><Layers size={16} aria-hidden />拆开看看</>
-
 const NavBar = ({ activity }: { activity: GuideActivity }) => {
   const { pathname } = useLocation()
+  const work = getArticleEntry(pathname)?.category.section === 'work'
   const destination = useNavigation().location?.pathname
   const pending = destination && normalizeRoute(destination)
   const explore = useContext(ExploreEntry)
@@ -53,24 +49,23 @@ const NavBar = ({ activity }: { activity: GuideActivity }) => {
       <nav className="site-nav" aria-label="主导航">
         <div className="site-nav-links">
           <Link to={articlesPath} data-pending={pending === normalizeRoute(articlesPath) || undefined}
-            aria-current={pathname.startsWith('/posts') ? 'location' : undefined}>文章</Link>
+            aria-current={pathname.startsWith('/posts') && !work ? 'location' : undefined}>文章</Link>
+          <Link to="/projects" data-pending={pending === '/projects' || undefined}
+            aria-current={work ? 'location' : normalizeRoute(pathname) === '/projects' ? 'page' : undefined}>项目</Link>
           <NavLink to={skillsPath} data-pending={pending === normalizeRoute(skillsPath) || undefined}>技能</NavLink>
-          <NavLink to="/projects" data-pending={pending === '/projects' || undefined}>项目</NavLink>
           <Link to="/uses/" data-pending={pending === '/uses' || undefined}
             aria-current={normalizeRoute(pathname) === '/uses' ? 'page' : undefined}>在用</Link>
-          <button type="button" className="site-explore" onClick={event => explore(event.currentTarget)}>
-            {inspect}
-          </button>
-          {github}
           <details key={pathname} className="site-nav-more" {...more}>
             <summary>更多</summary>
             <div className="site-nav-menu">
-              <button type="button" className="site-explore" onClick={() => {
+              <button type="button" onClick={() => {
                 const menu = more.ref.current
                 const summary = menu?.querySelector('summary')
                 if (menu && summary) { menu.open = false; explore(summary) }
-              }}>{inspect}</button>
-              {github}
+              }}><Layers size={16} aria-hidden />本站幕后</button>
+              <a href="https://github.com/jayzoou" target="_blank" rel="noopener noreferrer">
+                <ArrowUpRight size={16} aria-hidden />GitHub
+              </a>
             </div>
           </details>
         </div>

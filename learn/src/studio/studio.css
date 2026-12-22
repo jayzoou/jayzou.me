@@ -1,0 +1,249 @@
+.studio {
+  padding-top: 38px;
+  overflow-wrap: anywhere;
+}
+.studio-head,
+.studio-buttons,
+.studio-pick,
+.snippet-actions,
+.stage-tab,
+.stage-tab span,
+.studio h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.studio-head {
+  justify-content: space-between;
+  margin-bottom: 30px;
+}
+.studio-head h1 {
+  font-size: 36px;
+  margin-top: 8px;
+}
+.studio .studio-pick select {
+  max-width: min(360px, 90vw);
+}
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 34%) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.studio-grid aside,
+.studio-work,
+.handoff {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 17px;
+  padding: 24px;
+}
+.studio h2 {
+  font-size: 19px;
+}
+.studio p,
+.studio label,
+.studio summary {
+  font-size: 15px;
+  line-height: 1.8;
+}
+.studio p {
+  margin-block: 12px;
+  color: #c6cfde;
+}
+.studio .mint {
+  font-size: 14px;
+}
+.studio aside h2 {
+  margin-top: 16px;
+}
+.studio .file-label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  color: var(--amber);
+  cursor: pointer;
+}
+.studio .file-label input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+.studio .file-label:focus-within {
+  outline: 1px solid var(--amber);
+}
+.studio .source-editor,
+.studio pre {
+  font:
+    14px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  background: #0c1017;
+  color: #dbe4ef;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  padding: 16px;
+  margin: 15px 0;
+  border-radius: 10px;
+  tab-size: 2;
+  white-space: pre;
+}
+.studio .source-editor {
+  width: 100%;
+  height: 360px;
+  resize: vertical;
+}
+.studio pre {
+  max-height: 330px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: #ccd6e5;
+}
+.studio input[type='checkbox'] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 5px;
+  cursor: pointer;
+}
+.studio .build-checks {
+  margin: 18px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+.build-checks label:has(:checked) {
+  color: var(--mint);
+}
+.studio details {
+  margin: 18px 0;
+  color: var(--amber);
+}
+.studio .stage-window {
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 20px;
+  border: 1px solid var(--edge);
+}
+.stage-tab {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 9px 14px;
+  background: var(--raised);
+}
+.stage-tab span {
+  gap: 5px;
+}
+.stage-tab i {
+  width: 8px;
+  height: 8px;
+  background: #738198;
+  border-radius: 50%;
+}
+.stage-tab i:first-child {
+  background: var(--amber);
+}
+.stage-tab i:last-child {
+  background: var(--mint);
+}
+.stage-window p {
+  padding: 24px;
+  font-size: 14px;
+}
+.stage-window iframe {
+  width: 100%;
+  height: 360px;
+  display: block;
+  border: 0;
+  background: white;
+  color-scheme: light;
+}
+.handoff {
+  margin-top: 24px;
+}
+.handoff input {
+  max-width: 420px;
+}
+.studio h2 svg {
+  color: var(--mint);
+}
+.open-task {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.studio-buttons,
+.snippet-actions {
+  margin: 10px 0;
+}
+@media (max-width: 760px) {
+  .studio {
+    padding-top: 22px;
+  }
+  .studio-head h1 {
+    font-size: 28px;
+  }
+  .studio-grid {
+    grid-template-columns: 100%;
+  }
+  .studio-grid aside,
+  .studio-work,
+  .handoff {
+    padding: 16px;
+  }
+  .studio-pick {
+    max-width: 100%;
+  }
+  .studio .studio-pick select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .studio .source-editor {
+    height: 300px;
+  }
+  .studio-buttons {
+    gap: 12px;
+  }
+}
+
+.studio-steps {
+  display: none;
+}
+@media (max-width: 760px) {
+  .studio-steps {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    gap: 5px;
+    background: var(--bg);
+    padding: 6px 0;
+    margin: 0 auto 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .studio-steps button {
+    flex: 1;
+    min-height: 39px;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--panel);
+    border-radius: 8px;
+  }
+  .studio-steps button[aria-pressed='true'] {
+    color: var(--mint);
+    background: #193333;
+  }
+  .studio :is(.stream-goal, .stream-tests, .source-editor, .stage-window, #codex) {
+    scroll-margin-top: 62px;
+  }
+}

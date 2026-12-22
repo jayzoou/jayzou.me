@@ -1,6 +1,6 @@
 import { chapterSets, studyChapter, studyPath } from '../../../shared/ai/chapters.js'
 import { type Study, bridges, lessonFor, terms, vueTopic } from '../../../shared/ai/study.js'
-import { articles, getArticle, getArticleEntry, type Article } from '../../content/catalog.ts'
+import { readingPages, getArticle, getArticleEntry, type Article } from '../../content/catalog.ts'
 
 export const published = (path: string) => {
   const key = path.replace(/\/$/, '')
@@ -28,7 +28,7 @@ export function stepsFor(plan: Study): Step[] {
   }
   const category = getArticleEntry(target.path)?.category
   const series = category?.articles.filter(a => a.status === 'published'
-    && (!category.supplement || a.series?.id === target.series?.id)) ?? []
+    && target.series && a.series?.id === target.series.id) ?? []
   const position = series.indexOf(target)
   if (plan.level === 'beginner' && limit > 1 && !plan.practice) {
     const edge = bridges.find(([from, to]) => to === slug(target.path)
@@ -59,7 +59,7 @@ export function targetFor(text: string) {
     const chapter = group.chapters.find(ch => goal.includes(ch.title))
     if (chapter) return published(group.path + '/' + chapter.slug)
   }
-  const title = articles.filter(a => a.status === 'published' && goal.toLowerCase().includes(a.title.toLowerCase()))
+  const title = readingPages.filter(a => a.status === 'published' && goal.toLowerCase().includes(a.title.toLowerCase()))
     .sort((a, b) => b.title.length - a.title.length)[0]
   const term = terms.find(([pattern]) => pattern.test(goal))?.[1]
   return title ?? (term ? published('/posts/' + term) : undefined)
@@ -70,9 +70,9 @@ export function preference(target: string, text = ''): Study {
   const numbers: Record<string, number> = { 五: 5, 十: 10, 十五: 15, 二十: 20, 三十: 30 }
   let topic: Study['topic']
   if (target === '/posts/vue') topic = vueTopic(text)
-  if (target === '/posts/algorithm/algorithm_analysis') {
-    if (/频率计数/.test(text)) topic = 'frequency'
-    else if (/复杂度|渐近记号/.test(text)) topic = 'growth'
+  if (target === '/posts/algorithm') {
+    if (/回溯|剪枝/.test(text)) topic = 'backtracking'
+    else if (/动态规划|带权区间调度|\bDP\b/i.test(text)) topic = 'dp'
   }
   return { target, topic, level: /有基础|熟悉|学过|进阶|掌握|基础不错|会写/.test(text) && !/没有基础|没学过/.test(text) ? 'familiar' : 'beginner',
     minutes: Math.max(1, Math.min(60, duration ? numbers[duration] ?? Number(duration) : /半小时/.test(text) ? 30 : 15)),

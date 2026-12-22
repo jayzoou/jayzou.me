@@ -134,7 +134,7 @@ test('stream simulation, retrieval and tool branches reopen without calling the 
 
 test('article sharing reopens the selected subview and leaves ordinary section navigation available', async ({ page }) => {
   await page.goto('/posts/js_core/')
-  await page.getByRole('button', { name: '拆解本文' }).click()
+  await page.getByRole('button', { name: '本文如何生成' }).click()
   const panel = panelOf(page)
   await panel.getByRole('button', { name: /对比高亮/ }).click()
   await panel.getByRole('button', { name: 'HTML', exact: true }).click()

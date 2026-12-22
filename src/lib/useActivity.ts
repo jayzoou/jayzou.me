@@ -82,9 +82,10 @@ export function useActivity() {
   const items = rows.length && articles.length
     ? [...articles.slice(0, 4), ...rows.slice(0, 4)].sort((a, b) => b.at - a.at).slice(0, 5)
     : timeline.slice(0, 5)
-  return { items, timeline, status, now, connected: enabled && connected, working: enabled && presence.working,
+  const task = enabled ? presence.task ?? (presence.writing ? 'writing' as const : undefined) : undefined
+  const working = enabled && (presence.working || !!task)
+  const track = enabled ? presence.track : undefined
+  return { items, timeline, status, now, connected: enabled && connected, working, task, track,
     stretch: enabled && !!presence.stretch,
-    pose: enabled && !presence.working && !presence.writing && !presence.task && !presence.track ? presence.pose : undefined,
-    task: enabled ? presence.task ?? (presence.writing ? 'writing' as const : undefined) : undefined,
-    track: enabled ? presence.track : undefined }
+    pose: enabled && !working && !track ? presence.pose : undefined }
 }

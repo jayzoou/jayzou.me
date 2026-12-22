@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import type { UIMessageChunk } from 'ai'
 import { contractVersion, type Knowledge, type Profile, type Source } from '../../shared/ai/contracts.js'
 import { type ReportTrace } from '../../shared/ai/trace.js'
+import { searchKey } from '../../shared/ai/ranking.js'
 import { exploreSite, site } from '../../shared/explore/site.js'
-import { featuredProjects } from '../../src/content/projects.js'
-import { lookup } from './chatTrace.js'
+import { assistantProjects, coach, projectPath, site as siteProject } from '../../src/content/projects.js'
+import { fixedSources, lookup } from './chatTrace.js'
 import { articleSource } from './knowledge.js'
 import { siteIntent } from './siteContext.js'
 import type { SiteId } from '../../shared/ai/siteTool.js'
@@ -37,7 +38,8 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
   if (notice) return () => answer(notice + (candidates.length ? '\n\n' + candidates.map((s, i) => (i + 1) + '. 《' + s.title + '》').join('\n') : ''), candidates.length ? {
     toolName: 'recommendArticles', input: { query: '' }, output: { articles: candidates },
   } : undefined)
-  const text = query.normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/[。!?.]+$/, '').replace(/^(?:请)?(?:帮我|给我)?/, '')
+  const normalized = query.normalize('NFKC').toLowerCase()
+  const text = normalized.replace(/\s+/g, '').replace(/[。!?.]+$/, '').replace(/^(?:请)?(?:帮我|给我)?/, '')
   if (/^(你好|您好|hi|hello|嗨|你是谁|阿橘你好)$/.test(text)) return () =>
     answer('你好，我是阿橘，Jay 的 AI 向导。可以告诉我你想学什么，或者先[浏览文章](/posts/)。')
   if (text === '有哪些值得一读的文章') {
@@ -52,13 +54,13 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
     })
   }
   if (text === 'jay做过哪些有趣的项目') {
-    const projects = featuredProjects.map(project => '- **' + project.title + '**　' + project.description)
+    const projects = assistantProjects.map(project => '- [' + project.title + '](' + projectPath(project.id) + ')　' + project.summary)
     return () => answer(projects.join('\n') + '\n\n去[项目页](/projects/)看源码和在线体验。')
   }
   if (/^(?:我想)?(?:看看|查看|打开|有哪些|有什么|你有哪些|你有什么|带我看)(?:你的|你做的|本站的?|jay的)?(?:项目|作品)(?:页|列表)?$/.test(text))
     return () => answer('Jay 的作品、源码和在线体验都在[项目页](/projects/)。')
-  if (/^(?:介绍一下jay的技术背景|查看jay的公开简介|看看jay的简介)$/.test(text))
-    return () => answer('这是 Jay 公开的个人简介。也可以去[项目页](/projects/)看看实际作品。', {
+  if (/^(?:介绍一下jay(?:的技术背景)?|jay是谁|查看jay的公开简介|看看jay的简介)$/.test(text))
+    return () => answer(`可以从两个例子了解 Jay。看[阿橘怎么找文章](${projectPath(siteProject.id)})，或试试[面试教练断线后会怎样](${projectPath(coach.id)})。`, {
       toolName: 'showResumeSection', input: { section: 'overview' }, output: { section: 'overview', profile },
     })
   if (/^(?:(?:怎么|如何|我想)?联系(?:你|jay)|(?:你的|jay的)?(?:github|联系方式))$/.test(text))
@@ -76,11 +78,16 @@ export function directAnswer(query: string, knowledge: Knowledge, profile: Profi
     return () => answer(reply, { toolName: 'exploreSite', input: intent, output: exploreSite(intent) })
   }
   const match = /^(?:我想|我要)?(?:找(?:一篇|几篇|找)?|搜索|查找|打开|只看|只要|有哪些|有没有|有关于)(?:站内|博客里)?(?:关于)?(.{1,40}?)(?:相关)?的?(?:文章|笔记|原文)$/.exec(text)
+  // Keep the term intact. Don't fold several words or a whole question into a lookup.
+  const topicFirst = /^([a-z][a-z0-9]{1,39})\s*有哪些(?:相关)?的?(?:文章|笔记|原文)[。!?.]*$/.exec(normalized.trim())
   const named = /^(?:打开|我想看|带我读|读一读|查看|看看|找一篇|请推荐)《?([^《》]{1,48})》?$/.exec(text)?.[1]
-  const exact = knowledge.articles.find(item => item.title.toLowerCase().replace(/\s+/g, '') === named)
-  const term = (exact ? exact.title : match?.[1])?.replace(/[《》]/g, '')
+  const exact = knowledge.articles.find(item => searchKey(item.title) === named)
+  const term = (exact ? exact.title : match?.[1] ?? topicFirst?.[1])?.replace(/[《》]/g, '')
   if (term && (exact || !/介绍|分析|并|[，,、]/.test(term))) return (report?: ReportTrace) => {
-    const articles = lookup(knowledge, exact?.title ?? query.match(/《([^》]+)》/)?.[1] ?? term, report, false, enhanced)
+    const alias = !exact && knowledge.articles.find(item => item.aliases?.some(name => searchKey(name) === term))
+    const articles = alias
+      ? fixedSources(report, { ...articleSource(alias), version: knowledge.version })
+      : lookup(knowledge, exact?.title ?? query.match(/《([^》]+)》/)?.[1] ?? term, report, false, enhanced)
     const first = articles[0]
     if (!first) return answer('没有找到匹配的文章。可以换一个关键词，或[浏览文章](/posts/)。')
     const reason = first.heading && first.heading !== first.title && first.description && first.description.length <= 100

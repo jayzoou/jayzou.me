@@ -88,7 +88,8 @@ test('take the sentence apart, then put back the detail that identifies the cat'
   await expect(hero).toHaveText(full)
   await expect(hero.locator('b')).toHaveText('ate')
 
-  await expect(page.locator('main .article-category a')).toHaveCount(0)
+  await expect(page.locator('main .article-category a')).toHaveAttribute('href', '/posts/?view=list')
+  await expect(page.getByRole('navigation', { name: '继续阅读' }).getByRole('link', { name: /话题空间/ })).toHaveAttribute('href', '/posts/?near=english%2Fgrammar')
   const pause = page.getByRole('region', { name: '少一个 is' }).locator('[lang=en]')
   await expect(pause).toHaveText('The cat is sleeping on the sofa.')
   await click('拿掉 is')

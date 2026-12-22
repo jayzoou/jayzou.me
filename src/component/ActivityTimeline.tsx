@@ -6,7 +6,7 @@ import { useActivity } from '../lib/useActivity'
 import { useHydrated } from '../lib/useHydrated'
 import { activityIcons } from './activityIcons'
 import DeskCat from './DeskCat'
-import { ActivityDot, CodexStatus } from './ActivityStatus'
+import DeskStatus from './DeskStatus'
 import s from './ActivityTimeline.module.css'
 
 const month = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', timeZone: 'Asia/Shanghai' })
@@ -15,7 +15,7 @@ const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-dig
 const sources = { all: '全部', articles: '文章', github: 'GitHub' }
 
 export default function ActivityTimeline() {
-  const { timeline, working, status } = useActivity()
+  const { timeline, working, task, track, status } = useActivity()
   const { search, hash } = useLocation()
   const filter = useHydrated() ? new URLSearchParams(search).get('source') : null
   const selected = filter === 'articles' || filter === 'github' ? filter : 'all'
@@ -33,15 +33,13 @@ export default function ActivityTimeline() {
   }, [hash])
 
   return <div className={s.page}>
-    <Link to="/#activity" className={s.back}><ArrowLeft size={15} aria-hidden /> 返回工作台</Link>
+    <Link to="/#activity" className={s.back}><ArrowLeft size={15} aria-hidden /> 返回首页</Link>
     <header className={s.header}>
       <div>
         <h1>动态时间线</h1>
-        <p aria-live="polite" data-working={working || undefined}>
-          {working ? <><ActivityDot working /><CodexStatus /></> : '我最近写的文章和代码'}
-        </p>
+        <p><DeskStatus timeline working={working} task={task} track={track} /></p>
       </div>
-      <DeskCat working={working} activity={groups.values().next().value?.[0]?.kind} />
+      <DeskCat working={working} task={task} listening={!!track} activity={groups.values().next().value?.[0]?.kind} />
     </header>
     <nav className={s.filters} aria-label="动态来源">
       {Object.entries(sources).map(([key, label]) =>

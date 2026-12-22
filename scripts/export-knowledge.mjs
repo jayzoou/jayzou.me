@@ -1,6 +1,6 @@
 import { readFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { categories, featuredOrder } from '../src/content/catalog.ts'
+import { readingGroups as categories, featuredOrder } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
 import { agentPath, agentNodes } from '../shared/ai/agentLesson.ts'
 import { sdkNodes, sdkPath } from '../shared/ai/sdkLesson.ts'
@@ -12,22 +12,25 @@ const lessons = new Map([[streamPath, streamNodes], [sdkPath, sdkNodes], [agentP
 const root = new URL('../dist/', import.meta.url)
 const output = new URL('../build/api/server/data/', import.meta.url)
 const shardDirectory = new URL('knowledge/', output)
-const groups = await Promise.all(categories.map(async category => ({
-  category,
-  articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => {
-    const path = article.path + '/'
-    const html = await readFile(new URL(`.${path}index.html`, root), 'utf8')
-    const sections = extractSections(html, article.title)
-    // The interactive map only renders one path at a time. Index the published
-    // node explanations, linking directly to each node across all paths.
-    for (const node of lessons.get(path) ?? []) {
-      sections.push({ anchor: node.anchor, heading: node.label + ' · ' + node.name,
-        text: [node.plain, node.technical, node.tip.question, node.tip.answer].join('\n') })
-    }
-    return { path, title: article.title, description: article.description, category: category.label,
-      featuredOrder: featuredOrder(article), sections, activities: activityIndex(html, path, sections, activities) }
-  })),
-})))
+const groups = await Promise.all(categories.map(async group => {
+  const category = group.section === 'work' ? { ...group, label: '作品 · ' + group.label } : group
+  return {
+    category,
+    articles: await Promise.all(category.articles.filter(article => article.status === 'published').map(async article => {
+      const path = article.path + '/'
+      const html = await readFile(new URL(`.${path}index.html`, root), 'utf8')
+      const sections = extractSections(html, article.title)
+      // The interactive map only renders one path at a time. Index the published
+      // node explanations, linking directly to each node across all paths.
+      for (const node of lessons.get(path) ?? []) {
+        sections.push({ anchor: node.anchor, heading: node.label + ' · ' + node.name,
+          text: [node.plain, node.technical, node.tip.question, node.tip.answer].join('\n') })
+      }
+      return { path, title: article.title, description: article.description, category: category.label,
+        aliases: article.aliases, featuredOrder: featuredOrder(article), sections, activities: activityIndex(html, path, sections, activities) }
+    })),
+  }
+}))
 const articles = groups.flatMap(group => group.articles)
 const version = knowledgeVersion(articles)
 knowledgeSchema.parse({ version, articles })

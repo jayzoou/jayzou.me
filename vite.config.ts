@@ -3,6 +3,8 @@ import { articleTrace } from './scripts/article-trace.ts'
 import { lessonSource } from './scripts/lesson-source.ts'
 import { reactPreview } from './scripts/react-preview.ts'
 import { recentArticles } from './scripts/recent-articles.ts'
+import { articleFeed, feedLink } from './scripts/article-feed.ts'
+import { feedPath } from './src/lib/pageRoutes.ts'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
@@ -61,9 +63,17 @@ return {
     },
     {
       name: 'static-directory-preview',
+      transformIndexHtml(html) {
+        return command === 'serve' ? html.replace('</head>', feedLink + '</head>') : html
+      },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const pathname = req.url?.split('?')[0].replace(/\/$/, '')
+          if (pathname === feedPath) {
+            res.writeHead(200, { 'Content-Type': 'application/rss+xml; charset=utf-8' })
+            res.end(articleFeed())
+            return
+          }
           const target = pathname && articleRedirects.get(pathname)
           if (!target || !pathname) return next()
           const migration = migrationScript(pathname, target)

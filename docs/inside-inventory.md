@@ -12,7 +12,7 @@
 | A02 | 阿橘为什么一直看着我 | [InteractiveCat](../src/component/InteractiveCat.tsx)把指针换算成 SVG 内坐标，按 requestAnimationFrame 更新瞳孔和脸。IntersectionObserver 让离屏跟踪暂停。 | 用「拆开看看」观察坐标，再调灵敏度和转头幅度。 |
 | A03 | 写字、等回答时，猫怎么知道 | [会话组件](../src/component/chat/ChatWorkspace.tsx)通过[向导状态](../src/lib/ai/guideActivity.ts)传递输入、等待、回复等阶段。小猫只拿到状态。 | 回放空白、输入、短等待、完成，观察哪些表情会跳过。 |
 | A04 | 小书桌的文章和项目动态 | [Git 构建插件](../scripts/recent-articles.ts)从提交记录取文章日期，[Hono 接口](../server/src/activity.ts)缓存 GitHub 公开事件，[首页](../src/lib/useActivity.ts)合并两个来源。 | 模拟项目接口不可用，看看哪些内容仍在。提交日期和上线日期分开写。 |
-| A05 | 系列、精选、总篇数和翻篇顺序 | [TypeScript 内容目录](../src/content/catalog.ts)描述发布状态和顺序，[列表逻辑](../src/lib/articleList.ts)与[翻页逻辑](../src/lib/articleNavigation.ts)派生不同视图。 | 点一篇文章，圈出同一条记录出现的所有位置。 |
+| A05 | 系列、精选、总篇数和翻篇顺序 | [TypeScript 内容目录](../src/content/catalog.ts)描述发布状态和顺序，[列表逻辑](../src/lib/articleList.ts)与[翻页逻辑](../src/lib/articleNavigation.ts)派生不同视图。 | 点一篇文章，圈出同一条记录出现的所有位置。再用[话题权重](../src/lib/articleTopics.ts)对比加权排序和严格交集。 |
 | A06 | 搜索、分类和返回原列表 | [ArticleIndex](../src/component/ArticleIndex.tsx)将筛选写入 URL，React Router 和[返回链接](../src/component/ArticleReturnLink.tsx)保留来路。 | 搜「订单 发货」，进入文章再翻篇，检查返回后保留的条件。 |
 | A07 | 技能图谱如何排版、连线和缩放 | [布局](../src/lib/skillLayout.ts)计算位置，[贝塞尔曲线](../src/lib/skillCurve.ts)连接节点，[画布控制](../src/component/skills/useSkillCamera.ts)处理平移和缩放。 | 调曲线、切列表、再回图谱，追踪同一个技能。 |
 | A08 | 项目页里的截图和可操作批注 | [Projects](../src/component/Projects.tsx)结合[项目目录](../src/content/projects.ts)、截图预览和组件内状态。句间示例用固定批注。 | 接受一次修改再撤销，说明这一步没有模型请求。 |
@@ -80,7 +80,7 @@
 | E05 | 刷新和站内跳转的标题、摘要谁更新 | [目录](../src/content/catalog.ts)提供 title、description、canonical 和 noindex，[Layout](../src/component/Layout.tsx)在导航后同步 head。 | 对照查看源代码、切换后的浏览器标题与规范网址。 |
 | E06 | 旧文章地址为什么还能打开 | [兼容映射](../scripts/article-redirects.ts)与[构建后处理](../scripts/enrich-html.mjs)生成旧址跳转文档，保留章节迁移逻辑。 | 拿旧书签走一次跳转，比较最终章节。 |
 | E07 | 页面慢、模块加载失败怎么办 | [共享布局](../src/component/Layout.tsx)延迟显示加载状态，[路由回退](../src/component/RouteFallback.tsx)区分客户端错误与未知路径。 | 用本地示意对比慢载入、路由错误和静态主机 404。 |
-| E08 | 「拆解本文」里那些字节数从哪来 | [编译观察器](../scripts/article-trace.ts)记录原稿、标题和模块，[产物分析](../scripts/lib/article-report.mjs)从最终 HTML 生成 article-trace.json。 | 钉住同一个标题，核对行号、静态锚点和当前元素大小。 |
+| E08 | 「本文如何生成」里那些字节数从哪来 | [编译观察器](../scripts/article-trace.ts)记录原稿、标题和模块，[产物分析](../scripts/lib/article-report.mjs)从最终 HTML 生成 article-trace.json。 | 钉住同一个标题，核对行号、静态锚点和当前元素大小。 |
 
 ## F　一次 AI 对话
 

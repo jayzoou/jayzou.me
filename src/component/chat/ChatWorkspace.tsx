@@ -43,9 +43,9 @@ function PlainReply({ trace, id, part, text }: { trace?: ChatTrace; id: string; 
 }
 
 const prompts = [
-  { text: '介绍一下 Jay 的技术背景', icon: UserRound },
   { text: '有哪些值得一读的文章？', icon: BookOpen },
   { text: 'Jay 做过哪些有趣的项目？', icon: FolderGit2 },
+  { text: '介绍一下 Jay', icon: UserRound },
 ]
 
 function studyReferences(plan: Study, version?: string) {
@@ -125,7 +125,6 @@ const ChatWorkspace = () => {
       lastReply.parts.some(part => part.type.startsWith('tool-'))) trace.committed(latest.question.id, true)
   }, [busy, lastReply, turns, trace])
   const input = session.draft
-  const { textarea, onKeyDown } = useComposer(input)
   useKeyboardViewport(form, '.site-layout-ask')
   const [focused, setFocused] = useState(false)
   useGuideActivity(trace, focused, !!input)
@@ -143,6 +142,31 @@ const ChatWorkspace = () => {
   }, [conversation])
   const placeholder = session.reference ? '围绕这一节提问…'
     : conversation ? '继续提问…' : welcome
+  const { textarea, onKeyDown } = useComposer(input, placeholder)
+  // Focusing a textarea can leave the send button outside WebKit's scrollport.
+  // Reveal the whole form after a shortcut, a draft choice or a keyboard resize.
+  useLayoutEffect(() => {
+    const composer = form.current
+    if (!focused || !composer) return
+    let frame = 0
+    const reveal = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement !== textarea.current) return
+        const options = { block: 'nearest', behavior: 'instant' } as const
+        composer.previousElementSibling?.scrollIntoView(options)
+        composer.scrollIntoView(options)
+      })
+    }
+    const resize = new ResizeObserver(reveal)
+    resize.observe(composer)
+    window.visualViewport?.addEventListener('resize', reveal)
+    return () => {
+      resize.disconnect()
+      window.visualViewport?.removeEventListener('resize', reveal)
+      cancelAnimationFrame(frame)
+    }
+  }, [focused, suggestion, session.reference, textarea])
   const sendLabel = busy ? '停止生成' : '发送'
 
   const stopChat = useCallback(() => { void stop() }, [stop])
@@ -170,11 +194,19 @@ const ChatWorkspace = () => {
     }
   }, [resetting, messages, textarea])
 
+  const actions = useRef<{ suggest: (text: string) => void; readReply: () => string | undefined }>(null)
   const location = useLocation()
   const navigate = useNavigate()
   useEffect(() => {
     const state: unknown = location.state
     if (!ready || !state || typeof state !== 'object') return
+    if ('articleQuery' in state && typeof state.articleQuery === 'string') {
+      const query = state.articleQuery.trim()
+      const question = '有哪些关于' + query + '的文章？'
+      if (query && question.length <= 2000) actions.current?.suggest(question)
+      void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
+      return
+    }
     if ('showStudy' in state && state.showStudy === true) {
       setPreview(currentPlan ?? preference('/posts/js_core/closure'))
       void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
@@ -205,7 +237,6 @@ const ChatWorkspace = () => {
   }
   // Borrow the existing bubble only while it belongs to the observed attempt.
   // A failed retry can put a different answer back under the same question.
-  const actions = useRef<{ suggest: typeof suggest; readReply: () => string | undefined }>(null)
   const restored = !!retrySnapshot || !!(activeId && session.issues[activeId] && trace.snapshot()?.retry)
   useLayoutEffect(() => {
     actions.current = {
@@ -367,8 +398,7 @@ const ChatWorkspace = () => {
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
         <h1>问阿橘</h1>
-        <p>找一篇文章，或告诉我你想学什么。</p>
-        <HomeSkills />
+        <p>找文章、试作品，或是了解 Jay。</p>
       </div>}
       <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
         {turns.map(({ question, replies }) => {
@@ -498,6 +528,7 @@ const ChatWorkspace = () => {
           <Icon size={16} aria-hidden />{text}
         </button>)}
       </div>}
+      {!conversation && <HomeSkills />}
     </div>
     <span className="sr-only" role="status">{notice}</span>
     {preview && <StudyPanel plan={preview} study={study} index={readingIndex} close={() => setPreview(undefined)} />}

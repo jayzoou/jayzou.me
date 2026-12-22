@@ -67,7 +67,7 @@ function BuildSample({ id }: { id: 'ci' | 'compiler' | 'lazy' | 'filters' }) {
     ci: ['GitHub Actions · 打包示意', '检查代码、内容和页面预算', 'site-….tar.gz\napi-….tar.gz', '查看发布包', '回到检查'],
     compiler: ['文章里的 TSX · 编译示意', 'const n: number = 2\n<p>{n + 1}</p>', 'iframe 里的结果\n3', '看运行结果', '看 TSX'],
     lazy: ['按需加载 · 示意', '站点入口 + 首页模块', '阅读布局 + 文章模块', '打开文章', '回到首页'],
-    filters: ['文章索引 · 筛选示意', '/posts/', '/posts/?q=JavaScript', '筛选 JavaScript', '清除筛选'],
+    filters: ['文章索引 · 筛选示意', '/posts/', '/posts/?q=RAG', '筛选 RAG', '清除筛选'],
   }[id]
   return <>
     <strong>{heading}</strong>

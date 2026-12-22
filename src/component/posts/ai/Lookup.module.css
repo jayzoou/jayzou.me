@@ -1,0 +1,6 @@
+.samples :is(th, td):not(:first-child) {
+  width: 1%;
+  padding-inline: .65em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

@@ -138,6 +138,22 @@ test('direct reading stands alone on a narrow screen and the exam can start inde
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
+test('窄屏大字号下，倒推和整批扣分的数值都能读全', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(path + '?mode=read')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.addStyleTag({ content: 'html { font-size: 150% !important }' })
+  const batch = page.getByRole('group', { name: '合看 24 张' })
+  await expect(batch.getByText('多扣 0.00024')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByRole('button', { name: '交互阅读' }).click()
+  const lab = page.getByRole('region', { name: '沿着 B 往回追' })
+  await lab.getByRole('button', { name: '倒着追' }).click()
+  await expect(lab.getByText('③ 红线权重')).toBeVisible()
+  expect(await lab.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('estimate the loss, verify it by changing one wire and compare another across the batch', async ({ page }) => {
   await page.goto(path + '#heading-5')
   const lab = page.getByRole('region', { name: '沿着 B 往回追' })

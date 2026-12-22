@@ -1,10 +1,11 @@
 import { Heading2 } from '../../../src/component/HeadingAnchor'
-import { LabPage, Takeaway } from '../../../src/component/posts/algorithm/Lesson'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { Takeaway } from '../../../src/component/posts/algorithm/Lesson'
 import { GuessNumber, PriceBoundaries, Late } from '../../../src/component/posts/algorithm/PriceBoundaries'
 
 # 二分查找
 
-<LabPage>
+<Reading>
 
 <Heading2 id="heading-4" className="al-first">圈出 100 到 200 元的商品</Heading2>
 
@@ -30,6 +31,8 @@ const result = prices.slice(start, end)
 ```
 
 </PriceBoundaries>
+
+本站目录跟着滚动高亮时，会从排好序的标题里找出最后一个到达阅读位置的标题。把标题的位置换成商品价格，试试遇到相同的数时，该往哪边找。
 
 九件商品已经按价格从低到高排好，100 到 200 元的商品一定挨在一起。只要找到这段的起点和终点，就能一次取出全部结果。下面只数两趟查找一共看了几个中点。
 
@@ -81,6 +84,6 @@ const result = prices.slice(start, end)
 
 有序时，找两条边界花 $O(\log n)$ 时间，额外空间 $O(1)$。把 $k$ 件商品复制出来还要 $O(k)$ 时间和空间。只查一次无序数据，逐条检查通常更合算。
 
-<Takeaway items={[['起点','第一个大于或等于 100 的位置，算在结果里。'],['终点','第一个大于 200 的位置，留在结果外。'],['两处重合','这个价位区间没有商品。']]} next="tree_binary" />
+<Takeaway items={[['起点','第一个大于或等于 100 的位置，算在结果里。'],['终点','第一个大于 200 的位置，留在结果外。'],['两处重合','这个价位区间没有商品。']]} />
 
-</LabPage>
+</Reading>
