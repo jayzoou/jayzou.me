@@ -65,10 +65,12 @@ const ArticleAssistant = () => {
   useEffect(() => {
     const element = actions.current
     if (!element) return
+    // A page jump can move a partially visible toolbar straight to the sticky edge.
+    // Include the area below the viewport so only the top clips it during that jump.
     const observer = new IntersectionObserver(([entry]) => {
       // During the page transition the toolbar can cross the inset by a fraction of a pixel.
       setStuck(entry.boundingClientRect.top < (entry.rootBounds?.top ?? 1) && entry.intersectionRatio < 1)
-    }, { threshold: [0, 1], rootMargin: '-1px 0px 0px 0px' })
+    }, { threshold: [0, 1], rootMargin: '-1px 0px 100% 0px' })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
