@@ -1,0 +1,56 @@
+name: Publish a checked site
+
+on:
+  workflow_call:
+    inputs:
+      site:
+        required: true
+        type: string
+      artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish ${{ inputs.site }}
+    if: github.repository == 'jayzoou/jayzou.me' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: ${{ inputs.site }}-production
+    concurrency:
+      group: publish-${{ inputs.site }}-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: scripts/release
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install the locked browser test client
+        run: |
+          npm install --global "$(node -p "require('./package.json').packageManager")"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: build/archives
+      - name: Prepare isolated static output
+        run: |
+          mkdir -p build/release/.vercel/output/static
+          tar -xzf "build/archives/site-${GITHUB_SHA}.tar.gz" -C build/release/.vercel/output/static
+          npm install --global vercel@69.7.0 --no-audit --no-fund
+      - name: Stage, promote, verify and roll back on failure
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/release/publish.mjs "${{ inputs.site }}"

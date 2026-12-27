@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { blind, inputs, intakeLab } from './foundation'
+import { LessonPractice } from './PracticeScope'
+import { inputs } from './foundation'
 import './markdownLesson.css'
 
 function History(){
@@ -49,7 +50,7 @@ function Contract(){
       <li>张三写了三项技能，漏掉 Node.js。</li><li>李四写了 Pinia，返回 TypeScript。</li><li>孙八没写年限，返回 1，还漏了 TS。</li><li>阿杰只说在公司做外包，返回的上家公司就叫「公司」。</li>
     </ul><p>对照只看每份的第一条返回。上方的数字 5 是为了单独测试年限而构造的例子。</p></details>
     <details><summary>把 temperature 调到 0，事实会更准吗？</summary><p>固定「给 React 聊天组件起一个英文名」，温度 0、0.7、1.5 各跑三次。分别得到 React Chat Blossom、ChatArea 和 React Chat视窗。每组内部三次都相同。改变温度调整的是候选词的抽样分布。只有三次观察，无法断言每次一定相同，更无法据此判断抽取是否准确。上面的简历实验温度就是 0。</p></details>
-    <p><a href={intakeLab}>动手写校验函数</a> · <a href={blind('llm-resume-proof')}>闭卷练习 · 要不要入库</a></p>
+    <LessonPractice path={inputs[1].path}/>
   </>
 }
 const cases=[
@@ -62,7 +63,7 @@ function Review(){
   const [version,choose]=useState(0)
   const [seen,reveal]=useState(false)
   return <>
-    <p>同一份待办列表，四版提示各跑两次。固定模型、温度 0 和 750 个输出 token。先找三个风险，再核对助手的建议。</p>
+    <p id="review-check">同一份待办列表，四版提示各跑两次。固定模型、温度 0 和 750 个输出 token。先找三个风险，再核对助手的建议。</p>
     <pre>{`const [filtered, setFiltered] = useState(todos)
 useEffect(() => {
   setFiltered(todos.filter(t => !t.done))
@@ -87,7 +88,8 @@ function toggleDone(id) {
       <p>这次四版都正常结束。上次被截断的第四版建议用对象展开或 Object.assign 创建新对象，抓住了关键。第二版和第三版却在解释 this，而函数体里根本没用到它。第一版给出的代码依然修改原对象。</p>
       <p>下结论之前，先把「是否在预算内完成」和「修复是否有效」分列。遇到这两份材料，你会保留哪版提示继续测？还需要一组什么样的输入？</p>
     </details>
-    <p><a href={blind('llm-review-control')}>闭卷练习 · 如何判分</a> · <a href="/courses/reliable-chat/">进入对话框课程</a></p>
+    <LessonPractice path={inputs[2].path}/>
+    <p><a href="/courses/reliable-chat/">进入对话框课程</a></p>
   </>
 }
 export function InputLesson({index}:{index:number}){

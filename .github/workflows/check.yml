@@ -3,21 +3,42 @@ name: Project checks
 on:
   push:
     branches: [main]
-    paths-ignore: ['learn/**', '.github/workflows/learn.yml']
   pull_request:
-    paths-ignore: ['learn/**', '.github/workflows/learn.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      check: ${{ steps.plan.outputs.check }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: scripts/release
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/release/changes.mjs blog
+
   check:
+    needs: scope
+    outputs:
+      eligible: ${{ steps.eligible.outputs.publish }}
+    if: needs.scope.outputs.check == 'true'
     name: Lint, types, content and smoke
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: checks-${{ github.workflow }}-${{ github.ref }}
+      group: blog-checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
       cancel-in-progress: true
     env:
       PLAYWRIGHT_WORKERS: 2
@@ -38,20 +59,30 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run the same checks as local development
         run: npm run check
-      - name: Archive the paired release artifacts
-        if: github.event_name != 'pull_request'
+      - name: Verify the public blog build with its production API origin
+        if: needs.scope.outputs.publish == 'true' && vars.BLOG_DEPLOY_ENABLED == 'true'
+        env:
+          VITE_API_BASE_URL: https://myapi.jayzou.me
+          VITE_LEARN_ORIGIN: ${{ vars.VITE_LEARN_ORIGIN }}
+        run: npm run build:knowledge && npm run check:content && npm run check:performance
+      - name: Archive paired blog files
+        if: needs.scope.outputs.publish == 'true'
         run: |
+          node scripts/release/manifest.mjs blog
           tar -czf "site-${GITHUB_SHA}.tar.gz" -C dist .
           tar -czf "api-${GITHUB_SHA}.tar.gz" -C build/api .
-      - name: Upload the paired release artifacts
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
+        if: needs.scope.outputs.publish == 'true'
         with:
           name: release-${{ github.sha }}
           path: |
             site-${{ github.sha }}.tar.gz
             api-${{ github.sha }}.tar.gz
           if-no-files-found: error
+          overwrite: true
+      - id: eligible
+        if: needs.scope.outputs.publish == 'true' && vars.BLOG_DEPLOY_ENABLED == 'true'
+        run: node scripts/release/changes.mjs blog --eligible
       - name: Upload browser diagnostics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -62,3 +93,11 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    needs: [scope, check]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.check.outputs.eligible == 'true' && vars.BLOG_DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      site: blog
+      artifact: release-${{ github.sha }}

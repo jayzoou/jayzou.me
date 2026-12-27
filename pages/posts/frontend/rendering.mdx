@@ -219,6 +219,8 @@ button { background: #d2d4d2 }
 
 同步连改两次会错过中间画面，中间加一句 `await Promise.resolve()` 也一样。浏览器在这次渲染机会之前会先处理微任务。拆成两次任务，浏览器才有机会在两次修改之间画一帧。能不能正好赶上，还得看当时的调度。
 
+把两次改字换成连续更新进度，能看见中间的几步吗？[用三种 await 跑同一批计算](/posts/frontend/await-main-thread/)，对照每次写入和绘制前读到的进度。
+
 [JavaScript 里的事件循环](/posts/js_core/#heading-14)解释回调何时执行，[Vue 的 nextTick](/posts/vue/#heading-5)等这一轮 DOM 更新完成。顾客还得等浏览器画出下一帧，才能看见按钮上的新文字。
 
 <ClickEntry from="browser" />

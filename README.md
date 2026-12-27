@@ -383,7 +383,7 @@ npm ci
 npm run dev
 ```
 
-生产构建使用 Vite 8.4.4 和 SidePages 1.1.0。请用 `npm run build` 生成完整产物。`npm run build:site` 让 SidePages 直接扫描 `pages/` 中的 MDX，复用 Vite 里的 MDX 编译插件，无需生成临时 TSX。直接运行 `vite build` 会跳过 SidePages 注册和站点后处理。
+生产构建使用 Vite 8.4.4 和 SidePages 1.2.1。请用 `npm run build` 生成完整产物。`npm run build:site` 让 SidePages 直接扫描 `pages/` 中的 MDX，复用 Vite 里的 MDX 编译插件，无需生成临时 TSX。直接运行 `vite build` 会跳过 SidePages 注册和站点后处理。
 
 只调试静态站点或本地教学实验时可用 `npm run dev:site`，无需模型密钥。真实对话、导读、题内点拨和助手规划可能产生费用。切勿在前端环境变量中放置密钥。
 
@@ -396,10 +396,14 @@ npm run dev
 | 在根目录运行 | 用途 |
 | --- | --- |
 | `npm run dev:learn` | 启动[学习站开发预览](http://127.0.0.1:5186/)，无需启动博客或 API |
-| `npm run build:learn` | 生成静态站到 `build/learn/` |
+| `npm run build:learn` | 生成本机兼容版到 `build/learn/` |
+| `npm run build:public --workspace=learn` | 生成并核对独立公开版到 `build/learn-public/` |
+| `npm run check:public --workspace=learn` | 构建、审查产物和验证访客隔离 |
 | `npm run preview:learn` | 预览上次构建，地址为 [127.0.0.1:4186](http://127.0.0.1:4186/) |
 | `npm run check:learn` | 只检查学习站和它使用的共享代码 |
 | `npm run check:all` | 依次执行博客和学习站的完整检查，适合改动共享模块后使用 |
+
+跨站路径见[文章与练习互链](docs/architecture.md#文章与练习互链)。两站完成构建后，可用 `node scripts/check-learning-links.mjs` 验证三条完整路径，使用已安装的 Chrome 时设置 `PLAYWRIGHT_CHANNEL=chrome`。
 
 只改课程、概念或独立实验时走学习站检查。博客的 `npm run check:quick` 和 `npm run check` 保持原范围。[工程边界与 CI 分工](docs/architecture.md#博客与学习站)列出了共享目录、检查触发条件和产物。
 
@@ -465,7 +469,9 @@ server/tests/              API 测试与虚构简历夹具
 vite.config.ts             页面模块策略、MDX 编译、服务与构建配置
 tests/e2e/                 桌面和手机浏览器回归测试
 .github/workflows/check.yml  博客检查与配对产物
-.github/workflows/learn.yml  学习站独立检查
+.github/workflows/learn.yml  学习站独立检查与静态产物
+.github/workflows/deploy.yml  按站点隔离的生产发布和验收
+scripts/release/           改动范围、版本清单、候选部署与回滚
 docs/architecture.md       架构、维护入口及性能约束
 AGENTS.md                  AI 开发约束与交付要求
 dist/                      静态站点产物
@@ -526,12 +532,14 @@ node --env-file-if-exists=server/.env build/api/server/src/usage.js 2026-12
 
 ## 生产部署
 
-1. **构建同一个提交。** 运行 `npm ci` 和 `npm run check`。推送 main 触发博客检查或手动运行 Project checks 并通过后，GitHub Actions 按提交 SHA 上传两个压缩包。只改学习站时的处理见 [ECS 部署说明](docs/ecs-deploy.md)。CI 的浏览器联调使用默认同源 API 路径。首次沿用独立 API 地址时，在同一提交上使用 `VITE_API_BASE_URL=https://你的API域名 npm run build`，再验收这对实际发布产物。该地址会写入前端构建结果。
+自动发布按站点分开启用，详见[一次性接入与回滚](docs/ecs-deploy.md)。`BLOG_DEPLOY_ENABLED` 和 `LEARN_DEPLOY_ENABLED` 默认关闭。学习站暂时只打包。启用博客发布后，ECS 读取博客的线上清单并验证配套 API，后续只改学习站不会让待发布的博客版本失效。
+
+以下是手动验收或迁移托管时的构建约定。
+
+1. **构建同一个提交。** 运行 `npm ci` 和 `npm run check`。CI 的浏览器联调使用默认同源 API 路径。首次沿用独立 API 地址时，在同一提交上使用 `VITE_API_BASE_URL=https://你的API域名 npm run build`，再验收这对实际发布产物。该地址会写入前端构建结果。
 2. **静态托管发布 `dist/`。** 主机应支持目录 `index.html` 和无末尾斜杠 URL 跳转。Node 托管发布同次构建的 `build/api/`，解包后在包根运行 `npm ci --omit=dev` 和 `npm start`。发布包里的锁文件从根锁文件派生，只安装 API 运行依赖。设置 `NODE_ENV=production`、实际站点的 `ALLOWED_ORIGINS`，并按托管环境配置 `HOST` 和 `PORT`。从 `GET /health` 检查服务商、协议、知识版本和文章数。运行密钥只通过 Node 托管环境注入。
 3. **验证后切流。** 先在测试环境验证候选站点、API、文章锚点和停止生成。公开启用模型前，为聊天和导读设置网关请求频率与模型费用上限。初次上线沿用旧 API 地址。若两个托管需分别切换，先发布静态站点，再切换 API 并立即抽查新增文章。
 4. **单独上线同源代理。** 若生产网关支持流式转发，将 `jayzou.me/api/*` 转到 Node API。保留原始来源，关闭 SSE 缓冲和缓存，确保超时适配模型时限。公网实测首段、完成和客户端断开后，再使用默认相对 API 路径构建前端。两个部署单元按同一个提交保留上一版，回滚时知识快照随 API 恢复。
-
-当前 ECS 的 `myapi.jayzou.me` 可以通过 GitHub Actions 自动发布 API。ECS 定时从 GitHub 下载当前 `main` 已通过检查的构建产物。知识版本与线上静态站一致时才会切换，健康检查失败会回滚。初次配置、生产验收及回滚见 [ECS 自动发布](./docs/ecs-deploy.md)。
 
 真实百炼、生产网关的 SSE 行为和 Chromium 以外的浏览器须按实际部署环境另行验收。
 

@@ -1,0 +1,144 @@
+import { Experiment, Reading } from '../../../src/component/posts/js-core/Reading'
+import { BudgetLab, ReceiptLab } from '../../../src/component/posts/frontend/split/Labs'
+
+# 我让博客少下载了 27 KB，点开一个按钮后，只剩 39 B
+
+<Reading>
+
+我把[《简明 JavaScript》](/posts/js_core/#heading-8)的两份请求记录放到一起，算了一遍总数，发现自己算早了。
+
+第一次打开文章，改动前下载 217,130 B，改动后下载 189,463 B。少了 27,667 B，还省了一次请求。
+
+然后，我展开事件循环练习里的「AI 点拨」。问题还没发给模型，两边的差距就只剩 **39 B**。
+
+## 01　去哪儿找那 27 KB？
+
+先看这次点击前后，服务器分别发了多少内容。
+
+| 操作 | 拆分前 | 拆分后 |
+| --- | ---: | ---: |
+| 新开一页，读文章 | 217,130 B | 189,463 B |
+| 继续打开点拨，又传了 | 34,277 B | 61,905 B |
+| 两步累计 | 251,407 B | 251,368 B |
+
+我保留了当时的请求清单，可以逐条加回来。有意思的是，为了让你查这份清单，我也得决定什么时候把它发给你。
+
+<Experiment>
+
+先点「导入请求清单」，再点一次「再次导入同一模块」。上面两次导入是你浏览器刚刚做的事。下面那份历史记录里，先看「刚打开文章」时的拆分前后，再切到「再打开点拨」。找找哪一步多了 `schemas`。
+
+</Experiment>
+
+<ReceiptLab />
+
+这是一次本机的历史实验。以站点提交 `8733425` 为基线，两组都用 Vite 8.4.4 和相同配置的 AssetTally 0.2.0。用 Chrome 157 访问本地 HTTP/2 服务，412 和 1440 像素两个视口各走了一次这条路径，分别从冷缓存开始。表里加的是服务器日志中的 gzip 响应体字节数，不含响应头。标题把 27,667 B 取了约数。
+
+按路径搜索，同一个文件 `schemas-BbZkP2Nk.js`，大小 27,629 B。改动前它在首访的 47 条记录里。改动后首访只有 46 条，等打开点拨，它才出现在新增的 7 条里。
+
+那为什么点击后多传了 27,628 B，恰好差了 1 B？把两边点击后加载的文件一行一行对齐，另外六份里，有个 `dist-…js` 从 2,002 B 变成了 2,001 B。其余五份的字节数相同。
+
+于是这条路径的差额就能对上了。
+
+```text
+读文章时少传     27,667 B
+点开后又多传    −27,628 B
+最后少传             39 B
+```
+
+**只读文章的人省到了 27,667 B。打开点拨的人把其中绝大部分补回来了。** 两个数字分别回答了两种用法。
+
+## 02　表单已经懒加载了，校验代码怎么还会跟着来？
+
+点拨表单平时折叠着。读者展开后，React 才第一次尝试渲染它，调用 [`lazy` 的加载函数](https://react.dev/reference/react/lazy)。删去样式和加载提示，关系大致是这样。
+
+```jsx
+const HelpForm = lazy(() => import('./EventLoopHelpForm'))
+
+function Help({ open, exercise }) {
+  const question = eventLoopExercises[exercise]
+  return open ? <HelpForm question={question} /> : null
+}
+```
+
+我在首访请求里找 `EventLoopHelpForm`，确实没有。顺着 `question` 再往回找，发现页面还从另一个文件里静态导入了练习数据。那个文件原来同时做两件事。
+
+```ts
+import { z } from 'zod'
+
+export const eventLoopExercises = {
+  order: { hint: '先找出当前脚本里会立即执行的两次输出。' },
+  // 其他练习
+}
+
+export const eventLoopExerciseSchema = z.enum(['order', 'nested', 'paint'])
+```
+
+上半段是题目，页面要读。下半段创建一条校验规则，API 收到请求时用它检查题目标识。
+
+读这段代码时，很容易想，页面只导入了 `eventLoopExercises`，打包工具总能把另一个导出删掉吧？
+
+假设把最后一行换成 `export const schema = registerRule()`，`registerRule` 里面还往全局表里登记了一条规则。虽然没人读 `schema`，删掉整个调用会改变程序行为。
+
+构建工具可以沿着静态依赖找出哪些导出无人使用。要连创建它们的代码也删掉，还得能确认这样做不会丢掉需要保留的副作用。这就是 Tree Shaking 在这里遇到的限制。具体能删多少取决于代码、依赖提供的信息和构建配置。回到这次构建，首访里确实有校验模块。
+
+## 03　我把哪条依赖移走了？
+
+页面和服务端都要知道题目有哪些。创建校验器这件事，可以留给接收请求的地方。
+
+```ts
+// shared/ai/eventLoopLesson.ts
+export const eventLoopExerciseIds = ['order', 'nested', 'paint'] as const
+export type EventLoopExercise = typeof eventLoopExerciseIds[number]
+
+// server/src/app.ts
+// 服务端导入同一份标识，再定义请求的 exercise 字段
+const exercise = z.enum(eventLoopExerciseIds)
+```
+
+类型会在编译时擦掉。浏览器要读题目，沿着这条路径已经碰不到 `z.enum`。展开表单时还有另一条路径，聊天客户端需要校验返回的消息，仍然会加载相关代码。
+
+```text
+打开文章 → 练习 → 题目和标识
+展开点拨 → 加载表单 → 聊天客户端 → 消息校验
+```
+
+这次我也用单独构建检查了归因。最终版还改了聊天里的临时对话开关。只改事件循环这一处，首访是 **189,424 B**。只改临时对话开关，首访是 **217,186 B**。这两次都从同一个 217,130 B 的基线出发。
+
+按单项差额硬加，预计最后会传 189,480 B。实际两项一起改是 189,463 B。重新分块会影响文件内容、引用它的文件名和压缩结果。有了那几份单项构建，我才敢把大头归到练习数据这条依赖上。这里也没有把人工拆分省下的字节算给构建插件。
+
+## 04　再点一次，怎么没有新请求了？
+
+这篇文章把刚才那 106 条记录放在单独的模块里。每次按按钮，都执行一次同样的语句。
+
+```js
+const receipt = await import('./receipts')
+```
+
+我在生产预览里用一个新标签页打开本文。第一次按按钮，浏览器记录了清单模块的请求。第二次按，`await` 仍然能拿到清单，这次没有新增的模块资源记录。
+
+在同一个页面里，[再次导入已经成功加载过的同一模块](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import#module_namespace_object)，浏览器可以直接交回已有的模块。即使没有重新发请求，`await` 后面的代码也要等 Promise 完成才继续。
+
+换成重新打开页面，上一页的模块实例通常已经用不上了。能否省掉网络请求，就要看[浏览器能不能复用 HTTP 缓存](/posts/frontend/cache/#heading-1)。工具面板里看到的 [`encodedBodySize`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/encodedBodySize) 是内容解压前的正文大小，[`transferSize`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize) 还涉及响应头和缓存。这两列也不能混着加。
+
+还有一个检查点。代码里写了 `import()`，不代表资源必定在点击之后才开始下载。别的入口可能静态依赖它，HTML 也可能用 `modulepreload` 让浏览器提前取它。[Vite 对异步分块的预加载优化](https://vite.dev/guide/features.html#async-chunk-loading-optimization)还会在动态导入触发时一起请求它所需的共享文件。要看请求真正从哪一步开始，得把 Network 的时间线留到点击之后。
+
+## 05　为了 39 B，值得拆吗？
+
+假设有一百位读者，都是第一次访问，其中二十位会打开点拨。先让所有人少下载 27,667 B，再给二十位各补回 27,628 B。平均下来，每次访问仍然少传 **22,141.4 B**。
+
+<Experiment>
+
+把打开点拨的人数调到 100，再调到 0。看同一次改动，平均每次访问省下的字节数可以差多少。
+
+</Experiment>
+
+<BudgetLab />
+
+这是一笔按访问路径算的账。真实读者可能从别的文章过来，浏览器里已经有了那份脚本。也可能人人都打开点拨，但都先花五分钟做题。哪怕最后只差 39 B，读文章和用点拨也并不着急发生在同一刻。
+
+我还会单独录两段时间。第一次打开时，正文什么时候能读，练习什么时候能用？点开点拨时，从点击到输入框可用又等了多久？减少首访字节不保证画面提前，原来已经准备好的功能还可能多等一次网络往返。这轮实验没有看到稳定的首屏绘制改善。
+
+最后还有个容易漏掉的条件。五分钟后才去取的脚本，服务器上还留着吗？这段时间如果刚好发了新版本，[昨天打开的页面可能在第一次点击时才报错](/posts/frontend/old-page-release/)。
+
+
+</Reading>

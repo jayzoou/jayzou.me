@@ -1,0 +1,12 @@
+.audit { margin-top: 1em; padding-top: 1em; border-top: 1px solid var(--lab-line); }
+.audit > strong { color: var(--leaf); font-size: var(--text-control); }
+.audit b { color: var(--gold); font-weight: 500; }
+:is(.audit, .budget) dl { display: grid; grid-template-columns: 1fr; gap: 0; margin: .9em 0; }
+:is(.audit, .budget) dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .4em; padding: .45em; border: 0; border-bottom: 1px solid var(--lab-line); border-radius: 0; }
+:is(.audit, .budget) dt { color: var(--soft); font-size: var(--text-control); }
+:is(.audit, .budget) dd { margin: 0; color: var(--leaf); }
+.files { margin-top: 1em; font-size: var(--text-control); }
+.files summary { cursor: pointer; padding: .65em; color: var(--gold); }
+.files > div { max-height: 17em; overflow: auto; }
+.files > div > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75em; padding: .5em; border-top: 1px solid var(--lab-line); text-align: left; }
+.files [data-schema=true] { color: var(--leaf); background: var(--color-bg); }

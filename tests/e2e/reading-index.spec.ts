@@ -12,7 +12,7 @@ test('exploring a shared method crosses categories and searching it finds the sa
   await method.press('Enter')
   await expect(page).toHaveURL('/posts/?topic=experiment')
   await expect(space.getByRole('list').getByRole('heading')).toHaveText([
-    '上下文越长，第一段回答就来得越晚吗？', '聊天里的星号，为什么过一会儿才变成粗体？', '跟 AI 说话，有必要这么小心吗？', '猫门认的是阿橘，还是坐垫？', '资料能全部放进上下文，还需要检索吗？', '浏览器缓存省掉了哪一步？',
+    '上下文越长，第一段回答就来得越晚吗？', 'React 怎样让输入框先响应，再慢慢更新列表？', '按钮已经出现在屏幕上了，为什么点了还要等？', '我已经写了 await，为什么页面还是卡住了？', '聊天里的星号，为什么过一会儿才变成粗体？', '跟 AI 说话，有必要这么小心吗？', '猫门认的是阿橘，还是坐垫？', '资料能全部放进上下文，还需要检索吗？', '浏览器缓存省掉了哪一步？',
     '我和 Codex 追查消失的 2 px', '我试着晚一点告诉 Codex 我的猜测',
     '「鱼」在两层注意力里绕了个弯', '换个语序，阿橘就多调了一次模型',
   ])
@@ -22,8 +22,8 @@ test('exploring a shared method crosses categories and searching it finds the sa
   await expect(page).toHaveURL('/posts/')
   await expect(browse).toBeFocused()
   await page.getByRole('searchbox').fill('对照实验')
-  await expect(page.getByRole('button', { name: '全部 18 篇', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('main .article-row')).toHaveCount(10)
+  await expect(page.getByRole('button', { name: '全部 21 篇', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('main .article-row')).toHaveCount(13)
   await expect(page.getByRole('link', { name: /^浏览器缓存省掉/ })).toBeVisible()
   await page.getByRole('button', { name: '话题空间', exact: true }).click()
   await expect(page.getByRole('searchbox')).toHaveValue('')
@@ -55,8 +55,8 @@ test('a blend ranks by contribution and switching to the intersection keeps only
   await page.getByRole('button', { name: /只看交集/ }).click()
   await expect(page).toHaveURL('/posts/?topic=evidence&topic=tools')
   await expect(results.getByRole('heading')).toHaveText([/AI Agent/])
-  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
-  await expect(page.locator('main .article-row')).toHaveCount(18)
+  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
+  await expect(page.locator('main .article-row')).toHaveCount(21)
   await page.getByRole('button', { name: '话题空间' }).click()
   await expect(results.getByRole('heading')).toHaveText([/AI Agent/])
 })
@@ -105,7 +105,7 @@ test('从话题到文章推荐，只使用技术共同点，返回和刷新保�
   await page.reload()
   await expect(results.getByRole('heading')).toHaveText([/猫门/, /注意力/, /AI 写完代码/])
   await page.goto('/posts/?near=frontend%2Fstreaming-markdown')
-  await expect(results.getByRole('heading')).toHaveText([/星号/, /浏览器缓存/, /2 px/])
+  await expect(results.getByRole('heading')).toHaveText([/星号/, /React 怎样让输入框先响应/, /按钮已经出现在屏幕上了/])
   await page.goto('/posts/?near=english%2Fgrammar')
   await expect(results.getByRole('heading')).toHaveText([/英语长句/])
   await expect(page.getByText('暂无推荐', { exact: true })).toBeVisible()
@@ -300,25 +300,31 @@ test('home and archive serve reading links without loading the assistant or arti
   ])
   await page.getByRole('link', { name: /^全部 \d+ 篇/ }).click()
   await expect(page).toHaveURL('/posts/?view=list')
-  await expect(page.getByRole('button', { name: '全部 18 篇', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '全部 21 篇', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('region', { name: '话题空间' })).toHaveCount(0)
   const rows = page.locator('main .article-row')
-  await expect(rows).toHaveCount(18)
-  await expect(rows.nth(0).getByRole('heading')).toHaveText('跟 AI 说话，有必要这么小心吗？')
-  await expect(rows.nth(1).getByRole('heading')).toHaveText('AI 一直在进步，我怎么知道自己也在进步？')
-  await expect(rows.nth(2).getByRole('heading')).toHaveText('上下文越长，第一段回答就来得越晚吗？')
-  await expect(rows.nth(3).getByRole('heading')).toHaveText('从传统前端开发到 AI 全栈开发，2026 年我的开发工作流')
-  await expect(rows.nth(4).getByRole('heading')).toHaveText('我用 Codex 做了一个订单系统，怎样验证两套后端？')
-  await expect(rows.nth(5).getByRole('heading')).toHaveText('通用 Agent 能用同一套工具，还要自己做调研台吗？')
-  await expect(rows.nth(6).getByRole('heading')).toHaveText('资料能全部放进上下文，还需要检索吗？')
-  await expect(rows.nth(7).getByRole('heading')).toHaveText('聊天里的星号，为什么过一会儿才变成粗体？')
-  await expect(rows.nth(8).getByRole('heading')).toHaveText('换个语序，阿橘就多调了一次模型')
-  await expect(rows.nth(9).getByRole('heading')).toHaveText('我和 Codex 追查消失的 2 px')
-  await expect(rows.nth(10).getByRole('heading')).toHaveText('我试着晚一点告诉 Codex 我的猜测')
+  await expect(rows).toHaveCount(21)
+  const firstTitles = [
+    'React 怎样让输入框先响应，再慢慢更新列表？',
+    '按钮已经出现在屏幕上了，为什么点了还要等？',
+    '我已经写了 await，为什么页面还是卡住了？',
+    '跟 AI 说话，有必要这么小心吗？',
+    'AI 一直在进步，我怎么知道自己也在进步？',
+    '上下文越长，第一段回答就来得越晚吗？',
+    '从传统前端开发到 AI 全栈开发，2026 年我的开发工作流',
+    '我用 Codex 做了一个订单系统，怎样验证两套后端？',
+    '通用 Agent 能用同一套工具，还要自己做调研台吗？',
+    '资料能全部放进上下文，还需要检索吗？',
+    '聊天里的星号，为什么过一会儿才变成粗体？',
+    '换个语序，阿橘就多调了一次模型',
+    '我和 Codex 追查消失的 2 px',
+    '我试着晚一点告诉 Codex 我的猜测',
+  ]
+  for (const [i, title] of firstTitles.entries()) await expect(rows.nth(i).getByRole('heading')).toHaveText(title)
   await expect(rows.filter({ hasText: '猫门认的是阿橘' })).toContainText('系列 1/3')
   await expect(rows.filter({ hasText: '手写 AI Agent' })).toContainText('系列 2/2')
   await expect(rows.filter({ hasText: '浏览器缓存省掉了哪一步？' })).toHaveAttribute('href', '/posts/frontend/cache/')
-  expect(await rows.evaluateAll(links => new Set(links.map(a => a.getAttribute('href'))).size)).toEqual(18)
+  expect(await rows.evaluateAll(links => new Set(links.map(a => a.getAttribute('href'))).size)).toEqual(21)
   expect([...resources].filter(url => url.startsWith('/api/')).sort()).toEqual(['/api/activity', '/api/desk-weather'])
   const loaded = Object.keys(manifest).filter(file => file.endsWith('.mdx') && resources.has('/' + manifest[file].file))
   expect(loaded.sort()).toEqual(['pages/Index.mdx', 'pages/posts/Index.mdx'])
@@ -390,7 +396,7 @@ test('RSS 和全部文章顺序一致，地址可复制，拒绝剪贴板时仍�
       guid: item.querySelector('guid')?.textContent,
     }))
   }, await feed.text())
-  await expect(page.locator('.latest-list a')).toHaveCount(18)
+  await expect(page.locator('.latest-list a')).toHaveCount(21)
   expect(items).toEqual(await page.locator('.latest-list a').evaluateAll(links => links.map(a => {
     const url = 'https://jayzou.me' + a.getAttribute('href')
     return { title: a.querySelector('h3')?.textContent, url, guid: url }
@@ -405,7 +411,7 @@ test('RSS 和全部文章顺序一致，地址可复制，拒绝剪贴板时仍�
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
   await toggle.click()
   await page.locator('.latest-list a').first().click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('跟 AI 说话，有必要这么小心吗？')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('React 怎样让输入框先响应，再慢慢更新列表？')
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')) })
   await toggle.click()
   await page.getByRole('button', { name: '复制地址' }).click()
@@ -475,7 +481,7 @@ test('the category underline fades on phones and slides in both directions on de
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/posts/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   const filters = page.getByRole('group', { name: '按分类筛选' })
   const underline = filters.locator('.category-indicator')
@@ -531,7 +537,7 @@ test('article filters survive refresh, single-page tutorials and empty results',
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/posts/')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
-  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   const filters = page.getByRole('group', { name: '按分类筛选' })
   const search = page.getByRole('searchbox')
@@ -578,7 +584,7 @@ test('series and individual articles share a category without sharing pagination
   expect(html).not.toContain('href="/posts/ai/why-ai-is-smart/"')
   expect(html).not.toContain('href="/posts/ai/llm-sse-streaming-chat/"')
   await page.goto('/posts/')
-  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   await page.getByRole('button', { name: 'AI 通识 5' }).click()
   const group = page.getByRole('region', { name: 'AI 通识', exact: true })
@@ -621,7 +627,7 @@ test('series and individual articles share a category without sharing pagination
 test('the two development chapters keep their index entry and link to the series', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/posts/')
-  await page.getByRole('button', { name: '全部 18 篇', exact: true }).click()
+  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
   const development = page.getByRole('link', { name: /^RAG · 检索增强生成/ })
   await development.click()
   await expect(page).toHaveURL('/posts/ai/rag-knowledge-base/')
@@ -679,7 +685,7 @@ test('分享链接进入的读者可以看全部文章，也可以沿当前文�
   await expect(page.getByRole('region', { name: '话题空间' }).getByRole('list').getByRole('link').first()).toHaveAttribute('href', path)
   await page.goBack()
   await top.click()
-  await expect(page.locator('main .article-row')).toHaveCount(18)
+  await expect(page.locator('main .article-row')).toHaveCount(21)
 })
 
 test('最小屏幕展开组合仍能阅读首篇，调整比重时能看到排序变化', async ({ page }) => {

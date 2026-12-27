@@ -1,5 +1,5 @@
 [Unit]
-Description=Deploy the latest checked Jayzou API artifact from GitHub
+Description=Deploy the verified API paired with the live Jayzou blog
 Wants=network-online.target
 After=network-online.target
 

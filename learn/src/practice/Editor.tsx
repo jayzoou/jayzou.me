@@ -1,12 +1,19 @@
-import { foundationQuestions } from '../foundation'
-import { retrievalQuestions, labPath } from '../retrievalPaths'
-import { describe, diagnosis, practiceVariant, projectLink, ragId, taskKey, variantGuide, type Result } from '../rag'
+import { publicEdition } from '../edition'
+import { projectPathFor, learningLinks } from '../../../shared/ai/learningLinks'
+import { AnswerScope } from '../PracticeScope'
+import { LessonReading } from '../ReadingLink'
+import { canSaveRecords, readRecord, writeRecord, evidenceId, personalRecords } from '../records'
+import { History } from '../RecordStatus'
+import { definition, relation, resolveUnit, unitValue } from './links'
+import { boardPath, planKey } from './plan'
+import { UnitOptions } from './UnitOptions'
+import { describe, practiceVariant, ragId, taskKey, variantGuide, type Result } from '../rag'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, CalendarClock, Check, Flag, Lightbulb, MessagesSquare, Pencil, Star } from 'lucide-react'
 import { passed, proofSummary, streamKey, type StreamDraft } from '../studio/streamTrial'
-import { allUnits, href, projectFor } from '../course'
 import { getError, read, remember, request } from './api'
 import {
+  due,
   labelHelp,
   matchesCheck,
   moment,
@@ -44,6 +51,7 @@ type Props = {
   id: string
   mode: Index['aiMode']
   reload: () => void
+  fromPlan: string
   review: boolean
   embedded: boolean
 }
@@ -51,10 +59,12 @@ export function Editor(props: Props) {
   const [entry, set] = useState<Entry>()
   const [error, warn] = useState('')
   const [n, retry] = useState(0)
+  const requireDue = Boolean(props.fromPlan && props.review)
   useEffect(() => {
     let ok = true
     void getEntry(props.id, props.mode !== 'static')
       .then((e) => {
+        if (requireDue && !due(e.question)) throw Error('排期已变化，请返回学习计划核对。')
         if (ok) {
           set(e)
           warn('')
@@ -66,7 +76,7 @@ export function Editor(props: Props) {
     return () => {
       ok = false
     }
-  }, [props.id, props.mode, n])
+  }, [props.id, props.mode, n, requireDue])
   if (error)
     return (
       <p role="alert">
@@ -100,11 +110,12 @@ function Answer({
   reload,
   refresh,
   review,
+  fromPlan,
   blind: practiceBlind,
   setBlind,
   embedded,
 }: Props & { initial: Entry; refresh: () => void }) {
-  const remote = mode !== 'static'
+  const remote = !publicEdition && mode !== 'static'
   const key = 'jay.draft.' + (remote ? 'personal' : 'browser') + '.' + id
   const [entry, setEntry] = useState(initial)
   const { question: q, attempts } = entry
@@ -118,11 +129,19 @@ function Answer({
   const [reviewText, writeReview] = useState('')
   const [resumeText, setResumeText] = useState(() => read(key + attemptKey, '', true))
   const [helped, used] = useState(false)
-  const [proof] = useState(() => (id === 'day1-history' ? read<StreamDraft | null>(streamKey, null)?.proof : undefined))
-  const rag = id === ragId
-  const foundation = Object.hasOwn(foundationQuestions,id) ? foundationQuestions[id as keyof typeof foundationQuestions] : undefined
-  const retrieval = foundation ?? (Object.hasOwn(retrievalQuestions,id) ? retrievalQuestions[id as keyof typeof retrievalQuestions] : undefined)
-  const [result] = useState(() => rag ? read<{ragResult?: Result} | null>(taskKey, null)?.ragResult : undefined)
+  const answerKey = 'jay.answer.v1.' + id
+  const [separate, setSeparate] = useState(() => remote
+    ? readRecord<{ answer: string; baseRevision: string } | null>(answerKey, null) : null)
+  const { custom, preferred, effective } = relation(q)
+  const seed = definition(q)
+  const content = seed?.contentId
+  const planDay = q.subjectId === 'frontend-ai' && planKey(q.day)
+  const stream = content === 'day1-history' && effective?.tasks.includes('stream')
+  const rag = content === ragId && effective?.tasks.includes('rag-diagnosis')
+  const [savedProof] = useState(() => content === 'day1-history' ? readRecord<StreamDraft | null>(streamKey, null)?.proof : undefined)
+  const [savedResult] = useState(() => content === ragId ? readRecord<{ragResult?: Result} | null>(taskKey, null)?.ragResult : undefined)
+  const proof = stream ? savedProof : undefined
+  const result = rag ? savedResult : undefined
   const variant = reviewing ? variantFor(q) : ''
   const prompt = variant || q.title
   const [reveal, show] = useState(false)
@@ -130,36 +149,71 @@ function Answer({
   const [follow, setFollow] = useState(() => read(key + '.follow', '', true))
   const [note, setNote] = useState(() => read(key + '.note', q.note ?? '', true))
   const [evidence, setEvidence] = useState(() => read(key + '.evidence', q.evidence ?? '', true))
-  const [stage, setStage] = useState(q.stage ?? '未自评')
+  const [stage, setStage] = useState(() => read(key + '.stage', q.stage ?? '未自评', true))
   const [checks, mark] = useState<string[]>(() => read(key + '.checks', q.checks ?? criteria.map(() => '未测'), true))
   const [newVariant, writeVariant] = useState(() => read(key + '.variant', q.variant ?? '', true))
   const score = checks.filter((value) => value === '通过').length
   const tested = checks.filter((value) => value !== '未测').length
-  const [title, setTitle] = useState(q.title)
+  const [title, setTitle] = useState(() => read(key + '.title', q.title, true))
   const [editing, edit] = useState(false)
   const [schedule, select] = useState('regular')
   const [busy, wait] = useState(false)
   const [status, notify] = useState('')
   const [error, warn] = useState('')
   const [stored, store] = useState(true)
+  useEffect(() => {
+    if (!busy) return
+    const protect = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', protect)
+    return () => window.removeEventListener('beforeunload', protect)
+  }, [busy])
   const dirty = draft !== q.answer
-  const unit = allUnits.find((u) => u.id === q.unit)
+  const unit = effective?.lesson
   const feedback = panel === 'explain' || panel === 'check' || panel === 'hint' ? q.assistant[panel] : undefined
   const currentAnswer = blind ? reviewText : draft
-  const lab = retrieval ? (foundation?.lab ?? labPath) : rag ? projectLink : unit && unit.id !== 'challenge' ? '/projects/?lesson=' + unit.id : undefined
-  const linking = allUnits.find((u) => u.id === associate)
+  const linking = resolveUnit(associate)
+  const links = effective && !embedded && <>
+    <a href={effective.path}>回到课节 · {effective.lesson.title}</a>
+    <LessonReading path={effective.lesson.path} question={content} />
+    {!rag && !stream && effective.tasks.map(task => <a key={task} href={projectPathFor(task)}>
+      {effective.action ?? (effective.tasks.length === 1 ? '回到实作' : '实作 · ' + task)}
+    </a>)}
+  </>
   const hint = variant
     ? '先明确变式里改变了哪个条件，再说它如何影响原来的判断。'
     : q.hint || '先说清结论成立的条件。去掉其中一个条件，还能得到相同的结果吗？'
-  const experiment = result ? describe(result) : proof ? '实验 v' + proof.version + ' · ' + proofSummary(proof) : undefined
+  const recordId = remote && (proof || result) ? evidenceId(result ? taskKey : streamKey) : undefined
+  const experiment = remote && personalRecords() && !recordId ? undefined : result ? describe(result) : proof ? '实验 v' + proof.version + ' · ' + proofSummary(proof) : undefined
   const priorCheck = q.assistant.check && q.lastReview && (q.assistant.check.createdAt ?? 0) <= q.lastReview
   const stale = q.assistant.check && (priorCheck || !matchesCheck(q, q.assistant.check, currentAnswer, prompt))
   const previous = q.assistant.explain
-  function safeDraft(name: string, value: string | boolean | null) {
-    store(remember(key + name, value, true))
+  // Keep the original draft keys readable by older clients and the 1A export page.
+  const fields = ['', '.title', '.stage', '.checks', '.note', '.variant', '.evidence', '.attempt', reviewKey, '.follow']
+  const [pending, setPending] = useState(() => remote ? fields.filter((name) =>
+    read(key + name, null, true) !== null && read(key + '.base' + name, '', true) !== q.revision,
+  ) : [])
+  function safeDraft(name: string, value: string | string[] | boolean | null) {
+    const ok = remember(key + name, value, true)
+    if (ok && remote && !pending.includes(name)) {
+      if (!remember(key + '.base' + name, value === null ? null : q.revision, true)) store(false)
+    }
+    if (!ok) store(false)
+  }
+  function confirmBase() {
+    for (const name of pending) {
+      if (!remember(key + '.base' + name, q.revision, true)) store(false)
+    }
+    setPending([])
   }
   async function run(fn: () => Promise<void>) {
     if (busy) return
+    if (pending.length) {
+      notify('请先核对来自其他版本的草稿。')
+      return
+    }
     wait(true)
     warn('')
     notify('')
@@ -172,6 +226,7 @@ function Answer({
     }
   }
   async function target(data: Target) {
+    if (pending.length) throw Error('请先核对来自其他版本的草稿。')
     if (busy) throw Error('请等待上一项保存完成。')
     wait(true)
     try {
@@ -192,7 +247,7 @@ function Answer({
       return
     }
     void run(async () => {
-      const next = await commit(q, { action: 'record', answer: reviewText, prompt, helped, proof: experiment }, remote)
+      const next = await commit(q, { action: 'record', answer: reviewText, prompt, helped, proof: experiment, recordId }, remote)
       setEntry(next)
       safeDraft(attemptKey, null)
       safeDraft(attemptKey + '.help', null)
@@ -244,8 +299,12 @@ function Answer({
             (next.weak ? '。仍需独立复测。' : ''),
         )
       }
-      if (c.action === 'rename') edit(false)
+      if (c.action === 'rename') {
+        safeDraft('.title', null)
+        edit(false)
+      }
       if (c.action === 'note') {
+        safeDraft('.stage', null)
         safeDraft('.checks', null)
         safeDraft('.variant', null)
         safeDraft('.note', null)
@@ -257,10 +316,10 @@ function Answer({
   function assist(action: Mode, more = false) {
     onChat(false)
     display(action)
-    if (!remote) return
+    if (publicEdition || !remote) return
     if (!more && q.assistant[action] && (action !== 'check' || !stale)) return
     void run(async () => {
-      const result = await request<{ assistant: Assistant }>(
+      const result = await request<{ assistant: Assistant; feedbackRevision?: string }>(
         '/api/questions/' + id + (more ? '/follow-up' : '/assist'),
         'POST',
         {
@@ -270,10 +329,11 @@ function Answer({
           helped,
           draft: currentAnswer,
           revision: q.revision,
+          feedbackRevision: q.feedbackRevision,
           ...(more ? { message: follow, expectedTurns: previous?.turns?.length ?? 0 } : {}),
         },
       )
-      setEntry({ ...entry, question: { ...q, assistant: result.assistant } })
+      setEntry({ ...entry, question: { ...q, assistant: result.assistant, feedbackRevision: result.feedbackRevision } })
       if (more) {
         setFollow('')
         safeDraft('.follow', null)
@@ -298,13 +358,13 @@ function Answer({
     display('interview')
     onChat(true)
   }
-  const chatBox = remote && chatOpen && (
+  const chatBox = !publicEdition && remote && chatOpen && (
     <InterviewChat
       questionId={id}
       answer={currentAnswer}
       open={chatOpen}
       disabled={busy}
-      lab={lab}
+      lab={effective?.tasks.length === 1 ? projectPathFor(effective.tasks[0]) : undefined}
       hint={hint}
       source={q.source}
       live={mode === 'live'}
@@ -312,6 +372,7 @@ function Answer({
       variant={Boolean(variant)}
       helped={helped}
       proof={experiment}
+      recordId={recordId}
       mark={target}
       active={(v) => {
         remember('jay.interview.active.' + id, v)
@@ -351,9 +412,24 @@ function Answer({
   )
   return (
     <article className="answer-card">
+      {pending.length > 0 && (
+        <section className="p-feedback" role="status">
+          <p>草稿来自旧版本或来源不明。请对照当前记录，确认后仍需手动保存。</p>
+          <details>
+            <summary>查看当前记录</summary>
+            <p>{q.title} · {q.stage}</p>
+            <p>{q.answer || '暂无已保存答案'}</p>
+            <p>{q.note} {q.evidence} {q.variant} {q.checks?.join(' · ')}</p>
+          </details>
+          <button className="outline" onClick={confirmBase}>已核对，继续编辑草稿</button>
+        </section>
+      )}
       <div className="between">
         <div className="p-meta">
           <span>{q.day}</span>
+          {!embedded && (fromPlan || planDay) && <a className="inline-link" href={boardPath(fromPlan || planDay || 'all')}>
+            {fromPlan ? '返回计划与排期' : '查看计划与排期'}
+          </a>}
           {q.topic} {q.version && <small>v{q.version}</small>}
         </div>
         <div className="p-actions">
@@ -374,14 +450,12 @@ function Answer({
       </div>
       {linking && (
         <div className="p-feedback">
-          {q.unit === linking.id ? (
-            <a className="inline-link" href={href(linking.id)}>
+          {unit?.uid === linking.uid ? (
+            <a className="inline-link" href={linking.path}>
               已关联 · 返回{linking.title}
             </a>
-          ) : id.startsWith('day1-') ? (
-            <p>请选择自己的题目，关联到「{linking.title}」。内置题保留原课节。</p>
           ) : (
-            <button className="outline" disabled={busy} onClick={() => save({ action: 'link', unit: linking.id })}>
+            <button className="outline" disabled={busy} onClick={() => save({ action: 'link', unit: unitValue(linking) })}>
               把这道题关联到「{linking.title}」
             </button>
           )}
@@ -400,7 +474,10 @@ function Answer({
             required
             maxLength={250}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              safeDraft('.title', e.target.value)
+            }}
           />
           <button className="outline" disabled={busy}>
             保存题目
@@ -408,6 +485,7 @@ function Answer({
           <button
             type="button"
             onClick={() => {
+              safeDraft('.title', null)
               setTitle(q.title)
               edit(false)
             }}
@@ -424,17 +502,19 @@ function Answer({
           {variant ? '变式' : '复练原题'}
         </p>
       )}
+      {!embedded && (!blind || reveal) && <p className="p-meta">
+        {q.reviewAt == null ? '当前无排期' : '实际复习时间 · ' + moment(q.reviewAt)}
+        {q.schedule === 'sprint' && <span>冲刺 · 加入后第 1、3、7 天</span>}
+        {q.schedule === 'regular' && <span>常规复习</span>}
+        {q.started != null && <span>加入于 {moment(q.started)}</span>}
+      </p>}
+      {!embedded && (!blind || reveal) && content && (q.version === undefined || q.version === seed?.version) && effective && effective === preferred &&
+        <AnswerScope id={content} path={effective.lesson.path} />}
       {!blind && (
         <>
           <p className="p-detail">{q.detail}</p>
           <div className="p-links">
-            {retrieval && !embedded && <><a href={retrieval.path}>回到课节 · {retrieval.title}</a><a href={foundation?.lab ?? labPath}>{foundation?.action ?? '动手写融合与回退'}</a></>}
-            {unit && !embedded && (
-              <a href={rag ? diagnosis : href(unit.id) + '#preview'}>
-                回到课节 · {unit.title}
-                <ArrowUpRight size={14} />
-              </a>
-            )}
+            {links}
             {q.source && /^https?:\/\//i.test(q.source) && (
               <a href={q.source} target="_blank" rel="noreferrer">
                 原始资料
@@ -459,16 +539,13 @@ function Answer({
             </button>
           </div>
         )}
-        {retrieval && blind && reveal && !embedded && <div className="p-links">
-          <a href={retrieval.path}>回到课节 · {retrieval.title}</a>
-          <a href={foundation?.lab ?? labPath}>{foundation?.action ?? '动手写融合与回退'}</a>
+        {blind && reveal && links && <div className="p-links">{links}</div>}
+        {rag && !embedded && (!blind || reveal) && <div className="p-links">
+          <a href={effective?.path}>回到课程排障</a>
+          <a href={projectPathFor(learningLinks.diagnosis.task)}>回到排障实作</a>
         </div>}
-        {rag && !embedded && <div className="p-links">
-          <a href={diagnosis}>回到课程排障</a>
-          <a href={projectLink}>回到排障实作</a>
-        </div>}
-        {id === 'day1-history' && !embedded && (
-          <a className="inline-link" href="/projects/?lesson=stream">
+        {stream && !embedded && (!blind || reveal) && (
+          <a className="inline-link" href={projectPathFor(learningLinks.stream.task)}>
             回到第 3 节实作 <ArrowUpRight size={14} />
           </a>
         )}
@@ -609,11 +686,6 @@ function Answer({
                 )}
                 {q.note && <p>上次复盘 · {q.note}</p>}
                 {q.evidence && <p>核对依据 · {q.evidence}</p>}
-                {lab && id !== 'day1-history' && (
-                  <a className="inline-link" href={lab}>
-                    回到实验复测
-                  </a>
-                )}
                 {q.source && /^https?:\/\//i.test(q.source) && (
                   <a className="inline-link" href={q.source} target="_blank" rel="noreferrer">
                     核对原始资料 <ArrowUpRight size={14} />
@@ -720,7 +792,7 @@ function Answer({
                             prompt,
                             helped,
                             promote,
-                            proof: experiment,
+                            proof: experiment, recordId,
                           })
                         }
                       >
@@ -771,6 +843,24 @@ function Answer({
             </div>
             {plan}
           </div>
+          {remote && canSaveRecords() && (
+            <div className="p-notes">
+              <button className="quiet" disabled={busy || !dirty || !!pending.length} onClick={() => {
+                const item = { answer: draft, baseRevision: q.revision }
+                writeRecord(answerKey, item)
+                setSeparate(item)
+              }}>另存到工作台草稿</button>
+              {separate && <details>
+                <summary>对照另存稿{separate.baseRevision !== q.revision ? ' · 来自旧版本' : ''}</summary>
+                <p>{separate.answer}</p>
+                <button className="quiet" disabled={busy || dirty || !!pending.length} onClick={() => {
+                  setDraft(separate.answer)
+                  safeDraft('', separate.answer)
+                }}>载入编辑器，不提交</button>
+              </details>}
+              <History recordKey={answerKey} />
+            </div>
+          )}
           <div className="p-coach">
             <div className="p-actions">
               <button
@@ -876,16 +966,14 @@ function Answer({
             <div className="p-actions">
               <select
                 aria-label="关联课节"
-                disabled={busy || id.startsWith('day1-')}
-                value={q.unit ?? ''}
-                onChange={(e) => save({ action: 'link', unit: e.target.value })}
+                disabled={busy}
+                value={custom ? (unit ? unitValue(unit) : q.unit ?? '') : '@inherit'}
+                onChange={(e) => save({ action: 'link', unit: e.target.value === '@inherit' ? null : e.target.value })}
               >
+                <option value="@inherit">跟随推荐 · {preferred?.lesson.title ?? '暂无推荐'}</option>
                 <option value="">不关联课节</option>
-                {allUnits.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {projectFor(u.id).short} · {u.title}
-                  </option>
-                ))}
+                {custom && !unit && q.unit && <option value={q.unit} disabled>保留旧关联 · {q.unit}</option>}
+                <UnitOptions />
               </select>
               <select
                 aria-label="方向归属"
@@ -900,7 +988,10 @@ function Answer({
                   <option key={a}>{a}</option>
                 ))}
               </select>
-              <select aria-label="掌握程度" value={stage} onChange={(e) => setStage(e.target.value)}>
+              <select aria-label="掌握程度" value={stage} onChange={(e) => {
+                setStage(e.target.value)
+                safeDraft('.stage', e.target.value)
+              }}>
                 {['未自评', '待写', '能答', '待追问', '已脱稿'].map((a) => (
                   <option key={a}>{a}</option>
                 ))}
@@ -945,7 +1036,7 @@ function Answer({
                     onChange={(e) => {
                       const next = checks.map((v, j) => (i === j ? e.target.value : v))
                       mark(next)
-                      store(remember(key + '.checks', next, true))
+                      safeDraft('.checks', next)
                     }}
                   >
                     {['未测', '通过', '待补'].map((value) => (

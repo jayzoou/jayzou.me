@@ -1,0 +1,291 @@
+import { Reading } from '../../../src/component/posts/js-core/Reading'
+import { BatchLab, SliceLab, PixelLab } from '../../../src/component/posts/frontend/await/Labs'
+import { Replay } from '../../../src/component/posts/frontend/await/Replay'
+
+# 我已经写了 await，为什么页面还是卡住了？
+
+<Reading>
+
+给[相册里阿橘的照片](/posts/js_core/#heading-6)算亮度，分成 12 批。每算完一批，就把进度写到页面上。我还在两批之间加了一句 `await`，想给浏览器一点时间，把进度条往前挪一格。
+
+```js
+async function processPhotos(batches, bar) {
+  for (let i = 0; i < batches.length; i++) {
+    calculateBrightness(batches[i])
+    bar.value = i + 1
+    if (i + 1 < batches.length) await Promise.resolve()
+  }
+}
+```
+
+进度条的最大值是 12。函数中途暂停了 11 次，进度条却从头一下子走到了底。
+
+**`await` 确实让函数停了下来。可接下来的 11 批计算，全挤在了同一次微任务检查里。等浏览器有机会画进度条，进度已经是 12 了。**
+
+## 01　让定时器读一次进度
+
+进度走得太快，也可能只是眼睛没跟上。我想知道，在计算的这段时间里，连一行读进度的代码都插不进去吗？
+
+在开始处理照片之前，先登记一个延迟为 0 的定时器。
+
+```js
+setTimeout(() => console.log(bar.value), 0)
+processPhotos(batches, bar)
+```
+
+延迟写了 0，浏览器也得另起一个任务来执行回调。第一批是同步算的，定时器没法打断它。算完第一批就遇到 `await`，这时能读到 1 吗？
+
+先选「立即成功」，再试「同步计算」。两种写法都写 12 次进度，留意定时器读到的数字。这里用每批约 8 毫秒的同步计算模拟处理照片的耗时，定时器、进度条和帧回调都在你的浏览器里实际运行。
+
+<BatchLab />
+
+在 Chrome 里跑这两种写法，定时器读到的都是 **12**。展开「立即成功」的记录，能看到每批写入的时间。等定时器读到进度时，连第 11 次 `await` 后面的代码都跑完了。
+
+还有一份记录来自 [`requestAnimationFrame`](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/requestAnimationFrame)。从计算开始就请浏览器在重绘前读一下进度，读完再约下一次，写完第 12 批就停止采样。前两组都没有读到中间的数字。
+
+这两个读数回答的是两个问题。定时器告诉我们，**另一个任务执行时，计算到了哪一批**。帧回调告诉我们，**浏览器准备更新画面时，进度条里写着几**。定时器能执行，画面未必已经更新。帧回调也发生在绘制之前，不能拿回调次数当成屏幕实际显示的帧数。
+
+如果这时真的点了一下按钮，要等多久才有反应？可以[让浏览器记录从这次输入到下一帧的时间](/posts/frontend/button-response/)，再跟菜单展开的时间对照。
+
+## 02　停下来以后，谁先接着跑？
+
+先去掉所有计算，只留下一个 `await`。
+
+```js
+async function run() {
+  console.log('A')
+  await Promise.resolve()
+  console.log('B')
+}
+
+run()
+console.log('C')
+```
+
+顺序是 **A → C → B**。
+
+调用 `run()` 的时候，它会立即执行，先打印 A。执行到 `await`，右边的 Promise 已经成功了，打印 B 的这段代码可以排进微任务队列。`run` 在这里暂停，把控制权还给调用它的代码。于是外面先打印了 C。
+
+等当前这段同步代码跑完，执行微任务时，`run` 才从暂停的地方接着往下走，打印 B。
+
+把开头的定时器也放进来，它得排在 B 后面。换句话说，**`await` 给了调用者继续往下走的机会，却没有答应让下一个任务先走。**
+
+还有一段计算，连调用者都得等。
+
+```js
+async function measure(photo) {
+  const result = await calculateBrightness(photo)
+  return result
+}
+```
+
+要知道等什么，得先执行右边的 `calculateBrightness(photo)`。假如它从第一个像素一直算到最后一个像素，花了 100 毫秒，才返回一个数字，那么等 `await` 有机会暂停 `measure`，这 100 毫秒已经过去了。
+
+给 `calculateBrightness` 也加上 `async` 呢？如果里面仍然一口气算完整张照片，它就会算完才交回一个已经成功的 Promise。计算还是在调用它的这条线程上做的。
+
+<details>
+<summary>等一个数字也会暂停吗？</summary>
+
+把上面的 `await Promise.resolve()` 换成 `await 0`，顺序仍是 A、C、B。这里的 0 是一个值，跟定时器的延迟没有关系。
+
+在语言规范里，[Await](https://tc39.es/ecma262/multipage/control-abstraction-objects.html#await) 会取得一个对应的 Promise，登记成功和失败时怎样恢复当前的异步执行。普通数字会得到一个已经成功的 Promise。即使结果现成，恢复执行也要等到后面。
+
+</details>
+
+## 03　每次只排一个微任务，怎么就排到了最后一批？
+
+在[事件循环那两道顺序题](/posts/js_core/#heading-8)里，微任务 C 又添加了 F，已经在排队的 D 先执行，F 跟在后面。现在把 F 换成「继续处理照片」，再让它每次都安排下一批。
+
+先只算三批。
+
+第一批在点击处理函数里算。写入 1，遇到 `await Promise.resolve()`。此时排进微任务队列的是「从这里继续执行」，第二批和第三批都还没算。
+
+轮到这个微任务，循环进入第二批。写入 2，又碰到同一句 `await`。就在这个微任务结束之前，恢复函数的下一个微任务已经排进去了。
+
+这时浏览器要做一次选择吗？比如先去跑定时器，回来再继续清队列？
+
+[HTML 规范里的微任务检查点](https://html.spec.whatwg.org/multipage/webappapis.html#perform-a-microtask-checkpoint)在这里有个循环。只要微任务队列还没空，就继续取出微任务来执行。**检查的是现在队列里还有没有，连刚加进来的也算。**
+
+于是第三批也在这次检查里算完了。把三批换成十二批，队列里最多只有一个等着恢复函数的微任务。可每次取走一个，执行它的时候又添了一个，直到算完最后一批。要是一直有新的微任务接上，别的任务就可能一直等下去。这种现象常叫微任务饥饿。
+
+进度条的值倒是实实在在改了 12 次。浏览器要等这次检查结束，才有机会根据 DOM 的当前状态更新画面。它不会把这 12 次赋值存成 12 幅画面，等主线程空下来再挨个播放。
+
+[购物车里的「结算中」](/posts/frontend/rendering/#heading-26)也是这么消失的。那次只要赶在绘制之前再改一次字。这次进度条中间有 11 个数字，一个也没留下来。
+
+<details>
+<summary>十个 10 毫秒的微任务，还会形成长任务吗？</summary>
+
+会。如果它们在同一次检查里连续执行，光这部分就用了约 100 毫秒。[Long Tasks API](https://www.w3.org/TR/longtasks-1/) 计算一项任务的耗时时，会把紧随其后的微任务检查点也算进去。每个函数都短于 50 毫秒，合起来仍然可能超过长任务的门槛。
+
+用 Chrome 的 Performance 面板录一次「微任务完成」，再录一次「定时器完成」。在主线程上展开点击之后的计算，找连续的一段时间里有没有别的任务穿插进来。实验里的总耗时还包括中间的等待，不能直接拿来当作一项长任务的长度。
+
+</details>
+
+## 04　这两个 Promise 都还没完成
+
+刚才浏览器能一路算下去，好像是因为 `Promise.resolve()` 早就有了结果。那就让它等一等。
+
+下面两个函数返回时，Promise 都还在等待。把循环里的那句 `await Promise.resolve()` 换成 `await pause()`，分别用这两种写法。
+
+```js
+// 第一种，交给微任务
+function pause() {
+  return new Promise(resolve => queueMicrotask(resolve))
+}
+```
+
+```js
+// 第二种，交给定时器
+function pause() {
+  return new Promise(resolve => setTimeout(resolve, 0))
+}
+```
+
+第一种比原先多等了一步。第一批算完，`pause()` 先排一个微任务，等它调用 `resolve()`，恢复函数的微任务才排到队尾。看起来中间隔了一步，可这两步都能在同一次微任务检查中跑完。读进度的定时器还是得等。
+
+第二种，第一批算完时，谁能调用 `resolve()`？只有新登记的定时器。浏览器得先结束这次微任务检查，才有可能去执行它。
+
+现在有两个定时器。一个负责读进度，另一个负责完成 Promise。它们都在同一个页面，延迟都写了 0。[先登记的那个](https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#run-steps-after-a-timeout)先运行，读到了 **1**。
+
+等第二个定时器调用 `resolve()`，恢复函数的代码仍然通过微任务执行。改变的是，**要等到后面的一项任务，才有人能把这个微任务排进来。**
+
+下面只推演三批。分别选「微任务完成」和「定时器完成」，每次选好后点一下「下一步」，停在第一次 `await`。找一找「完成 Promise」这一步去了哪里。
+
+<Replay />
+
+回到[开头的实验](#heading-1)，也可以把这两组实际跑一遍。下面是我用 12 批、每批约 8 毫秒的计算，在本机无头 Chrome 157 和 WebKit 27.2 的空白页里各跑三次的记录。计时从开始到写完第 12 批为止。
+
+| 两批之间等什么 | 定时器读到 | 计算中的帧回调 | 总耗时 |
+| --- | --- | --- | --- |
+| 已经成功的 Promise | 12 | 0 次 | 约 96 ms |
+| 微任务完成的 Promise | 12 | 0 次 | 约 96 ms |
+| 定时器完成的 Promise | 1 | 8～10 次 | 约 147～173 ms |
+
+第三组最后算完，倒是最早让另一个任务读到了进度。零延迟定时器仍然要等浏览器调度，连续嵌套还会受到最小延迟限制。多花的时间里，有些可以用来响应输入、更新画面，也可能只是等待。
+
+再看这一组的帧回调读数。有时连续两次读到 1，有时从 3 直接跳到 5。前一种情况，两次回调之间没写入新进度。后一种情况，写入 4 和 5 的两批计算之间，没有帧回调来读这个 4。**让出了主线程，也没有保证每一批都能单独画出来。**
+
+假如每张照片都这么等一次，相册越大，等待的次数也越多。
+
+## 05　每次算多久，再让出主线程？
+
+照片大小接近时，可以每处理一批就让一次。换一批大图，同样十张，连续计算的时间可能长得多。我更想限制的是**从上次恢复执行到现在，已经连续算了多久**。
+
+下面每算完一张就看一次表。先拿 8 毫秒试试。
+
+```js
+function yieldToBrowser() {
+  if (globalThis.scheduler?.yield) {
+    return globalThis.scheduler.yield()
+  }
+  return new Promise(resolve => setTimeout(resolve, 0))
+}
+
+async function processPhotos(photos, bar) {
+  let start = performance.now()
+  for (let i = 0; i < photos.length; i++) {
+    calculateBrightness(photos[i])
+    if (performance.now() - start >= 8 && i + 1 < photos.length) {
+      bar.value = i + 1
+      await yieldToBrowser()
+      start = performance.now()
+    }
+  }
+  bar.value = photos.length
+}
+```
+
+注意第二次给 `start` 赋值的位置。恢复执行后才重新计时，上一次让出去以后等了多久，都不占下一段计算的预算。
+
+[`scheduler.yield()`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) 会安排在后续任务中完成等待，让浏览器有机会先做别的事。它对后续工作的调度有优先级，不能指望一个已经登记的普通定时器一定先于它运行。上面的代码在没有这个 API 时用定时器。下面的实验把两者分开，方便单独比较。
+
+固定 96 份模拟计算，每份约 1 毫秒。把预算从 8 毫秒调到 32 毫秒，看最长的一段和全部做完的时间各往哪边走。
+
+<SliceLab />
+
+这种做法叫**时间分片**。把预算调小，通常能缩短一次连续占用主线程的时间。代价是要更频繁地停下来，再安排后面的工作。尤其用定时器时，可能进度更早动了，全部算完却更晚。
+
+8 毫秒有什么特别？假设屏幕每秒刷新 60 次，两次刷新之间约有 16.7 毫秒。计算可能在这个间隔快结束时才开始，后面还要给样式、布局和绘制留时间。换到 120 Hz，整个间隔就只有约 8.3 毫秒。所以 8 毫秒只是拿来做对照的起点。即使没有一段达到 50 毫秒，动画照样可能跳过几帧。
+
+还有一种情况，调小预算几乎没用。假如第一张照片就算了 80 毫秒，下一次 `performance.now()` 是什么时候执行的？
+
+**算完第一张，才轮得到你看表。** 预算再小，也没法从外面打断正在运行的 `calculateBrightness`。能改算法的话，可以每处理一部分像素就检查一次时间。还可以把这段计算挪到另一条线程上。
+
+## 06　换一条线程，算同一张图
+
+把本站的阿橘图标画到一张 512 × 512 的浅绿画布上，给每个像素的红、绿、蓝三个通道加权，算一个近似灰度值。每 16 个灰度值归一档，从暗到亮一共 16 档。
+
+```js
+for (let i = 0; i < pixels.length; i += 4) {
+  const gray = (77 * pixels[i] + 150 * pixels[i + 1]
+    + 29 * pixels[i + 2]) >> 8
+  bins[gray >> 4]++
+}
+```
+
+两种写法都用这段循环。为了让计算时间容易观察，同一张图连续扫描 48 次，最后把各档的计数除以 48。先核对两边的结果，再看主线程在这段时间里有没有执行帧回调。
+
+<PixelLab />
+
+两次都先在主线程读出画布像素，再开始计时。直接计算时，主线程得把整个循环跑完。交给 [Web Worker](https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Workers_API/Using_web_workers) 时，主线程把像素数组发过去，等另一条线程算完，发回 16 个数字。更新页面的工作仍由主线程做。
+
+这次用 `postMessage(pixels)` 复制了一份数据。四个通道各占一个字节，发过去的数组正好有 1 MiB。加上新建 Worker、加载脚本和传回结果的时间，交给 Worker 完全可能更晚拿到答案。只算一次小图，开销可能主要就花在这里。
+
+如果在等答案的时候还能继续翻相册，这笔开销可能值得。反过来，假如卡顿出在一次把上千个缩略图插进页面，Worker 算得再快，主线程还是得处理这些 DOM 和布局。
+
+## 07　照片全都在缓存里，反而卡了
+
+回到最初的相册。这次把 `await` 用在真正需要等待的地方，等一张照片回来，再算一张。
+
+```js
+async function getPhoto(id) {
+  if (cache.has(id)) return cache.get(id)
+  const photo = await fetchPhoto(id)
+  cache.set(id, photo)
+  return photo
+}
+
+for (const id of ids) {
+  const photo = await getPhoto(id)
+  calculateBrightness(photo)
+}
+```
+
+第一次打开相册，照片要从服务器取。假如每次网络请求都要等一会儿，主线程在这段时间里可以处理划屏。只要每张照片算得够快，翻起来可能很顺。
+
+第二次打开，所有照片都在一个 JavaScript `Map` 里。这次连 `fetchPhoto` 都没调用，[浏览器的 HTTP 缓存](/posts/frontend/cache/)也没有参与。
+
+命中以后，`getPhoto` 直接返回照片对象。它是一个 `async` 函数，交回来的 Promise 已经成功。于是每算完一张，下一张又能在微任务里接上。**省下了等照片的时间，也把原先分散在多次等待之间的计算挤到了一起。**
+
+我在本机用 12 个不同的地址取同一个阿橘图标，逐个用 `fetch` 读完响应体，每次再做约 8 毫秒的模拟计算。第一遍禁用 HTTP 缓存，第二遍直接取 `Map` 里的数据。在无头 Chrome 和 WebKit 里各跑了一次，两边的帧回调都从 **7 次降到了 0 次**。把开头那个定时器放到循环之前，第一遍它读到 0，第二遍读到 12。
+
+我会保留缓存，把取图和计算分开计时。假如等了 100 毫秒才拿到一张照片，算它只用了 1 毫秒，照搬前面那个计时器就会把这 101 毫秒全算进去。
+
+```js
+let spent = 0
+for (const [i, id] of ids.entries()) {
+  const photo = await getPhoto(id)
+  const start = performance.now()
+  calculateBrightness(photo)
+  spent += performance.now() - start
+  if (spent >= 8 && i + 1 < ids.length) {
+    await yieldToBrowser()
+    spent = 0
+  }
+}
+```
+
+这里累计的是几张照片的计算时间。中间真等过网络，也可能比必要的多让一次。好处是，哪怕 12 张全部命中缓存，也不会一路算到底。
+
+下次看到一段循环里有 `await`，可以先把等待的结果全换成现成的值。如果这时页面就卡了，原来让人能顺畅操作的那段空闲，可能一直是网络在替你留着。
+
+<details>
+<summary>换成 Vue 的 nextTick 或 requestAnimationFrame 呢？</summary>
+
+[购物车的连加实验](/posts/frontend/click-to-screen/#heading-3)里，每次都 `await nextTick()`，Vue 能把 2、3、4 依次写进 DOM。这些更新可以赶在同一次绘制前完成。需要读取更新后的 DOM 时可以等它，不能用它判断用户已经看见了 3。
+
+`await new Promise(requestAnimationFrame)` 会等到浏览器执行帧回调。回调调用 `resolve`，恢复函数的微任务仍然可能在这次绘制之前执行。紧跟着一段很长的同步计算，恰好可能把这一帧也拖晚了。
+
+</details>
+
+</Reading>

@@ -1,3 +1,10 @@
+import { publicEdition } from '../edition'
+import { sessionData } from '../edition'
+import { questionPath } from '../retrievalPaths'
+import { TaskPractice } from '../PracticeScope'
+import { practiceLink } from '../rag'
+import { blindPathFor, learningLinks } from '../../../shared/ai/learningLinks'
+import { TaskReading } from '../ReadingLink'
 import {exercises} from './foundationTasks'
 import {rankTask} from './rankTask'
 import { RagWorkspace, type RagResult } from './RagWorkspace'
@@ -5,9 +12,11 @@ import { replayFile, task } from './ragTask'
 import { StudioSteps } from './StudioSteps'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, CodeXml, FolderPlus, Play, RotateCcw, Upload } from 'lucide-react'
-import { href, projectFor } from '../course'
+import { href, projectFor, studioIds } from '../course'
 import { Download } from '../Build'
-import { personal, read, remember } from '../practice/api'
+import { personal } from '../practice/api'
+import { History } from '../RecordStatus'
+import { readRecord, writeRecord, hasSaved, usePersonalRecords } from '../records'
 import { StreamWorkspace } from './StreamWorkspace'
 import { streamKey, type StreamDraft } from './streamTrial'
 import { lesson, lessons, preview, isOriginalStreamStarter } from './material'
@@ -45,6 +54,8 @@ function initial(id: string): Draft {
 const storageKey = (id: string) => (id === 'stream' ? streamKey : 'jay.studio.v1.' + id)
 
 export function Studio() {
+  const remote = usePersonalRecords()
+  const [invalid, rejectTask] = useState(false)
   const [id, select] = useState('start')
   const [draft, write] = useState<Draft>(() => initial('start'))
   const [stored, store] = useState(true)
@@ -77,14 +88,14 @@ export function Studio() {
     setCarry(true)
     allow(false)
     try {
-      setGuide(sessionStorage.getItem(guideKey)?.slice(0, 4000) ?? '')
+      setGuide(sessionData.getItem(guideKey)?.slice(0, 4000) ?? '')
     } catch {
       setGuide('')
     }
     const seed = initial(next)
-    const saved = read(storageKey(next), seed)
+    const saved = { ...seed, ...readRecord(storageKey(next), seed) }
     // Only upgrade the previous untouched starter. Never replace a modified draft.
-    if (next === 'stream' && isOriginalStreamStarter(saved.source)) saved.source = seed.source
+    if (next === 'stream' && !hasSaved(storageKey(next)) && !saved.proof && isOriginalStreamStarter(saved.source)) saved.source = seed.source
     write(saved)
     showReference(false)
     render(undefined)
@@ -93,7 +104,11 @@ export function Studio() {
   }
   useEffect(() => {
     const param = new URLSearchParams(location.search).get('lesson')
-    switchTo(param === 'own' || exercises.some(t=>t.slug===param) || param === rankTask.slug || param === task.slug || lessons.some((u) => u.id === param) ? param! : 'start')
+    if (param !== null && param !== 'own' && !studioIds.has(param)) {
+      rejectTask(true)
+      return
+    }
+    switchTo(param ?? 'start')
     setReady(true)
     function message(e: MessageEvent) {
       if (!frame.current || e.source !== frame.current.contentWindow) return
@@ -123,7 +138,8 @@ export function Studio() {
       }
     }
     write(next)
-    store(remember(storageKey(id), next))
+    const event = patch.proof || patch.ragResult ? 'automatic' : 'verified' in patch ? 'manual' : undefined
+    store(writeRecord(storageKey(id), next, event))
   }
   function loadCode(source: string) {
     if (draft.source.trim() && draft.source !== built.start && !confirm('替换编辑器里的代码？可以先下载当前版本。'))
@@ -131,6 +147,7 @@ export function Studio() {
     update({ source })
     code.current?.focus()
   }
+  if (invalid) return <p role="alert">没有找到指定实作。<a href="/projects/">重新选择实作</a></p>
   const sourceLesson = lessons.find((u) => u.id === id)
   return (
     <div className="studio">
@@ -164,7 +181,7 @@ export function Studio() {
               </option>
             ))}
           </select>
-          {ready && !own && personal() && (
+          {ready && !own && !publicEdition && personal() && (
             <a className="inline-link" href="#codex">
               <FolderPlus size={16} />
               交给 Codex
@@ -178,6 +195,13 @@ export function Studio() {
           )}
         </div>
       </header>
+      {ready && !own && <nav className="lesson-actions" aria-label="实作延伸">
+        <a className="inline-link" href={'/practice/?subject=&task=' + id}>本实作的闭卷练习与复习</a>
+        <TaskReading task={id} />
+      </nav>}
+      {ready && !own && <TaskPractice task={id} primary={exercise?.practice ?? (ranking ? questionPath(true)
+        : id === task.slug ? practiceLink : id === 'stream' ? blindPathFor(learningLinks.stream.question) : undefined)} />}
+      {ready && !own && <History key={id} recordKey={storageKey(id)} />}
       {!own && !diagnose && <StudioSteps code preview />}
       {own ? (
         <Plans busy={busy} wait={wait} store={store} stored={stored} />
@@ -278,7 +302,7 @@ export function Studio() {
               <h2>
                 <CodeXml size={19} /> {reference ? '本节成品 · 只读' : '我的代码'}
               </h2>
-              <small>{!stored ? '未能保存草稿' : '草稿留在此浏览器'}</small>
+              <small>{!stored ? '未能保存草稿，请先复制并核对其他窗口' : remote ? '个人草稿 · 查看顶部保存状态' : '草稿留在此浏览器'}</small>
             </div>
             {reference && (
               <button

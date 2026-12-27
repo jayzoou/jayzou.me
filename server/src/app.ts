@@ -139,6 +139,7 @@ function initBudget(config: Config) {
 
 export function createApp(context: AIContext, config: Config, service?: AIService | ((turn: Turn) => AIService),
   projectFeed = createProjectFeed(), localDesk: {
+    releaseId?: string
     music?: () => Promise<Track | undefined>
     writing?: () => boolean
     testing?: () => Promise<boolean>
@@ -319,7 +320,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     await next()
   })
   app.use('/api/*', bodyLimit({ maxSize: config.AI_MAX_BODY_BYTES, onError: c => c.json({ error: { code: 'BODY_TOO_LARGE', message: '请求内容过大。', requestId: c.get('requestId') } }, 413) }))
-  app.get('/health', c => c.json({ status: 'ok', provider: config.AI_ENABLED && budget ? 'bailian' : 'local', contractVersion, knowledgeVersion: context.knowledge.version, articleCount: context.knowledge.articleCount }))
+  app.get('/health', c => c.json({ status: 'ok', provider: config.AI_ENABLED && budget ? 'bailian' : 'local', contractVersion, knowledgeVersion: context.knowledge.version, articleCount: context.knowledge.articleCount, releaseId: localDesk.releaseId }))
   app.get('/api/articles', async c => {
     const query = z.string().max(200).parse(c.req.query('q') || '')
     const knowledge = await context.knowledge.snapshot()

@@ -18,15 +18,29 @@
 
 只在两站实际复用时提取组件。博客保留 [LabControls](../src/component/panorama/LabControls.tsx) 的原导出路径。[博客的 RAG 实验](../src/component/posts/ai/rag/Experiment.tsx) 负责文章节点和步骤映射，学习站直接使用共享实验。两站独立管理页面样式和交互进度。[ESLint 规则](../scripts/import-boundaries.mjs)检查导入、转导出和字面量动态导入，阻止应用互相引用和共享实验依赖站点实现。
 
+### 文章与练习互链
+
+[公开路径清单](../shared/ai/learningLinks.ts)记录文章、课节和可选实作、标准题之间的对应关系。文章的发布状态与标题仍在博客目录维护。学习站负责验证课节、实作和题目是否确实匹配。文章可以引导到多节课，实作也可被多个课节复用。保留文章自己的引导文字与旧锚点，避免拿第一个任务或第一道题代替具体目标。
+
+博客[学习入口](../src/component/LearningLinks.tsx)只接收公开键，客户端按 [learnOrigin](../src/lib/learnOrigin.ts) 解析域名。导航与文章共用同一个域名配置。入口从知识库抽取中排除。学习站[文章回链](../learn/src/ReadingLink.tsx)仅以有效课节或实作查公开路径。跨站链接禁止发送来源页地址，不拼接当前查询、片段、个人题号或用户输入。两站不相互请求学习接口、不共享本地存储。
+
+[考查说明](../shared/ai/learningScopes.ts)按公开题标识区分主实作、辅助实作和专项验证。同一实作在不同题下可以承担不同作用。博客的附加课节分别呈现自己的实作和闭卷入口。学习站从既有关系解析目标，构建时校验专项锚点。说明不参与题库版本、用户改绑、评分或复习计算。
+
+联调时使用默认未设置 VITE_LEARN_ORIGIN 的本地构建。在根目录运行 `npm run check:all` 后运行 `node scripts/check-learning-links.mjs`。已有 Chrome 时加 `PLAYWRIGHT_CHANNEL=chrome`。联调脚本在隔离浏览器中将两站请求交给各自构建目录，不访问个人服务。桌面和手机遍历公开清单，分别走通课节返回、经实作返回和闭卷对照后返回，核对题目范围、来源页保护与存储隔离。单站检查仍可独立运行。
+
 ### 各自检查与构建
 
 | 变更 | 本地检查 | 推送到 main 或提交 PR |
 | --- | --- | --- |
-| 仅 `learn/**` 或学习站工作流 | `npm run check:learn` | [学习站检查](../.github/workflows/learn.yml) |
+| 仅 `learn/**` 或学习站工作流 | `npm run check:learn` 和 `npm run check:public --workspace=learn` | [学习站检查](../.github/workflows/learn.yml) |
 | 仅博客、API、文章或博客专用工具 | `npm run check` | [博客检查](../.github/workflows/check.yml) |
 | 共用的三个目录、依赖锁、运行环境、公共检查配置或同时改两站 | `npm run check:all` | 两套检查各自运行 |
 
-两套工作流也能分别手动触发。学习站 CI 只检出学习站、所需的共享目录、脚本和根文件。它生成 `build/learn/` 和预渲染中间文件 `build/learn-render/`，失败诊断在 `build/learn-tests/`，不发布站点。博客独立生成 `dist/` 和 `build/api/`，API 的锁文件由根锁裁剪，排除本地工作区。
+两套工作流分别运行轻量的 [scope 判断](../scripts/release/changes.mjs)，按实际文件差异决定是否检查、打包。跨目录移动同时计入两边。仅测试和工具变化只做检查，文档维护跳过构建。共同依赖和锁文件变化保守地处理为两站都受影响。PR 永不发布。main 上也可以分别手动触发。
+
+学习站检查只检出学习站、所需的共享目录、脚本和根文件。发布包仅取经过清单、敏感信息和访客隔离检查的 `build/learn-public/`，另附 CI 生成的 `release.json`。兼容本机工作台的 `build/learn/` 不作为发布源。博客独立生成 `dist/` 和 `build/api/`，API 的锁文件由根锁裁剪，排除本地工作区。两站的 [release.json](../scripts/release/manifest.mjs) 分别记录自己的构建身份。
+
+两站复用[发布任务](../.github/workflows/deploy.yml)，各用独立环境、开关、队列、域名与回滚目标。博客分批切换静态站和 ECS，检查发布编号与知识版本，学习站不等待 ECS。切换步骤和故障恢复见[自动发布](ecs-deploy.md)。
 
 ## 内容只有一份目录
 
@@ -52,7 +66,7 @@
 
 ## MDX、路由与静态生成
 
-1. `npm run build:site` 运行 [build-site.mjs](../scripts/build-site.mjs)，向 Vite 8 的 `build()` 注册 `sidepages/react`。SidePages 1.1.0 直接扫描 `pages/`，用 `indexNames: ['Index']` 保留大写 `Index.mdx` 的目录首页语义。`mdx: 'external'` 复用 [Vite 配置](../vite.config.ts) 中的 MDX 编译链，保留组件提供器、表格、公式、Shiki 和文章记录，无需生成临时 TSX。
+1. `npm run build:site` 运行 [build-site.mjs](../scripts/build-site.mjs)，向 Vite 8 的 `build()` 注册 `sidepages/react`。SidePages 1.2.1 直接扫描 `pages/`，用 `indexNames: ['Index']` 保留大写 `Index.mdx` 的目录首页语义。`mdx: 'external'` 复用 [Vite 配置](../vite.config.ts) 中的 MDX 编译链，保留组件提供器、表格、公式、Shiki 和文章记录，无需生成临时 TSX。
 2. `mode: 'static'` 和 `hydrate: true` 为每页生成静态 HTML、样式链接和接管脚本。`document` 设置语言、图标和安全区视口。`resolvePage` 从目录读取标题、摘要、规范网址和 noindex。默认使用 [站点入口](../src/site.ts)，已发布文章改用含 `ArticleLayout` 的[阅读入口](../src/reader.ts)。两者共用 [createSite](../src/main.tsx)，服务端只创建当前页的内存路由，浏览器接管后使用浏览器路由。详见[迁移实测](./sidepages-migration.md)。
 3. 浏览器通过 `import.meta.glob` 声明其他 MDX 的按需导入。React Router 的 `lazy` 在切换文章时并行加载正文和阅读布局，后者提供目录、阅读工具、MDX 组件和前后篇。共享布局保留导航、阅读索引缓存与探索状态。不要在入口顶层等待动态导入，页面可能反向引用共享模块。
 4. `dist/sidepages.json` 记录静态 URL 与 HTML 文件的映射。`onPagesResolved` 校验每页有接管入口和唯一的正文模块，把 MDX 源文件、URL 和客户端文件名写入 `dist/.vite/pages.json`。只有站点入口和阅读布局仍从 Vite 的 `moduleIds` 补录，供预加载、预算检查和浏览器测试使用。
@@ -621,7 +635,7 @@ MDX 编译通过 `providerImportSource` 使用 `MDXProvider`。其 `pre` 映射�
 
 ## 性能约束与验证
 
-[Vite 配置](../vite.config.ts)只在客户端生产构建中启用 AssetTally 0.2.0，跳过 SidePages 的嵌套 SSR 构建。`report: 'detailed'` 保留默认优化。插件保持客户端模块图和 React 接管的正文不变，在 SidePages 生成 HTML 后按页判断能否提前加载水合模块、内联独占的小样式。共享样式保留外链，便于跨页复用。可在 `.assettally/build.json` 的 `staticPages.pages[].decisions` 查看每项操作及跳过原因。
+[Vite 配置](../vite.config.ts)只在客户端生产构建中启用 AssetTally 0.2.3，跳过 SidePages 的嵌套 SSR 构建。`report: 'detailed'` 保留默认优化。插件保持客户端模块图和 React 接管的正文不变，在 SidePages 生成 HTML 后按页判断能否提前加载水合模块、内联独占的小样式。共享样式保留外链，便于跨页复用。可在 `.assettally/build.json` 的 `staticPages.pages[].decisions` 查看每项操作及跳过原因。
 
 随后 [enrich-html.mjs](../scripts/enrich-html.mjs) 补充直接依赖的预加载链接并记录文章最终 HTML 大小。`npm run verify:assets` 在最终 `dist/` 的临时副本上测量。AssetTally 的静态服务器不运行后端，[验证脚本](../scripts/verify-assets.mjs) 仅在副本中为 `/api/activity` 提供空列表、为 `/api/desk-weather` 提供 `null`，保持离线测量可复现。该测量不包含线上活动流，不能替代 API 联调。比较插件收益时，保持站点的预加载脚本和依赖拆分不变。浏览器报告留在本地。见[历史实测与复测命令](./assettally.md)。
 

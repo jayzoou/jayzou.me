@@ -1,0 +1,14 @@
+.retrieval-study select{font:inherit;font-size:1rem;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-left:12px;padding:8px 14px;max-width:90%}
+.retrieval-study blockquote{margin:14px 0;padding:0 0 0 14px;border-left:3px solid var(--mint);white-space:pre-line}
+.e-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:12px 0}
+.e-grid div{display:grid;padding:8px;border-top:1px solid var(--line)}
+.retrieval-study small{color:var(--muted)}
+.e-grid b{font-variant-numeric:tabular-nums;font-size:1.14em}
+.e-pair{display:flex;gap:6px 20px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.retrieval-study details{margin:14px 0}
+.kb-check{border:1px solid var(--line);border-radius:16px;margin:24px 0;padding:clamp(14px,3vw,24px);overflow-wrap:anywhere}
+.kb-check h2{margin-top:6px}
+.kb-check [aria-live]{margin:16px 0;border-left:3px solid var(--mint);padding-left:14px}
+.kb-check [aria-live] p{margin:6px 0}
+.kb-check ul{padding-left:1.2em}
+.kb-check,.retrieval-study #migration,.retrieval-study #graph{scroll-margin-top:90px}

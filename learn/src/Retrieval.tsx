@@ -1,6 +1,7 @@
+import { ReadingLink } from './ReadingLink'
+import {evidenceUnits} from './evidencePaths'
 import { useEffect, useState } from 'react'
 import { ArrowRight, RotateCcw } from 'lucide-react'
-import { blog } from './course'
 import { diagnosis, projectLink } from './rag'
 import { filterPath, rankingPath, questionPath, labPath } from './retrievalPaths'
 import data from './retrieval.json'
@@ -55,12 +56,10 @@ export function Retrieval({ranking}:{ranking:boolean}){
   const [k,size]=useState(3)
   const [cut,limit]=useState(55)
   const [active,toggle]=useState(false)
-  const [origin,host]=useState(blog)
   useEffect(()=>{
     const p=new URLSearchParams(location.search)
     select(byId(p.get('q')||''))
     if(sizes.includes(Number(p.get('k'))))size(Number(p.get('k')))
-    if(['localhost','127.0.0.1'].includes(location.hostname))host('http://127.0.0.1:5173')
   },[])
   function change(id:string,n=k){
     select(byId(id)); size(n)
@@ -77,14 +76,14 @@ export function Retrieval({ranking}:{ranking:boolean}){
   const to=(path:string)=>path+'?q='+row.id+'&k='+k
   const highlight=target[0]??ordered[0]
   return <article className="rt">
-    <nav aria-label="进阶检索"><strong>进阶检索</strong>{title.map((t,i)=><a key={t} aria-current={+ranking===i?'page':undefined} href={to(i?rankingPath:filterPath)}>0{i+1} {t}</a>)}</nav>
+    <nav aria-label="进阶检索"><strong>进阶检索</strong>{title.map((t,i)=><a key={t} aria-current={+ranking===i?'page':undefined} href={to(i?rankingPath:filterPath)}>0{i+1} {t}</a>)}{evidenceUnits.slice(1).map((u,i)=><a key={u.path} href={u.path}>0{i+3} {['改写','评估','补查'][i]}</a>)}</nav>
     <header>
       <div className="kicker">{ranking?'DAY 36 — 37':'DAY 33 — 35'}  / 星云商城前端工程规范 v2.4</div>
       <h1>{title[+ranking]}</h1>
       <p>{ranking?'一段讲错误采样率的文字，两路都排第三。合并后升到第一，重排后又掉到第四。只给模型三段，你会用哪一步的结果？':'同事想把相似度低于 0.55 的段落都删掉。先看 Q05 会丢掉什么，再切到 Q10，看留下的段落能不能回答问题。'}</p>
     </header>
     <Predict ranking={ranking}/>
-    <section className="rt-panel" aria-label="检索回放">
+    <section id={ranking ? undefined : "threshold-check"} className="rt-panel" aria-label="检索回放">
       <div className="rt-tools">
         <label>样本<select value={row.id} onChange={e=>change(e.target.value)}>{cases.map(x=><option value={x.id} key={x.id}>{x.id}</option>)}</select></label>
         <div>取前 {sizes.map(n=><button key={n} aria-pressed={n===k} onClick={()=>change(row.id,n)}>{n}</button>)} 段</div>
@@ -135,6 +134,8 @@ export function Retrieval({ranking}:{ranking:boolean}){
       <p>再比较 Q09 和 Q10。前者离题，后者问的是文档没有测量的收益。阈值能挡住前者，却留住了后者。需要让回答逐项指回原文，没依据的数字应当留空。</p>
       <details><summary>换个条件，检查自己能否预测</summary><p>选 Q08，拖到 0.74。普通页规则保留，活动页例外消失。此时能答普通页的限制，不能再承诺大促页一定可以整页客户端渲染。把阈值降到 0.73 验证。</p></details>
       </section><Oral/></>}
-    <footer><a className="primary" href={ranking?labPath:to(rankingPath)}>{ranking?'动手写融合与回退':'下一节 · 同一批候选，换个顺序'} <ArrowRight size={17}/></a><a className="quiet" href={questionPath(ranking)}>闭卷练一题</a><a className="inline-link" href={ranking?to(filterPath):projectLink}>{ranking?'回看阈值实验':'动手定位 Q08'}</a><a className="inline-link" href={origin+'/posts/ai/rag-knowledge-base/#heading-4'}>博客里的检索实验 ↗</a></footer>
+    {ranking ? <p><a href={evidenceUnits[1].path}>下一节 · {evidenceUnits[1].title} →</a></p>
+      : <p>先查阈值有没有删掉必要段落。若候选齐全而请求里缺了一段，去定位 Q08。<a href="#threshold-check">专项验证 · 改变分数阈值</a>。<a href={labPath}>辅助实作 · 按名次融合与回退</a>接收的是名次，无法检查按分数筛选时发生的遗漏。</p>}
+    <footer><a className="primary" href={ranking?labPath:to(rankingPath)}>{ranking?'主实作 · 动手写融合与回退':'下一节 · 同一批候选，换个顺序'} <ArrowRight size={17}/></a><a className="quiet" href={questionPath(ranking)}>闭卷练一题 · {ranking?"同池重排":"阈值误筛"}</a><a className="inline-link" href={ranking?to(filterPath):projectLink}>{ranking?'回看阈值实验':'动手定位 Q08'}</a><ReadingLink className="inline-link" route={ranking ? 'ranking' : 'filter'}>博客里的检索实验 ↗</ReadingLink></footer>
   </article>
 }

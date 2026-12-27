@@ -1,0 +1,287 @@
+import { Experiment, Reading } from '../../../src/component/posts/js-core/Reading'
+import { InputLab } from '../../../src/component/posts/frontend/deferred/Labs'
+import { WindowLab } from '../../../src/component/posts/frontend/deferred/WindowLab'
+
+# React 怎样让输入框先响应，再慢慢更新列表？
+
+<Reading>
+
+[上一篇的筛选菜单](/posts/frontend/button-response/)终于展开了。假设里面有一万条笔记，我给菜单加了个搜索框。
+
+输入 `r`，能找到 React、Redux、Rust。再敲一个 `e`，Rust 就该消失了。
+
+我希望敲完 `e` 就能看见它。Rust 倒是可以在列表里多留一会儿。
+
+## 01　敲一次键，React 提交了几次？
+
+先把第一次搜索和第二次搜索分开看。等 `r` 的结果出来，再输入 `e`。这时有两个地方需要更新。搜索框旁边那行「回显」要从 `r` 变成 `re`，底下的列表要从 6,000 条缩到 4,000 条。
+
+<Experiment>
+
+先用「一起更新」。在搜索框里输入 `r`，等列表出现再补上 `e`。然后选「useDeferredValue」，照样试一次。也可以依次点「填入 r」「填入 re」，它们调用同一个更新函数。看记录里有没有一行，回显和列表用的是两个不同的词。
+
+</Experiment>
+
+<InputLab experiment="priority" />
+
+这是我用 Playwright 在本机无头 Chrome 157 里逐键输入的一轮记录。用的是本站的生产构建，React 19.1.2。只摘出补上 `e` 之后的几行。
+
+| 更新方式 | 从输入处理开始算 | 回显 | 列表 |
+| --- | ---: | --- | --- |
+| 一起更新 | 81.1 ms | re | re |
+| useDeferredValue，第一次提交 | 0.4 ms | re | r |
+| useDeferredValue，第二次提交 | 93.7 ms | re | re |
+
+实验用十个主题加编号生成了一万条标题，每次按前缀搜索都扫一遍。为了让差别容易看见，我只取前 80 条显示，给每一行的组件加了约 1 毫秒的同步计算，模拟生成复杂预览的开销。光是这 80 行，就够输入框等一阵子了。
+
+可第二版多提交了一次，列表还晚了十几毫秒。**回显不用再等列表了。**
+
+这里为什么要特意在输入框外面再写一遍 `re`？因为进入 `onChange` 时，从原生输入框里已经能读到 `re`。我想知道的是，React 什么时候把新值写到了页面的其他地方。
+
+所以我从处理函数开始计时，在 [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) 里记下这一版的回显和列表。此时 React 已经改好了这部分 DOM，浏览器还要找机会把它画出来。按键在处理函数开始前等了多久、这一帧什么时候出现在屏幕上，都没算进去。[上一篇拆开的三段交互延迟](/posts/frontend/button-response/#heading-2)，在这里仍然要分开看。
+
+## 02　哪一行代码让回显等上了列表？
+
+在[给聊天框写草稿](/posts/frontend/react-for-vue/#heading-3)时，输入框和发送按钮共用一份 state。把发送按钮换成长列表，写法也很自然。
+
+```jsx
+function Search() {
+  const [text, setText] = useState('')
+
+  return (
+    <>
+      <input value={text} onChange={e => setText(e.target.value)} />
+      <span>回显 {text}</span>
+      <Results query={text} />
+    </>
+  )
+}
+```
+
+敲 `e` 时，处理函数里那份 `text` 还是上次渲染留下的 `'r'`。`setText('re')` 把新值放进更新队列，供下一次渲染使用。
+
+在[一次加三罐](/posts/frontend/react-for-vue/#heading-1)里，React 把同一次点击里的几次更新合起来处理，这叫批处理。这里只有一次 `setText`，可 `Search` 下面还有 80 个行组件要算。
+
+先看 React 的 [render 和 commit](https://react.dev/learn/render-and-commit) 两个阶段。
+
+**渲染（render）时，React 算出下一版界面。** 它从队列里取到这次更新，用 `'re'` 再调用 `Search`。回显该写什么，已经知道了。接下来还要调用 `Results`，筛选、创建行元素，再逐个调用行组件，和上次的结果比较。
+
+**提交（commit）时，React 把这一版里需要改的地方写入 DOM。** 哪怕回显只改一个字母，它也得等这次渲染准备好。把 `span` 写在 `Results` 前面，不能让它先提交。
+
+这就解释了第一行记录。回显拿到 `re` 很容易，耗时的是**跟它一起提交的那 80 行**。
+
+我只改两处。给列表单独取一个搜索词，再让它在搜索词没变时能沿用上次的结果。
+
+```jsx
+const Results = memo(function Results({ query }) {
+  const ids = matches(query)
+  return ids.slice(0, 80).map(id => <Row key={id} id={id} />)
+})
+
+function Search() {
+  const [text, setText] = useState('')
+  const query = useDeferredValue(text)
+
+  return (
+    <>
+      <input value={text} onChange={e => setText(e.target.value)} />
+      <span>回显 {text}</span>
+      {text !== query && <small>更新中，仍在显示 {query} 的结果</small>}
+      <Results query={query} />
+    </>
+  )
+}
+```
+
+受控输入框的这次更新优先级高，React 先用 `text = 're'` 渲染。对于 [`useDeferredValue(text)`](https://react.dev/reference/react/useDeferredValue)，这次可以先拿到上次提交的 `'r'`。`Results` 收到的 `query` 和上次相同，`memo` 让 React 跳过这份列表。回显和「更新中」就能先提交了。
+
+接下来，React 在后台尝试用 `query = 're'` 渲染。列表这才收到新的搜索词，算完后再提交。两次提交之间，页面上一直有一份完整的旧结果。我把它对应的搜索词也写了出来，免得读者把 Rust 当成 `re` 的匹配项。
+
+## 03　明明命中了缓存，为什么还要等 80 毫秒？
+
+现在拿掉外面的 `memo`，只把筛选结果存起来。
+
+```jsx
+function Results({ query }) {
+  const ids = useMemo(() => matches(query), [query])
+  return ids.slice(0, 80).map(id => <Row key={id} id={id} />)
+}
+```
+
+第一次提交时，列表拿到的还是 `r`。上一次 `matches('r')` 的结果可以直接用。这次能省掉哪几行代码？
+
+<Experiment>
+
+三版都用了 `useDeferredValue` 和上面的 `useMemo`。每次切换后，先填入 `r`，等 6,000 条结果出现，再填入 `re`。找回显是 `re`、列表还是 `r` 的那一行，比较「复用数组」和「跳过列表」的时间。只试第一个字母会漏掉这个差别，空列表里一行都没有。
+
+</Experiment>
+
+<InputLab experiment="reuse" />
+
+我在列表的 `useLayoutEffect` 里，拿这次的 `ids` 和上次提交的数组比较。两次是同一个数组，记「复用数组」。这次提交连列表的这个 Effect 都没跑，记「跳过列表」。
+
+| 回显 re、列表 r 的这次提交 | 列表工作 | 用时 |
+| --- | --- | ---: |
+| 只用 useMemo | 复用数组 | 80.1 ms |
+| 再加 memo，每次传新对象 | 复用数组 | 80.3 ms |
+| 再加 memo，直接传字符串 | 跳过列表 | 0.1 ms |
+
+第一版，[`useMemo`](https://react.dev/reference/react/useMemo) 省了 `matches('r')`。可 `Results` 还在执行，`slice` 和 `map` 还会生成一组新的 React 元素，普通的 `Row` 组件也会跟着父组件再执行一遍。即便算出来的文字一模一样，最后一行 DOM 都不用改，80 毫秒也已经花掉了。等 `query` 真变成 `re`，依赖变了，筛选还得重做。
+
+这里每一行都有稳定的 `key`。它帮 React 在同一组兄弟节点里认出哪一条笔记从原来的位置移到了新位置，配合相同的组件类型保留那一行的状态。认得出这行，跟要不要再调用一次行组件，是两个问题。
+
+第二版更容易漏看。列表已经包上了 [`memo`](https://react.dev/reference/react/memo)，父组件却把搜索条件打包成了一个对象。
+
+```jsx
+<Results filter={{ query }} />
+```
+
+`memo` 默认按每个 prop 用 `Object.is` 比较。上次的 `{ query: 'r' }` 和这次的 `{ query: 'r' }` 是两份对象。列表还是得进去一趟。进去以后，拿出来的 `query` 却是同一个字符串，所以里面的 `useMemo` 依然能命中。
+
+第三版只传 `query` 这个字符串。比较到这里就能跳过整个列表。实际项目里，我会顺手检查有没有把每次都新建的数组、回调，或者跟着输入变化的 `text` 一起传进去。列表自己的 state 变了，或者它读取的 Context 变了，也能让它更新。
+
+到这里，我能解释 `e` 为什么回显得快了。可接下来主线程还得算 `re` 的 80 行。**这时我又敲了一个 `a`，谁来处理它？**
+
+## 04　React 能停在一个函数的中间吗？
+
+[处理照片时](/posts/frontend/await-main-thread/#heading-5)，我把像素分成一批一批，自己决定在哪儿让出主线程。这次代码里没有 `await`。换成 React，谁来决定在哪儿停？
+
+我在输入处理函数里设了一个 20 毫秒的定时器。等它能运行时，读出页面上已提交的回显和列表搜索词。两版都保留 `useDeferredValue` 和能跳过旧列表的 `memo`，只挪动那 80 份计算。
+
+<Experiment>
+
+先选「分给各行」，填入 `r`，等同步后再填入 `re`。换成「集中在父组件」重复一次。看最后一条「定时器」的「列表」列，读到的是还包含 Rust 的 `r`，还是已经去掉 Rust 的 `re`？连着输入时只保留最后一次输入设置的定时器。
+
+</Experiment>
+
+<InputLab experiment="slice" />
+
+| 工作放在哪儿 | 定时器实际运行 | 读到的回显 | 读到的列表 | 新列表提交 |
+| --- | ---: | --- | --- | ---: |
+| 80 个行组件里 | 26.2 ms | re | r | 99.3 ms |
+| 父组件的一个循环里 | 96.8 ms | re | re | 96.8 ms |
+
+第一次，定时器进来了，读到的仍是整份旧列表。第二次，回显也很早就提交了，可定时器等到新列表提交完才有机会读。
+
+差别藏在这两种写法里。先看把工作分给各行的版本。
+
+```jsx
+function Row({ id }) {
+  simulateRow() // 模拟这一行约 1 ms 的计算
+  return <div>{title(id)}</div>
+}
+
+// Results 里
+return rows.map(id => <Row key={id} id={id} />)
+```
+
+这里 `map` 跑完，80 个 `Row` 函数还一个都没调用。`<Row />` 创建的是一份元素描述，React 接下来才会逐个处理它们。
+
+React 用一种叫 **Fiber** 的节点记录这份工作。节点里有组件的类型、状态，能找到子节点、下一个兄弟和父节点。React 因此可以记住接下来该处理谁，不用靠一次从头递归到底的函数调用把整棵树算完。
+
+在本站用的 React 19.1.2 里，[并发渲染的工作循环](https://github.com/facebook/react/blob/v19.1.2/packages/react-reconciler/src/ReactFiberWorkLoop.js)的核心逻辑可以写成下面这样。`workInProgress` 指向接下来要处理的节点。
+
+```js
+function workLoopConcurrentByScheduler() {
+  while (workInProgress !== null && !shouldYield()) {
+    performUnitOfWork(workInProgress)
+  }
+}
+```
+
+处理完一份工作，回到循环，React 才有机会检查要不要让出主线程。如果要让，React 会安排后续工作，结束当前这段 JavaScript。浏览器的[事件循环](/posts/js_core/#heading-8)才有机会处理定时器、新的输入或更新画面。这里的「后台」仍然用的是页面的主线程。
+
+再把同样的计算挪进 `Results`，行组件只负责显示标题。
+
+```jsx
+// Results 里
+rows.forEach(simulateRow)
+return rows.map(id => <Row key={id} id={id} />)
+```
+
+这次 React 调用 `Results`，要等整个 `forEach` 跑完才能拿到返回值。在第 20 行和第 21 行之间，执行权还在我的函数里，根本没回到上面那个 `while`。同样的事也会发生在一次很慢的 `filter`、`sort` 或者生成几万个元素的 `map` 里。
+
+20 毫秒只决定定时器最早什么时候有机会运行。浏览器也可能在集中计算开始前就调度了它，或者到两版都完成后才调度。**读到旧列表能证明那一刻新列表还没提交，不能证明 React 已经算到了第几行。**
+
+## 05　还没算完就又敲了一个 a
+
+如果处理 `a` 时，React 正在准备的 `re` 列表还没提交，它可以先处理更紧急的输入，放弃过时的渲染，再用 `rea` 准备一份新列表。已经提交的旧列表会留在页面上。React [允许中断渲染](https://react.dev/blog/2022/03/29/react-v18#what-is-concurrent-react)，所以组件函数得能经得起重跑。把「已展示这条笔记」的统计请求直接写在行组件函数里，连没显示过的行都有可能被统计进去。
+
+我回到第一个实验，选 `useDeferredValue`，清空搜索框，让 Playwright 把按键间隔设为 16 毫秒，连续输入 `rea`。这一轮，回显依次提交了 `r`、`re`、`rea`，列表从空直接跳到了 `rea`。单凭提交记录，分不清中间两版各做了多少工作。
+
+<Experiment>
+
+回到[第一个搜索框](#heading-1)，选「useDeferredValue」，点「清空」，连敲 `rea`。再清空一次，每次等列表跟上才敲下一个。也换成「防抖 250 ms」试试，尤其留意只敲一个字母就停手的情况。
+
+</Experiment>
+
+防抖也可能只交出最后一份结果。这里的防抖每次都重设一个 250 毫秒的定时器，即使只输入一次，也要先等这段时间。我单独补一次 `e`，列表在 332.2 毫秒时提交。定时器一到，这版仍然要一起算完 80 行。
+
+`useDeferredValue` 没有这段固定等待。机器快、工作少时，列表可以马上跟上。输入比渲染快时，React 可以先处理新的输入。它没承诺跳过多少个词，也不会替你合并 `onChange` 里发出去的请求。要控制请求次数，得在发请求的地方做防抖、去重等处理。
+
+要是更新列表的那行 `setState` 就在自己手里，还可以用 [`useTransition`](https://react.dev/reference/react/useTransition) 明确标出哪次更新可以往后排。
+
+```jsx
+const [text, setText] = useState('')
+const [query, setQuery] = useState('')
+const [isPending, startTransition] = useTransition()
+
+function handleChange(event) {
+  const next = event.target.value
+  setText(next)
+  startTransition(() => {
+    setQuery(next)
+  })
+}
+```
+
+`setText` 继续同步响应输入，`query` 交给能跳过旧结果的列表，`isPending` 可以用来提示还在更新。一个事件里排进队列的两次更新，优先级不同，可以分开提交。第一组实验里这一版回显用了 0.2 毫秒，列表用了 93.2 毫秒。
+
+有个容易写错的位置。`startTransition(() => setRows(search(next)))` 会立刻调用回调，JavaScript 得先算出 `search(next)`，才轮到 `setRows`。要是 `search` 自己就得跑 80 毫秒，输入处理函数仍然要等满 80 毫秒。
+
+如果搜索词是父组件传进来的，我只想让下方的预览慢一点跟上，就用 `useDeferredValue`。如果我要在一次操作里指定哪个状态更新可以等，就用 `startTransition`。两种写法都要让[受控输入框](https://react.dev/reference/react-dom/components/input)的 `value` 跟着最新的 `text` 走。
+
+## 06　真的要显示四千条结果呢？
+
+现在去掉每行模拟的那 1 毫秒，也去掉只显示前 80 条的限制。搜 `re`，对匹配的笔记按标题和编号排序，全部都能滚动查看。
+
+这回有两份工作可以分别动手。**筛选和排序在哪里算？滚动区域里实际放多少行 DOM？**
+
+<Experiment>
+
+先留在主线程，点「搜索 re」。换成「只挂载窗口」，再搜一次，往下滚几屏，看看挂载的行号怎么变。最后换到 Worker，分别试两种显示方式。每次选好组合都要点一次搜索。
+
+</Experiment>
+
+<WindowLab />
+
+下面是同一台电脑上的一轮结果。「计算」只计筛选和排序。「到提交」从进入按钮的点击处理函数算到列表的 `useLayoutEffect`，包括前面的计算。最后一列是提交时数到的结果行 DOM。
+
+| 搜索 | 显示 | 计算 | 到提交 | 结果行 |
+| --- | --- | ---: | ---: | ---: |
+| 主线程 | 全部 | 3.3 ms | 7.7 ms | 4,000 |
+| 主线程 | 窗口 | 3.3 ms | 5.5 ms | 7 |
+| Worker | 全部 | 4.9 ms | 20.3 ms | 4,000 |
+| Worker | 窗口 | 4.1 ms | 19.7 ms | 7 |
+
+先看前两行。窗口能看到 5 行，开头再往下多准备 2 行。外层滚动区域依旧有 `4000 × 36px` 的内容高度，往下滚过 360 像素，就从第 11 行开始看。这时上面也多留两行，只需挂载第 9 到第 17 行。这样[只渲染可见范围附近的列表项](https://web.dev/articles/virtualize-long-lists-react-window)，就叫虚拟列表。
+
+筛选还是扫了一万条。减少的是 React 要处理的行、提交时要创建的节点，以及后续需要考虑的样式和布局工作。前面可以停下来让路的渲染，到了写 DOM 的提交阶段，就不能再指望 React 写一半停下来等输入了。要是还在 `useLayoutEffect` 里逐行改样式、读尺寸，浏览器可能在提交时就得[反复计算布局](/posts/frontend/rendering/#heading-24)。
+
+再看后两行。和[处理照片的 Worker](/posts/frontend/await-main-thread/#heading-6)一样，[Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) 用另一条线程算出排好序的编号，再发回主线程。这次特意每次都新建 Worker，启动和传递数据也花时间。只为了挪走几毫秒的计算，结果反倒来得晚了。要判断主线程腾出来的时间值不值，还得在计算期间继续输入，看看下一次按键等了多久。单看这张表答不出来。
+
+## 07　下次再遇到输入卡顿
+
+我会先在 [Chrome Performance 面板](https://developer.chrome.com/docs/devtools/performance/reference)里录一次连续输入，找到第二个字母。第一个字母之前可能只有个空列表，刚好把第三节那 80 毫秒藏住了。
+
+如果时间花在输入处理函数里的 `search`，先减少要算的数据，看看能不能建索引、拆批，或者把重计算移到 Worker。要是刚打三个字就发了三个昂贵的请求，先确认需要哪几次结果。
+
+如果慢在 React 渲染，就用 React DevTools 的 Profiler 找到那次回显的提交，看看哪些组件参与了更新。列表用的还是旧词，怎么又算了一遍？先检查传进去的值。换了新词，确实得重新算，再看这份工作能不能晚一点完成，在哪儿能停下来。
+
+如果组件算得很快，时间花在插入节点、测量和布局上，我会先数一数，眼前能看见几行，页面上又放了几行。
+
+换到[流式聊天](/posts/frontend/streaming-markdown/)，我也会做同样的试验。让助手继续写一段长回复，自己在输入框里打下一句。挑两次回复更新之间的一次输入，如果回复的文字没变，那片 Markdown 还要跟着我的每一键重新解析吗？
+
+最后，我会再连着敲一次 `rea`。除了看 `e` 是不是早点出现，还得看 **`re` 的列表忙起来时，`a` 能不能进来。**
+
+</Reading>

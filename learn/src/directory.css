@@ -1,0 +1,25 @@
+.resume-options { display: grid; justify-items: start; }
+.resume-options small { margin-top: 18px; }
+.course-directory { margin-top: 42px; }
+.course-directory h2 small { font-weight: 400; margin-left: 8px; }
+.directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 32px; align-items: start; margin-top: 16px; }
+.course-row { border-top: 1px solid var(--edge); padding: 16px 0; scroll-margin-top: 45px; }
+.course-row summary { font-weight: 600; }
+.course-row summary small { float: right; font-weight: 400; color: var(--mint); }
+.course-row ol { list-style: none; padding: 8px 0 4px; }
+.course-row li a { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.course-row li small { flex: none; max-width: 7em; text-align: right; }
+.course-row li svg { color: var(--amber); margin-right: 5px; }
+.quick-course, .study-strip, .study-end { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
+.quick-course { color: var(--muted); margin-top: 6px; justify-content: space-between; }
+.quick-course a + a, .course-row a:hover, .study-end a { color: var(--amber); }
+.study-strip, .study-end { max-width: 880px; margin: 20px auto; padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--edge); }
+.study-strip a { margin-right: auto; color: var(--muted); }
+.study-strip button:last-child, .study-strip [aria-pressed=true] { color: var(--mint); }
+.study-end .record-history { flex-basis: 100%; min-width: 0; }
+@media(max-width:760px) {
+  .directory-grid { grid-template-columns: minmax(0,1fr); }
+  .study-strip { gap: 8px 16px; }
+  .study-strip a { flex-basis: 100%; }
+  .course-row summary small { float: none; display: block; margin-left: 16px; }
+}

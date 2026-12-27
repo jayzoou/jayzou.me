@@ -1,0 +1,9 @@
+.backup-page { max-width: 650px; margin: 44px auto; overflow-wrap: anywhere; }
+.backup-page section { margin: 22px 0; padding: clamp(16px, 4vw, 28px); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.backup-page p, .backup-page label { margin-top: 12px; }
+.backup-page p:not(.amber, .mint) { color: var(--muted); }
+.backup-page strong { color: var(--ink); }
+.backup-page .actions { flex-wrap: wrap; }
+.backup-page label { display: flex; align-items: center; gap: 8px; }
+.backup-page input[type=file] { width: 100%; height: auto; margin-top: 12px; }
+.backup-page input::file-selector-button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--edge); background: var(--raised); color: var(--ink); cursor: pointer; }

@@ -42,6 +42,7 @@ export function InterviewChat({
   variant,
   mark,
   proof,
+  recordId,
   lab,
   hint,
   source,
@@ -54,6 +55,7 @@ export function InterviewChat({
   variant: boolean
   helped: boolean
   proof?: string
+  recordId?: string
   lab?: string
   hint: string
   source?: string
@@ -158,7 +160,7 @@ export function InterviewChat({
     setBusy(true)
     setError('')
     try {
-      const result = await request<ChatResult>(basePath, 'POST', { answer, limit, helped, prompt, variant, proof })
+      const result = await request<ChatResult>(basePath, 'POST', { answer, limit, helped, prompt, variant, proof, recordId })
       pick(0)
       active(true)
       setSessions(result.sessions)

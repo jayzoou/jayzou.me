@@ -3,54 +3,48 @@ name: Learning site checks
 on:
   push:
     branches: [main]
-    paths:
-      - 'learn/**'
-      - 'shared/ai/**'
-      - 'shared/experiments/**'
-      - 'shared/brand/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.npmrc'
-      - '.nvmrc'
-      - 'tsconfig.base.json'
-      - 'eslint.config.js'
-      - 'postcss.config.mjs'
-      - 'scripts/check-env.mjs'
-      - 'scripts/import-boundaries*.mjs'
-      - '.github/workflows/learn.yml'
   pull_request:
-    paths:
-      - 'learn/**'
-      - 'shared/ai/**'
-      - 'shared/experiments/**'
-      - 'shared/brand/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.npmrc'
-      - '.nvmrc'
-      - 'tsconfig.base.json'
-      - 'eslint.config.js'
-      - 'postcss.config.mjs'
-      - 'scripts/check-env.mjs'
-      - 'scripts/import-boundaries*.mjs'
-      - '.github/workflows/learn.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      check: ${{ steps.plan.outputs.check }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: scripts/release
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/release/changes.mjs learn
+
   check:
+    needs: scope
+    outputs:
+      eligible: ${{ steps.eligible.outputs.publish }}
+    if: needs.scope.outputs.check == 'true'
     name: Learning site lint, types, build and browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: learn-${{ github.ref }}
+      group: learn-checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
           # Keep blog pages, components and the API out of the learning site build.
           sparse-checkout: |
             learn
@@ -67,11 +61,38 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check:learn
+      - run: npm run check:public --workspace=learn
+      - name: Archive public learning site only
+        if: needs.scope.outputs.publish == 'true'
+        run: |
+          node scripts/release/manifest.mjs learn
+          npm run audit:public --workspace=learn
+          COPYFILE_DISABLE=1 tar -czf "site-${GITHUB_SHA}.tar.gz" -C "$GITHUB_WORKSPACE/build/learn-public" . -C "$GITHUB_WORKSPACE/build/learn" release.json
+      - uses: actions/upload-artifact@v7
+        if: needs.scope.outputs.publish == 'true'
+        with:
+          name: learn-release-${{ github.sha }}
+          path: site-${{ github.sha }}.tar.gz
+          if-no-files-found: error
+          overwrite: true
+      - id: eligible
+        if: needs.scope.outputs.publish == 'true' && vars.LEARN_DEPLOY_ENABLED == 'true'
+        run: node scripts/release/changes.mjs learn --eligible
       - name: Upload learning site browser diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: learn-playwright-diagnostics
-          path: build/learn-tests/
+          path: |
+            build/learn-tests/
+            build/learn-public-tests/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    needs: [scope, check]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.check.outputs.eligible == 'true' && vars.LEARN_DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      site: learn
+      artifact: learn-release-${{ github.sha }}

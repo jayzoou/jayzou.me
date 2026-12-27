@@ -1,0 +1,8 @@
+.path { display: grid; grid-template-columns: 1fr 1.1fr 1fr; color: var(--soft); font-size: var(--text-control); }
+.path > div + div { border-left: 1px solid var(--lab-line); }
+.path b { display: block; font-size: 1.15em; color: var(--leaf); }
+.tab, .log { padding: .8em; border-radius: var(--radius); background: var(--color-bg); margin-block: .8em; text-align: left; font-size: var(--text-control); }
+.tab textarea { display: block; background: var(--color-surface); color: var(--color-text); width: 100%; border: 1px solid var(--lab-line); border-radius: var(--radius-control); padding: .4em; margin-block: .5em; resize: vertical; font: inherit; font-size: 1rem; }
+.preview { margin-top: .8em; color: var(--leaf); white-space: pre-wrap; }
+.log { color: var(--soft); }
+.log div:last-child { color: var(--gold); }

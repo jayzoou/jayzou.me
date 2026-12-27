@@ -325,6 +325,83 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
+        "path": "/posts/frontend/streaming-lag",
+        "publicationOrder": 25,
+        "title": "模型已经把文字发来了，为什么聊天框还在卡？",
+        "topics": { "frontend": 3, "streaming": 3 },
+        "methods": { "debugging": 3, "experiment": 3, "practice": 2 },
+        "teaser": "先让回答停在第 50 段。没收到新文字，打字时怎么还在解析 Markdown？",
+        "description": "固定流式回复的内容和分片节奏，记录收到正文、React 提交与帧回调，再用暂停输出的对照找出打字时多做的工作。",
+        "searchTerms": ["流式性能", "流式渲染", "Markdown 解析", "SSE", "React.memo", "聊天卡顿", "分片合并"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/promise-pool",
+        "publicationOrder": 24,
+        "title": "同时发出 100 个请求，怎样保证最多只有 3 个在执行？",
+        "topics": { "frontend": 3 },
+        "methods": { "principles": 3, "experiment": 3, "practice": 3 },
+        "teaser": "计数器明明没超过 3，为什么还有 6 份任务在运行？",
+        "description": "用一百张照片手写并发池，观察启动顺序、失败重试和取消。再让 Promise.race 超时，核对名额和实际运行的任务。",
+        "searchTerms": ["Promise.all", "Promise.allSettled", "并发池", "并发控制", "重试", "AbortController", "限流", "Promise.race", "429"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/old-page-release",
+        "publicationOrder": 23,
+        "title": "新版本已经上线，为什么旧页面突然打不开了？",
+        "topics": { "frontend": 3, "cache": 2 },
+        "methods": { "debugging": 3, "experiment": 3, "practice": 3 },
+        "teaser": "新开一页能用，昨天的标签页却在第一次点开预览时报错。",
+        "description": "在旧标签页里跨一次发布，比较删除旧脚本、保留旧脚本和重开页面。沿着动态导入、HTTP 缓存与版本号追查失败，并保住没发送的草稿。",
+        "searchTerms": ["动态导入失败", "ChunkLoadError", "vite:preloadError", "CDN 缓存", "资源哈希", "旧版本", "灰度发布", "回滚"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/lazy-download",
+        "publicationOrder": 22,
+        "title": "我让博客少下载了 27 KB，点开一个按钮后，只剩 39 B",
+        "topics": { "frontend": 3 },
+        "methods": { "principles": 3, "experiment": 3, "practice": 2 },
+        "teaser": "首访少传的那份脚本，在点开「AI 点拨」时回来了。",
+        "description": "核对简明 JavaScript 页两次构建的 HTTP/2 请求，看看动态导入把哪些字节移到了点击之后。再用当前浏览器加载一份账单。",
+        "searchTerms": ["代码分割", "按需加载", "Tree Shaking", "modulepreload", "Vite", "动态导入", "AssetTally", "Resource Timing"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/react-deferred-list",
+        "publicationOrder": 21,
+        "title": "React 怎样让输入框先响应，再慢慢更新列表？",
+        "topics": { "frontend": 3 },
+        "methods": { "principles": 3, "experiment": 3, "practice": 2 },
+        "teaser": "输入框里已经是 re，列表还在显示 r。让定时器来读一次，看看 React 在哪儿停得下来。",
+        "description": "给一万条笔记加上搜索框，记录回显和列表的提交顺序。对照 useDeferredValue、useTransition、memo 和防抖，再试试虚拟列表与 Web Worker 各自能省下什么。",
+        "searchTerms": ["React 调度", "并发渲染", "Fiber", "受控输入", "useDeferredValue", "useTransition", "startTransition", "useMemo", "memo", "虚拟列表", "防抖"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/button-response",
+        "publicationOrder": 20,
+        "title": "按钮已经出现在屏幕上了，为什么点了还要等？",
+        "topics": { "frontend": 3 },
+        "methods": { "principles": 3, "experiment": 3, "debugging": 3 },
+        "teaser": "三份菜单都晚了约 160 毫秒。有一份，浏览器给 click 记的总时长只有 16 毫秒。",
+        "description": "点一下筛选，对照事件处理、菜单展开和下一帧的时间。用 Event Timing 拆开输入延迟、处理耗时和呈现延迟，看看 INP 能解释哪些卡顿。",
+        "searchTerms": ["INP", "Interaction to Next Paint", "Event Timing", "PerformanceObserver", "交互延迟", "输入延迟", "呈现延迟", "主线程", "Hydration", "水合", "DevTools"],
+        "status": "published"
+      },
+      {
+        "path": "/posts/frontend/await-main-thread",
+        "publicationOrder": 19,
+        "title": "我已经写了 await，为什么页面还是卡住了？",
+        "topics": { "frontend": 3 },
+        "methods": { "principles": 3, "experiment": 3, "practice": 1 },
+        "teaser": "同样等了 11 次，一个定时器读到第 1 批，另一次却读到第 12 批。",
+        "description": "处理 12 批照片，每批之间都用 await。只改谁来完成 Promise，看看定时器和帧回调读到了哪一批。再调整时间分片，把像素计算交给 Web Worker。",
+        "searchTerms": ["async", "任务调度", "Promise", "微任务", "微任务饥饿", "主线程", "长任务", "时间分片", "scheduler.yield", "requestAnimationFrame", "Web Worker", "setTimeout", "queueMicrotask"],
+        "status": "published"
+      },
+      {
         "path": "/posts/frontend/streaming-markdown",
         "publicationOrder": 11,
         "title": "聊天里的星号，为什么过一会儿才变成粗体？",

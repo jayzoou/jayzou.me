@@ -1,0 +1,36 @@
+.plan-board { padding-bottom: 36px; overflow-wrap: anywhere; }
+.plan-board a:not(.outline), .plan-board summary { color: var(--mint); }
+.plan-board a:hover, .plan-board [aria-current] { text-decoration: underline; }
+.board-overview, .board-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.board-overview { background: linear-gradient(120deg, #19333399, var(--panel)); }
+.board-overview pre {
+  white-space: pre-wrap;
+  max-height: 45vh;
+  overflow: auto;
+  padding: 14px;
+  background: var(--bg);
+}
+.board-overview select {
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 9px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--raised);
+}
+.board-tabs { margin: 20px 0; }
+.board-tabs button { padding: 6px 10px; border-radius: 8px; }
+.board-tabs [aria-pressed=true] { background: var(--raised); }
+.board-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 16px; }
+.board-row { font-size: 14px; }
+.board-row .scope-check { border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); }

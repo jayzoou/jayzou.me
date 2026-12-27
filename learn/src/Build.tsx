@@ -1,3 +1,4 @@
+import { sessionData } from './edition'
 import { useEffect, useRef, useState } from 'react'
 import { CodeXml, Download as DownloadIcon, RotateCcw } from 'lucide-react'
 import { project } from './project'
@@ -72,13 +73,13 @@ function Preview({ source, fixed, progress, onMemory }: {
 }) {
   return <Sandbox title="阿橘面试教练" source={source} bridge={bridge} initial={() => {
     let history: Turn[] = []
-    try { history = checkedTurns(JSON.parse(sessionStorage.getItem(chatKey) ?? '[]')) }
+    try { history = checkedTurns(JSON.parse(sessionData.getItem(chatKey) ?? '[]')) }
     catch { onMemory(true) }
     return { history }
   }} receive={data => {
     if (data.tried) progress.mark('tried')
     if (fixed && Array.isArray(data.turns)) {
-      try { sessionStorage.setItem(chatKey, JSON.stringify(checkedTurns(data.turns))) }
+      try { sessionData.setItem(chatKey, JSON.stringify(checkedTurns(data.turns))) }
       catch { onMemory(true) }
     }
   }}/>
@@ -110,8 +111,8 @@ export function Build({ id, progress, final = false }: Props) {
   const { focus } = project(id, true)
   function clear() {
     try {
-      if (checkedTurns(JSON.parse(sessionStorage.getItem(chatKey) ?? '[]')).length && !confirm('清空本标签页的练习对话？学习进度会保留。')) return
-      sessionStorage.removeItem(chatKey)
+      if (checkedTurns(JSON.parse(sessionData.getItem(chatKey) ?? '[]')).length && !confirm('清空本标签页的练习对话？学习进度会保留。')) return
+      sessionData.removeItem(chatKey)
     } catch { fail(true) }
     reset(attempt + 1)
   }

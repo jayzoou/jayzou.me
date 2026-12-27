@@ -11,14 +11,23 @@ if [[ $EUID != 0 || $# != 1 ]]; then
   exit 1
 fi
 
-archive=$(realpath -- "$1")
-if [[ ! -f "$archive" || ! ${archive##*/} =~ ^api-([0-9a-f]{40})\.tar\.gz$ ]]; then
-  echo "请使用 GitHub Actions 生成的 api-<完整 SHA>.tar.gz。" >&2
-  exit 1
-fi
-release="$root/releases/${BASH_REMATCH[1]}"
 exec 9>"$root/.deploy.lock"
 flock -n 9 || { echo "已有一个发布在运行。" >&2; exit 1; }
+
+if [[ $1 == --restore-previous ]]; then
+  release=$(readlink -e "$root/previous")
+  [[ $release == "$root/releases/${JAYZOU_RELEASE:?}" && -d "$release/api" ]]
+else
+  archive=$(realpath -- "$1")
+  if [[ ! -f "$archive" || ! ${archive##*/} =~ ^api-([0-9a-f]{40})\.tar\.gz$ ]]; then
+    echo "请使用 GitHub Actions 生成的 api-<完整 SHA>.tar.gz。" >&2
+    exit 1
+  fi
+  sha=${BASH_REMATCH[1]}
+  id=${JAYZOU_RELEASE:-$sha}
+  [[ $id =~ ^${sha}(-[0-9]+-[0-9]+)?$ ]]
+  release="$root/releases/$id"
+fi
 
 previous=$(readlink -e "$root/current")
 test -d "$previous/api"
@@ -88,7 +97,9 @@ check_health() {
     const previous = JSON.parse(process.argv[2]);
     const wrongVersion = health.knowledgeVersion !== process.argv[1];
     const lostProvider = previous.provider === "bailian" && health.provider !== "bailian";
-    if (health.status !== "ok" || wrongVersion || lostProvider) {
+    const expectedId = process.env.JAYZOU_RELEASE;
+    const wrongRelease = expectedId?.includes("-") && health.releaseId !== expectedId;
+    if (health.status !== "ok" || wrongVersion || lostProvider || wrongRelease) {
       console.error("新版健康检查未通过：", health);
       process.exitCode = 1;
     } else {
@@ -111,6 +122,9 @@ if [[ "$previous" == "$release" ]]; then
   exit
 fi
 
+if [[ -n ${JAYZOU_RELEASE:-} ]]; then
+  "$node" /usr/local/sbin/deploy-jayzou-from-github.mjs --confirm "$JAYZOU_RELEASE"
+fi
 ln -s -- "$previous" "$work/previous.next"
 mv -Tf -- "$work/previous.next" "$root/previous"
 

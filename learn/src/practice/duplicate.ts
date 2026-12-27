@@ -1,5 +1,5 @@
 import type { Row } from './store'
-const normalize = (s: string) => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
+export const normalize = (s: string) => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
 function pairs(s: string) {
   const t = normalize(s).replace(/[\s\p{P}]/gu, '')
   return new Set(Array.from({ length: Math.max(0, t.length - 1) }, (_, i) => t.slice(i, i + 2)))

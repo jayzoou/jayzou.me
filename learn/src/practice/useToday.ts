@@ -1,5 +1,6 @@
+import { local as browserData } from '../edition'
 import { useEffect, useState } from 'react'
-import { read, remember } from './api'
+
 import { due, weak, type Row } from './store'
 
 type Pick = { id: string; reason: string }
@@ -17,7 +18,7 @@ function candidates(rows: Row[]) {
     .map((q) => ({ id: q.id, reason: ['已到期', '待追问', '薄弱题', '未作答', '巩固'][rank(q)] }))
 }
 export function useToday(key: string, rows: Row[], ready: boolean) {
-  const [saved, set] = useState<{ key: string; batch: Batch }>()
+  const [saved, set] = useState<{ key: string; batch?: Batch; raw?: string | null }>()
   const [active, focus] = useState(false)
   const [lost, warn] = useState(false)
   const [date, tick] = useState(dayId)
@@ -28,20 +29,40 @@ export function useToday(key: string, rows: Row[], ready: boolean) {
   const pool = candidates(rows)
   useEffect(() => {
     if (!ready) return
-    const local = read<Batch | null>(key, null)
-    if (local && local.date === date) set({ key, batch: local })
-    else set(undefined)
-    focus(Boolean(local?.date === date && local.current && new URLSearchParams(location.search).has('today')))
+    try {
+      const raw = browserData.getItem(key)
+      const local: Batch | undefined = raw === null ? undefined : JSON.parse(raw)
+      if (raw !== null && (!local || typeof local.date !== 'string' || !Array.isArray(local.items) ||
+        !local.items.every(p => typeof p?.id === 'string' && typeof p.reason === 'string') ||
+        !Array.isArray(local.done) || !local.done.every(id => typeof id === 'string'))) throw Error()
+      const batch = local?.date === date ? local : undefined
+      set({ key, batch, raw })
+      focus(Boolean(batch?.current && new URLSearchParams(location.search).has('today')))
+      warn(false)
+    } catch {
+      set({ key })
+      focus(false)
+      warn(true)
+    }
   }, [date, key, ready])
-  const savedBatch = saved?.key === key && saved.batch.date === date ? saved.batch : undefined
-  const items = savedBatch?.items.filter((item) => pool.some((p) => p.id === item.id)) ?? []
+  const savedBatch = saved?.key === key && saved.batch?.date === date ? saved.batch : undefined
+  const items = savedBatch?.items.filter((item, i, all) =>
+    all.findIndex(p => p.id === item.id) === i && pool.some(p => p.id === item.id)) ?? []
   const picks = [...items, ...pool.filter((p) => !items.some((i) => i.id === p.id))].slice(0, 3)
-  const done = savedBatch?.done.filter((id) => picks.some((i) => i.id === id)) ?? []
-  const current = active ? rows.find((r) => r.id === savedBatch?.current) : undefined
+  const done = [...new Set(savedBatch?.done.filter((id) => picks.some((i) => i.id === id)))]
+  const current = active && picks.some(p => p.id === savedBatch?.current)
+    ? rows.find((r) => r.id === savedBatch?.current) : undefined
   function update(next: Partial<Batch>) {
     const batch = { date, items: picks, done, current: savedBatch?.current, ...next }
-    set({ key, batch })
-    warn(!remember(key, batch))
+    try {
+      if (saved?.key !== key || saved.raw !== browserData.getItem(key)) throw Error()
+      const raw = JSON.stringify(batch)
+      browserData.setItem(key, raw)
+      set({ key, batch, raw })
+    } catch {
+      set({ key, batch })
+      warn(true)
+    }
   }
   function start(id: string) {
     update({ current: id })

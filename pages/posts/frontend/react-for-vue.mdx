@@ -337,6 +337,8 @@ function Composer() {
 
 在 Vue 里用 `computed` 算的 `empty`，这里直接写在组件函数里。草稿一变，React 再调用一次组件函数，就能算出新的 `empty`。**能从现有数据算出来的值，通常无需再存一份。** 这样写没有 Vue `computed` 的依赖追踪和缓存。
 
+判断草稿是不是空的很快。要是每打一个字都要筛选一万条记录，输入框会跟着变慢吗？我在[搜索框实验](/posts/frontend/react-deferred-list/)里把输入回显和列表更新分开计了时。
+
 **Vue 的 ref 对应哪个 Hook？** 草稿决定画面，用 `useState`。想像模板引用那样拿到输入框，调用它的 `focus()`，用 `useRef`。修改 `ref.current` 不会触发渲染，把草稿只存在这里，发送按钮就不会跟着更新。
 
 再看博客首页的两个判断。聊天工具包 AI SDK 用 `status` 描述请求阶段。本站另用 `session.pending` 记录待处理的问题 ID，`!!` 把它转为布尔值。只要有一项表示忙碌，按钮就能用来停止。

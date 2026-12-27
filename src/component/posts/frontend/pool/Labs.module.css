@@ -1,0 +1,12 @@
+.settings { padding: 0; border: 0; margin: 0; min-width: 0; font-size: var(--text-control); }
+.grid { display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); gap: 3px; margin-block: .9em; font-size: .78rem; }
+.grid span { display: grid; background: var(--color-bg); border-radius: 4px; color: var(--soft); }
+.grid b { line-height: 1.2; padding-bottom: 3px; }
+.grid [data-state=运行], .grid [data-state=退避] { color: var(--gold); background: var(--color-mark); }
+.grid [data-state=完成] { color: var(--leaf); }
+.grid [data-state=失败] { color: #ffac98; }
+.events { margin-top: .8em; background: var(--color-bg); padding: .7em; max-height: 17em; overflow: auto; border-radius: var(--radius); text-align: left; font-size: var(--text-control); }
+.events > div { padding: .15em 0; }
+@container (max-width: 340px) {
+  .grid { gap: 2px; font-size: .7rem; }
+}

@@ -1,11 +1,17 @@
+import { publicEdition, storageKey } from '../edition'
+import { personalRecords } from '../records'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BookOpen, Check, ChevronRight, Clock3, Inbox, Plus, Search, Star, X } from 'lucide-react'
-import { allUnits, projectFor } from '../course'
-import { getError, personal, request, read, remember } from './api'
+import { definition, matches, normalizeUnit, resolveUnit } from './links'
+import { UnitOptions } from './UnitOptions'
+import bank from './bank.json'
+import { getError, personal, request, read, remember, storageNotice } from './api'
 import { areas, day, due, getIndex, offline, verdicts, weak, type Index, type Row } from './store'
 import { Organize } from './Organize'
 import { inspectTitles } from './duplicate'
 import { Editor } from './Editor'
+import { PlanBoard } from './PlanBoard'
+import { boardPath, planKey } from './plan'
 import { Today } from './Today'
 import { useToday } from './useToday'
 import './practice.css'
@@ -145,6 +151,8 @@ function Importer({
 
 const filters = ['全部', '今日复习', '待复习', '薄弱题', '收藏', '未答', '已答']
 export function Practice({ embedded, lesson }: { embedded?: string; lesson?: string }) {
+  const [board, setBoard] = useState('')
+  const [origin, setOrigin] = useState('')
   const [index, setIndex] = useState<Index>(() => offline(true))
   const [ready, setReady] = useState(false)
   const [error, warn] = useState('')
@@ -156,6 +164,9 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
   const [search, query] = useState('')
   const [subjectId, setSubject] = useState('frontend-ai')
   const [area, setArea] = useState('')
+  const [task, setTask] = useState('')
+  const [unavailable, block] = useState(false)
+  const [failed, fail] = useState(false)
   const [unit, setUnit] = useState('')
   const [group, setGroup] = useState('')
   const [chosen, select] = useState(embedded ?? '')
@@ -170,6 +181,12 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
   useEffect(() => {
     if (embedded) return
     const params = new URLSearchParams(location.search)
+    if (params.has('plan')) {
+      const key = params.get('plan')!
+      setBoard(key === 'all' ? key : planKey(key) ?? 'unknown')
+      return
+    }
+    if (params.has('fromPlan')) setOrigin(planKey(params.get('fromPlan')!) ?? 'all')
     setBlind(params.get('mode') !== 'edit')
     if (params.get('mode') === 'edit') expand(true)
     if (params.get('review')) {
@@ -177,9 +194,9 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
       setSubject('')
     }
     if (params.get('associate')) linkTo(params.get('associate')!)
-    if (params.get('unit')) setUnit(params.get('unit')!)
-    if (params.has('chat')) chat(true)
-    if (params.get('id')) select(params.get('id')!)
+    if (params.get('unit')) setUnit(normalizeUnit(params.get('unit')!))
+    if (params.get('task')) setTask(params.get('task')!)
+    if (!publicEdition && params.has('chat')) chat(true)
     if (params.has('subject')) setSubject(params.get('subject')!)
   }, [embedded])
   useEffect(() => {
@@ -187,14 +204,34 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
     void getIndex()
       .then((data) => {
         if (alive) {
+          fail(false)
+          if (!embedded && !refresh) {
+            const params = new URLSearchParams(location.search)
+            const requested = params.get('id')
+            if (params.has('fromPlan') && !params.has('plan')) {
+              // The board selects an actual record. Never fall back to a standard
+              // alias, another due question or a browser copy after a store change.
+              const match = data.questions.find(q => q.id === requested && q.subjectId === (params.get('subject') ?? 'frontend-ai'))
+              const via = match?.browserOnly || data.aiMode === 'static' ? 'browser' : 'personal'
+              if (match && !match.retired && via === params.get('via') && (!params.get('review') || due(match)) &&
+                  !params.has('unit') && !params.has('task') && !params.has('today')) select(match.id)
+              else block(true)
+            } else if (requested && !params.has('plan')) {
+              const match = bank.some(q => q.id === requested)
+                ? data.questions.find(q => definition(q)?.contentId === requested)
+                : data.questions.find(q => q.id === requested)
+              if (match && matches(match, normalizeUnit(params.get('unit') ?? ''), params.get('task') ?? '')) select(match.id)
+              else block(true)
+            }
+          }
           setIndex(data)
-          warn('')
+          warn(storageNotice())
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (alive) {
-          setIndex((previous) => (previous.aiMode === 'static' ? offline() : previous))
-          warn('个人服务暂时不可用。浏览器练习与个人记录分开保存。')
+          fail(true)
+          warn(getError(error) + ' 原记录保留，请核对题库后重新连接。')
         }
       })
       .finally(() => {
@@ -203,21 +240,36 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
     return () => {
       alive = false
     }
-  }, [refresh])
-  const rows = index.questions.filter((q) => !subjectId || q.subjectId === subjectId)
-  const personalKey = 'jay.drill.' + (index.aiMode === 'static' ? 'browser' : 'personal') + '.' + subjectId
-  const today = useToday(personalKey + '.today', rows, ready && !embedded)
+  }, [refresh, embedded])
+  useEffect(() => {
+    if (!board) return
+    const sync = () => refreshList(n => n + 1)
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) sync() }
+    const update = (event: StorageEvent) => { if (event.key?.startsWith(storageKey('jay.practice.v1.'))) sync() }
+    window.addEventListener('pageshow', restore)
+    window.addEventListener('focus', sync)
+    window.addEventListener('storage', update)
+    return () => {
+      window.removeEventListener('pageshow', restore)
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('storage', update)
+    }
+  }, [board])
+  const subjectRows = index.questions.filter((q) => !subjectId || q.subjectId === subjectId)
+  const rows = subjectRows.filter(q => matches(q, unit, task))
+  const personalKey = 'jay.drill.' + (index.aiMode === 'static' ? 'browser' : 'personal') + '.' + subjectId +
+    (unit || task ? '.scope.' + JSON.stringify([unit, task]) : '')
+  const today = useToday(personalKey + '.today', rows, ready && !failed && !embedded && !board)
   const active = today.current
   const last =
     rows.find((q) => q.id === lastId) ?? rows.filter((q) => q.sessionAt).sort((a, b) => b.sessionAt! - a.sessionAt!)[0]
   useEffect(() => {
-    if (ready && !embedded) keep(read(personalKey + '.last', ''))
-  }, [personalKey, ready, embedded])
-  const related = embedded ? index.questions.filter((q) => q.unit === lesson || q.id === embedded) : []
-  const unassigned = rows.filter((q) => !q.area)
+    if (ready && !failed && !embedded) keep(read(personalKey + '.last', ''))
+  }, [personalKey, ready, failed, embedded])
+  const related = embedded ? index.questions.filter((q) => matches(q, lesson ?? '')) : []
+  const unassigned = subjectRows.filter((q) => !q.area)
   const readyRows = rows
     .filter((q) => (area === 'unset' ? !q.area : !area || q.area === area))
-    .filter((q) => !unit || q.unit === unit)
     .filter((q) => !group || q.day === group)
   const groups = [...new Set(rows.map((q) => q.day))]
   const results = readyRows
@@ -233,13 +285,13 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
         (filter === '已答' && q.answered),
     )
   if (filter.includes('复习')) results.sort((a, b) => (a.reviewAt ?? 0) - (b.reviewAt ?? 0))
-  const scope = JSON.stringify([subjectId, filter, search, area, unit, group])
+  const scope = JSON.stringify([subjectId, filter, search, area, unit, task, group])
   const pinned = pin?.scope === scope ? pin : undefined
-  const current =
+  const current = unavailable ? undefined :
     today.current ??
     (embedded
       ? (related.find((q) => q.id === chosen) ?? related.find((q) => q.id === embedded) ?? related[0])
-      : (rows.find((q) => q.id === pinned?.id) ?? results.find((q) => q.id === chosen) ?? results[0]))
+      : (subjectRows.find((q) => q.id === pinned?.id) ?? results.find((q) => q.id === chosen) ?? results[0]))
   const position = current ? results.indexOf(current) : -1
   const pending = today.picks.find((q) => q.id !== current?.id && !today.done.includes(q.id))
   const next = today.current
@@ -259,7 +311,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
     )
       document.getElementById('answer-pane')?.scrollIntoView()
   }, [embedded, ready])
-  const remote = index.aiMode !== 'static'
+  const remote = !publicEdition && index.aiMode !== 'static'
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const pane = list.current
@@ -277,18 +329,25 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
   }, [current?.id, ready])
   const answered = rows.filter((q) => q.answered).length
   useEffect(() => {
-    if (embedded || !ready) return
+    if (embedded || board || !ready || failed || unavailable) return
     const params = new URLSearchParams()
     if (current) params.set('id', current.id)
     params.set('mode', blind ? 'blind' : 'edit')
     if (active) params.set('today', '1')
+    if (origin && current && !active && !unit && !task) {
+      params.set('fromPlan', origin)
+      params.set('via', current.browserOnly || !remote ? 'browser' : 'personal')
+    }
+    if (unit) params.set('unit', unit)
+    if (task) params.set('task', task)
     if (associate) params.set('associate', associate)
     if (autoChat) params.set('chat', '1')
     if (subjectId !== 'frontend-ai' || filter === '今日复习') params.set('subject', subjectId)
     if (filter === '今日复习') params.set('review', '1')
     history.replaceState(null, '', '/practice/' + (params.size ? '?' + params : ''))
-  }, [embedded, ready, current, subjectId, filter, blind, autoChat, active, associate])
+  }, [embedded, ready, current, subjectId, filter, blind, autoChat, active, associate, unit, task, failed, unavailable, board, origin, remote])
   function start(id: string) {
+    block(false)
     setPin(undefined)
     setBlind(true)
     chat(false)
@@ -303,17 +362,20 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
     }
   }
   function reset() {
+    block(false)
     chat(false)
     today.exit()
     setPin(undefined)
     setFilter('全部')
     setArea('')
     setUnit('')
+    setTask('')
     setGroup('')
     query('')
     select('')
   }
   function choose(q: Row) {
+    block(false)
     setPin(undefined)
     select(q.id)
     chat(false)
@@ -325,6 +387,9 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
 
     if (matchMedia('(max-width: 760px)').matches) document.getElementById('answer-pane')?.scrollIntoView()
   }
+  if (failed || (ready && !remote && personalRecords()))
+    return <p role="alert">{error} <button onClick={reload}>重新连接</button></p>
+  if (board) return ready ? <PlanBoard index={index} view={board} /> : <p role="status">正在读取计划…</p>
   const reviewed = Boolean(active ? due(active) && !today.done.includes(active.id) : filter.includes('复习'))
   return (
     <div className={'practice' + (embedded ? ' embedded' : active ? ' in-drill' : '')}>
@@ -340,6 +405,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
                   : '独立练习 · 浏览器保存'}
             </div>
             <h1>面试练习</h1>
+            <a className="inline-link" href={boardPath(origin || 'all')}>{origin ? '返回学习计划' : '学习计划与专项'}</a>
           </div>
           <div className="stats">
             <button onClick={() => setFilter('已答')}>
@@ -360,6 +426,8 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
           </div>
         </div>
       )}
+      {task && <p className="p-feedback">实作筛选 · {task} <button className="quiet" onClick={reset}>查看全部实作</button></p>}
+      {unavailable && <p role="alert">原题已停用或不在当前范围，请从题库重新选择。{origin && '题目来源或到期状态可能已变化，请返回计划核对。'}</p>}
       {error && (
         <p role="alert">
           {error} <button onClick={reload}>重新连接</button>
@@ -381,6 +449,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
           }}
         />
       )}
+      {active && today.lost && <p role="alert">本组进度已变化或无法保存，仅保留在当前页面。请刷新核对。</p>}
       {active && (
         <div className="drill-top between">
           <b>
@@ -421,7 +490,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
         {!embedded && !active && (
           <aside className={'question-bank' + (expanded ? ' show-filters' : '')}>
             <button className="mobile-bank between" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-              筛选与导入 · {results.length} 道题 <span>{expanded ? '收起' : '展开'}</span>
+              {publicEdition ? '筛选题目' : '筛选与导入'} · {results.length} 道题 <span>{expanded ? '收起' : '展开'}</span>
             </button>
             <div className="between">
               <select
@@ -453,9 +522,9 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
                 </button>
               )}
             </div>
-            {adding && (
+            {!publicEdition && adding && (
               <Importer
-                rows={rows}
+                rows={subjectRows}
                 subjectId={subjectId}
                 close={() => toggle(false)}
                 done={(id, first) => {
@@ -484,7 +553,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
                 </button>
               </div>
             )}
-            {organizing && (
+            {!publicEdition && organizing && (
               <Organize
                 rows={unassigned}
                 close={() => organize(false)}
@@ -525,13 +594,8 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
               </select>
               <select aria-label="课节" value={unit} onChange={(e) => setUnit(e.target.value)}>
                 <option value="">全部课节</option>
-                {allUnits
-                  .filter((u) => rows.some((q) => q.unit === u.id))
-                  .map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {projectFor(u.id).short} · {u.title}
-                    </option>
-                  ))}
+                {unit && !resolveUnit(unit) && <option value={unit}>未知课节 · {unit}</option>}
+                <UnitOptions />
               </select>
               <select aria-label="分组" value={group} onChange={(e) => setGroup(e.target.value)}>
                 <option value="">全部分组</option>
@@ -635,6 +699,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
                   reload()
                 }}
                 review={reviewed}
+                fromPlan={origin}
                 embedded={!!embedded}
               />
               {active && today.done.includes(active.id) && (
@@ -672,7 +737,7 @@ export function Practice({ embedded, lesson }: { embedded?: string; lesson?: str
         </div>
       </div>
       {!remote && ready && !personal() && (
-        <p className="p-foot">独立练习保存在当前浏览器。个人版另可导入题目、请 AI 检查答案和模拟面试。</p>
+        <p className="p-foot">独立练习保存在当前浏览器。{!publicEdition && '个人版另可导入题目、请 AI 检查答案和模拟面试。'}</p>
       )}
     </div>
   )

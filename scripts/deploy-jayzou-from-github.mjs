@@ -1,3 +1,4 @@
+import { validateRelease, shaPattern } from './release/manifest.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, openSync, closeSync } from 'node:fs'
@@ -12,15 +13,22 @@ const root = '/srv/jayzou'
 const state = '/var/lib/jayzou-deploy'
 const tokenPath = '/etc/jayzou/github-artifact-token'
 const readingIndexUrl = 'https://www.jayzou.me/reading-index.json'
-const shaPattern = /^[a-f0-9]{40}$/
+const manifestUrl = 'https://www.jayzou.me/release.json'
 
-export async function findRelease(get, sha) {
+export async function findRelease(get, sha, expected) {
   const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' })
   const { workflow_runs: runs } = await get(`/actions/workflows/check.yml/runs?${query}`)
   const [run] = runs.filter(candidate => candidate.head_sha === sha && candidate.head_branch === 'main'
     && candidate.head_repository?.full_name === repository && ['push', 'workflow_dispatch'].includes(candidate.event))
     .sort((a, b) => b.run_number - a.run_number)
-  if (!run || run.status !== 'completed' || run.conclusion !== 'success') return null
+  if (!run) return null
+  if (expected && (run.id !== expected.runId || run.run_number !== expected.runNumber || run.run_attempt !== expected.attempt)) return null
+  // The publish job waits for ECS. Require its prerequisite check to have already succeeded.
+  if (expected && run.status === 'in_progress') {
+    const { jobs } = await get('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs')
+    if (!jobs.some(job => job.name === 'Lint, types, content and smoke' && job.conclusion === 'success')
+      || !jobs.some(job => job.name.endsWith('Publish blog') && job.status === 'in_progress')) return null
+  } else if (run.status !== 'completed' || run.conclusion !== 'success') return null
 
   const name = `release-${sha}`
   const { artifacts } = await get(`/actions/runs/${run.id}/artifacts?name=${name}`)
@@ -55,11 +63,8 @@ function unpackArtifact(archive, name, destination) {
   }
 }
 
-function versionIn(archive, member) {
-  const body = execFileSync('/usr/bin/tar', ['-xOzf', archive, member], { encoding: 'utf8', timeout: 20_000 })
-  const { version } = JSON.parse(body)
-  if (typeof version !== 'string' || !version) throw new Error('构建产物缺少知识版本。')
-  return version
+function jsonIn(archive, member) {
+  return JSON.parse(execFileSync('/usr/bin/tar', ['-xOzf', archive, member], { encoding: 'utf8', timeout: 20_000 }))
 }
 
 function githubApi(token) {
@@ -78,11 +83,6 @@ async function gitJson(api, path) {
   return response.json()
 }
 
-async function mainSha() {
-  const { object } = await gitJson(githubApi(), '/git/ref/heads/main')
-  if (!shaPattern.test(object?.sha)) throw new Error('GitHub main 返回无效的提交 SHA。')
-  return object.sha
-}
 
 async function tokenFromDisk() {
   const info = await stat(tokenPath)
@@ -92,69 +92,127 @@ async function tokenFromDisk() {
   return token
 }
 
-async function getAttempt(file) {
+async function optionalJson(file) {
   try {
-    return (await readFile(file, 'utf8')).trim()
+    return JSON.parse(await readFile(file, 'utf8'))
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
-    return ''
+    return null
   }
 }
 
-async function deploy(probe) {
-  const sha = await mainSha()
-  if (!probe && basename(await realpath(join(root, 'current'))) === sha) return
+async function liveJson(url) {
+  const response = await fetch(url + '?check=' + Date.now(), {
+    redirect: 'error', signal: AbortSignal.timeout(15_000), headers: { 'Cache-Control': 'no-cache' },
+  })
+  if (url === manifestUrl && response.status === 404) return null
+  if (!response.ok) throw new Error('线上版本检查失败 HTTP ' + response.status)
+  return response.json()
+}
 
+async function liveBlog() {
+  const data = await liveJson(manifestUrl)
+  if (!data) return null
+  const target = validateRelease(data, 'blog')
+  if ((await liveJson(readingIndexUrl)).version !== target.knowledgeVersion) {
+    throw new Error('静态站索引与发布清单尚未同步。')
+  }
+  return target
+}
+
+export function checkPair(target, site, api, index, knowledge) {
+  for (const value of [site, api]) {
+    validateRelease(value, 'blog')
+    if (value.id !== target.id || value.runNumber !== target.runNumber || value.knowledgeVersion !== target.knowledgeVersion) {
+      throw new Error('发布清单不匹配。')
+    }
+  }
+  if (index.version !== target.knowledgeVersion || knowledge.version !== target.knowledgeVersion) {
+    throw new Error('同批次的 API 包和静态包知识版本不一致。')
+  }
+}
+
+export async function forwardOnly(compare, previous, target) {
+  const current = previous.split('-')[0]
+  if (!shaPattern.test(current)) throw new Error('无效的已部署版本。')
+  if (previous === target.id) return false
+  if (current === target.commit) {
+    const [, runId, attempt] = previous.split('-')
+    return !runId || target.runId > Number(runId) || (target.runId === Number(runId) && target.attempt > Number(attempt))
+  }
+  return (await compare(current, target.commit)) === 'ahead'
+}
+
+export function nextAttempt(record, id, now) {
+  const count = record?.id === id ? record.count : 0
+  if (count >= 3) throw new Error('切换已连续失败三次，等待下一次发布。')
+  if (count && now < record.retryAfter) return null
+  return { id, count: count + 1, retryAfter: now + (count + 1) * 120_000 }
+}
+
+// A stale CDN response alone must never authorize a downgrade.
+export function canRestore(run, current, previous, target) {
+  return run.path === '.github/workflows/check.yml' && run.head_branch === 'main'
+    && run.head_repository?.full_name === repository && run.head_sha === current.commit
+    && run.id === current.runId && run.run_attempt === current.attempt
+    && ['failure', 'cancelled', 'timed_out'].includes(run.conclusion)
+    && (target ? previous === target.id : shaPattern.test(previous))
+}
+
+async function restoreAfterFailure(get, target, probe) {
+  const current = await optionalJson(join(root, 'current/api/release.json'))
+  if (!current) return false
+  const previous = basename(await realpath(join(root, 'previous')))
+  const run = await get('/actions/runs/' + current.runId + '/attempts/' + current.attempt)
+  if (!canRestore(run, current, previous, target)) return false
+  const old = await optionalJson(join(root, 'previous/api/server/data/knowledge.json'))
+  if (!old || old.version !== (await liveJson(readingIndexUrl)).version) return false
+  if (!probe) switchApi('--restore-previous', previous)
+  return true
+}
+
+function switchApi(file, id) {
+  execFileSync('/usr/bin/timeout', ['--signal=TERM', '11m', '/usr/local/sbin/deploy-jayzou-api', file], {
+    env: { ...process.env, JAYZOU_CHECK_INGRESS: '1', JAYZOU_RELEASE: id }, stdio: 'inherit',
+  })
+}
+
+async function deploy(probe) {
+  const target = await liveBlog()
+  const current = basename(await realpath(join(root, 'current')))
+  if (!probe && target?.id === current) return
   const api = githubApi(await tokenFromDisk())
-  const release = await findRelease(path => gitJson(api, path), sha)
-  if (!release) {
-    if (probe) throw new Error('当前 main 还没有检查通过的发布。')
+  const get = path => gitJson(api, path)
+  const compare = async (a, b) => (await gitJson(githubApi(), '/compare/' + a + '...' + b + '?per_page=1')).status
+  if (!target || (target.id !== current && !await forwardOnly(compare, current, target))) {
+    if (await restoreAfterFailure(get, target, probe)) return
+    if (probe) throw new Error('线上博客没有可用的新发布清单。')
     return
   }
-
-  const { run, artifact } = release
-  const attempt = `${sha}:${run.id}.${run.run_attempt}`
-  const attemptFile = join(state, 'last-attempt')
-  if (!probe && await getAttempt(attemptFile) === attempt) return
-
+  const sha = target.commit
+  const marker = join(state, 'attempt.json')
+  const attempt = probe ? null : nextAttempt(await optionalJson(marker), target.id, Date.now())
+  if (!probe && !attempt) return
+  const release = await findRelease(get, sha, target)
+  if (!release) throw new Error('本次博客构建未通过检查或已失效。')
+  if (!['ahead', 'identical'].includes(await compare(sha, 'main'))) throw new Error('发布提交不属于 main。')
   const work = await mkdtemp(join(root, '.github-release.'))
   try {
     const archive = join(work, 'release.zip')
-    const apiArchive = join(work, `api-${sha}.tar.gz`)
-    const siteArchive = join(work, `site-${sha}.tar.gz`)
-    await downloadArchive(api, artifact, archive)
+    const apiArchive = join(work, 'api-' + sha + '.tar.gz')
+    const siteArchive = join(work, 'site-' + sha + '.tar.gz')
+    await downloadArchive(api, release.artifact, archive)
     unpackArtifact(archive, basename(apiArchive), apiArchive)
     unpackArtifact(archive, basename(siteArchive), siteArchive)
-    const expected = versionIn(apiArchive, './server/data/knowledge.json')
-    const site = versionIn(siteArchive, './reading-index.json')
-    if (site !== expected) throw new Error('同批次的 API 包和静态包知识版本不一致。')
-    const live = await fetch(`${readingIndexUrl}?release=${sha}`, { signal: AbortSignal.timeout(15_000) })
-    if (!live.ok) throw new Error(`线上知识索引返回 HTTP ${live.status}。`)
-    const { version } = await live.json()
-    if (version !== expected) {
-      const message = `等待静态站知识版本同步（发布包 ${expected}，线上 ${version}）。`
-      if (probe) throw new Error(message)
-      console.log(message)
-      return
-    }
-
-    if (await mainSha() !== sha) {
-      if (probe) throw new Error('验证期间 main 已更新，请重新预检。')
-      return
-    }
-    if (probe) {
-      console.log(`预检通过：${sha}，知识版本 ${expected}。`)
-      return
-    }
-
-    // A failed switch is retried only with a new successful workflow run.
-    const nextAttempt = `${attemptFile}.next`
-    await writeFile(nextAttempt, `${attempt}\n`, { mode: 0o600 })
-    await rename(nextAttempt, attemptFile)
-    execFileSync('/usr/bin/timeout', ['--signal=TERM', '11m', '/usr/local/sbin/deploy-jayzou-api', apiArchive], {
-      env: { ...process.env, JAYZOU_CHECK_INGRESS: '1' }, stdio: 'inherit',
-    })
-    console.log(`JAYZOU_DEPLOYED=${attempt}`)
+    checkPair(target, jsonIn(siteArchive, './release.json'), jsonIn(apiArchive, './release.json'),
+      jsonIn(siteArchive, './reading-index.json'), jsonIn(apiArchive, './server/data/knowledge.json'))
+    if ((await liveBlog())?.id !== target.id) throw new Error('预检期间博客已更新。')
+    if (probe) return console.log('预检通过 ' + target.id)
+    await writeFile(marker + '.next', JSON.stringify(attempt), { mode: 0o600 })
+    await rename(marker + '.next', marker)
+    switchApi(apiArchive, target.id)
+    await rm(marker, { force: true })
+    console.log('JAYZOU_DEPLOYED=' + target.id)
   } finally {
     await rm(work, { recursive: true, force: true })
   }
@@ -163,10 +221,15 @@ async function deploy(probe) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2)
   try {
-    if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) throw new Error('用法：deploy-jayzou-from-github.mjs [--check]')
-    await deploy(args[0] === '--check')
+    if (args.length === 2 && args[0] === '--confirm') {
+      const live = await liveBlog()
+      if (live ? live.id !== args[1] : !shaPattern.test(args[1])) throw new Error('切换前博客发布版本已更新。')
+    } else {
+      if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) throw new Error('用法：deploy-jayzou-from-github.mjs [--check]')
+      await deploy(args[0] === '--check')
+    }
   } catch (error) {
-    console.error(`ECS 发布失败：${error.message}`)
+    console.error('ECS 发布失败：' + error.message)
     process.exitCode = 1
   }
 }

@@ -1,13 +1,13 @@
 import {exercises} from './foundationTasks'
 import {rankTask} from './rankTask'
 import { task } from './ragTask'
-import { allUnits, projectFor } from '../course'
+import { projectTasks as lessons, projectFor } from '../course'
 import { project } from '../project'
 import { steps } from '../steps'
 import { guideProject, starter } from '../guideProject'
 import { guideSteps } from '../guideSteps'
 
-export const lessons = allUnits.filter((u) => u.id !== 'challenge')
+export { lessons }
 export function isOriginalStreamStarter(source: string) {
   return source === project('stream', false).source
 }

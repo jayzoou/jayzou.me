@@ -1,0 +1,100 @@
+import { expect, test } from './fixtures'
+
+const path = '/posts/frontend/button-response/'
+
+test('从前端开发打开，用同一个按钮核对不同的延迟和对照结果', async ({ page }) => {
+  await page.goto('/posts/?topic=frontend')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.getByRole('link', { name: /^按钮已经出现在屏幕上了/ }).first().click()
+  await expect(page).toHaveURL(path)
+  const lab = page.getByRole('region', { name: '同一个筛选菜单' })
+  const filter = lab.getByRole('button', { name: '筛选', exact: true })
+  const menu = lab.getByRole('group', { name: '文章类别' })
+  for (const version of ['乙', '甲', '丙', '对照']) {
+    await lab.getByRole('button', { name: version, exact: true }).click()
+    await expect(menu).toBeHidden()
+    await filter.click()
+    await expect(filter).toHaveAttribute('aria-expanded', 'true')
+    await expect(menu).toBeVisible()
+    await lab.getByRole('button', { name: '查看记录和原因' }).click()
+    const run = lab.getByRole('region', { name: version + '的记录' })
+    await expect(run).toContainText('展开 DOM')
+    if (version === '甲' || version === '乙') {
+      await expect(run).toContainText('事件处理')
+      const segment = version === '甲' ? '事件处理' : '呈现延迟'
+      const value = await run.locator('span').filter({ hasText: segment }).locator('b').innerText()
+      expect(parseFloat(value.replace('约 ', ''))).toBeGreaterThanOrEqual(150)
+    }
+    if (version === '丙') {
+      const elapsed = await run.getByText(/^展开 DOM/).innerText()
+      expect(parseFloat(elapsed.replace('展开 DOM ', ''))).toBeGreaterThanOrEqual(150)
+    }
+  }
+  await expect(lab.getByRole('region')).toHaveCount(4)
+  await expect(lab.getByRole('region', { name: '甲的记录' })).toContainText('先在 click 里计算')
+  await expect(lab.getByRole('region', { name: '乙的记录' })).toContainText('让帧回调计算')
+  await menu.getByRole('button', { name: '前端开发' }).click()
+  await expect(lab.getByText(/资料能全部/)).toBeHidden()
+  await lab.getByRole('button', { name: '清空重试' }).click()
+  await expect(menu).toBeHidden()
+  await expect(lab.getByRole('region')).toHaveCount(0)
+})
+
+test('拆开一次轻点，比较接管前后，再从直接阅读回到上一篇', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto(path + '?mode=read#heading-4')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await expect(page.locator('#heading-4')).toBeInViewport()
+  await expect(page.locator('.br-lab')).toHaveCount(0)
+  await expect(page.getByText(/先选甲，点/)).toBeHidden()
+  await page.getByRole('button', { name: '交互阅读', exact: true }).click()
+  const lab = page.getByRole('region', { name: '一次按下，几条记录？' })
+  const press = lab.getByRole('button', { name: '点一下试试' })
+  if (isMobile) await press.tap()
+  else await press.click()
+  await expect(lab.getByRole('status')).toContainText('3 个事件')
+  await expect(lab.getByRole('region', { name: 'pointerdown' })).toContainText('呈现延迟')
+  await expect(lab.getByRole('region', { name: 'click' })).toContainText('等到本页回调')
+  await lab.getByRole('button', { name: '跳过计算' }).click()
+  await press.press('Enter')
+  await expect(lab.getByRole('status')).toContainText('1 个事件')
+  const sample = page.getByRole('region', { name: '标题接管实验' })
+  await sample.getByRole('button', { name: '点亮标题' }).click()
+  await expect(sample.getByRole('status')).toContainText('点到了，标题没变')
+  await sample.getByRole('button', { name: '接上 React' }).click()
+  await expect(sample.getByRole('status')).toContainText('实测还是同一个标题节点')
+  await sample.getByRole('button', { name: '点亮标题' }).click()
+  await expect(sample.getByRole('status')).toContainText('标题亮了')
+  await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(320)
+  await page.getByRole('button', { name: '直接阅读', exact: true }).click()
+  await expect(sample).toHaveCount(0)
+  await page.getByRole('link', { name: '上一篇处理照片的实验' }).click()
+  await expect(page).toHaveURL('/posts/frontend/await-main-thread/#heading-1')
+})
+
+test('浏览器不支持事件计时时，保留页面读数，切换版本取消旧的等待', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'PerformanceEventTiming', { value: undefined })
+  })
+  await page.goto(path)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const lab = page.getByRole('region', { name: '同一个筛选菜单' })
+  await lab.getByRole('button', { name: '丙', exact: true }).click()
+  // Switch in the same task so test-runner latency cannot let the old timer finish.
+  await lab.evaluate(panel => {
+    const buttons = Array.from(panel.querySelectorAll('button'))
+    const filter = buttons.find(b => b.textContent === '筛选')
+    const first = buttons.find(b => b.textContent === '甲')
+    if (!filter || !first) throw Error('找不到筛选或版本按钮')
+    filter.click()
+    first.click()
+  })
+  await expect(lab.getByRole('button', { name: '甲', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await lab.getByRole('button', { name: '筛选', exact: true }).click()
+  await lab.getByRole('button', { name: '查看记录和原因' }).click()
+  await expect(lab).toContainText('当前浏览器不提供 Event Timing')
+  const record = lab.getByRole('region', { name: '甲的记录' })
+  await expect(record).toContainText('click 总时长 —')
+  await expect(record).toContainText('展开 DOM')
+  await expect(lab.getByRole('region', { name: '丙的记录' })).toHaveCount(0)
+})

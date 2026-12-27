@@ -1,0 +1,6 @@
+.panel { font-size: var(--text-control); }
+.reply, .result { padding: .8em; margin-block: .8em; background: var(--color-bg); border-radius: var(--radius); text-align: left; }
+.reply { max-height: 13em; overflow: auto; }
+.reply :global(.chat-markdown) p { font-size: var(--text-control); margin: 0 0 .8em; line-height: 1.75; }
+.result b { color: var(--leaf); font-weight: 550; }
+.panel [role=status] { color: var(--gold); }

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { serve } from '@hono/node-server'
 import { readConfig } from './config.js'
@@ -25,7 +26,10 @@ const writing = config.presenceFolder && process.env.BLOG_WRITING !== 'false'
   ? watchBlogWriting(resolve('pages/posts'), index.shards.flatMap(shard => shard.paths)) : undefined
 const tasks = process.env.BLOG_TASKS !== 'false'
 const deployFlag = config.presenceFolder ? resolve('build/.deploying') : '/srv/jayzou/.deploying'
+const release = new URL('../../release.json', import.meta.url)
+const releaseId: unknown = existsSync(release) ? JSON.parse(readFileSync(release, 'utf8')).id : undefined
 const app = createApp({ knowledge, profile }, config, undefined, undefined, {
+  releaseId: typeof releaseId === 'string' ? releaseId : undefined,
   weather: process.env.DESK_WEATHER === 'false' ? undefined : createWeatherReader(),
   music: music ? createMusicReader(music) : undefined, writing: writing?.read,
   testing: tasks && config.presenceFolder ? () => testingActive(resolve('build/.desk-tests')) : undefined,

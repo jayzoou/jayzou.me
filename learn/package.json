@@ -5,6 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "node --import tsx build.ts",
+    "build:public": "node --import tsx build.ts --public && npm run audit:public",
+    "audit:public": "node --import tsx publicAudit.ts",
+    "preview:public": "vite preview --mode public --port 4187 --strictPort",
+    "check:public": "npm run build:public && playwright test --config playwright.public.config.ts",
     "preview": "vite preview",
     "check": "node ../scripts/check-env.mjs && node --test ../scripts/import-boundaries.test.mjs && npm run lint && npm run typecheck && npm run build && npm run test:e2e",
     "lint": "eslint . ../shared/experiments ../shared/ai --max-warnings 0",

@@ -1,3 +1,6 @@
+import {transferConfigs} from './transferTasks'
+import {researchConfigs} from './researchTasks'
+import {evidenceConfigs} from './evidenceTasks'
 import {coachConfigs} from './coachTasks'
 import { blind, inputs } from '../foundation'
 import { markdownUnits } from '../markdownUnits'
@@ -85,5 +88,5 @@ export const frames=exercise({
   return [screen, count, status].join('|')
 }`
 })
-export const exercises=[intake,frames,...coachConfigs.map(exercise)]
+export const exercises=[intake,frames,...coachConfigs.map(exercise),...evidenceConfigs.map(exercise),...researchConfigs.map(exercise),...transferConfigs.map(exercise)]
 export type ExerciseTask=typeof frames

@@ -14,6 +14,7 @@
 
 | 需要 | 先看这里 | 使用边界 |
 | --- | --- | --- |
+| 文章内的学习站入口 | [LearningLinks](../src/component/LearningLinks.tsx)，示例见 [流式对话](../src/component/posts/ai/streaming/StreamPractice.tsx) | 使用公开路径清单的键和本篇引导语。未配置域名时公网隐藏入口。 |
 | 标题、代码、表格和导航 | [ArticleLayout](../src/component/ArticleLayout.tsx)、[HeadingAnchor](../src/component/HeadingAnchor.tsx)、[ArticleSeries](../src/component/ArticleSeries.tsx) | MDX 已映射 h2/h3、pre、table。保留旧标题 ID。代码由编译期 Shiki 处理，复用复制功能。无需另写顶部导航或翻篇。 |
 | 图片、静态图解与流程图 | [ArticleImage](../src/component/ArticleImage.tsx)、[ArticleDiagram](../src/component/ArticleDiagram.tsx) | 图片附 alt，Mermaid 图提供 label 和图源。正文说清图中要看的关系，别自行实现预览弹层。 |
 | 交互阅读和直接阅读 | [Reading、Experiment、Lab](../src/component/posts/js-core/Reading.tsx) | 有模式切换需求的文章用一个 Reading 包住相关正文。无外框的实验用 Experiment，有标题面板用 Lab。两者都响应阅读模式并排除控件索引。纯文字页免加开关。 |

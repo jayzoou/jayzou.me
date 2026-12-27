@@ -686,6 +686,8 @@ async function collect() {
 
 </details>
 
+如果照片早就下载好了，处理一批就等一次 `await Promise.resolve()`，还能划得动吗？试试[让定时器在 12 批照片中间读一次进度](/posts/frontend/await-main-thread/)。
+
 </FollowUp>
 
 <FollowUp title="三张照片能不能同时洗？">
