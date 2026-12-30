@@ -1,8 +1,10 @@
+import { ragOverview } from '../../shared/ai/discovery.js'
+import { passages } from './passages.js'
 import { activities } from '../../shared/ai/activities.js'
 import type { Knowledge, Source } from '../../shared/ai/contracts.js'
 import type { Ranking } from '../../shared/ai/trace.js'
 import { sourceLimit } from '../../shared/ai/ranking.js'
-import { articleSource, searchArticles, topics } from './knowledge.js'
+import { articleSource, searchArticles, topics, versionedSource } from './knowledge.js'
 
 type Article = Knowledge['articles'][number]
 type Section = Article['sections'][number]
@@ -39,24 +41,6 @@ function words(value: string) {
   return tokens
 }
 
-function passages(text: string) {
-  const result: string[] = []
-  let current = ''
-  for (const block of text.split('\n')) {
-    if (current && current.length + block.length > 440) {
-      result.push(current)
-      current = ''
-    }
-    let start = 0
-    for (; start + 440 < block.length; start += 360) {
-      result.push(block.slice(start, start + 440))
-    }
-    current = current ? current + '\n' + block : block.slice(start)
-  }
-  if (current) result.push(current)
-  return result
-}
-
 function indexSnapshot(knowledge: Knowledge) {
   const docs: { article: Article; section: Section; number: number; excerpt: string; length: number }[] = []
   const postings = new Map<string, Map<number, number[]>>()
@@ -90,11 +74,13 @@ function indexSnapshot(knowledge: Knowledge) {
 const indexes = new WeakMap<Knowledge, ReturnType<typeof indexSnapshot>>()
 type Candidate = Ranking['candidates'][number]
 
-export function sectionSearch(knowledge: Knowledge, query: string, observe?: (value: Ranking) => void, restrict?: string): Source[] {
+export function sectionSearch(knowledge: Knowledge, query: string, observe?: (value: Ranking) => void, restrict?: string,
+  unit: 'article' | 'passage' = 'article', limit: number = sourceLimit): Source[] {
   let index = indexes.get(knowledge)
   if (!index) { index = indexSnapshot(knowledge); indexes.set(knowledge, index) }
   const { docs, postings, average } = index
-  const terms = [...new Set(words(query))].slice(0, 32)
+  const overview = ragOverview(query)
+  const terms = [...new Set(words(overview ? 'rag' : query))].slice(0, 32)
   const tokens = terms.filter(t => !['true', 'false', 'null'].includes(t) || terms.length === 1)
   const unknownIdentifier = tokens.some(t => /^[a-z]/.test(t) && !t.includes('_') && !postings.has(t))
   const qualified = query.toLowerCase().match(/([a-z_$][\w$]*)\s*\.\s*([a-z_$][\w$]*)/)
@@ -109,7 +95,7 @@ export function sectionSearch(knowledge: Knowledge, query: string, observe?: (va
     const idf = Math.log(1 + (docs.length - list.size + .5) / (list.size + .5))
     for (const [id, fields] of list) {
       const doc = docs[id]
-      if (!doc || (restrict && doc.article.path !== restrict)) continue
+      if (!doc || (overview && doc.section.target) || (restrict && doc.article.path !== restrict)) continue
       const s = scores.get(id) ?? { title: 0, description: 0, heading: 0, body: 0, hits: 0 }
       const tf = fields[3] ?? 0
       if (fields[0]) s.title += idf * 1.2
@@ -121,7 +107,7 @@ export function sectionSearch(knowledge: Knowledge, query: string, observe?: (va
       scores.set(id, s)
     }
   }
-  const articles = new Map<string, { candidate: Candidate; source: Source }>()
+  const matches = new Map<string, { candidate: Candidate; source: Source }>()
   const required = Math.min(3, tokens.length, Math.max(2, Math.ceil(tokens.length * .4)))
   for (const [id, s] of scores) {
     const doc = docs[id]
@@ -135,15 +121,21 @@ export function sectionSearch(knowledge: Knowledge, query: string, observe?: (va
     const title = value(s.title), description = value(s.description), heading = value(s.heading), body = value(s.body)
     const score = title + description + heading + body
     const path = article.path
-    if (score < (restrict ? 60 : 105) || (articles.get(path)?.candidate.score ?? 0) >= score) continue
-    const source = { ...articleSource(article, section), excerpt }
-    articles.set(path, { candidate: { path, title, description, heading, body, score, section: number, related: false }, source })
+    const key = unit === 'article' ? path : JSON.stringify([path, section.anchor, excerpt])
+    if (score < (restrict ? 60 : 105) || (matches.get(key)?.candidate.score ?? 0) >= score) continue
+    const source = articleSource(article, section, excerpt)
+    matches.set(key, { candidate: { path, title, description, heading, body, score, section: number, related: false }, source })
   }
-  const ranked = [...articles.values()].sort((a, b) => b.candidate.score - a.candidate.score)
+  const ranked = [...matches.values()].sort((a, b) => b.candidate.score - a.candidate.score)
   const cutoff = Math.ceil((ranked[0]?.candidate.score ?? 0) * .52)
-  observe?.({ algorithm: 'bm25', groups: tokens.length, required: tokens.length ? required : 0, cutoff,
-    scanned: restrict ? 1 : knowledge.articles.length, matched: ranked.length, candidates: ranked.slice(0, 6).map(r => r.candidate) })
-  return ranked.filter(r => r.candidate.score >= cutoff).slice(0, sourceLimit).map(r => r.source)
+  const selected = ranked.filter(r => r.candidate.score >= cutoff).slice(0, limit)
+  observe?.({ algorithm: 'bm25', unit, groups: tokens.length, required: tokens.length ? required : 0, cutoff,
+    scanned: restrict ? 1 : knowledge.articles.length, matched: ranked.length,
+    candidates: ranked.slice(0, 6).map(row => ({
+      ...row.candidate, anchor: row.source.anchor, chunkId: versionedSource(knowledge, row.source).chunkId,
+      rejected: selected.includes(row) ? undefined : row.candidate.score < cutoff ? 'cutoff' : 'limit',
+    })) })
+  return selected.map(r => r.source)
 }
 
 export function retrieve(knowledge: Knowledge, query: string, observe?: (value: Ranking) => void) {

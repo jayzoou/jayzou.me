@@ -3,7 +3,8 @@ import { List, Orbit } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { latestArticles } from '../content/catalog'
 import { projects } from '../content/projectGroups'
-import { projectPath } from '../content/projects'
+import { clarifyLikes, recoveryGoal, situation, situations } from '../../shared/ai/discovery'
+import { coach, projectPath } from '../content/projects'
 import { searchKey } from '../../shared/ai/ranking'
 import { articleRows, publishedGroups, searchRows, useArticleFilters, workPages } from '../lib/articleList'
 import { askPath } from '../lib/pageRoutes'
@@ -33,14 +34,17 @@ export default function ArticleIndex() {
   const count = visible.length
   const key = searchKey(query)
   const works = key ? searchRows(workPages, query) : []
-  const matches = key ? projects.filter(item =>
+  const scene = situation(query)
+  const showCoach = scene === 'coach' || recoveryGoal(query) === 'choose'
+  const matches = key ? projects.filter(item => (showCoach && item.id === coach.id) ||
     [item.title, item.id, ...(item.searchTerms ?? [])].some(name => searchKey(name) === key)) : []
-  const found = total + matches.length + works.length > 0
+  const found = total + matches.length + works.length > 0 || scene === 'clarify'
   const extend = !!selected && found
   const status = [
     count > 0 && `${scope} · 找到 ${count} 篇文章`,
     !count && selected && `「${scope}」里没有匹配的文章`,
     !selected && !found && '没有匹配的文章',
+    !selected && scene === 'clarify' && clarifyLikes,
     !selected && matches.length > 0 && `项目 ${matches.length} 个`,
     !selected && works.length > 0 && `交互作品 ${works.length} 项`,
   ].filter(Boolean).join(' · ')
@@ -91,6 +95,10 @@ export default function ArticleIndex() {
       <p role="status" className={query.trim() || !count ? 'index-result' : 'sr-only'}>
         {status}
       </p>
+      {!selected && scene === 'clarify' && <section className="index-projects" aria-label="选择点赞现象">
+        <Link to={situations.shared.path + '#' + situations.shared.anchor}>两个都加一 · 看计数器 →</Link>
+        <Link to={situations.wrong.path + '#' + situations.wrong.anchor}>只有另一只涨 · 看相册 →</Link>
+      </section>}
       {!selected && matches.length > 0 && <section className="index-projects" aria-label="相关项目">
         {matches.map(project => <Link key={project.id} to={projectPath(project.id)}>
           <span>查看项目 · {project.title} <span aria-hidden>→</span></span>

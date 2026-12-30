@@ -1,3 +1,6 @@
+import { ragOverview } from '../../shared/ai/discovery.js'
+import { createHash } from 'node:crypto'
+import { passages } from './passages.js'
 import { activities } from '../../shared/ai/activities.js'
 import { qualifies, threshold, weights, sourceLimit } from '../../shared/ai/ranking.js'
 import type { Ranking } from '../../shared/ai/trace.js'
@@ -72,27 +75,38 @@ export async function loadProfile(filename: string) {
   return profileSchema.parse(JSON.parse(await readFile(filename, 'utf8')))
 }
 
-export function articleSource(article: Knowledge['articles'][number], section = article.sections[0], matches: string[] = []): Source {
-  const text = section?.text || article.description
-  const positions = matches.map(term => text.toLowerCase().indexOf(term)).filter(index => index >= 0)
-  const start = positions.length ? Math.max(0, Math.min(...positions) - 45) : 0
-  const end = start + 350
+export function articleSource(article: Knowledge['articles'][number], section = article.sections[0], excerpt = section && passages(section.text)[0]): Source {
   return {
     activity: article.activities?.find(item => activities.some(entry => entry.id === item.id
       && entry.path === article.path && entry.sections.some(anchor => anchor === section?.anchor))),
     path: article.path, title: article.title, description: article.description,
     anchor: section?.anchor || '', heading: section?.heading,
-    excerpt: (start ? '…' : '') + text.slice(start, end).trim() + (text.length > end ? '…' : ''),
+    excerpt: excerpt ?? article.description,
   }
 }
 
-export function resolveSources(knowledge: Knowledge, references: SourceReference[]) {
-  return references.map(({ path, anchor, version }) => {
-    if (version && version !== knowledge.version) return undefined
+// The same words in another article or chapter are a different source.
+function passageId(path: string, anchor: string, excerpt: string) {
+  return createHash('sha256').update(JSON.stringify([path, anchor, excerpt])).digest('hex').slice(0, 24)
+}
+
+export function versionedSource(knowledge: Knowledge, source: Source): Source {
+  return { ...source, version: knowledge.version, chunkId: passageId(source.path, source.anchor, source.excerpt) }
+}
+
+export function resolveSources(knowledge: Knowledge, references: SourceReference[], needPassage = false) {
+  return references.map(({ path, anchor, version, chunkId }) => {
+    if ((version || chunkId) && version !== knowledge.version) return undefined
     const article = knowledge.articles.find(item => item.path === path)
     if (!article) return undefined
-    const section = article.sections.find(item => item.anchor === anchor)
-    return !anchor || section ? { ...articleSource(article, section), version: knowledge.version } : undefined
+    const section = article.sections.find(item => item.anchor === anchor) ?? (!anchor && !chunkId ? article.sections[0] : undefined)
+    if (!section) return undefined
+    // A legacy reference can still identify a whole section, but not a specific part of a long one.
+    const chunks = passages(section.text)
+    if (needPassage && !chunkId && chunks.length !== 1) return undefined
+    const excerpt = chunkId ? chunks.find(text => passageId(path, anchor, text) === chunkId) : chunks[0]
+    if (!excerpt) return undefined
+    return versionedSource(knowledge, articleSource(article, section, excerpt))
   })
 }
 
@@ -115,7 +129,8 @@ function matchingTerms(query: string) {
 }
 
 export function searchArticles(knowledge: Knowledge, query: string, observe?: (ranking: Ranking) => void): Source[] {
-  const { required, terms } = matchingTerms(query)
+  const overview = ragOverview(query)
+  const { required, terms } = matchingTerms(overview ? 'rag' : query)
   const scanned = required.length ? knowledge.articles.length : 0
   const score = (value: string) => {
     const lower = value.toLowerCase()
@@ -124,7 +139,7 @@ export function searchArticles(knowledge: Knowledge, query: string, observe?: (r
   const ranked = (scanned ? knowledge.articles : []).flatMap(article => {
     const corpus = [article.title, article.description, ...article.sections.flatMap(section => [section.heading, section.text])].join(' ').toLowerCase()
     if (!required.every(group => group.some(term => corpus.includes(term)))) return []
-    const sections = article.sections.map((section, i) => {
+    const sections = article.sections.filter(section => !overview || !section.target).map((section, i) => {
       const heading = score(section.heading) * weights.heading
       const body = score(section.text) * weights.body
       return { section, index: i + 1, heading, body, score: heading + body }
@@ -140,17 +155,24 @@ export function searchArticles(knowledge: Knowledge, query: string, observe?: (r
   const cutoff = threshold(top?.score ?? 0)
   const related = (item: typeof ranked[number]) => !!top?.title && item.article.category === top.article.category
   const selected = ranked.filter(item => qualifies({ score: item.score, related: related(item) }, cutoff)).slice(0, sourceLimit)
+  function source({ article, best }: typeof ranked[number]) {
+    const matches = required.flat()
+    const excerpt = best && passages(best.section.text).find(text => matches.some(term => text.toLowerCase().includes(term)))
+    return articleSource(article, best?.section, excerpt)
+  }
   if (observe) {
     // Keep the leading candidates plus any lower-ranked same-category selections.
     const sample = new Set([...ranked.slice(0, 6), ...selected])
     observe({
-      scanned, matched: ranked.length, required: required.length, groups: terms.length,
+      unit: 'article', scanned, matched: ranked.length, required: required.length, groups: terms.length,
       candidates: Array.from(sample, item => ({
         path: item.article.path, title: item.title, description: item.description, score: item.score,
         heading: item.best?.heading ?? 0, body: item.best?.body ?? 0, section: item.best?.index ?? 0,
+        anchor: item.best?.section.anchor, chunkId: versionedSource(knowledge, source(item)).chunkId,
         related: related(item),
+        rejected: selected.includes(item) ? undefined : qualifies({ score: item.score, related: related(item) }, cutoff) ? 'limit' : 'cutoff',
       })),
     })
   }
-  return selected.map(item => articleSource(item.article, item.best?.section, required.flat()))
+  return selected.map(source)
 }

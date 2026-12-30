@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { Camera, RotateCcw, RotateCw } from 'lucide-react'
 import { lessonMode } from '../event-loop/lessonMode'
-import { createCounter } from './counter'
+import { createCounter } from '../../../../shared/ai/counter'
 import { Choices } from './Reading'
 import { Portrait, Stage, StudioArt, type Name } from './StudioArt'
 import styles from './Studio.module.css'

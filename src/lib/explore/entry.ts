@@ -12,4 +12,4 @@ export type Destination =
 
 export const ExploreActive = createContext(false)
 export type ExploreRequest = { insideHint?: string; highlight?: string; destination?: Destination; sequence?: number; trigger?: HTMLElement; link?: { hash: string; path: string; key: string }; intent?: 'trace' | 'article' }
-export const ExploreEntry = createContext<(trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => void>(() => {})
+export const ExploreEntry = createContext<(trigger: HTMLElement, intent?: ExploreRequest['intent'] | 'replay', destination?: Destination) => void>(() => {})

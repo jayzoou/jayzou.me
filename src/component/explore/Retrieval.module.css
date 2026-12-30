@@ -1,0 +1,39 @@
+.lab { line-height: 1.6; }
+.lab p { margin: .55rem 0; }
+.lab :is(small, label) { font-size: .8rem; color: var(--color-muted); }
+.lab > strong { display: block; }
+.lab :is(h4, strong) { color: var(--color-bright); font-size: .94rem; margin: .4rem 0; }
+.lab button, .lab select {
+  color: inherit; font: inherit; border: 1px solid var(--color-border); border-radius: var(--radius-control);
+  padding: .4rem .6rem; background: var(--color-surface); cursor: pointer; min-height: 38px;
+}
+.lab button[aria-pressed=true], .lab button:hover { color: var(--color-brand); background: var(--color-mark); }
+.lab button:disabled { opacity: .6; cursor: default; }
+.lab .choices { display: flex; gap: .35rem; flex-wrap: wrap; margin: .7rem 0; }
+.lab .choices button { border: 1px solid var(--color-border); font-size: .82rem; }
+.archive { border-top: 1px solid var(--color-border); margin-top: .75rem; }
+.archive summary, .target, .list a { color: var(--color-brand); cursor: pointer; text-decoration: none; }
+.list a:hover, .target:hover { text-decoration: underline; }
+.lab { container-type: inline-size; }
+.ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin: .65rem 0; }
+.lab .ranks button {
+  display: flex; align-items: center; justify-content: space-between; text-align: left;
+  gap: .3rem; flex-wrap: wrap; font-size: .8rem; border: 1px solid var(--color-border);
+}
+.lab .ranks button[aria-pressed=true] { border-color: var(--color-brand); }
+@container (width < 26rem) {
+  .ranks { grid-template-columns: 1fr; }
+  .archive .choices { display: grid; grid-template-columns: 1fr 1fr; }
+}
+.ranks b { margin-left: auto; font-weight: 600; color: var(--color-bright); }
+.ranks span[data-pass=false] { color: var(--color-muted); }
+.ranks span[data-pass=true] { color: var(--color-brand); font-weight: 600; }
+.lesson { border-inline-start: 3px solid var(--color-brand); padding-left: .7rem; }
+.list { margin: .8rem 0; }
+.list > div { padding-block: .45rem; border-top: 1px solid var(--color-border); }
+.list [data-proof=true] { padding-inline: .5rem; background: var(--color-mark); border-radius: .4rem; }
+.list small { display: block; font-variant-numeric: tabular-nums; }
+.list p { margin: .2rem 0; font-size: .8rem; }
+.quiz { display: grid; gap: .5rem; margin-block: .65rem; }
+.lab select { width: 100%; display: block; }
+.lab .quiz button { background: var(--color-brand); color: var(--color-bg); }

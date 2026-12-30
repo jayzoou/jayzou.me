@@ -1,14 +1,22 @@
-import { Experiment, Reading } from '../../../src/component/posts/js-core/Reading'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
 import { StreamLab } from '../../../src/component/posts/frontend/stream/Labs'
 
 # 模型已经把文字发来了，为什么聊天框还在卡？
 
 <Reading>
 
-## 01　模型已经把文字发来了，为什么聊天框还在卡？
+## 01　回复停住了，打字为什么还会触发更新？
+
+文字已经到了浏览器，聊天框还得把 Markdown 解析成页面内容。流式渲染时，每来一小片就把它拼到回复末尾，如果每次都从头解析，回复越长，同样加几个字要重读的内容就越多。
+
+下面用同一份固定文本在本机模拟分片到达。试试把 40 ms 内收到的片段攒在一起更新。总字数没变，React 提交了几次？第一段文字又多等了多久？
 
 <StreamLab />
 
+再让回复停在 50 段，只往草稿里打字。草稿和回复放在同一个父组件里，改草稿会让父组件重新渲染，连内容没变的回复也可能跟着更新。
+
 <StreamLab paused />
+
+切到「memo 包裹」，再补一个字。这里传给回复组件的文字和计数器引用都没变，React 可以跳过这次更新。看「本次回复提交」就能核对。这个计数来自组件的布局 Effect，不能据此推算屏幕画了几帧。
 
 </Reading>

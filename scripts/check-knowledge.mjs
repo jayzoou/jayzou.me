@@ -1,7 +1,11 @@
+import { isDeepStrictEqual } from 'node:util'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { readingGroups as categories } from '../src/content/catalog.ts'
 import { knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../shared/ai/contracts.ts'
-import { auditKnowledge, auditKnowledgeIndex } from './lib/knowledge.mjs'
+import { ragPath } from '../shared/ai/rag.ts'
+import { checkRagSections } from './lib/rag-sections.mjs'
+import { compileDecisions } from './lib/engineering.mjs'
+import { auditKnowledge, auditKnowledgeIndex, readingAnchors } from './lib/knowledge.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const data = new URL('../build/api/server/data/', import.meta.url)
@@ -18,9 +22,14 @@ for (const name of readdirSync(new URL('knowledge/', data))) {
 }
 const knowledge = knowledgeSchema.parse({ version: index.version, articles: index.shards.flatMap(shard => shards.get(shard.file)?.articles ?? []) })
 errors.push(...auditKnowledge(knowledge, categories, route => readFileSync(new URL(`.${route}index.html`, dist), 'utf8')))
+const decisions = compileDecisions(knowledge.articles, route => readFileSync(new URL(`.${route}index.html`, dist), 'utf8'))
+for (const article of knowledge.articles) {
+  if (article.path === ragPath) checkRagSections(article.sections)
+  if (!isDeepStrictEqual(decisions.get(article.path), article.decisions)) errors.push('Stale decision records: ' + article.path)
+}
 const reading = JSON.parse(readFileSync(new URL('reading-index.json', dist), 'utf8'))
 if (reading.version !== knowledge.version || JSON.stringify(reading.anchors) !== JSON.stringify(
-  Object.fromEntries(knowledge.articles.map(article => [article.path, article.sections.map(s => s.anchor)]))
+  readingAnchors(knowledge.articles)
 )) errors.push('Public reading anchors do not match this snapshot.')
 if (existsSync(new URL('ai/knowledge.json', dist))) errors.push('The knowledge snapshot must be outside the public site output.')
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1 }

@@ -10,10 +10,15 @@ export function eventResponse(source: Events | ((signal: AbortSignal, report: Re
   const controller = new AbortController()
   const signal = AbortSignal.any([requestSignal, controller.signal])
   let stopped = false
+  let reports = 0
+  let models = 0
+  let toolEvents = 0
   let output: ReadableStreamDefaultController<UIMessageChunk>
   // SDK callbacks can fire while the next text chunk is still pending.
   const events = typeof source === 'function' ? source(signal, event => {
     if (stopped || signal.aborted || !output) return
+    reports++
+    if (event.stage === 'model') models++
     const data = traceSchema.safeParse(event)
     if (data.success) output.enqueue({ type: 'data-chatTrace', transient: true, data: data.data })
   }) : source
@@ -43,7 +48,13 @@ export function eventResponse(source: Events | ((signal: AbortSignal, report: Re
         const next = await events.next()
         if (stopped) return
         if (next.done) { stopped = true; cleanup(); value.close() }
-        else value.enqueue(next.value)
+        else {
+          if (next.value.type.startsWith('tool-')) toolEvents++
+          if (reports && next.value.type === 'finish') {
+            value.enqueue({ type: 'data-chatTrace', transient: true, data: { stage: 'end', reports, models, toolEvents } })
+          }
+          value.enqueue(next.value)
+        }
       } catch {
         if (stopped) return
         stop()

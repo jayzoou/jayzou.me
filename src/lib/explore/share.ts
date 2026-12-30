@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { chatStepLimit, ranking, type Ranking } from '../../../shared/ai/trace.js'
-import { sourceLimit, weights } from '../../../shared/ai/ranking.js'
+import { chatStepLimit, type Ranking } from '../../../shared/ai/trace.js'
+import { sourceLimit } from '../../../shared/ai/ranking.js'
 import { features } from '../../../shared/explore/features.js'
 import { itinerary } from '../../../shared/explore/guide.js'
 import { getArticle } from '../../content/catalog.js'
@@ -44,27 +44,16 @@ export const example: Ranking = {
   ],
 }
 
+// Shared retrieval links refer to a bundled public record or the fixed keyword demo only.
+export const publicCases = ['binary', 'attention', 'cat', 'restore'] as const
+export type PublicCase = typeof publicCases[number]
 const rag = z.strictObject({
-  kind: z.literal('rag'), limit: z.int().min(1).max(sourceLimit), minimum: z.int().min(2),
-  ranking: ranking.optional(),
-}).refine(({ ranking: data, minimum }) => {
-  if (!data) return minimum <= (example.candidates[0]?.score ?? 0) + 1
-  const { candidates, matched, scanned, groups, required } = data
-  if (data.algorithm === 'bm25' ? data.cutoff !== Math.ceil((candidates[0]?.score ?? 0) * .52)
-    : data.cutoff !== undefined) return false
-  return groups <= 2000 && required <= groups && scanned <= 100000 && matched <= scanned &&
-    candidates.length >= Math.min(matched, 6) && candidates.length <= matched &&
-    minimum <= Math.max(3, (candidates[0]?.score ?? 0) + 1) &&
-    new Set(candidates.map(c => c.path)).size === candidates.length &&
-    candidates.every((c, i) => published(c.path) && c.section <= 100000 &&
-      c.score === c.title + c.description + c.heading + c.body &&
-      c.score <= (candidates[i - 1]?.score ?? Infinity) &&
-      (data.algorithm === 'bm25' ? c.score <= 100000 && !c.related && groups <= 32 :
-      Object.entries(weights).every(([key, weight]) => {
-        const score = c[key as keyof typeof weights]
-        return score % weight === 0 && score <= groups * weight
-      })))
-})
+  kind: z.literal('rag'), sample: z.enum(publicCases).optional(),
+  limit: z.int().min(1).max(sourceLimit).optional(), minimum: z.int().min(2).optional(),
+}).refine(({ sample, limit, minimum }) => sample
+  ? limit === undefined && minimum === undefined
+  : limit !== undefined && minimum !== undefined && minimum <= (example.candidates[0]?.score ?? 0) + 1)
+
 const agent = z.strictObject({
   kind: z.literal('agent'), name: z.enum(['recommendArticles', 'showResumeSection', 'exploreSite', 'unknown']),
   mode: z.enum(['成功', '参数错误', '执行失败']), step: z.int().min(1).max(chatStepLimit), cursor: z.int().nonnegative(),
@@ -95,7 +84,8 @@ export function shareUrl(input: Snapshot, current: URL) {
   const data = snapshot.parse(input)
   const path = normalizeRoute(current.pathname)
   const url = new URL('/', current.origin)
-  if (data.kind === 'article') url.pathname = normalizeRoute(data.path) + '/'
+  if (data.kind === 'rag') url.pathname = '/ask/'
+  else if (data.kind === 'article') url.pathname = normalizeRoute(data.path) + '/'
   else if (published(path)) url.pathname = path + '/'
   else if (path === normalizeRoute(skillsPath)) {
     url.pathname = skillsPath

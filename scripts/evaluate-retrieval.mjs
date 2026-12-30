@@ -1,11 +1,20 @@
-import { retrieve } from '../server/src/retrieval.ts'
+import { evaluateMcp } from './lib/evaluate-mcp.mjs'
+import { crossScores } from '../shared/ai/crossReferenceStudy.ts'
+import { evaluateComparisons, gate } from './lib/evaluate-comparisons.mjs'
+import { evaluateDiscovery } from './lib/evaluate-discovery.mjs'
+import { evaluateDecisions } from './lib/evaluate-decisions.mjs'
+import archive from '../src/lib/ai/retrievalExamples.json' with { type: 'json' }
+import { checkExamples } from './lib/check-retrieval-examples.mjs'
+import { sectionSearch, retrieve } from '../server/src/retrieval.ts'
 import { findArticles } from '../server/src/articleSearch.ts'
 import { articleRows, workPages, searchRows } from '../src/lib/articleList.ts'
 import { catalogSearchData, latestArticles } from '../src/content/catalog.ts'
 import { sourceLimit } from '../shared/ai/ranking.ts'
 import assert from 'node:assert/strict'
-import { KnowledgeStore, loadKnowledgeIndex, searchArticles } from '../server/src/knowledge.ts'
-import { questions, absent, variants } from './retrieval-cases.mjs'
+import { sourceReference } from '../shared/ai/contracts.ts'
+import { KnowledgeStore, loadKnowledgeIndex, searchArticles, resolveSources, versionedSource } from '../server/src/knowledge.ts'
+import { evaluateFollowups } from './lib/evaluate-followups.mjs'
+import { questions, absent, variants, frontendCases } from './retrieval-cases.mjs'
 
 const root = new URL('../build/api/server/data/', import.meta.url)
 const store = new KnowledgeStore(await loadKnowledgeIndex(new URL('knowledge.json', root), true), root)
@@ -15,6 +24,48 @@ for (const route of [...retiredArticles, ...articleRedirects.keys()]) {
   assert.ok(!knowledge.articles.some(article => article.path === route + '/'), 'Obsolete source: ' + route)
 }
 console.log('Snapshot', knowledge.version)
+await evaluateMcp(knowledge)
+checkExamples(archive)
+if (knowledge.version === archive.manifest.version) {
+  for (const [chunkId, location] of Object.entries(archive.locations)) {
+    const [source] = resolveSources(knowledge, [{ ...location, version: knowledge.version, chunkId }])
+    assert.ok(source?.excerpt.includes(location.excerpt.replace(/^…|…$/g, '')), chunkId)
+  }
+  for (const task of Object.values(archive.records)) {
+    const results = sectionSearch(knowledge, task.question, undefined, undefined, 'passage', archive.pool)
+    assert.deepEqual(results.map(result => versionedSource(knowledge, result).chunkId), task.bm25)
+  }
+  console.log('Verified public retrieval records against the original passages')
+} else console.log('Public retrieval records belong to another snapshot. Skipped live comparison.')
+evaluateDecisions(knowledge)
+const comparisons = await evaluateComparisons(knowledge, {
+  signal: new AbortController().signal,
+  prices: { AI_INPUT_CNY_PER_MILLION: 2, AI_OUTPUT_CNY_PER_MILLION: 8 },
+  review: async () => ({ action: 'lookup', input: 120, output: 2 }),
+})
+for (const row of comparisons.filter(row => row.method === 'review')) {
+  assert.equal(row.complete, row.answerable ?? true, row.question)
+  assert.equal(row.calls, row.answerable === undefined ? 0 : 1)
+  assert.equal(row.tools, row.calls)
+  assert.equal(row.reason, row.answerable === false ? 'empty' : 'complete')
+  assert.ok(!row.wrong)
+}
+// Recheck the public counts with a deterministic lookup, without claiming a new model run.
+const groups = [
+  comparisons.filter(row => row.answerable === undefined),
+  comparisons.filter(row => row.answerable !== undefined && !row.held),
+  comparisons.filter(row => row.held),
+  comparisons,
+]
+const counts = groups.map(group => ['single', 'fixed', 'review'].map(method =>
+  group.filter(row => row.method === method && row.complete).length))
+assert.deepEqual(counts, [[1, 3, 3], [0, 0, 1], [0, 0, 3], [1, 3, 7]])
+assert.deepEqual(crossScores.slice(1).map(row => row.slice(1).map(Number)), counts)
+assert.ok(gate(comparisons).eligible)
+assert.ok(!gate(comparisons.map(r => ({ ...r, elapsed: 5001 }))).eligible)
+assert.ok(!gate(comparisons.map(r => ({ ...r, wrong: true }))).eligible)
+console.log('Verified fixed comparisons, citation conditions and absent sources with a stub decision')
+await evaluateDiscovery(store)
 function evaluate(name, search) {
   let sections = 0, excerpts = 0, first = 0
   const times = []
@@ -75,8 +126,12 @@ assert.equal(resolveReading(knowledge, '这两个点赞按钮为什么会一起�
 const closure = { path: '/posts/js_core/', anchor: 'heading-9' }
 const promise = { path: '/posts/js_core/', anchor: 'heading-16' }
 const pair = [closure, promise]
+// The old chapter-only fixture cannot identify which of the passages was used.
+const exampleRequest = '能举个更简单的例子吗？'
+assert.match(resolveReading(knowledge, exampleRequest, { previousSources: [promise] }).notice ?? '', /重新选择/)
+const promiseRef = sourceReference(resolveReading(knowledge, 'Promise 链里少写一个 return 会怎样？', {}).reading.sources[0])
 const turns = [
-  ['能举个更简单的例子吗？', { previousSources: [promise] }, [promise]],
+  [exampleRequest, { previousSources: [promiseRef] }, [promise]],
   ['请再换种说法', { previousSources: [closure] }, [closure]],
   ['关掉文章后会怎样？', { previousSources: [closure] }, [{ ...closure, anchor: 'heading-12' }]],
   ['那被动语态怎么学？', { previousSources: [closure] }, [{ path: '/posts/english/grammar/', anchor: 'heading-6' }]],
@@ -102,8 +157,33 @@ console.log('Verified', turns.length, 'context scenarios')
 const { studyPath, studyKeyFor } = await import('../shared/ai/chapters.ts')
 const topicArticle = slug => findArticle(studyPath('/posts/' + slug) + '/')
 
+await evaluateFollowups(store, [...questions, ...reworded])
+for (const [term, slug, quote] of frontendCases) {
+  const path = '/posts/frontend/' + slug + '/'
+  assert.equal(searchRows(articleRows, term)[0]?.article.path + '/', path, term)
+  for (const enhanced of [true, false]) {
+    const [hit] = findArticles(knowledge, '有哪些关于 ' + term + ' 的文章？', enhanced)
+    assert.equal(hit?.path, path, term)
+    assert.ok(hit.anchor && hit.excerpt.includes(quote), term)
+    assert.ok(findArticle(path).sections.some(s => s.anchor === hit.anchor && s.text.includes(quote)), term)
+  }
+}
+
 // Validate the actual public snapshot, including both reading and practice targets.
-const { tasks, bridges, terms } = await import('../shared/ai/study.ts')
+const { tasks, bridges, terms, diagnosisTarget } = await import('../shared/ai/study.ts')
+const { studyRequest, stepsFor } = await import('../src/lib/ai/learning.ts')
+const exercise = studyRequest('我知道 RAG 流程，分不清没找到原文和引用错了')?.plan
+assert.equal(exercise?.topic, 'diagnosis')
+assert.equal(exercise.level, 'familiar')
+assert.equal(studyRequest('我只有五分钟', undefined, undefined, exercise)?.plan.minutes, 5)
+assert.equal(studyRequest('先看原理', undefined, undefined, exercise)?.plan.practice, false)
+assert.equal(studyRequest('给我出道题', diagnosisTarget)?.plan?.topic, 'diagnosis')
+const [{ article: source, anchor: original }] = stepsFor(exercise)
+assert.ok(topicArticle(source.path.slice('/posts/'.length)).sections.some(s => s.anchor === original))
+for (const question of [
+  'RAG 引用错位是什么意思？', 'RAG 短练习只要纯文字', '我想练习 RAG 向量检索', '想练习 storage',
+  '给我找一篇 RAG 练习文章', '我有基础，规划十分钟的 RAG 学习路线，先练习', '练习图书馆管理系统',
+]) assert.notEqual(studyRequest(question)?.plan?.topic, 'diagnosis', question)
 for (const [slug, [read, practice]] of Object.entries(tasks)) {
   const article = topicArticle(slug)
   for (const number of [read, practice]) {

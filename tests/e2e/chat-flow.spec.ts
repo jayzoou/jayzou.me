@@ -116,6 +116,8 @@ test('expand real retrieval and tool events, tighten selection and simulate tool
   const ranking = list.getByRole('region', { name: 'RAG 检索实验' })
   await expect(ranking).toContainText('简明 JavaScript')
   await expect(ranking).toContainText('会 Vue，怎么写 React')
+  await expect(ranking.getByRole('slider')).toHaveCount(0)
+  await ranking.getByRole('button', { name: '确认仅在本页试算' }).click()
   await expect(ranking).toContainText('原版 3 篇 → 试算 3 篇')
   await ranking.getByRole('slider', { name: /保留上限/ }).press('Home')
   await expect(ranking).toContainText('试算 1 篇')

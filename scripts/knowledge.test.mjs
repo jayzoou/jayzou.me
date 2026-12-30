@@ -1,6 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { auditKnowledge, auditKnowledgeIndex, extractSections, knowledgeVersion, packShards } from './lib/knowledge.mjs'
+import { crossFacts, crossScores } from '../shared/ai/crossReferenceStudy.ts'
+import { checkRagSections, ragSections } from './lib/rag-sections.mjs'
+import { auditKnowledge, auditKnowledgeIndex, extractSections, knowledgeVersion, lookupMeasurements, verifyCrossStudy, packShards, readingBlocks, sectionErrors } from './lib/knowledge.mjs'
+
+test('every RAG lesson destination belongs to the published revision and participates in the version', () => {
+  const sections = ragSections()
+  checkRagSections(sections)
+  assert.throws(() => checkRagSections(sections.slice(1)), /Missing or stale/)
+  for (const change of [{ view: 'answer' }, { revision: 'old' }, { step: 100 }, { node: 'missing' }]) {
+    const stale = structuredClone(sections)
+    Object.assign(stale[0].target, change)
+    assert.notEqual(knowledgeVersion(stale), knowledgeVersion(sections))
+    assert.throws(() => checkRagSections(stale), /Missing or stale/)
+  }
+})
 
 test('knowledge keeps real heading anchors and excludes UI, script and diagrams', () => {
   const sections = extractSections('<main><aside class="article-assistant"><p>AI速读</p></aside><h1 id="heading-0">正文</h1><p>保管柜保存状态</p><h2 id="explicit">例子</h2><div class="code-block"><button>复制</button><pre>  const x = 1</pre></div><div class="mermaid">graph TD</div><script>secret()</script></main>', '正文')
@@ -26,6 +40,18 @@ test('only a declared inline entry splits a chapter and keeps its own excerpt', 
 test('knowledge export fails for missing static body', () => {
   assert.throws(() => extractSections('<div>missing</div>', '正文'), /Missing article main/)
 })
+test('a lab without quotable text or a usable anchor cannot become a reading target', () => {
+  const path = '/posts/frontend/pool/'
+  const html = '<main><h2 id="pool">并发</h2><section data-knowledge-exclude><p>运行 3</p></section></main>'
+  assert.deepEqual(sectionErrors(path, extractSections(html, '并发'), html), ['Knowledge has no body sections: ' + path])
+  const body = html.replace('</main>', '<p>有名额才启动任务。</p></main>')
+  const sections = extractSections(body, '并发')
+  assert.deepEqual(sectionErrors(path, sections, body), [])
+  assert.equal(sections[0].text, '有名额才启动任务。')
+  assert.deepEqual(sectionErrors(path, sections, '<main></main>'), ['Knowledge has missing anchor: ' + path + '#pool'])
+  assert.deepEqual(sectionErrors(path, [...sections, ...sections], body), ['Knowledge has duplicate anchor: ' + path + '#pool'])
+})
+
 test('knowledge retains worked answers while excluding embedded lesson controls', () => {
   const sections = extractSections('<main><h2 id="exercise">题目</h2><p>预测顺序</p><div data-knowledge-exclude><p>你的预测</p><ol><li>等待运行</li></ol></div><details><summary>查看解析</summary><p>先执行同步代码</p></details></main>', '文章')
   assert.deepEqual(sections, [{ heading: '题目', anchor: 'exercise', text: '预测顺序\n先执行同步代码' }])
@@ -73,4 +99,44 @@ test('manifest audit catches stale articleCount, missing shard files and paths t
   // A manifest path that the shard body does not contain must fail, not silently pass.
   assert.match(auditKnowledgeIndex({ version: 'v1', shards: [{ ...entry, paths: [...entry.paths, '/posts/a/ghost/'] }] }, new Map([[entry.file, shard]])).join('\n'), /paths differ/)
   assert.match(auditKnowledgeIndex({ version: 'v1', shards: [entry, { ...entry, file: 'knowledge/a-2.json' }] }, new Map([[entry.file, shard], ['knowledge/a-2.json', shard]])).join('\n'), /duplicate route/)
+})
+
+test('inline block export preserves split paragraphs and Shiki indentation, excludes controls and refuses duplicate IDs', () => {
+  const html = '<main><h1 id="intro">引子</h1><blockquote><p data-aju="p1-1234567890">大促<span>期间</span></p></blockquote>'
+    + '<div data-knowledge-exclude><p data-aju="p2-1234567890">假数据</p></div>'
+    + '<h2 id="example">示例</h2><pre data-aju="c3-1234567890"><code><span>{</span>\n<span>  let </span><span>x = 0</span>\n}</code></pre></main>'
+  const sections = extractSections(html, '示例')
+  const blocks = readingBlocks(html, sections)
+  assert.deepEqual(blocks, [
+    { id: 'p1-1234567890', text: '大促期间', anchor: 'intro', quote: 1 },
+    { id: 'c3-1234567890', text: '{\n  let x = 0\n}', anchor: 'example' },
+  ])
+  assert.throws(() => readingBlocks(html.replace('c3-', 'p1-'), sections), /Ambiguous/)
+  assert.notEqual(knowledgeVersion([{ sections, blocks }]), knowledgeVersion([{ sections }]))
+})
+
+test('only the reviewed, excluded measurement table supplies request counts, never ranking text', () => {
+  const rows = [['问法', '改前', '改后'], ['有哪些 RAG 相关文章？', '0 次', '0 次'],
+    ['RAG 有哪些相关文章？', '1 次', '0 次'], ['RAG 是什么？', '1 次', '1 次']]
+  const table = '<table>' + rows.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</table>'
+  const html = '<main><h2 id="heading-2">实测</h2><p>核对原文。</p><div data-knowledge-exclude>' + table + '</div></main>'
+  assert.deepEqual(lookupMeasurements(html, 'heading-2'), rows.slice(1))
+  assert.equal(extractSections(html, '实测')[0].text, '核对原文。')
+  for (const invalid of [html.replace('0 次', '3 次'), html.replace(table, ''), html.replace(table, table + table),
+    html.replace('data-knowledge-exclude', ''), html.replace('heading-2', 'heading-3'), html.replace('RAG 是什么', '另外的问题')])
+    assert.throws(() => lookupMeasurements(invalid, 'heading-2'), /语序实验/)
+})
+
+test('公开补查表和分项原文必须在同一项目内，隐藏、改写或换掉分母不能通过校验', () => {
+  const table = '<table>' + crossScores.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</table>'
+  const rows = Object.values(crossFacts).map(f => `<div id="${f.anchor}"><dt>${f.label}</dt><dd>${f.quote}</dd></div>`)
+  const html = '<main><article id="project-jayzou"><section aria-label="阿橘补查实验" data-knowledge-exclude>' +
+    table + '<dl>' + rows.join('') + '</dl></section></article></main>'
+  verifyCrossStudy(html)
+  for (const invalid of [html.replace('project-jayzou', 'project-other'), html.replace('data-knowledge-exclude', ''),
+    html.replace('合计（10 题）', '合计（7 题）'), html.replace('>7</td>', '>9</td>'), html.replace('aju-cross-replay', 'old'),
+    html.replace('7 次决策全部超时', '7 次决策均成功'), html.replace('默认关闭', '默认开启'),
+    html.replace(rows[0], rows[0] + rows[0]), html.replace('<dl>', '<dl hidden>'), html.replace('<dl>', '<dl aria-hidden="true">')]) {
+    assert.throws(() => verifyCrossStudy(invalid), /project evidence|cross-reference results/)
+  }
 })

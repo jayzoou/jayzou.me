@@ -9,6 +9,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { publicQuestion, publicReply, publicText } from '../../lib/ai/publicReply'
 import { getArticle } from '../../content/catalog'
 import type { homeChat, TurnTrace } from '../../lib/ai/chatTrace'
+import { searchRule, summarizeReply } from '../../lib/ai/replyAudit'
 import { tools, phases, reasons } from './toolLabels'
 import { AgentLab, RankingLab, type Search } from './ChatLabs'
 import type { ToolEvent } from '../../lib/ai/toolTrace'
@@ -40,7 +41,7 @@ function events(trace: TurnTrace) {
   for (const { event, at } of trace.events) {
     if (event.stage === 'route') {
       route = event.mode
-      if (route === 'direct') add(at, '站内直达', '读取公开资料，未调用模型')
+      if (route === 'direct') add(at, '站内直达', '进入站点直接回答流程')
       else add(at, '实时模型', '进入模型回答流程')
     }
     if (event.stage === 'fallback') {
@@ -52,8 +53,8 @@ function events(trace: TurnTrace) {
       add(at, '附上文章出处', '站点直接提供 ' + event.count + ' 条来源')
     }
     if (event.stage === 'search') {
-      const purpose = event.viaTool || event.method === 'tool' ? '工具取数' : route === 'live' ? '模型上下文' : '本站回答'
-      add(at, methods[event.method], purpose + ' · ' + event.paths.length + ' 个来源' +
+      const purpose = event.viaTool || event.method === 'tool' ? '工具取数' : route === 'live' ? '检索选段' : '本站回答'
+      add(at, methods[event.method], purpose + ' · ' + event.paths.length + ' 个检索结果' +
         (event.method === 'reference' ? '' : ' · 服务端用时 ' + time(event.duration)), { search: event })
     }
     if (event.stage === 'model') {
@@ -80,6 +81,10 @@ function events(trace: TurnTrace) {
   if (trace.outcome && trace.outcome !== 'complete') add(trace.end, labels[trace.outcome],
     trace.outcome === 'stopped' ? '浏览器已停止接收，无法确认上游停止时间。' : '此次请求未正常完成。')
   add(trace.finalRender, '最终渲染', 'React 已提交最终回复' + (trace.tools ? ' · 工具结果 ' + trace.tools + ' 个' : ''))
+  if (trace.outcome === 'complete' && trace.citations) {
+    add(trace.finalRender, '正文引用', trace.citations.length ? '实际显示 ' + trace.citations.map(n => '【' + n + '】').join('、') + '，仍需核实结论'
+      : '最终正文没有可点击的编号引用，站点附加的卡片另计')
+  }
   return list.sort((a, b) => a.at - b.at)
 }
 
@@ -114,10 +119,11 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
   }, [playing, next, at, folded, frames.length])
   const route = trace.events.find(row => row.event.stage === 'route')?.event
   const local = trace.events.some(row => row.event.stage === 'fallback')
+  const audit = summarizeReply(trace, recorded)
   const jumps: [string, string[], string][] = [
     ['输入', ['提交问题', '重试提问'], String(trace.history) + ' 条'],
     ['检索', Object.values(methods), String(trace.events.filter(s => s.event.stage === 'search').length) + ' 次'],
-    ['模型', ['模型请求'], String(trace.events.filter(s => s.event.stage === 'model').length) + ' 次'],
+    ['模型', ['模型请求'], audit.count],
     ['工具', ['工具 #'], new Set(trace.events.flatMap(({ event }) => event.stage === 'tool' ? [event.number] : [])).size + ' 次'],
     ['传输', ['首个文本片段', '收到结束事件'], trace.chunks + ' 段'],
     ['渲染', ['最终渲染', '首次提交到页面'], trace.finalRender !== undefined ? '完成' : '首次'],
@@ -128,6 +134,7 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
     {recorded ? <div className={ui.record}>
       <div><small>公开实录 · 站内直达</small><BackToPrompts onClick={() => record(false)} /></div>
       <strong>{publicQuestion}</strong>
+      <p>录制时关闭了生成服务，站内直达，模型请求 0 次。推荐卡由站点通过工具消息附上。</p>
     </div> : <div className={styles.row}>
       <strong>{replay ? '本轮回放' : '本页第 ' + trace.turn + ' 次请求'}</strong>
       <small>{local ? '站内回退 · ' : route?.stage === 'route' && (route.mode === 'direct' ? '站内直达 · ' : '模型流程 · ')}{trace.outcome ? labels[trace.outcome] : '进行中'}</small>
@@ -149,7 +156,7 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
       </section>
       <small>第 {cursor} / {frames.length} 步 · 已调整间隔{trace.samples.length < trace.chunks + trace.updates && ' · 长回复选取部分时刻'}。只在本机回看，不会重发问题。</small>
     </> : <>
-      <ReplyJourney trace={trace} text={text} source={source} onReplay={onReplay}/>
+      <ReplyJourney trace={trace} text={text} source={source} onReplay={onReplay} recorded={recorded}/>
       <h3>{recorded ? '录制时的读数' : '本轮实测'}</h3>
       <section className={styles.metrics} aria-label="流式统计">
         <div><small>首段等待</small><strong>{time(trace.first)}</strong></div>
@@ -164,7 +171,7 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
     {!replay && <div role="group" className={styles.jumps} aria-label="跳到处理阶段">
       {jumps.map(([name, titles, metric]) => {
         const index = titles.map(title => rows.findIndex(row => row.title.startsWith(title))).find(i => i >= 0) ?? -1
-        const skipped = index < 0 && !!trace.outcome && (name === '模型' || name === '检索' || name === '工具') && !!route && trace.outcome === 'complete'
+        const skipped = index < 0 && (name === '模型' || name === '检索' || name === '工具') && audit.complete
         return <button type="button" key={name} disabled={index < 0} onClick={() => {
           const item = list.current?.children[index]
           if (item instanceof HTMLElement) { item.focus({ preventScroll: true }); item.scrollIntoView({ block: 'center' }) }
@@ -175,15 +182,14 @@ function Timeline({ trace, text, replay, folded, autoplay, source, onReplay, rec
       {visible.map((row, index) => <li key={row.title + row.at + index} tabIndex={-1}>
         <div className={styles.row}><strong>{row.title}</strong><small>+{time(row.at)}</small></div>
         <small>{row.detail}</small>
-        {row.drill?.search?.paths.map(path => {
+        {row.drill?.search?.paths.map((path, i) => {
           const article = getArticle(path)
-          return article?.status === 'published' ? <span key={path}>{article.title}</span> : null
+          return article?.status === 'published' ? <span key={path + i}>{article.title}</span> : null
         })}
-        {row.drill?.search?.ranking && <details className={styles.drill}>
-          <summary>拆解 RAG 检索</summary><RankingLab search={row.drill.search} />
+        {row.drill?.search && <details className={styles.drill}>
+          <summary>拆解 RAG 检索</summary><RankingLab searches={[row.drill.search]} privateTurn recorded={recorded} incomplete={!audit.complete} />
         </details>}
-        {row.drill?.search?.method === 'reference' && <small>{row.drill.search.ranking ? '在所选文章内重新检索章节。' : '按上轮来源定位，未重新排名。'}</small>}
-        {row.drill?.search?.method === 'list' && <small>按知识库顺序取前三篇，未计算相关分。</small>}
+        {row.drill?.search && <small>{searchRule(row.drill.search)}</small>}
         {row.drill?.call && <details className={styles.drill}>
           <summary>推演 Agent 工具调用</summary><AgentLab call={row.drill.call} />
         </details>}

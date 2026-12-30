@@ -1,3 +1,5 @@
+import { verifications } from '../../../shared/ai/activities'
+import { ExperimentButton } from '../ai/Verification'
 import { askPath } from '../../lib/pageRoutes'
 import { getArticleEntry } from '../../content/catalog'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -94,6 +96,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, context, view, up
   const otherIndex = course.compareStep?.(node, step) ?? -1
   const other = node.steps[otherIndex]
   const loader = (file: string) => code['/pages/posts/ai/' + course.id + '/' + file + '.txt']
+  const verification = Object.values(verifications).find(item => item.anchor === node.anchor)
   return <div className={styles.panel} ref={panel} data-detail="" data-expanded={expanded} role="region" aria-label="节点讲解">
     <div className={styles.between} data-header="">
       <div>
@@ -151,6 +154,7 @@ function NodePanel<E extends LessonExperiment>({ course, node, context, view, up
       {wire && <><small>教学样本 · 字段示意</small><pre>{payload(node.payload, experiment)}</pre></>}
     </div>}
     {course.nodeLab({ node, view, change: experiment => update({ experiment }, true), inspect: id => update(selectNode(view, id)) })}
+    {verification && <ExperimentButton target={verification} compact />}
     {counter && <p className={styles.counter}>作者反例 {node.counter}</p>}
     <div className={styles.between} data-actions="">
       {!expanded && <button className={styles.primary} onClick={showCode}>{technical ? '展开实现' : '看看代码'} <Maximize2 size={13}/></button>}

@@ -47,7 +47,7 @@
 
 抽出卡带，点标题或按钮，纸带对应位置亮起。读者能看见一句标题和一行 `<Counters />`。再翻到组件背面，看到它如何分别创建两个计数器。普通读者到这里就知道为什么文章里能塞进小实验。
 
-这一节有可核验的起点。[MDX 原稿](../pages/posts/js_core/Index.mdx) 的 `heading-9` 对应「两只猫，各自计数」，其后挂载 [Counters](../src/component/posts/js-core/Closure.tsx)，使用 [createCounter](../src/component/posts/js-core/counter.ts)。原稿行号随编辑变化，从构建记录解析。记录中的 `sources` 只有受支持的标题，组件调用应另从审核过的短摘录取得。
+这一节有可核验的起点。[MDX 原稿](../pages/posts/js_core/Index.mdx) 的 `heading-9` 对应「两只猫，各自计数」，其后挂载 [Counters](../src/component/posts/js-core/Closure.tsx)，使用 [createCounter](../shared/ai/counter.ts)。原稿行号随编辑变化，从构建记录解析。记录中的 `sources` 只有受支持的标题，组件调用应另从审核过的短摘录取得。
 
 ### 3. 谁提前把网页做完了
 

@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight, Code2, Files, Monitor, Play, Sparkles, Wave
 import { useLocation } from 'react-router-dom'
 import { getArticle } from '../../content/catalog'
 import type { TextSample, TurnTrace } from '../../lib/ai/chatTrace'
+import { searchRule, summarizeReply } from '../../lib/ai/replyAudit'
 import { phases, reasons, tools } from './toolLabels'
 import ui from './ReplyJourney.module.css'
 
@@ -85,16 +86,15 @@ export function TextRace({ sample, total, text, waiting }: {
   </div>
 }
 
-export function ReplyJourney({ trace, text, onReplay, source }: {
-  trace: TurnTrace; text?: string; onReplay: () => void; source: (file: ReplySource) => void
+export function ReplyJourney({ trace, text, onReplay, source, recorded }: {
+  trace: TurnTrace; text?: string; onReplay: () => void; source: (file: ReplySource) => void; recorded: boolean
 }) {
   const initialStep = useReplyStep()
   const [chosen, choose] = useState<Step | undefined>(initialStep)
   const models = trace.events.flatMap(({ event }) => event.stage === 'model' ? [event] : [])
-  const model = models.length
+  const { models: model, direct, count, complete } = summarizeReply(trace, recorded)
   const first = models[0]
   const route = trace.events.find(({ event }) => event.stage === 'route')?.event
-  const direct = route?.stage === 'route' && route.mode === 'direct'
   const fallback = trace.events.find(({ event }) => event.stage === 'fallback')?.event
   const local = fallback?.stage === 'fallback'
   const evidence = trace.events.some(({ event }) => event.stage === 'evidence')
@@ -109,7 +109,7 @@ export function ReplyJourney({ trace, text, onReplay, source }: {
   const seen = [!!search, !!(route || local || calls.size || model), !!trace.reads, trace.firstRender !== undefined]
   const outcome = trace.outcome
   const failed = outcome && outcome !== 'complete'
-  const stats = [search ? paths.length + ' 篇' : '—', local ? '回退' : direct ? '直达' : model ? model + ' 次' : '—',
+  const stats = [search ? paths.length + ' 篇' : '—', local ? '回退' : direct ? '直达' : count,
     trace.chunks + ' 段', trace.updates + ' 次']
   const file = step.id === 'agent' ? direct ? '站内直达' : local ? '站内回退' : calls.size && !evidence ? '工具事件' : '观测字段' : step.file
   return <section className={ui.journey} aria-label="拆开这条回复">
@@ -123,10 +123,7 @@ export function ReplyJourney({ trace, text, onReplay, source }: {
       {step.id === 'rag' && <>
         <strong>{search ? paths.length ? '这次找到了哪些文章？' : '这次没有匹配的文章' :
           outcome ? '没有收到检索记录' : '问题已经发出'}</strong>
-        {search && <p>{search.method === 'list' ? '按站内顺序取文章。' : search.method === 'reference' && !search.ranking
-          ? '沿用已选来源，无需重新排名。' : search.ranking ?
-            '最近一次按' + (search.ranking.algorithm ? '章节相关性' : '关键词') + '排序，从 ' + search.ranking.scanned + ' 篇中选出 ' + search.paths.length + ' 篇。'
-            : '本轮记录了 ' + searches.length + ' 次查找。'}</p>}
+        {search && <p>{searchRule(search)}</p>}
         {paths.slice(0, 3).map(path => {
           const article = getArticle(path)
           return article?.status === 'published' && <div key={path} className={ui.tag}><Files size={14} aria-hidden/>{article.title}</div>
@@ -135,16 +132,17 @@ export function ReplyJourney({ trace, text, onReplay, source }: {
           direct || local ? '站点可以直接把查到的资料交给你。' : '本站按文字匹配。去 RAG 教程对比用向量查找的做法。'}</p>
       </>}
       {step.id === 'agent' && <>
-        <strong>{local ? '这次切换到了站内资料' : direct ? '这次由站点直接回答' : model ? '发起了 ' + model + ' 次模型请求'
+        <strong>{local ? '这次切换到了站内资料' : direct ? '这次由站点直接回答' : model ? '发起了 ' + count + ' 模型请求'
           : route ? '进入模型流程' : '还没有模型请求记录'}</strong>
         {first?.questions !== undefined && first.sources !== undefined && <div className={ui.tag}>
           首次调用 · {first.questions} 条提问 + {first.sources} 条站内来源
         </div>}
-        <p>{local ? reasons[fallback.reason] + '。切换前记录到 ' + model + ' 次模型请求。' :
-          direct ? '这类问题有明确答案。站点直接组织文字和卡片，跳过了模型。' :
+        <p>{local ? reasons[fallback.reason] + '。' + (model || complete ? '切换前记录到 ' + model + ' 次模型请求。' : '') :
+          direct ? (complete ? '站点直接组织文字和卡片，跳过了模型。' : '收到了站内直达事件。') :
           model > 1 ? '一次提问可以调用多次模型。看下面的记录，找找两次调用之间发生了什么。' :
           model ? '服务端把问题和可用资料交给模型。只能看到调用事件，无法观察模型内部推理。' :
           outcome ? '仅凭返回的文字，无法判断是否使用了模型。' : '等待服务端报告这次走哪条路。'}</p>
+        <p>{!complete && '记录尚不完整。'}模型请求合计 {count}。请求发起不代表成功返回或已计费。</p>
         {[...calls.values()].map(call => <div className={ui.tag} key={call.number}>
           {tools[call.name][0]} · {phases[call.phase]}
         </div>)}

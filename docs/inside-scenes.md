@@ -22,7 +22,7 @@
 2. 点「看 HTML」，原地展示函数名对应的标签。读者看见 `<span style="color:#FFC799"> createCounter</span>`，就能理解关掉脚本为什么还有颜色。再展开「我也想做」，给出 MDX 代码围栏、[编译配置](../vite.config.ts)和验收方法。自己搭站可以先做到这里。
 3. 点右上角「复制」，选区收缩到按钮，旁边展示保留缩进的纯文本。介绍 [CodeBlock](../src/component/CodeBlock.tsx) 怎样从彩色节点取出文字，以及 [Clipboard API](../src/lib/useClipboardFeedback.ts) 怎样写入。示例只做预览，明确提示没有改动剪贴板。真实文章继续直接复制。
 
-再点阿橘，赞数加一，芝麻保持原样。批注跟到两个按钮旁，展示原稿中的 `<Counters />`。MDX 允许把组件写进正文，React 更新界面，两次调用 [createCounter](../src/component/posts/js-core/counter.ts) 保存了两份计数。想看共享一个计数会怎样，可以去[原文实验](../src/component/posts/js-core/Closure.tsx)切换写法。
+再点阿橘，赞数加一，芝麻保持原样。批注跟到两个按钮旁，展示原稿中的 `<Counters />`。MDX 允许把组件写进正文，React 更新界面，两次调用 [createCounter](../shared/ai/counter.ts) 保存了两份计数。想看共享一个计数会怎样，可以去[原文实验](../src/component/posts/js-core/Closure.tsx)切换写法。
 
 ## 切换页面，沿用同一个例子
 

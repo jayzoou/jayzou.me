@@ -52,3 +52,14 @@ export const variants = [
  [12, 'defer 会打断 HTML 解析吗？'],
  [13, '二分查找重复价格怎么确定左右边界？'],
 ]
+
+export const restatements = ['请再换种说法', '能举个更简单的例子吗？', '能换个更简单的例子吗？']
+// Kept separate so the original 3 × 43 baseline remains comparable.
+export const informalFollowups = ['可以说得简单一点吗？', '听不懂，有更直观的比喻吗？']
+
+// Directory requests have to land on a published, quotable section, even without generation.
+export const frontendCases = [
+  ['Promise.all', 'promise-pool', '任务函数'],
+  ['流式渲染', 'streaming-lag', '流式渲染'],
+  ['旧页面', 'old-page-release', '旧页面'],
+]

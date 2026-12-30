@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { latestArticles } from '../../src/content/catalog'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
+
+const frontendArticles = latestArticles.filter(({ category }) => category.id === 'frontend')
 
 async function openPage(page: Page, url: string) {
   const response = await page.goto(url)
@@ -189,14 +192,20 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(assistant.getByRole('group', { name: '快捷入口' }).getByRole('button')).toHaveText([
     /有哪些值得一读的文章？/, /Jay 做过哪些有趣的项目？/, /介绍一下 Jay/,
   ])
-  await expect(assistant.getByRole('button')).toHaveCount(6)
+  await expect(assistant.getByRole('group', { name: '试试这些问题' }).getByRole('button')).toHaveText([
+    /为什么两个点赞按钮会一起变？/, /打开图书馆引用实验/, /阿橘和教程分别怎样检索？/,
+  ])
+  await expect(assistant.getByRole('button')).toHaveCount(9)
   await expect(assistant.getByRole('button', { name: '本页保存', exact: true })).toBeVisible()
   await expect(assistant.getByRole('button', { name: '发送', exact: true })).toBeVisible()
   const disclosure = assistant.locator('form + .chat-disclaimer')
   await expect(disclosure).toBeInViewport()
   await expect(disclosure).toHaveText('提问和上下文可能发给 AI，请勿填写隐私信息。')
   await expect(disclosure).toHaveCSS('text-align', 'center')
-  await expect(assistant.locator('a:not(#home-graph a)')).toHaveCount(0)
+  const replay = assistant.locator('a:not(#home-graph a)')
+  await expect(replay).toHaveCount(1)
+  await expect(replay).toHaveAccessibleName('看一次回复拆解 · 公开回放')
+  await expect(replay).toHaveAttribute('href', '/ask/#explore=reply-demo')
   const articles = page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文章', exact: true })
   await expect(articles).toHaveAttribute('href', '/posts/')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
@@ -222,7 +231,7 @@ test('home leads to the assistant and the complete article index', async ({ page
   await expect(page).toHaveURL(/\/posts\/?$/)
   await expect(page).toHaveTitle('全部文章 · Jay Zou')
   await expect(page.getByRole('region', { name: '话题空间' })).toBeVisible()
-  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
+  await page.getByRole('button', { name: `全部 ${latestArticles.length} 篇`, exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
   await page.getByRole('button', { name: /^AI 应用开发/ }).click()
   await expect(page.getByRole('region', { name: 'AI 应用开发', exact: true }).getByRole('link', { name: /^RAG/ })).toBeVisible()
@@ -281,7 +290,7 @@ test('topic intersections survive reload and returning from an article', async (
 
 test('article rows open from the edge and returning restores the index position', async ({ page }) => {
   await openPage(page, '/posts/')
-  await page.getByRole('button', { name: '全部 21 篇', exact: true }).click()
+  await page.getByRole('button', { name: `全部 ${latestArticles.length} 篇`, exact: true }).click()
   const cache = page.getByRole('link', { name: /^浏览器缓存省掉/ })
   // The shorter summaries can put this row in the initial viewport.
   await cache.evaluate(link => link.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -345,7 +354,7 @@ test('a filtered article keeps its place after waiting for the page to load', as
   await search.fill('找不到的筛选词')
   await expect(page.getByText('没有匹配的文章，试试其他关键词。')).toBeVisible()
   await search.fill('')
-  await expect(page.locator('main .article-row')).toHaveCount(5)
+  await expect(page.locator('main .article-row')).toHaveCount(frontendArticles.length)
 })
 
 test('the selected category is visible and planned topics stay out of the public catalog', async ({ page }) => {
@@ -354,12 +363,11 @@ test('the selected category is visible and planned topics stay out of the public
   await expect(active).toHaveAttribute('aria-current', 'page')
   await expect(active).toBeInViewport()
   const published = page.getByRole('list', { name: '已发布文章' }).getByRole('link')
-  await expect(published).toHaveCount(5)
-  await expect(published.first()).toContainText('React 怎样让输入框先响应')
-  await expect(published.nth(1)).toContainText('按钮已经出现在屏幕上了')
-  await expect(published.nth(2)).toContainText('我已经写了 await')
-  await expect(published.nth(3)).toContainText('聊天里的星号')
-  await expect(published.last()).toContainText('浏览器缓存省掉了哪一步？')
+  await expect(published).toHaveCount(frontendArticles.length)
+  await expect(published).toContainText([
+    '模型已经把文字发来了', '同时发出 100 个请求', '新版本已经上线', '我让博客少下载了 27 KB',
+    'React 怎样让输入框先响应', '按钮已经出现在屏幕上了', '我已经写了 await', '聊天里的星号', '浏览器缓存省掉了哪一步？',
+  ])
   await expect(page.getByText(/待发布/)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '性能优化', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /^性能优化/ })).toHaveCount(0)

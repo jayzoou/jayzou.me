@@ -79,3 +79,41 @@ test('citations require this reply’s current chapter and supporting text', asy
   await expect(markdown).not.toContainText(/【[29]】|天气。【1】/)
   await expect(page.getByText('文章版本已更新，请重新查找。')).toBeAttached()
 })
+
+for (const [kind, reason] of [
+  ['outdated', '文章版本已更新，请重新查找。'],
+  ['missing', '未找到对应章节。'],
+  ['unavailable', '暂时无法核对出处。'],
+  ['unknown', '这篇文章目前无法访问。'],
+]) {
+  test('a source with ' + kind + ' evidence never links to an unchecked section', async ({ page }) => {
+    const path = '/posts/frontend/promise-pool/'
+    const ref = { path: kind === 'unknown' ? '/posts/unknown/' : path, version: kind === 'outdated' ? 'old' : 'current', anchor: 'heading-1' }
+    await page.route('**/reading-index.json', route => route.fulfill({
+      json: kind === 'unavailable' ? null : { version: 'current', anchors: { [ref.path]: kind === 'missing' ? [] : [ref.anchor] } },
+    }))
+    await page.route('**/api/chat', route => {
+      const events = [
+        { type: 'start', messageId: 'result', messageMetadata: { contractVersion: '1', references: [ref] } },
+        { type: 'tool-input-available', toolCallId: 'card', toolName: 'recommendArticles', input: { query: '' } },
+        { type: 'tool-output-available', toolCallId: 'card', output: { articles: [
+          { ...ref, title: '旧版标题', description: '', excerpt: '失效摘录里的任务函数' },
+        ] } },
+        { type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: '任务函数。【1】' },
+        { type: 'text-end', id: 't' }, { type: 'finish' },
+      ]
+      return route.fulfill({ headers: { 'x-vercel-ai-ui-message-stream': 'v1' }, contentType: 'text/event-stream',
+        body: events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') + 'data: [DONE]\n\n' })
+    })
+    await page.goto('/ask/')
+    await page.locator('#chat-input').fill('怎么限制并发？')
+    await page.getByRole('button', { name: '发送', exact: true }).click()
+    const reply = page.getByRole('article', { name: '助手回复' })
+    await expect(reply.getByText(reason)).toBeVisible()
+    await expect(reply.locator('blockquote, .chat-markdown a')).toHaveCount(0)
+    await expect(reply.getByRole('button', { name: '围绕本节提问' })).toHaveCount(0)
+    await expect(reply).not.toContainText('旧版标题')
+    if (kind === 'unknown') await expect(reply.getByRole('link')).toHaveCount(0)
+    else await expect(reply.getByRole('link')).toHaveAttribute('href', path)
+  })
+}

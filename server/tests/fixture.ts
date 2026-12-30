@@ -7,7 +7,7 @@ import type { Plan } from '../../shared/explore/proposal.js'
 import { proposalParts } from '../src/exploreAgent.js'
 import type { AIService } from '../src/llm.js'
 import type { ReportTrace } from '../../shared/ai/trace.js'
-import { lookup, fixedSources } from '../src/chatTrace.js'
+import { lookup, fixedSources, readingTrace, locations } from '../src/chatTrace.js'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { UIMessageChunk } from 'ai'
@@ -171,11 +171,12 @@ export function createFixtureService(context: MockContext): AIService {
       let notice: string | undefined
       if (reading) {
         report?.({ stage: 'route', mode: 'live' })
-        report?.(reading.event ?? { stage: 'search', method: 'reference', duration: 0, paths: reading.sources.map(s => s.path) })
-        report?.({ stage: 'model' })
+        report?.(readingTrace(reading))
+        report?.({ stage: 'model', sources: reading.sources.length, passages: locations(reading.sources) })
         yield { type: 'start', messageId: randomUUID() }
         const summary = reading.sources.map(s => '《' + s.title + '》的「' + s.heading + '」一节').join('和')
-        yield* textEvents('你问的是' + summary + '。', context.delayMs, signal)
+        const selected = reading.selection && reading.sources[0]
+        yield* textEvents(selected ? '你选中的是「' + selected.excerpt + '」。【1】' : '你问的是' + summary + '。', context.delayMs, signal)
         yield { type: 'finish', finishReason: 'stop' }
         return
       }
@@ -190,6 +191,9 @@ export function createFixtureService(context: MockContext): AIService {
       yield* chatEvents(query, context, signal, { source, notice, report, intent: siteIntent(query, previousTopic), previousQuery: questions.at(-2)?.content })
     },
     insights: (article, signal) => insightEvents(article, context.knowledge.version, context.delayMs, signal),
+    async review(_request, facts) {
+      return { change: facts.suggested.change, hint: '试着保持其他条件不变，核对这一次的结果。' }
+    },
     async guide(goal) { return { steps: localRoute(goal) } },
     async *eventLoopHelp(focus) {
       const question = Object.values(eventLoopExercises).find(item => item.focus === focus)

@@ -1,3 +1,5 @@
+import { ReadingIndex } from '../lib/ai/readingIndex'
+import { codeEvent } from '../lib/ai/articleSelection'
 import { codeLabel } from './codeLabel'
 import { Copy } from 'lucide-react'
 import { useScrollEdges } from '../lib/useScrollEdges'
@@ -22,7 +24,8 @@ function languageName(children: ReactNode) {
   return name.toUpperCase()
 }
 
-const CodeBlock = ({ children, ...props }: ComponentProps<'pre'>) => {
+const CodeBlock = ({ children, ...props }: ComponentProps<'pre'> & { 'data-aju'?: string }) => {
+  const index = useContext(ReadingIndex)
   const { state, copy } = useClipboardFeedback()
   const label = state === 'failed' ? '复制失败，请选择代码复制' : state === 'copied' ? '✓ 已复制' : '复制代码'
   const pre = useRef<HTMLPreElement>(null)
@@ -36,6 +39,8 @@ const CodeBlock = ({ children, ...props }: ComponentProps<'pre'>) => {
       {scrollable && <span className="code-scroll" aria-hidden="true">
         {moreBefore && '← '}横滑{moreAfter && ' →'}
       </span>}
+      {props['data-aju'] && index && <button type="button" className="code-ask" aria-label="选代码问阿橘"
+        onClick={() => pre.current?.dispatchEvent(new CustomEvent(codeEvent, { bubbles: true }))}>问代码</button>}
       <button type="button" className="code-copy" data-copy-state={state}
         onClick={() => { void copy(codeText(children).replace(/\n$/, '')) }} aria-label={label} title={label}>
         {state === 'idle' ? <><Copy size={14} aria-hidden />复制</> : state === 'copied' ? '✓ 已复制' : '复制失败'}

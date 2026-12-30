@@ -7,6 +7,7 @@
       "DOM"
     ],
     "module": "ESNext",
+    "jsx": "react-jsx",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
@@ -25,6 +26,8 @@
   "include": [
     "vite.config.ts",
     "playwright.config.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "scripts/reader-study/**/*.ts",
+    "scripts/reader-study/**/*.tsx"
   ]
 }

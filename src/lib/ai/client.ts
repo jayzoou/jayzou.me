@@ -3,14 +3,14 @@ import { siteInput, siteResult } from '../../../shared/ai/siteTool'
 import type { ChatTrace } from './chatTrace'
 import { DefaultChatTransport, generateId, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
-import { contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
+import { recoveryCard, recoveryChoice, compareCard, compareEdit, decisionRef, decisionCard, verificationSchema, contractVersion, eventLoopHelpSchema, insightSchema, recommendationsSchema, resumeResultSchema, sectionSchema, sourceReference, sourceReferenceSchema, sourceSchema } from '../../../shared/ai/contracts'
 import type { PortfolioMessage, ExploreMessage } from '../../../shared/ai/contracts'
 import type { ChatIssue } from './chatSession'
 import { apiUrl } from '../apiUrl'
 
 export { apiUrl }
 export const messageSchemas = {
-  metadataSchema: z.object({ contractVersion: z.string(), direct: z.boolean().optional(), localStudy: z.boolean().optional(), study: studySchema.optional(), references: z.array(sourceReferenceSchema).max(5).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
+  metadataSchema: z.object({ contractVersion: z.string(), recovery: recoveryCard.optional(), redirectGoal: recoveryChoice.optional(), comparison: compareCard.optional(), reselect: compareEdit.optional(), decision: decisionCard.optional(), correction: decisionRef.optional(), verification: verificationSchema.optional(), direct: z.boolean().optional(), localStudy: z.boolean().optional(), study: studySchema.optional(), references: z.array(sourceReferenceSchema).max(5).optional(), continued: z.boolean().optional(), reference: sourceReferenceSchema.optional(), newTopic: z.boolean().optional() }).optional(),
   dataSchemas: { reading: z.array(sourceSchema).max(5), insight: insightSchema, eventLoopHelp: eventLoopHelpSchema, progress: z.object({ label: z.string() }) },
   tools: {
     exploreSite: { inputSchema: siteInput, outputSchema: siteResult },
@@ -86,7 +86,7 @@ export function messageArticles(message: PortfolioMessage | ExploreMessage) {
 }
 
 function messageReferences(message: PortfolioMessage | ExploreMessage) {
-  return message.metadata?.references ?? messageArticles(message)?.map(({ path, anchor, version }) => ({ path, anchor, version }))
+  return message.metadata?.references ?? messageArticles(message)?.map(sourceReference)
 }
 
 // For conversations whose prior turns are reconstructed by the API.
@@ -117,6 +117,11 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
       const reading = messages.map(item => item.role === 'assistant' && item.metadata?.continued === false).lastIndexOf(true)
       const topic = messages.slice(Math.max(0, explicit, reading - 1))
       const reference = topic.at(-1)?.metadata?.reference
+      const redirectGoal = topic.at(-1)?.metadata?.redirectGoal
+      const correction = topic.at(-1)?.metadata?.correction
+      const reselect = topic.at(-1)?.metadata?.reselect
+      const record = topic.at(-2)?.metadata?.decision
+      const previousDecision = !reference && record ? { id: record.id, version: record.version } : undefined
       const outgoing = topic.slice(-20).flatMap(({ id, role, parts, metadata }) => {
         if (role !== 'user' || metadata?.localStudy) return []
         const text = parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim().slice(0, 2000)
@@ -142,7 +147,7 @@ export function createChatTransport<T extends PortfolioMessage | ExploreMessage 
         return result.success ? [result.data.topic] : []
       })[0]
       trace?.request(outgoing.length)
-      return { body: { ...body, id, trigger, messageId, reference, previousSources, previousList, previousTopic, messages: outgoing, trace: trace ? true : undefined } }
+      return { body: { ...body, id, trigger, messageId, reference, redirectGoal, correction, reselect, previousDecision, previousSources, previousList, previousTopic, messages: outgoing, trace: trace ? true : undefined } }
     },
   })
   return transport

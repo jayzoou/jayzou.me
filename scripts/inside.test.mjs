@@ -28,7 +28,7 @@ test('每个零件的编号、分享地址、源码和文章入口都能核验',
 
 test('代码样本、标题和组件调用来自简明 JavaScript，支持句仍在对应的章节中', () => {
   const mdx = read('pages/posts/js_core/Index.mdx')
-  const code = read('src/component/posts/js-core/counter.ts').trim().replace(/^export /, '')
+  const code = read('shared/ai/counter.ts').trim().replace(/^export /, '')
   assert.ok(mdx.includes(code))
   assert.ok(read('pages/inside/Index.mdx').includes(code))
   assert.ok(mdx.includes(sourceTitle) && mdx.includes('<Counters />'))

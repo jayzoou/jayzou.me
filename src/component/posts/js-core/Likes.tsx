@@ -5,13 +5,12 @@ import { lessonMode } from '../event-loop/lessonMode'
 import { Lab, Choices } from './Reading'
 import { Playback } from '../../lab/Playback'
 import { Portrait } from './StudioArt'
+import { ExperimentButton } from '../../ai/Verification'
+import { verifications } from '../../../../shared/ai/activities'
+import { cats, createPhotos, eventLimit, strategies, type CatId as Id, type Strategy } from '../../../../shared/ai/likeLab'
 import './lesson.css'
 
-type Id = 'A' | 'B'
 const ids: Id[] = ['A', 'B']
-const cats = { A: '阿橘', B: '芝麻' } as const
-const strategies = ['回复时再看', '点击时记住'] as const
-type Strategy = typeof strategies[number]
 
 function Cards({ current, counts, choose, hit }: {
   current: Id; counts: Record<Id, number>; choose?: (id: Id) => void; hit?: Id
@@ -28,38 +27,23 @@ function Cards({ current, counts, choose, hit }: {
 
 // Each request has its own promise. Manually resolve it to remove network timing from the lesson.
 function createAlbum() {
-  class Cat {
-    constructor(readonly id: Id, public count: number) {}
-    like() { this.count++ }
-  }
-  const catsById = { A: new Cat('A', 1), B: new Cat('B', 8) }
-  let current = catsById.A
-  let turned = false
+  const photos = createPhotos()
   const queue = new Map<Id, () => void>()
-  function save(id: Id) {
-    return new Promise<void>(resolve => queue.set(id, resolve))
-  }
   return {
-    read(id: Id) {
-      if (queue.size && id !== current.id) turned = true
-      current = catsById[id]
-    },
+    read: photos.read,
     send(strategy: Strategy) {
-      turned = false
-      if (strategy === '点击时记住') {
-        const target = current
-        return save(target.id).then(() => { target.like(); return target.id })
-      }
-      return save(current.id).then(() => { current.like(); return current.id })
+      const id = photos.snapshot().current
+      const commit = photos.begin(strategy)
+      return new Promise<void>(resolve => queue.set(id, resolve)).then(commit)
     },
     reply(id: Id) { queue.get(id)?.(); queue.delete(id) },
-    snapshot: () => ({ turned, current: current.id, counts: { A: catsById.A.count, B: catsById.B.count }, waiting: [...queue.keys()] }),
+    snapshot: () => ({ ...photos.snapshot(), waiting: [...queue.keys()] }),
   }
 }
 
 export function Album() {
   const [strategy, select] = useState<Strategy>('回复时再看')
-  return <section className="js-box js-start" aria-label="相册里的赞" data-knowledge-exclude="">
+  return <section id={verifications.album.labAnchor} data-lab-anchor="" className="js-box js-start" aria-label="相册里的赞" data-knowledge-exclude="">
     <div className="js-between"><strong>相册里的赞</strong><small>本地模拟 · 切换写法会重置</small></div>
     <Choices label="写法" options={strategies} value={strategy} onChange={select} />
     <Requests key={strategy} strategy={strategy} />
@@ -148,6 +132,10 @@ function Requests({ strategy, challenge = false }: { strategy: Strategy; challen
         <button onClick={() => { send(); demo(1) }}>自动演示一次</button>}
       {(pending || challenge || (!message && current === 'B')) && <button onClick={reset}>重置</button>}
     </div>
+    {!challenge && message && (view.events.length > eventLimit
+      ? <small>操作超过 {eventLimit} 步，再试一次后可对照。</small>
+      : <ExperimentButton key={view.events.length} target={verifications.album}
+          seed={{ id: 'album', before: strategy, current: strategy, events: view.events }} />)}
   </>
 }
 

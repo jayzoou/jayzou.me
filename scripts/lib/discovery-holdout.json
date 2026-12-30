@@ -1,0 +1,181 @@
+{
+  "version": "bc2a1f4a6bd022b4cdf0",
+  "passages": {
+    "revision": 1,
+    "size": 440,
+    "overlap": 80
+  },
+  "pool": 6,
+  "k": 3,
+  "input": 2,
+  "rrf": 60,
+  "coverage": "口语组最终两段证据找齐数严格增加，术语和无答案无新增错误。重排单独对比融合。",
+  "budget": {
+    "paidCny": 0,
+    "remoteCalls": 0,
+    "coldP95ms": 5000,
+    "warmP95ms": 300
+  },
+  "cases": [
+    {
+      "group": "概念",
+      "target": "overview",
+      "question": "我完全不懂，啥叫 RAG 呀"
+    },
+    {
+      "group": "概念",
+      "target": "overview",
+      "question": "没基础，可以简单讲下 RAG 是做什么的吗"
+    },
+    {
+      "group": "概念",
+      "target": "encode",
+      "question": "查询和文档的 embedding 能分开选模型不"
+    },
+    {
+      "group": "概念",
+      "target": "encode",
+      "question": "给提问做向量，非得沿用文档那套模型吗"
+    },
+    {
+      "group": "目录",
+      "target": "list",
+      "question": "有哪些关于 RAG 的笔记？"
+    },
+    {
+      "group": "目录",
+      "target": "list",
+      "question": "只看关于 RAG 的文章"
+    },
+    {
+      "group": "实验",
+      "target": "coach",
+      "question": "模拟面试断网以后想亲自跑一遍看看"
+    },
+    {
+      "group": "实验",
+      "target": "coach",
+      "question": "有没有地方能玩玩面试中途断开再连的效果"
+    },
+    {
+      "group": "排障",
+      "target": "sdk",
+      "question": "打开 SDK 里面试断线后重新加载会话的实现"
+    },
+    {
+      "group": "排障",
+      "target": "sdk",
+      "question": "面试教练掉线之后刷新，恢复消息的代码在哪"
+    },
+    {
+      "group": "排障",
+      "target": "clarify",
+      "question": "面试中途断了"
+    },
+    {
+      "group": "排障",
+      "target": "explain",
+      "question": "给我解释一下面试中断再进来为什么消息还在"
+    },
+    {
+      "group": "实践",
+      "target": "pair",
+      "question": "你在站里搜文章，和课里演示的 RAG 是一路的吗"
+    },
+    {
+      "group": "实践",
+      "target": "pair",
+      "question": "你平时帮人找文章，用的是讲 RAG 时那一套吗"
+    },
+    {
+      "group": "学习",
+      "target": "study",
+      "question": "给我来个 RAG 练习，区分漏召回和引用错位，五分钟"
+    },
+    {
+      "group": "学习",
+      "target": "study",
+      "question": "给我规划十分钟的 RAG 学习路线，先练习"
+    },
+    {
+      "group": "口语",
+      "target": "chain",
+      "question": "Promise 串起来，中间没把请求交出去，后面收到啥"
+    },
+    {
+      "group": "口语",
+      "target": "cat",
+      "question": "猫没变，换个坐的地方门就不开了，模型记了什么"
+    },
+    {
+      "group": "口语",
+      "target": "binary",
+      "question": "商品按钱排好了，一堆一百块的怎么找最左那个"
+    },
+    {
+      "group": "口语",
+      "target": "attention",
+      "question": "生成一句话时为啥后面的字不能被前面偷看到"
+    },
+    {
+      "group": "口语",
+      "target": "close",
+      "question": "网页不再接收回答，后端从哪知道有没有写完"
+    },
+    {
+      "group": "口语",
+      "target": "restore",
+      "question": "重新生成到一半停掉，怎么把之前那条答复还给我"
+    },
+    {
+      "group": "口语",
+      "target": "settled",
+      "question": "并发跑几件事，有一个报错了也想看每个结果"
+    },
+    {
+      "group": "口语",
+      "target": "tdz",
+      "question": "同名变量在下面才声明，为什么上面连外层那个也读不了"
+    },
+    {
+      "group": "术语",
+      "target": "close",
+      "question": "writableFinished 能说明客户端收完了吗"
+    },
+    {
+      "group": "术语",
+      "target": "restore",
+      "question": "regenerate 失败用 setMessages 恢复什么"
+    },
+    {
+      "group": "术语",
+      "target": "settled",
+      "question": "Promise.allSettled 怎样看失败项"
+    },
+    {
+      "group": "术语",
+      "target": "tdz",
+      "question": "let 的暂时性死区到底是啥"
+    },
+    {
+      "group": "无答案",
+      "target": "none",
+      "question": "面试时家里的无线路由器掉线怎样修"
+    },
+    {
+      "group": "无答案",
+      "target": "none",
+      "question": "Rust 里的 Pin 和 Unpin 怎么配合"
+    },
+    {
+      "group": "无答案",
+      "target": "none",
+      "question": "图书馆能带宠物进去自习吗"
+    },
+    {
+      "group": "无答案",
+      "target": "none",
+      "question": "周末的城市马拉松在哪领号码布"
+    }
+  ]
+}

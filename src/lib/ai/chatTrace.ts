@@ -1,6 +1,6 @@
 import { toolTracker, type ToolEvent } from './toolTrace'
 import type { UIMessageChunk } from 'ai'
-import { traceSchema, type TraceEvent } from '../../../shared/ai/trace'
+import { traceReceipt, traceSchema, type TraceEvent } from '../../../shared/ai/trace'
 import type { ChatIssue } from './chatSession'
 
 type Outcome = ChatIssue['kind'] | 'complete'
@@ -17,6 +17,9 @@ export interface TurnTrace {
   bytes: number
   reads: number
   events: Reading[]
+  verified?: boolean
+  incomplete?: boolean
+  finishReason?: Extract<UIMessageChunk, { type: 'finish' }>['finishReason']
   chunks: number
   chars: number
   tools: number
@@ -25,6 +28,7 @@ export interface TurnTrace {
   streamEnd?: number
   firstRender?: number
   finalRender?: number
+  citations?: number[]
   end?: number
   outcome?: Outcome
   updates: number
@@ -47,6 +51,7 @@ export function createChatTrace() {
   let question: string | undefined
   let timer: number | undefined
   const lengths = new Map<number, number>()
+  const citations = new Map<number, number[]>()
   const listeners = new Set<() => void>()
   // Preserve arrival order even when several events land within one clock tick.
   let previous = 0
@@ -68,6 +73,7 @@ export function createChatTrace() {
   }
   function clear() {
     lengths.clear()
+    citations.clear()
     question = undefined
     snapshot = null
     notify()
@@ -88,6 +94,7 @@ export function createChatTrace() {
       started = performance.now()
       question = id
       lengths.clear()
+      citations.clear()
       snapshot = { turn: ++serial, retry, input, history: 0, events: [], samples: [],
         chars: 0, chunks: 0, tools: 0, reads: 0, bytes: 0, updates: 0, rendered: 0 }
       notify()
@@ -97,8 +104,10 @@ export function createChatTrace() {
     },
     receiver() {
       const turn = serial
-      const track = toolTracker()
+      const track = toolTracker(() => update({ incomplete: true }))
       let reports = 0
+      let models = 0
+      let toolEvents = 0
       function current() { return snapshot?.turn === turn && !snapshot.outcome }
       return {
         headers(sse: boolean) { if (current()) update({ headers: elapsed(), sse }) },
@@ -108,25 +117,43 @@ export function createChatTrace() {
         chunk(chunk: UIMessageChunk) {
           if (!snapshot || !current()) return
           const at = elapsed()
+          if (chunk.type.startsWith('tool-')) toolEvents++
           const tool = track(chunk)
           if (tool) {
             update({ events: [...snapshot.events, { event: tool, at }],
               tools: snapshot.tools + Number(tool.phase === 'result') })
-          } else if (chunk.type === 'data-chatTrace' && reports++ < 16) {
+          } else if (chunk.type === 'data-chatTrace') {
+            if (snapshot.verified || snapshot.streamEnd !== undefined) { update({ incomplete: true }); return }
+            const receipt = traceReceipt.safeParse(chunk.data)
+            if (receipt.success) {
+              if (receipt.data.reports === reports && receipt.data.models === models && receipt.data.toolEvents === toolEvents) update({ verified: true })
+              else update({ incomplete: true })
+              return
+            }
+            if (++reports > 16) { update({ incomplete: true }); return }
             const parsed = traceSchema.safeParse(chunk.data)
-            if (parsed.success) update({ events: [...snapshot.events, { event: parsed.data, at }] })
+            if (!parsed.success) { update({ incomplete: true }); return }
+            if (parsed.data.stage === 'model') models++
+            update({ events: [...snapshot.events, { event: parsed.data, at }] })
           } else if (chunk.type === 'text-delta' && chunk.delta) {
             const chunks = snapshot.chunks + 1
             const chars = snapshot.chars + chunk.delta.length
             const { samples, rendered, updates } = snapshot
             update({ first: snapshot.first ?? at, last: at, chunks, chars,
               samples: append(samples, { at, chunks, chars, rendered, updates }) }, chunks > 1)
-          } else if (chunk.type === 'finish') update({ streamEnd: at })
+          } else if (chunk.type === 'finish') update({ streamEnd: at, finishReason: chunk.finishReason })
         },
       }
     },
     finish(id: string, issue?: ChatIssue) {
       if (id === question && snapshot && !snapshot.outcome) update({ outcome: issue?.kind ?? 'complete', end: elapsed() })
+    },
+    // Count only committed, clickable citation controls. Raw text may contain invalid markers.
+    cited(id: string, part: number, slots: number[]) {
+      if (!snapshot || question !== id || snapshot.outcome !== 'complete') return
+      citations.set(part, slots)
+      const visible = [...new Set([...citations.values()].flat())].sort((a, b) => a - b)
+      if (snapshot.citations?.join() !== visible.join()) update({ citations: visible })
     },
     committed(id: string, final: boolean, part = 0, length = 0) {
       if (!snapshot || question !== id || snapshot.finalRender !== undefined) return

@@ -1,0 +1,319 @@
+{
+  "manifest": {
+    "version": "bc2a1f4a6bd022b4cdf0",
+    "passagePolicy": {
+      "revision": 1,
+      "size": 440,
+      "overlap": 80
+    },
+    "model": "Xenova/bge-small-zh-v1.5",
+    "dtype": "q8",
+    "pooling": "cls",
+    "normalize": true,
+    "dimensions": 512
+  },
+  "reranker": "Xenova/bge-reranker-base",
+  "pool": 6,
+  "input": 2,
+  "rrf": 60,
+  "records": {
+    "binary": {
+      "question": "商品按钱排好了，一堆一百块的怎么找最左那个",
+      "proof": "4b861492139ba4f86a6d986d",
+      "quote": "遇到 100 还要往左找",
+      "bm25": [],
+      "vector": [
+        "e1f35ecb031edae1a039fdda",
+        "8633ac597fdc36ab99fb2fd3",
+        "4b861492139ba4f86a6d986d",
+        "3206cf6bc61a78be1fca7ac1",
+        "ee5152622faf9bdf2b94744b",
+        "0cc334ffc38c62eeee37f73e"
+      ],
+      "rrf": [
+        "e1f35ecb031edae1a039fdda",
+        "8633ac597fdc36ab99fb2fd3",
+        "4b861492139ba4f86a6d986d",
+        "3206cf6bc61a78be1fca7ac1",
+        "ee5152622faf9bdf2b94744b",
+        "0cc334ffc38c62eeee37f73e"
+      ],
+      "rerank": [
+        "e1f35ecb031edae1a039fdda",
+        "4b861492139ba4f86a6d986d",
+        "8633ac597fdc36ab99fb2fd3",
+        "3206cf6bc61a78be1fca7ac1",
+        "ee5152622faf9bdf2b94744b",
+        "0cc334ffc38c62eeee37f73e"
+      ]
+    },
+    "attention": {
+      "question": "生成一句话时为啥后面的字不能被前面偷看到",
+      "proof": "50701bf9311bebe8c81217b3",
+      "quote": "只许看自己和左边",
+      "bm25": [
+        "1aea7b3bcdface2e3982d805",
+        "8f5b3e6c8fb050bb1facc4b9"
+      ],
+      "vector": [
+        "dd1597864831f0cdadf51f58",
+        "3dd0c520a2414f5ace321aad",
+        "466421a72e9ea08f67d33028",
+        "66a189dbda2699dff5e3ccca",
+        "42fc2ed46da74d4d8f6ab1da",
+        "d3ed722b6812896e5770036b"
+      ],
+      "rrf": [
+        "1aea7b3bcdface2e3982d805",
+        "dd1597864831f0cdadf51f58",
+        "8f5b3e6c8fb050bb1facc4b9",
+        "3dd0c520a2414f5ace321aad",
+        "466421a72e9ea08f67d33028",
+        "66a189dbda2699dff5e3ccca"
+      ],
+      "rerank": [
+        "8f5b3e6c8fb050bb1facc4b9",
+        "466421a72e9ea08f67d33028",
+        "3dd0c520a2414f5ace321aad",
+        "66a189dbda2699dff5e3ccca",
+        "dd1597864831f0cdadf51f58",
+        "1aea7b3bcdface2e3982d805"
+      ]
+    },
+    "cat": {
+      "question": "猫没变，换个坐的地方门就不开了，模型记了什么",
+      "proof": "2f394ee02f5ea8e430bac264",
+      "quote": "屁股底下，全是红垫",
+      "bm25": [
+        "8454aef29230a81719292718",
+        "497688b5cf075c9c16256b35"
+      ],
+      "vector": [
+        "2f394ee02f5ea8e430bac264",
+        "0949cfe7e5c3a79a4fb324b6",
+        "286328665924eb157171fd46",
+        "5006d92f743318a71c053620",
+        "51d3ddb9e9d772488b984f21",
+        "a2908834fc77b38ec51118b6"
+      ],
+      "rrf": [
+        "8454aef29230a81719292718",
+        "2f394ee02f5ea8e430bac264",
+        "497688b5cf075c9c16256b35",
+        "0949cfe7e5c3a79a4fb324b6",
+        "286328665924eb157171fd46",
+        "5006d92f743318a71c053620"
+      ],
+      "rerank": [
+        "0949cfe7e5c3a79a4fb324b6",
+        "5006d92f743318a71c053620",
+        "286328665924eb157171fd46",
+        "2f394ee02f5ea8e430bac264",
+        "8454aef29230a81719292718",
+        "497688b5cf075c9c16256b35"
+      ]
+    },
+    "restore": {
+      "question": "重新生成到一半停掉，怎么把之前那条答复还给我",
+      "proof": "2d74b617e450cebf4323e15c",
+      "quote": "重做失败或中途停止时",
+      "bm25": [
+        "9b6d33f8cf0b531edc4591b3"
+      ],
+      "vector": [
+        "7d8ef82bcfae51bb271140e2",
+        "683ebc39b947b76ebf904d50",
+        "9b6d33f8cf0b531edc4591b3",
+        "ac76e08ce83031db45be585d",
+        "2d74b617e450cebf4323e15c",
+        "e1f35ecb031edae1a039fdda"
+      ],
+      "rrf": [
+        "9b6d33f8cf0b531edc4591b3",
+        "7d8ef82bcfae51bb271140e2",
+        "683ebc39b947b76ebf904d50",
+        "ac76e08ce83031db45be585d",
+        "2d74b617e450cebf4323e15c",
+        "e1f35ecb031edae1a039fdda"
+      ],
+      "rerank": [
+        "7d8ef82bcfae51bb271140e2",
+        "683ebc39b947b76ebf904d50",
+        "9b6d33f8cf0b531edc4591b3",
+        "ac76e08ce83031db45be585d",
+        "e1f35ecb031edae1a039fdda",
+        "2d74b617e450cebf4323e15c"
+      ]
+    }
+  },
+  "locations": {
+    "4b861492139ba4f86a6d986d": {
+      "path": "/posts/algorithm/binary_search/",
+      "anchor": "heading-3",
+      "heading": "分两次找出价格区间的边界",
+      "excerpt": "…第一件大于或等于 100 元的商品。遇到 100 还要往左找，直到确认没有更早的一件。本例从第 3 件开始。\n终点 找第一件严格大于 200 元…"
+    },
+    "e1f35ecb031edae1a039fdda": {
+      "path": "/posts/algorithm/binary_search/",
+      "anchor": "heading-2",
+      "heading": "价格已经有序，可以跳过哪一段？",
+      "excerpt": "找第一件至少 100 元的商品。150 符合，先记下它，右边不可能有更早的位置。接着看左半边的 90，它不够，左边也都不够。这样每次都能排除约一…"
+    },
+    "8633ac597fdc36ab99fb2fd3": {
+      "path": "/posts/algorithm/binary_search/",
+      "anchor": "heading-3",
+      "heading": "分两次找出价格区间的边界",
+      "excerpt": "找哪一条线 先看 再看 最后看 停在哪里 第一个至少 100 150，记下 90，太低 100，记下 第 3 件 第一个超过 200 150，太…"
+    },
+    "3206cf6bc61a78be1fca7ac1": {
+      "path": "/posts/algorithm/binary_search/",
+      "anchor": "heading-6",
+      "heading": "先检查顺序，再找边界",
+      "excerpt": "打乱价格再找 100 到 200 元。第一件 200 被漏掉，第六件 70 反而落在区间里。判断结果来回变化，排除整段的理由就不成立了。\n有序时…"
+    },
+    "ee5152622faf9bdf2b94744b": {
+      "path": "/posts/ai/how-ai-follows-instructions/",
+      "anchor": "heading-2",
+      "heading": "02 写下这一行时，模型在看哪儿？",
+      "excerpt": "这台小机器靠最后一块决定去各个位置取多少，最后一块也直接参与打分。末尾从「：」变成「20」，分号拿了 99.72%。补回冒号，第一名又成了 re…"
+    },
+    "0cc334ffc38c62eeee37f73e": {
+      "path": "/posts/frontend/rendering/",
+      "anchor": "heading-0",
+      "heading": "从 HTML 到像素，浏览器的渲染流程",
+      "excerpt": "购物车里有两罐汽水，每罐 12 元。再加一罐，小计变成 36 元，刚好免运费。「还差一罐」的提示消失了，我正要点的「去结算」也往上跑了 36 像…"
+    },
+    "50701bf9311bebe8c81217b3": {
+      "path": "/posts/ai/how-attention-works/",
+      "anchor": "heading-2",
+      "heading": "02 换掉「它」左边的词，再试试右边",
+      "excerpt": "…一样。整句话一起交进去，每个位置都 只许看自己和左边 。这种防止偷看的办法叫 因果掩码 。\n把手指往右挪一格，轮到「还活着」。这时鱼和冰箱都在它…"
+    },
+    "1aea7b3bcdface2e3982d805": {
+      "path": "/posts/ai/rag-knowledge-base/",
+      "anchor": "heading-4",
+      "heading": "RRF 如何合并两路候选？",
+      "excerpt": "关键词检索和向量检索的分数尺度不同，不能直接相加。RRF 融合只认名次不认分数，同一片段在两路都排得靠前，就更容易排到前面。\n关键词路把正确段落…"
+    },
+    "8f5b3e6c8fb050bb1facc4b9": {
+      "path": "/posts/ai/full-context-or-retrieval/",
+      "anchor": "heading-3",
+      "heading": "保留五段原文，只改作答要求",
+      "excerpt": "我在原提示后面加了一句。\n逐个对象抄出适用条件和相应数值，再下结论。若默认值和活动期间值不同，请按问题的时间范围选择。\n这次模型分别写出了 10…"
+    },
+    "dd1597864831f0cdadf51f58": {
+      "path": "/posts/ai/growing-with-ai/",
+      "anchor": "heading-5",
+      "heading": "哪些东西值得往深了学？",
+      "excerpt": "当然，哪天我就是好奇 React 里一段代码为什么这么写，顺着读了几个晚上，也用不着再找个理由说服自己。"
+    },
+    "3dd0c520a2414f5ace321aad": {
+      "path": "/posts/ai/why-ai-is-smart/",
+      "anchor": "heading-9",
+      "heading": "07 从押韵看模型能提前算到哪一步",
+      "excerpt": "我写了两句打油诗。\n阿橘排队去买票，芝麻在家睡大觉。\n第二句还没动笔，我就先想好了最后那个「觉」，再往前补上在家睡觉的芝麻。\nAnthropic…"
+    },
+    "466421a72e9ea08f67d33028": {
+      "path": "/posts/ai/llm-sse-streaming-chat/",
+      "anchor": "stream-delta",
+      "heading": "取出新文字 · delta.content",
+      "excerpt": "从事件里提取新增的文字。比如上一段是「你好」，这次只取「青」。\n先匹配 [DONE]，再解析 JSON。取第一条 choice 的增量，交给 o…"
+    },
+    "66a189dbda2699dff5e3ccca": {
+      "path": "/posts/ai/llm-sse-streaming-chat/",
+      "anchor": "stream-commit",
+      "heading": "确认这一轮 · 提交条件",
+      "excerpt": "气泡有字就能显示。要把问答写进历史，还得收到结束标记。\nstreamChat 返回后再次检查取消信号、会话和非空 answer，再提交整轮。\n为…"
+    },
+    "42fc2ed46da74d4d8f6ab1da": {
+      "path": "/posts/ai/how-attention-works/",
+      "anchor": "heading-7",
+      "heading": "07 鱼写完了，句号呢？",
+      "excerpt": "每回可以挑第一名，也可以按概率抽一个。句号也只是一块文字。碰到结束标记或者写到了长度上限，就停下来。 在找电影票的实验里续写「芝麻接过了电影票」…"
+    },
+    "d3ed722b6812896e5770036b": {
+      "path": "/posts/ai/growing-with-ai/",
+      "anchor": "heading-4",
+      "heading": "如果下个月只有几个晚上",
+      "excerpt": "第一个晚上，我可以请 AI 准备几个页面，让它们都有同样的毛病， 点了按钮要等半天才有反应 。原因先别告诉我，留给我自己查。\n第二个晚上，从中挑…"
+    },
+    "2f394ee02f5ea8e430bac264": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-6",
+      "heading": "05 换了坐垫，猫门就认错了阿橘",
+      "excerpt": "…有的闭眼，脑袋有时偏左，有时偏右。 屁股底下，全是红垫。 12 张芝麻，全是蓝垫。\n我写下两条开门的规矩。\n见到阿橘就开。 见到红垫就开。\n拿这…"
+    },
+    "8454aef29230a81719292718": {
+      "path": "/posts/ai/why-ai-is-smart/",
+      "anchor": "heading-4",
+      "heading": "让模型补全递票的句子",
+      "excerpt": "第 14 轮，第一次写对了整句，「芝麻接过了电影票。」这时第一个空里，「芝麻」只分到 26.76%，在 14 个候选里已经排第一了。第 60 轮…"
+    },
+    "497688b5cf075c9c16256b35": {
+      "path": "/posts/ai/aju-article-lookup/",
+      "anchor": "heading-1",
+      "heading": "找文章要调用模型吗？",
+      "excerpt": "我给阿橘写了一条规则，碰到「有哪些……文章」这样的问法，就把中间的关键词取出来，拿去查站内索引。\n索引里已经有文章标题、网址和章节编号。把查到的…"
+    },
+    "0949cfe7e5c3a79a4fb324b6": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-7",
+      "heading": "06 用下一个词块给预测打分",
+      "excerpt": "阿橘把电影票递给芝麻，芝麻接过了电影票。\n把「芝麻」当作一个词块。挡住逗号后面的字，让模型猜下一块。手指往右挪一点，答案就露出来了。\n图上的「阿…"
+    },
+    "286328665924eb157171fd46": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-0",
+      "heading": "猫门认的是阿橘，还是坐垫？",
+      "excerpt": "电影院的猫门只该给阿橘开。可芝麻往红凳子上一坐，门就开了。\n怪我。 头一版程序 里，我给「坐红凳子」加了 8 分，开门只要 7 分。\n这回我没给…"
+    },
+    "5006d92f743318a71c053620": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-3",
+      "heading": "03 平均损失降了，第一张怎么反倒多扣了分？",
+      "excerpt": "练习册第一张是阿橘。还没练，猫门就给了它 52.09%，蒙对了。我把这张图复制了一份，只换成蓝垫，留着试门，不给它练。\n每轮训练，电脑都要给 2…"
+    },
+    "51d3ddb9e9d772488b984f21": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-4",
+      "heading": "04 沿着坡度调整权重",
+      "excerpt": "换个起点，红 2，蓝 3。这回两个都得减。走到第 4 步，红又掉头往大了走。\n走一步，重新算坡度，再走一步。 这叫 梯度下降 。换成 3,081…"
+    },
+    "a2908834fc77b38ec51118b6": {
+      "path": "/posts/ai/how-ai-learns/",
+      "anchor": "heading-6",
+      "heading": "05 换了坐垫，猫门就认错了阿橘",
+      "excerpt": "练习都是 24 张全对。考新题，固定座位只对 4 张，轮换座位 8 张全对 。就看开头那只阿橘。第一扇门，换蓝垫从 83.6% 掉到 28.1%…"
+    },
+    "2d74b617e450cebf4323e15c": {
+      "path": "/posts/ai/llm-sse-to-ai-sdk/",
+      "anchor": "sdk-restore",
+      "heading": "重做与恢复 · regenerate",
+      "excerpt": "重做前先备份原回答。重做失败或中途停止时，页面用备份恢复原文。\nregenerate 使用原问题。runChat 保存旧快照，异常或中止时用 s…"
+    },
+    "9b6d33f8cf0b531edc4591b3": {
+      "path": "/posts/ai/llm-sse-streaming-chat/",
+      "anchor": "heading-3",
+      "heading": "带上前文 · buildRequest",
+      "excerpt": "追问时，模型会重新读到这次携带的历史。去掉第一轮，再看看请求里还有没有「青梧」。\n将 system、recent、当前 user 依次放入 me…"
+    },
+    "7d8ef82bcfae51bb271140e2": {
+      "path": "/posts/ai/llm-sse-to-ai-sdk/",
+      "anchor": "sdk-pending",
+      "heading": "准备上下文 · pendingHistory",
+      "excerpt": "追问就追加新问题。重新生成时先拿掉上一条答复，保留对应问题。\n重做要求 trigger 为 regenerate-message，尾部是回答且上…"
+    },
+    "683ebc39b947b76ebf904d50": {
+      "path": "/posts/ai/llm-sse-streaming-chat/",
+      "anchor": "stream-record",
+      "heading": "保存问答 · recordTurn",
+      "excerpt": "新回答追加到会话末尾。重新生成时，用新结果替换原来的回答。\n把问答和指标放在同一个 turn，按 index 调用 splice。成功请求的费用…"
+    },
+    "ac76e08ce83031db45be585d": {
+      "path": "/posts/ai/llm-sse-streaming-chat/",
+      "anchor": "stream-retry",
+      "heading": "恢复与重试 · 重试与回滚",
+      "excerpt": "普通失败可以重新尝试。重做失败则保留之前成功的回答，让你还能接着问。\n仅对尚无正文的 429 做一次有上限的自动重试，其余情况区分取消、可重试和…"
+    }
+  }
+}

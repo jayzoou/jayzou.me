@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DefaultChatTransport, readUIMessageStream } from 'ai'
+import { chunk, sse, readReply } from './chatTest.js'
 import { createApp } from '../src/app.js'
 import { readConfig } from '../src/config.js'
 import { boundHistory, createLiveService, type ChatTurn } from '../src/llm.js'
-import { type PortfolioMessage } from '../../shared/ai/contracts.js'
+import { type PortfolioMessage, sourceReference } from '../../shared/ai/contracts.js'
 import type { AIContext } from '../src/llm.js'
 import { loadProfile, staticKnowledgeStore } from '../src/knowledge.js'
 import { eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
@@ -19,19 +19,8 @@ const context: AIContext = {
 const config = readConfig({ BAILIAN_API_KEY: 'server-test-key', AI_USAGE_DB: ':memory:', MAX_CONCURRENT_STREAMS: '1' })
 const message = (content: string): PortfolioMessage => ({ id: 'u1', role: 'user', parts: [{ type: 'text', text: content }] })
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-const chunk = (delta: unknown, finish: string | null = null) => ({ id: 'completion-test', object: 'chat.completion.chunk', created: 1, model: 'qwen-plus', choices: [{ index: 0, delta, finish_reason: finish }] })
-const sse = (...chunks: unknown[]) => new Response([...chunks, { choices: [], usage: { prompt_tokens: 100, completion_tokens: 50 } }].map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } })
 const completion = (value: unknown) => new Response(JSON.stringify({ id: 'test', object: 'chat.completion', created: 1, model: 'qwen-plus', choices: [{ index: 0, message: { role: 'assistant', content: typeof value === 'string' ? value : JSON.stringify(value) }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 } }), { headers: { 'Content-Type': 'application/json' } })
 const appWith = (fetch: typeof globalThis.fetch) => createApp(context, config, createLiveService(context, config, fetch))
-
-async function readReply(app: ReturnType<typeof appWith>, messages: PortfolioMessage[], api = '/api/chat', body = {}) {
-  const transport = new DefaultChatTransport<PortfolioMessage>({ api: `http://local${api}`, body, fetch: async (input, init) => app.request(input, init) })
-  const stream = await transport.sendMessages({ trigger: 'submit-message', chatId: 'live-test', messageId: undefined, messages, abortSignal: undefined })
-  let result: PortfolioMessage | undefined
-  for await (const value of readUIMessageStream<PortfolioMessage>({ stream, terminateOnError: true })) result = value
-  assert.ok(result)
-  return result
-}
 
 test('live exercise feedback sends the selected section and student reasoning to the model', async () => {
   const lessonContext: AIContext = {
@@ -287,7 +276,8 @@ test('home trace emits only public lookup and provider milestones, in order, bef
   const response = await app.request('/api/chat', json({ messages: [question], trace: true }))
   const payload = await response.text()
   const events = payload.split('\n').filter(line => line.includes('"type":"data-chatTrace"'))
-  assert.equal(events.length, 3)
+  assert.equal(events.length, 4)
+  assert.match(events[3] ?? '', /"stage":"end","reports":3,"models":1/)
   assert.match(events[0] ?? '', /"mode":"live"/)
   assert.match(events[1] ?? '', /"paths":\["\/posts\/js\/closure\/"\]/)
   assert.match(events[2] ?? '', /"stage":"model"/)
@@ -311,7 +301,8 @@ test('traced article tool distinguishes prefetch, ranked tool lookup and the nex
   const payload = await response.text()
   const events = payload.split('\n').filter(line => line.includes('"type":"data-chatTrace"'))
   assert.equal(calls, 2)
-  assert.equal(events.length, 5)
+  assert.equal(events.length, 6)
+  assert.match(events[5] ?? '', /"stage":"end","reports":5,"models":2/)
   assert.match(events[1] ?? '', /"matched":0/)
   assert.match(events[2] ?? '', /"stage":"model"/)
   assert.match(events[3] ?? '', /"method":"tool"/)
@@ -429,14 +420,56 @@ test('one grounded generation uses only the selected evidence and binds its vers
   assert.match(requests[0]!, /闭包可保存私有状态/)
   assert.match(requests[0]!, /旧问题/)
   assert.doesNotMatch(requests[0]!, /"tools":|FAKE|公开测试资料|\/posts\//)
-  assert.deepEqual(result.metadata?.references, [ref])
+  const bound = result.metadata?.references?.[0]
+  assert.ok(bound?.chunkId)
+  assert.deepEqual(result.metadata?.references, [{ ...ref, chunkId: bound.chunkId }])
   assert.equal(result.metadata?.continued, true)
   const card = result.parts.find(p => p.type === 'tool-recommendArticles')
   assert.ok(card?.state === 'output-available')
-  assert.equal(card.output.articles[0]?.version, ref.version)
+  assert.deepEqual(sourceReference(card.output.articles[0]!), bound)
   const stale = await readReply(app, [message('继续解释')], '/api/chat', { reference: { ...ref, version: 'stale' } })
   assert.ok(stale.parts.some(p => p.type === 'text' && p.text.includes('失效')))
   assert.equal(requests.length, 1)
+})
+
+test('a follow-up restores the selected passage, rejects foreign IDs and asks again for ambiguous legacy excerpts', async () => {
+  const intro = '第一段只讲初始化。'.repeat(35)
+  const answer = '订阅释放时清理无用计时器。'
+  const sections = ['init', 'cleanup'].map(anchor => ({
+    anchor, heading: anchor, text: intro + '\n' + answer.repeat(15),
+  }))
+  const base = { path: '/posts/example/', title: '订阅', category: 'JS', description: '管理资源', sections }
+  const copy = { ...base, path: '/posts/copy/', title: '副本' }
+  const ctx = { ...context, knowledge: staticKnowledgeStore({ version: 'v2', articles: [base, copy] }) }
+  const sent: string[] = []
+  const app = createApp(ctx, config, createLiveService(ctx, config, async (_, init) => {
+    sent.push(String(init?.body))
+    return sse(chunk({ content: '说明' }), chunk({}, 'stop'))
+  }))
+  const chapter = { path: base.path, anchor: 'init', version: 'v2' }
+  const query = message('清理无用计时器')
+  const first = await readReply(app, [query], '/api/chat', { reference: chapter })
+  const ref = first.metadata?.references?.[0]
+  assert.ok(ref?.chunkId)
+  assert.match(sent[0]!, /订阅释放时清理无用计时器/)
+  const follow = message('能换个更简单的例子吗？')
+  for (const bad of [chapter, { ...ref, version: undefined }, { ...ref, version: 'v1' },
+    { ...ref, path: copy.path }, { ...ref, anchor: ref.anchor === 'init' ? 'cleanup' : 'init' }, { ...ref, chunkId: 'unknown' }]) {
+    const reply = await readReply(app, [query, follow], '/api/chat', { previousSources: [bad] })
+    assert.ok(reply.parts.some(part => part.type === 'text' && part.text.includes('重新选择')), JSON.stringify(bad))
+  }
+  assert.equal(sent.length, 1)
+  const repeated = await readReply(app, [query, follow], '/api/chat', { previousSources: [{ ...ref, excerpt: 'FORGED' }] })
+  assert.deepEqual(repeated.metadata?.references, [ref])
+  const second = await readReply(app, [message('第二篇呢')], '/api/chat', {
+    previousSources: [chapter], previousList: [{ ...ref, path: copy.path }, ref],
+  })
+  assert.deepEqual(second.metadata?.references, [ref])
+  assert.equal(sent.length, 3)
+  for (const body of sent) {
+    assert.match(body, /订阅释放时清理无用计时器/)
+    assert.doesNotMatch(body, /第一段只讲初始化|FORGED/)
+  }
 })
 
 test('comparison keeps list order, resets on explicit topic switches and declines ambiguous pairs', async () => {
@@ -469,11 +502,13 @@ test('local and unavailable providers retain one verified source, even if the re
   const reference = { path: '/posts/js/closure/', anchor: 'example', version: 'live-fixture' }
   for (const app of [local, unavailable]) {
     const reply = await readReply(app, [message('这是什么意思？')], '/api/chat', { reference })
-    assert.deepEqual(reply.metadata?.references, [reference])
+    const chunkId = reply.metadata?.references?.[0]?.chunkId
+    assert.ok(chunkId)
+    assert.deepEqual(reply.metadata?.references, [{ ...reference, chunkId }])
     assert.equal(reply.parts.filter(p => p.type === 'tool-recommendArticles').length, 1)
     assert.ok(reply.parts.some(p => p.type === 'text' && p.text.includes('切换到站内资料')))
     const plain = await readReply(app, [message('再讲一次，不要卡片')], '/api/chat', { previousSources: [reference] })
-    assert.deepEqual(plain.metadata?.references, [reference])
+    assert.deepEqual(plain.metadata?.references, reply.metadata?.references)
     assert.ok(plain.parts.every(p => !p.type.startsWith('tool-')))
     assert.ok(plain.parts.some(p => p.type === 'text' && p.text.includes('闭包可保存私有状态')))
   }

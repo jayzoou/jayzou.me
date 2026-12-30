@@ -1,3 +1,4 @@
+import { situations } from '../../../shared/ai/discovery'
 import { studyKeyFor } from '../../../shared/ai/chapters'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { siteResult } from '../../../shared/ai/siteTool'
@@ -6,10 +7,17 @@ import type { PortfolioMessage, Source } from '../../../shared/ai/contracts'
 import { recommendationsSchema, resumeResultSchema } from '../../../shared/ai/contracts'
 import { activities } from '../../../shared/ai/activities'
 import { getArticleEntry } from '../../content/catalog'
-import { publicSource, type useReadingIndex } from '../../lib/ai/readingIndex'
+import { sourceStatus, type useReadingIndex } from '../../lib/ai/readingIndex'
 
 const SiteCard = lazy(() => import('./SiteCard'))
 const labels = { overview: '公开简介', skills: '技能栈', experience: '工作经历', education: '教育经历', projects: '项目经历' }
+const sourceIssues = {
+  loading: '正在核对出处…',
+  unknown: '这篇文章目前无法访问。',
+  unavailable: '暂时无法核对出处。',
+  outdated: '文章版本已更新，请重新查找。',
+  missing: '未找到对应章节。',
+}
 const invalid = <p role="status">返回内容不符合接口约定，请重试。</p>
 
 type ToolPart = PortfolioMessage['parts'][number]
@@ -43,9 +51,18 @@ const renderers: Record<string, ToolRenderer> = {
     if (!result.data.articles.length) return null
     const [first, ...others] = result.data.articles
     const card = (article: Source) => {
-      if (!publicSource(article, index)) return <p key={article.path + article.anchor} className="chat-muted">{index === undefined ? '正在核对出处…'
-        : index === null ? '暂时无法核对出处。' : '文章版本已更新，请重新查找。'}</p>
-      const work = getArticleEntry(article.path)?.category.section === 'work'
+      const status = sourceStatus(article, index)
+      const entry = getArticleEntry(article.path)
+      if (status !== 'verified') {
+        const current = entry?.article
+        return <div className="chat-muted" key={article.path + article.anchor}>
+          <p>{sourceIssues[status]}</p>
+          {status !== 'loading' && current?.status === 'published' &&
+            <Link state={{ fromChat: true }} to={current.path + '/'}>从头阅读《{current.title}》</Link>}
+        </div>
+      }
+      const work = entry?.category.section === 'work'
+      const guide = article.showGuide && Object.values(situations).find(item => item.path === article.path && item.anchor === article.anchor)
       const activity = activities.find(item => item.path === article.path && article.activity?.id === item.id
         && item.anchor === article.activity.anchor && item.sections.some(key => key === article.anchor)
         && index?.anchors[article.path]?.includes(item.anchor))
@@ -55,6 +72,7 @@ const renderers: Record<string, ToolRenderer> = {
           {work && <small>交互作品 · </small>}
           <p>{article.heading && article.heading !== article.title ? article.heading : article.description}</p>
         </div>
+        {guide && <p className="source-summary">{guide.hint}</p>}
         {article.excerpt && <details className="ai-source-excerpt" data-reading={part.toolCallId + article.path + article.anchor}>
           <summary>查看原文摘录</summary><blockquote>{article.excerpt}</blockquote>
         </details>}

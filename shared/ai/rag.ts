@@ -173,7 +173,7 @@ const answer: RagNode[] = [
     ],
   },
   {
-    id: 'retrieve', anchor: 'rag-retrieve', lane: 'vector', column: 2, label: '查找片段', name: '向量检索', payload: 'hit',
+    id: 'retrieve', lane: 'vector', column: 2, label: '查找片段', name: '向量检索', payload: 'hit',
     tip: { question: '排在第一的片段，一定能回答问题吗？', step: 1,
       answer: '先移除周日资料。周六那段还能排第一，因为这里按距离排序，没有设最低相似度。把周日资料放回来，再核对排在前面的片段里，哪一段同时写了「周日」和闭馆时间。' },
     plain: '数据库把意思最接近问题的片段排在前面。你可以决定保留前几条。', technical: '按余弦距离升序排列。第四个绑定参数 k 控制最多取回多少行。用已排好的样本试算。',
@@ -316,7 +316,7 @@ export const paths = [
   { id: 'ingest', title: '知识怎么进来', summary: '把文档整理成能查找的片段', nodes: ingest },
   { id: 'answer', title: '答案怎么产生', summary: '找到相关片段，交给 AI 回答', nodes: answer },
   { id: 'verify', title: '答案怎么验证', summary: '对照原文，检查回答和引用', nodes: verify },
-]
+].map(path => ({ ...path, nodes: path.nodes.map(node => ({ ...node, anchor: 'rag-' + node.id })) }))
 export const ragNodes = paths.flatMap(path => path.nodes)
 
 export const buildOrder = ['schema', 'upload', 'validate', 'parse', 'chunk', 'embed', 'store', 'progress',

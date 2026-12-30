@@ -1,21 +1,33 @@
 import type { Knowledge, Source } from '../../shared/ai/contracts.js'
 import { catalogMatches } from '../../shared/ai/catalogSearch.js'
 import { searchKey, sourceLimit } from '../../shared/ai/ranking.js'
-import { articleSource, searchArticles } from './knowledge.js'
+import { articleSource, resolveSources, searchArticles, versionedSource } from './knowledge.js'
 import { retrieve, sectionSearch } from './retrieval.js'
+import type { CatalogTrace } from '../../shared/ai/trace.js'
+import { directoryTerm, situation, situations } from '../../shared/ai/discovery.js'
 
-// Only unwrap explicit requests for a list. Keep spaces between independent search terms.
-export function requestedTopic(query: string) {
-  const text = query.normalize('NFKC').toLowerCase().trim().replace(/[。!?.]+$/, '').replace(/^(?:请)?(?:帮我|给我)?/, '')
-  const match = /^(?:我想|我要)?(?:找(?:一篇|几篇|找)?|搜索|查找|打开|只看|只要|有哪些|有没有|有关于)(?:站内|博客里)?(?:关于)?\s*(.{1,80}?)(?:相关)?的?(?:文章|笔记|原文)$/.exec(text)
-  const topicFirst = /^([a-z][a-z0-9]{1,39})\s*有哪些(?:相关)?的?(?:文章|笔记|原文)$/.exec(text)
-  return (match?.[1] ?? topicFirst?.[1])?.replace(/[《》]/g, '').trim()
+export function situationSource(knowledge: Knowledge, key: keyof typeof situations) {
+  const { path, anchor } = situations[key]
+  const article = knowledge.articles.find(a => a.path === path)
+  const section = article?.sections.find(s => s.anchor === anchor)
+  if (article && section) return { ...articleSource(article, section), showGuide: true }
+}
+
+export function nodeDestination(knowledge: Knowledge, query: string) {
+  const name = /^(?:请)?(?:打开|查看|带我去|定位到|看看)?rag(?:教程)?(?:的|里)?(.+?)$/.exec(searchKey(query))?.[1]
+  if (!name) return
+  for (const article of knowledge.articles) {
+    const section = article.sections.find(s => s.target && s.heading.split(' · ').some(term => searchKey(term) === name))
+    if (section) return articleSource(article, section)
+  }
 }
 
 // Directory fields select pages. Only a real section of the selected page can supply a quotation.
-export function catalogSources(knowledge: Knowledge, query: string, enhanced: boolean): Source[] {
+export function catalogSources(knowledge: Knowledge, query: string, enhanced: boolean, observe?: (result: CatalogTrace) => void): Source[] {
   const key = searchKey(query)
   const hits = catalogMatches(knowledge.articles, query, article => article)
+  observe?.({ matched: hits.length, candidates: hits.slice(0, 6).map(({ row, titleMatch, named, work, exactTerms }, i) =>
+    ({ path: row.path, titleMatch, named: !!named, work: !!work, exactTerms, rejected: i >= sourceLimit ? 'limit' : undefined })) })
   return hits.slice(0, sourceLimit).map(({ row: article, target }) => {
     const start = article.sections.find(section => section.anchor === (target?.startAt ?? article.catalog?.startAt))
     if (target || key === searchKey(article.catalog?.part ?? '')) return articleSource(article, start)
@@ -27,18 +39,27 @@ export function catalogSources(knowledge: Knowledge, query: string, enhanced: bo
   })
 }
 
+// Keep directory results on the web, but only attach IDs that resolve to actual published text.
+export function publicArticles(knowledge: Knowledge, query: string, enhanced = true): Source[] {
+  return findArticles(knowledge, query, enhanced).map(source => {
+    const reference = versionedSource(knowledge, source)
+    return resolveSources(knowledge, [reference], true)[0] ? reference : source
+  })
+}
+
 export function findArticles(knowledge: Knowledge, query: string, enhanced = true): Source[] {
   if (!query.trim()) {
     const latest = knowledge.articles.filter(a => a.catalog && !a.catalog.work)
       .sort((a, b) => (b.catalog?.publicationOrder ?? 0) - (a.catalog?.publicationOrder ?? 0))
     return (latest.length ? latest : knowledge.articles).slice(0, 5).map(article => articleSource(article))
   }
-  const matches = catalogSources(knowledge, query, enhanced)
+  const key = situation(query)
+  if (key === 'coach') return []
+  if (key === 'clarify') return [situationSource(knowledge, 'shared'), situationSource(knowledge, 'wrong')].flatMap(s => s ? [s] : [])
+  const target = key ? situationSource(knowledge, key) : nodeDestination(knowledge, query)
+  if (target) return [target]
+  const term = directoryTerm(query)
+  const matches = catalogSources(knowledge, term, enhanced)
   if (matches.length) return matches
-  const term = requestedTopic(query)
-  if (term) {
-    const topics = catalogSources(knowledge, term, enhanced)
-    if (topics.length) return topics
-  }
-  return (enhanced ? retrieve : searchArticles)(knowledge, term || query)
+  return (enhanced ? retrieve : searchArticles)(knowledge, term)
 }

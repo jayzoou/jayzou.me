@@ -1,0 +1,35 @@
+.record {
+  margin: .9rem 0 .6rem; padding: .9rem 1rem .55rem; font-size: .88rem; line-height: 1.65;
+  border-radius: .9rem; background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.heading, .buttons, .source, .actions, .record summary { display: flex; align-items: center; gap: .55rem; }
+.heading { color: var(--color-bright); font-size: .96rem; }
+.heading span {
+  flex: none; background: var(--color-mark); color: var(--color-brand);
+  font-size: .78rem; border-radius: .4rem; padding: .13rem .46rem;
+}
+.record a { color: var(--color-brand); text-decoration: none; }
+.record a:hover, .actions button:enabled:hover { text-decoration: underline; }
+.record svg { flex-shrink: 0; }
+.source { margin-top: .55rem; justify-content: space-between; }
+.actions, .buttons { justify-content: space-between; flex-wrap: wrap; }
+.actions { border-top: 1px solid var(--color-border); margin-top: .7rem; padding-top: .35rem; color: var(--color-muted); }
+.record summary { cursor: pointer; min-height: 2.3rem; }
+.record summary::-webkit-details-marker { display: none; }
+.record details[open] { width: 100%; }
+.record details[open] summary svg { transform: rotate(180deg); }
+.record .actions button { border: 0; padding: .4rem 0; font-size: .82rem; background: none; }
+.proof { padding: .6rem 0; white-space: pre-line; color: var(--color-text); }
+.proof + .proof { border-top: 1px solid var(--color-border); }
+.proof a { font-size: .82rem; }
+.change { border-top: 1px solid var(--color-border); padding-block: .75rem .25rem; scroll-margin-bottom: 1rem; }
+.group { padding-top: .45rem; overflow-wrap: anywhere; }
+.group + .group { border-top: 1px solid var(--color-border); margin-top: .45rem; }
+.group summary { color: var(--color-muted); font-size: .82rem; }
+.group p { margin: .3rem 0; white-space: pre-line; }
+.group select, .change select {
+  display: block; width: 100%; font: inherit; font-size: 1rem; color: var(--color-text);
+  border-radius: .55rem; border: 1px solid var(--color-border); background: var(--color-bg); margin: .35rem 0; padding: .6rem;
+}
+.buttons { margin-top: .6rem; }
+.record .buttons button:last-child { background: var(--color-brand); color: #30200e; font-weight: 600; }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Heart, Plug, Power, RotateCcw } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createCounter } from '../posts/js-core/counter'
+import { createCounter } from '../../../shared/ai/counter'
 import Machine from './Machine'
 import { assembled, empty, keys as positions } from './assembly'
 import { modules, parts, type Module } from './inventory'

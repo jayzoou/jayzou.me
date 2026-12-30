@@ -264,6 +264,7 @@ export class Turn {
         return { ...params, maxOutputTokens: reservation.cap }
       },
       wrapGenerate: async ({ doGenerate }) => {
+        this.onModelCall?.()
         const result = await doGenerate()
         this.settle(result.usage)
         return result

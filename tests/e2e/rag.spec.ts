@@ -299,3 +299,23 @@ test('explores all paths, replays evidence and opens the RRF experiment from its
   await page.reload()
   await expect(page.locator('#heading-4')).toBeInViewport()
 })
+
+test('映射来源保留所选文件的第 51 行和当前实验，发送前不请求问答', async ({ page }) => {
+  const calls: string[] = []
+  page.on('request', req => { if (req.url().endsWith(ragHelpPath)) calls.push(req.url()) })
+  const button = (name: RegExp) => page.getByRole('button', { name })
+  await button(/查找片段/).click()
+  await page.getByRole('region', { name: '节点讲解' }).getByRole('button', { name: '2', exact: true }).click()
+  await button(/看看代码/).click()
+  await button(/映射来源/).click()
+  await button(/选择第 51 行/).click()
+  const input = page.getByLabel('向阿橘提问')
+  await input.fill('这里为什么加 1？')
+  expect(calls).toHaveLength(0)
+  const response = page.waitForResponse(r => r.url().endsWith(ragHelpPath))
+  await button(/^发送问题$/).click()
+  const result = await response
+  expect(result.status()).toBe(200)
+  expect(result.request().postDataJSON().lesson).toMatchObject({ node: 'retrieve', step: 2, line: 51, technical: true, experiment: { k: 2 } })
+  await expect(page.getByRole('log')).toContainText('「向量检索」')
+})

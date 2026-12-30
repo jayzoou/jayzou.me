@@ -18,7 +18,7 @@ export function useReadingIndex(needed: boolean) {
     if (!needed || index) return
     const controller = new AbortController()
     void fetch(import.meta.env.DEV ? '/dist/reading-index.json' : '/reading-index.json', { cache: 'no-cache', signal: controller.signal })
-      .then(response => response.json())
+      .then(response => response.ok ? response.json() : null)
       .then((value: unknown) => { if (!controller.signal.aborted) setIndex(validIndex(value) ? value : null) })
       .catch(() => { if (!controller.signal.aborted) setIndex(null) })
     return () => controller.abort()
@@ -26,7 +26,15 @@ export function useReadingIndex(needed: boolean) {
   return index
 }
 
+export function sourceStatus(source: Source, index?: Index | null) {
+  if (getArticle(source.path)?.status !== 'published') return 'unknown'
+  if (index === undefined) return 'loading'
+  if (!index) return 'unavailable'
+  if (source.version && source.version !== index.version) return 'outdated'
+  if (!source.anchor || !index.anchors[source.path]?.includes(source.anchor)) return 'missing'
+  return 'verified'
+}
+
 export function publicSource(source: Source, index?: Index | null) {
-  return !!index && (!source.version || source.version === index.version)
-    && getArticle(source.path)?.status === 'published' && index.anchors[source.path]?.includes(source.anchor)
+  return sourceStatus(source, index) === 'verified'
 }

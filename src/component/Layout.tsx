@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ContextType } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router-dom'
 import { getArticleEntry, getPageMetadata } from '../content/catalog'
-import { sharePrefix, ExploreActive, ExploreEntry, type Destination, type ExploreRequest } from '../lib/explore/entry'
+import { sharePrefix, ExploreActive, ExploreEntry, type ExploreRequest } from '../lib/explore/entry'
 import ExploreBoundary from './explore/ExploreBoundary'
 import NavBar from './NavBar'
 import { askPath, normalizeRoute } from '../lib/pageRoutes'
@@ -29,7 +29,12 @@ const Layout = () => {
   const [activity, setActivity] = useState<GuideActivity>('idle')
   const inside = normalizeRoute(pathname) === '/inside'
   const local = useRef<{ origin: string; panel: ExploreRequest } | undefined>(undefined)
-  const open = useCallback((trigger: HTMLElement, intent?: ExploreRequest['intent'], destination?: Destination) => {
+  const open = useCallback<ContextType<typeof ExploreEntry>>((trigger, intent, destination) => {
+    if (intent === 'replay') {
+      // The link owns navigation. Keep focus restoration local to this history entry.
+      local.current = { origin: key, panel: { trigger, intent: 'trace', sequence: 0 } }
+      return
+    }
     if (inside && !request) {
       // A local panel owns one Back step. Keep its DOM trigger out of history.state.
       local.current = { origin: key, panel: { trigger, destination, intent } }
@@ -42,7 +47,7 @@ const Layout = () => {
   }, [inside, request, key, navigate, pathname, search, hash, state])
   useEffect(() => {
     const visit = local.current
-    if (inside && visit) {
+    if ((inside || assistant) && visit) {
       if (state?.insidePanel === visit.origin) {
         setRequest(visit.panel)
         return
@@ -69,7 +74,7 @@ const Layout = () => {
     else if (!assistant) setRequest(previous => previous?.highlight || previous?.insideHint || (previous?.intent === 'trace' && !previous.trigger) ? undefined : previous)
   }, [inside, hash, pathname, key, assistant, navigate, search, state])
   const exit = useCallback(() => {
-    if ((inside && local.current && state?.insidePanel === local.current.origin) || (request?.insideHint && state?.insideHint && hash.startsWith(sharePrefix))) {
+    if (((inside || assistant) && local.current && state?.insidePanel === local.current.origin) || (request?.insideHint && state?.insideHint && hash.startsWith(sharePrefix))) {
       void navigate(-1)
       return
     }
@@ -77,7 +82,7 @@ const Layout = () => {
     setRequest(undefined)
     if (hash.startsWith(sharePrefix)) void navigate({ pathname, search, hash: '' }, { replace: true, state, preventScrollReset: true })
     if (trigger?.isConnected) trigger.focus({ preventScroll: true })
-  }, [inside, request, hash, pathname, search, navigate, state])
+  }, [inside, assistant, request, hash, pathname, search, navigate, state])
   const navigation = useNavigation()
   const destination = navigation.location?.pathname
   const loadingPath = destination && normalizeRoute(destination) !== normalizeRoute(pathname) ? destination : undefined

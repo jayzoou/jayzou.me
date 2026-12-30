@@ -5,6 +5,7 @@
   "type": "module",
   "workspaces": ["learn"],
   "scripts": {
+    "study:aju": "node scripts/build-reader-study.mjs",
     "sync:uses": "node scripts/sync-uses.mjs",
     "codex:presence": "node scripts/install-codex-presence.mjs",
     "codex:sync": "node scripts/codex-sync.mjs",

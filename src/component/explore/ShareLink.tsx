@@ -22,7 +22,7 @@ export default function ShareLink({ data, label = '分享实验' }: { data: Snap
       <button type="button" onClick={share}>{label}</button>
       <small aria-live="polite">{link === '' ? '无法生成链接，请检查实验状态。' :
         link && state === 'copied' ? '已复制分享链接' : link && state === 'failed' ? '请手动复制下方链接' :
-        link ? '调整后请重新分享' : data.kind === 'guide' ? '只分享路线和站点' : data.kind === 'rag' && data.ranking ? '含候选文章和评分，不含提问' :
+        link ? '调整后请重新分享' : data.kind === 'guide' ? '只分享路线和站点' : data.kind === 'rag' ? '只分享公开示例，不含本轮检索' :
         data.kind === 'feature' && data.steps ? '含实验参数和后续路线' : '复制当前状态，不含对话'}</small>
     </div>
     {link && <div className={styles.row}>

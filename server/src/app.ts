@@ -1,3 +1,6 @@
+import { engineeringReply } from './engineering.js'
+import { verifications } from '../../shared/ai/activities.js'
+import { adviceSchema, compare, localReview, reviewPath, reviewRequest } from '../../shared/ai/experimentReview.js'
 import { siteTopic } from '../../shared/ai/siteTool.js'
 import { agentContext, prepareAgent } from './agentTutor.js'
 import { agentPath, agentHelpPath } from '../../shared/ai/agentLesson.js'
@@ -21,8 +24,12 @@ import type { UIMessageChunk } from 'ai'
 import type { ReportTrace } from '../../shared/ai/trace.js'
 import { Budget, openLedger, Throttled, type Endpoint, type Turn } from './budget.js'
 import { InsightCache } from './insightCache.js'
-import { directAnswer } from './direct.js'
-import { fixedSources, lookup } from './chatTrace.js'
+import { crossReference, supplement } from './supplement.js'
+import { compareEvidence } from './comparison.js'
+import { verificationIntent, verificationReading, verificationRef } from './verification.js'
+import { answer, directAnswer, recoveryAnswer, recoveryFollowUp } from './direct.js'
+import { fixedSources, locations, lookup, readingTrace } from './chatTrace.js'
+import { situation, situations, explainedTopic, recoveryGoal } from '../../shared/ai/discovery.js'
 import { siteIntent } from './siteContext.js'
 import { localChat, localReading, localHint, type FallbackReason } from './fallback.js'
 import { Hono, type Context } from 'hono'
@@ -30,10 +37,11 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
-import { type Knowledge, contractVersion, sourceReferenceSchema } from '../../shared/ai/contracts.js'
+import { type Knowledge, contractVersion, compareEdit, decisionRef, recoveryChoice, selectionSchema, sourceReference, sourceReferenceSchema } from '../../shared/ai/contracts.js'
 import { eventResponse } from './stream.js'
 import { createLiveService, type AIContext, type AIService } from './llm.js'
 import type { Config } from './config.js'
+import { inlineReading } from './inlineReading.js'
 import { resolveSources } from './knowledge.js'
 import { isAllowedOrigin } from './origins.js'
 import { createProjectFeed } from './activity.js'
@@ -46,8 +54,8 @@ import { createDailyMood } from './dailyMood.js'
 import { deskCatPath } from '../../shared/deskCat.js'
 import { weatherPath, type DeskWeather } from '../../shared/deskWeather.js'
 import { catRequest, createCatCounter } from './deskCat.js'
-import { findArticles } from './articleSearch.js'
-import { followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
+import { publicArticles } from './articleSearch.js'
+import { changesTopic, followUpSource, resolveReading, textOnly, type Reading } from './chatReference.js'
 import { eventLoopActions, eventLoopExercises, eventLoopExerciseIds, eventLoopPath } from '../../shared/ai/eventLoopLesson.js'
 
 const textPart = z.object({ type: z.literal('text'), text: z.string().max(8000) })
@@ -85,14 +93,15 @@ type Events = AsyncGenerator<UIMessageChunk>
 type LocalResponse = (reason: FallbackReason, report?: ReportTrace) => Events
 
 // These cards come from the same snapshot as the prompt, never from a model-supplied URL.
-async function* withEvidence(events: Events, reading: Reading | undefined, plain: boolean, report?: ReportTrace): Events {
+async function* withEvidence(events: Events, reading: Reading | undefined, plain: boolean, report?: ReportTrace, direct = false): Events {
   if (!reading) return yield* events
-  const references = reading.sources.map(({ path, anchor, version }) => ({ path, anchor, version }))
+  const references = reading.sources.map(sourceReference)
   for await (const part of events) {
     if (part.type !== 'start') { yield part; continue }
-    yield { ...part, messageMetadata: { contractVersion, references, continued: reading.continued } }
+    yield { ...part, messageMetadata: { contractVersion, references, continued: reading.continued,
+      verification: reading.verification, direct: direct || undefined } }
     if (!plain) {
-      report?.({ stage: 'evidence', count: reading.sources.length })
+      report?.({ stage: 'evidence', count: reading.sources.length, passages: locations(reading.sources) })
       const toolCallId = randomUUID()
       yield { type: 'tool-input-available', toolCallId, toolName: 'recommendArticles', input: { query: '' } }
       yield { type: 'tool-output-available', toolCallId, output: { articles: reading.sources } }
@@ -182,7 +191,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       async function* local(reason: FallbackReason) {
         if (trace) {
           report({ stage: 'fallback', reason })
-          if (!job && reading) report(reading.event ?? { stage: 'search', method: 'reference', duration: 0, paths: reading.sources.map(s => s.path) })
+          if (!job && reading) report(readingTrace(reading))
         }
         yield* fallback(reason, trace ? report : undefined)
       }
@@ -324,7 +333,7 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
   app.get('/api/articles', async c => {
     const query = z.string().max(200).parse(c.req.query('q') || '')
     const knowledge = await context.knowledge.snapshot()
-    return c.json({ articles: findArticles(knowledge, query, config.AI_SECTION_SEARCH) })
+    return c.json({ articles: publicArticles(knowledge, query, config.AI_SECTION_SEARCH) })
   })
   app.post(guidePath, async c => {
     c.header('Cache-Control', 'no-store')
@@ -338,8 +347,29 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
       return c.json({ steps: localRoute(goal), source: 'fallback' })
     } finally { job.turn.release() }
   })
+  app.post(reviewPath, async c => {
+    const request = reviewRequest.parse(await jsonBody(c.req.raw))
+    const { comparison, revision, version } = request
+    const target = verifications[comparison.id]
+    if (version !== context.knowledge.version || revision !== target.revision ||
+      !(await context.knowledge.article(target.path))?.sections.some(s => s.anchor === target.anchor)) {
+      throw new HTTPException(409, { message: '实验版本已变化，请刷新后重试。' })
+    }
+    const facts = compare(comparison)
+    const local = localReview(comparison, version, facts)
+    const job = acquire(c, 'chat')
+    if (!job) return c.json(local)
+    try {
+      const advice = adviceSchema.parse(await job.live.review(request, facts, c.req.raw.signal))
+      if (job.turn.blocked || !facts.options.some(o => o.change === advice.change)) return c.json(local)
+      return c.json({ ...local, source: 'model', advice })
+    } catch {
+      return c.json(local)
+    } finally { job.turn.release() }
+  })
   app.post('/api/chat', async c => {
-    const request = chatRequest.extend({ explore: exploreSchema.optional(), agent: z.boolean().optional(), trace: z.boolean().optional() }).parse(await jsonBody(c.req.raw))
+    const request = chatRequest.extend({ redirectGoal: recoveryChoice.optional(), correction: decisionRef.optional(), reselect: compareEdit.optional(), previousDecision: decisionRef.optional(),
+      selection: selectionSchema.optional(), explore: exploreSchema.optional(), agent: z.boolean().optional(), trace: z.boolean().optional() }).parse(await jsonBody(c.req.raw))
     if (request.messages.at(-1)?.role !== 'user') throw new HTTPException(400, { message: '最后一条消息必须是用户文本。' })
     // Ignore assistant and tool content from old clients before it reaches any service.
     const turns = request.messages.flatMap(({ role, parts }) => {
@@ -349,17 +379,82 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     })
     const query = turns.at(-1)?.content
     if (!query) throw new HTTPException(400, { message: '请输入问题。' })
+    const redirect = request.redirectGoal
+    if (redirect && (request.correction || request.reselect || request.reference || request.selection || request.explore
+      || turns.length !== 1 || !recoveryGoal(query) || textOnly(query)))
+      throw new HTTPException(400, { message: '请从原断线问题重新选择。' })
+    if (request.reselect && (request.correction || request.reference || request.selection || request.explore))
+      throw new HTTPException(400, { message: '一次只能调整一组依据。' })
+    const openExperiment = (reading: Reading, title: string) => eventResponse(async function* (_signal, report) {
+      if (request.trace) report({ stage: 'route', mode: 'direct', task: 'experiment' })
+      yield* withEvidence(answer('「' + title + '」可以在本地模拟。'), reading, false, request.trace ? report : undefined, true)
+    }, c.req.raw.signal)
+    if (request.selection) {
+      const { selection } = request
+      const article = await context.knowledge.article(selection.path)
+      const reading = inlineReading(article, context.knowledge.version, selection, query)
+      if (!reading) throw new HTTPException(409, { message: '无法核对原文，请重新选择或改问整节。' })
+      const intent = verificationIntent(query, reading.sources[0])
+      if (intent) {
+        const target = await context.knowledge.article(intent.target.path)
+        if (target?.sections.some(s => s.anchor === intent.target.anchor)) {
+          reading.verification = verificationRef(intent.target, context.knowledge.version)
+          if (intent.direct) return openExperiment(reading, intent.target.title)
+        }
+      }
+      return liveResponse(c, 'chat', (live, signal) => live.chat(turns.slice(-4), signal, { reading }),
+        reason => localChat(reason, [], '请点开下方原文，逐一核对适用条件。'), reading)
+    }
     if (request.explore) {
       const facts = explainFacts(request.explore)
       return liveResponse(c, 'chat', (live, signal) => live.chat(turns, signal, { exploration: facts, agent: request.agent }),
         reason => localChat(reason, [], facts.summary + ' ' + facts.hint))
     }
     const snapshot = await context.knowledge.snapshot()
+    const currentGoal = recoveryGoal(query)
+    const recovery = !request.reference && !request.correction && !request.reselect &&
+      (redirect?.target ?? currentGoal ?? recoveryFollowUp(turns.at(-2)?.content ?? '', query))
+    if (recovery) return eventResponse(async function* (_signal, report) {
+      if (request.trace) report({ stage: 'route', mode: 'direct', task: 'recovery' })
+      if (redirect && redirect.version !== snapshot.version) {
+        yield* answer('资料版本已变化，请重新提问以核对最新入口。')
+        return
+      }
+      yield* recoveryAnswer(snapshot, recovery, textOnly(query), request.trace ? report : undefined, !!currentGoal)
+    }, c.req.raw.signal)
+    const comparison = !request.reference && !request.correction && compareEvidence(snapshot, query, request.reselect)
+    if (request.reselect && !comparison) throw new HTTPException(400, { message: '无法识别原比较问题。' })
+    if (comparison) return eventResponse(async function* (_signal, report) {
+      const { text, references, verification, comparison: card } = comparison
+      if (request.trace) {
+        report({ stage: 'route', mode: 'direct', task: 'compare' })
+        const passages = card?.groups.flatMap(g => {
+          const proof = g.choices.find(c => c.id === g.selected)
+          if (!proof) return []
+          const { path, anchor } = proof.location === 'bm25' ? { path: '/inside/', anchor: 'bm25' } : proof.location
+          return [{ path, anchor, chunkId: proof.id }]
+        })
+        if (passages) report({ stage: 'evidence', count: passages.length, passages })
+      }
+      yield* answer(text, undefined, { comparison: card, verification, references })
+    }, c.req.raw.signal)
+    const decision = !request.reference && engineeringReply(snapshot, query, request)
+    if (decision) return eventResponse(async function* (_signal, report) {
+      if (request.trace) report({ stage: 'route', mode: 'direct', task: 'decision' })
+      yield* answer(decision.text, undefined, { decision: decision.card })
+    }, c.req.raw.signal)
     const prior = request.previousSources ?? []
     const enhanced = config.AI_SECTION_SEARCH
     const direct = directAnswer(query, snapshot, context.profile, request.previousTopic, undefined, [], enhanced)
-    const site = siteIntent(query, request.previousTopic)
+    const scene = situation(query)
+    const site = scene || explainedTopic(query) ? undefined : siteIntent(query, request.previousTopic)
+    const intent = verificationIntent(query)
+    const experiment = intent && (intent.direct || (!request.reference && !direct && !site))
+      ? verificationReading(snapshot, intent.target) : undefined
+    if (scene === 'cancel' && experiment?.sources[0]) experiment.sources[0].showGuide = true
+    if (experiment && intent?.direct) return openExperiment(experiment, intent.target.title)
     const resolve = () => {
+      if (experiment) return { reading: experiment }
       if (direct || site) return {}
       if (enhanced) return resolveReading(snapshot, query, request)
       const selected = request.reference && resolveSources(snapshot, [request.reference])[0]
@@ -370,13 +465,55 @@ export function createApp(context: AIContext, config: Config, service?: AIServic
     const resolution = resolve()
     const reading = 'reading' in resolution ? resolution.reading : undefined
     const focus = 'legacy' in resolution ? resolution.legacy : undefined
+    if (reading && !experiment && reading.continued) {
+      const match = verificationIntent(query, reading.sources[0])
+      if (match) reading.verification = verificationReading(snapshot, match.target)?.verification
+    }
+    // Only a resolved example (including the answer to a clarification) can offer a replay.
+    const source = reading?.sources[0]
+    if (reading?.sources.length === 1 && !reading.verification && source?.showGuide && source.path === situations.shared.path && !textOnly(query)) {
+      const target = source.anchor === situations.shared.anchor ? verifications.counter
+        : source.anchor === situations.wrong.anchor ? verifications.album : undefined
+      if (target) reading.verification = verificationReading(snapshot, target)?.verification
+    }
+    const clarification = 'clarify' in resolution && resolution.clarify
+    if (clarification) return eventResponse(async function* (_signal, report) {
+      if (request.trace) report({ stage: 'route', mode: 'direct', task: 'clarify' })
+      yield* withEvidence(answer(clarification), reading, true, undefined, true)
+    }, c.req.raw.signal)
     const immediate = direct ?? (resolution.notice && directAnswer(query, snapshot, context.profile, undefined,
       resolution.notice, textOnly(query) ? [] : resolution.choices))
     if (immediate) return eventResponse(async function* (_signal, report) {
       if (request.trace) report({ stage: 'route', mode: 'direct' })
       yield* immediate(request.trace ? report : undefined)
     }, c.req.raw.signal)
-    const history = reading && !reading.continued ? turns.slice(-1) : turns
+    if (reading && !reading.comparison && !reading.continued && !reading.verification && reading.sources.length === 1
+      && reading.sources[0] && crossReference(reading.sources[0])) {
+      const job = config.AI_CROSS_REFERENCE ? acquire(c, 'chat') : undefined
+      return eventResponse(async function* (signal, report) {
+        const observe = request.trace ? report : undefined
+        observe?.({ stage: 'route', mode: job ? 'live' : 'direct', task: 'supplement' })
+        observe?.(readingTrace(reading))
+        if (job) job.turn.onModelCall = () => observe?.({ stage: 'model', questions: 1, sources: 1 })
+        const result = await supplement(snapshot, query, reading.sources, {
+          signal, prices: config, review: job?.live.reviewGap,
+          blocked: () => job?.turn.blocked ?? (config.AI_CROSS_REFERENCE && config.AI_ENABLED), beforeRead: () => job?.turn.tool(),
+        })
+        if (signal.aborted) return
+        const extra = result.sources.slice(1)
+        if (result.trace.tools) observe?.({ stage: 'search', method: 'tool', duration: Math.round(result.trace.elapsed),
+          paths: extra.map(s => s.path), passages: locations(extra) })
+        const { remaining, reason, target } = result.trace
+        observe?.({ stage: 'supplement', target: target ?? '', reason,
+          remainingReads: remaining.reads, remainingMs: Math.floor(remaining.milliseconds) })
+        const plain = textOnly(query)
+        const origin = result.trace.missing
+        const lead = origin ? '原文写明“' + origin.slice(0, -1) + '”' + (plain ? '' : '【1】') + '。\n\n' : ''
+        const conclusion = extra.length && !plain ? result.text.replace(/。?$/, '【2】。') : result.text
+        yield* withEvidence(answer(lead + conclusion), { ...reading, sources: result.sources }, plain, observe, !job)
+      }, c.req.raw.signal, () => job?.turn.release())
+    }
+    const history = changesTopic(query) || (reading && !reading.continued) ? turns.slice(-1) : turns
     const plain = textOnly(query)
     return liveResponse(c, 'chat', (live, signal, report) => live.chat(history, signal, {
       focus, reading, previousTopic: request.previousTopic, report: request.trace ? report : undefined,

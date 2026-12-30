@@ -1,4 +1,5 @@
 import { showsArticleList } from './pageRoutes'
+import { directoryTerm, situation, situations } from '../../shared/ai/discovery'
 import { catalogMatches } from '../../shared/ai/catalogSearch'
 import { useHydrated } from './useHydrated'
 import { useSearchParams } from 'react-router-dom'
@@ -16,7 +17,16 @@ export const workPages = works.flatMap(publishedRows)
 
 export function searchRows(rows: ArticleRow[], query: string) {
   if (!query.trim()) return rows
-  return catalogMatches(rows, query, ({ article, category }) => ({
+  const scene = situation(query)
+  if (scene === 'coach' || scene === 'clarify') return []
+  if (scene) {
+    const target = situations[scene]
+    return rows.filter(row => row.article.path + '/' === target.path).map(row => ({
+      ...row, article: { ...row.article, startAt: target.anchor },
+      reason: target.hint,
+    }))
+  }
+  return catalogMatches(rows, directoryTerm(query), ({ article, category }) => ({
     title: article.title, description: article.description, aliases: article.aliases, catalog: catalogSearchData(article, category),
   })).map(({ row, target }) => target
     ? { ...row, article: { ...row.article, part: target.part, startAt: target.startAt } }

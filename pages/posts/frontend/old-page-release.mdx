@@ -1,12 +1,20 @@
-import { Experiment, Reading } from '../../../src/component/posts/js-core/Reading'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
 import { ReleaseLab } from '../../../src/component/posts/frontend/deploy/ReleaseLab'
 
 # 新版本已经上线，为什么旧页面突然打不开了？
 
 <Reading>
 
-## 01　新版本已经上线，为什么旧页面突然打不开了？
+## 01　旧标签页请求的是哪一版脚本？
+
+旧页面还在运行 A 版的代码。预览功能用动态导入，第一次点「打开预览」才会去取 `preview.A.js`。发布 B 改了线上入口，已经打开的标签页仍然记着 A 版的文件名。
+
+在下面的推演里，先发布 B，再打开预览。删除 A 文件时，这次请求会得到 404。保留 A 文件，再按同样的顺序操作，旧页面还能打开 A 版预览。
 
 <ReleaseLab />
+
+还有一种顺序。发布前先打开一次预览，让标签页载入模块。即使发布时删了 A 文件，这个标签页再打开预览也能复用已经加载的模块。这就解释了为什么同一次发布，有人报错，有人没事。
+
+重开页面能读到 B 版入口，留在原页面内存里的草稿也会一起丢掉。试试先暂存草稿，再重开示例并恢复。
 
 </Reading>

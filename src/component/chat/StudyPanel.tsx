@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, SlidersHorizonta
 import { Link } from 'react-router-dom'
 import styles from './StudyCard.module.css'
 import type { SourceReference } from '../../../shared/ai/contracts'
-import type { Study } from '../../../shared/ai/study'
+import { diagnosisTarget, type Study } from '../../../shared/ai/study'
 import { guidePresets } from '../../../shared/explore/guide'
 import { readingGroups } from '../../content/catalog'
 import { sidePages } from '../../content/projects'
@@ -33,6 +33,8 @@ type CardProps = Props & {
   disabled: boolean
   edit: (plan: Study) => void
   apply: (plan: Study) => void
+  practice: (plan: Study) => void
+  confirmed: boolean
   onReference: (source: SourceReference & { title: string }) => void
 }
 
@@ -42,7 +44,7 @@ function startPlan(plan: Study, study: StudyState) {
   return true
 }
 
-export function StudyCard({ plan, study, index, edit, messageId, disabled, apply, onReference }: CardProps) {
+export function StudyCard({ plan, study, index, edit, messageId, disabled, apply, practice, confirmed, onReference }: CardProps) {
   const [minutes, setMinutes] = useState<number>()
   const adjusting = minutes !== undefined
   const shown = adjusting ? { ...plan, minutes } : plan
@@ -63,6 +65,18 @@ export function StudyCard({ plan, study, index, edit, messageId, disabled, apply
     wasAdjusting.current = adjusting
     row.scrollIntoView({ block: 'nearest' })
   }, [adjusting, minutes])
+  if (plan.topic === 'diagnosis' && plan.target === diagnosisTarget) return <div className={styles.card}>
+    <header>
+      <h2>图书馆 · 找出第一处错误</h2>
+      <div className={styles.meta}><Clock3 size={14} aria-hidden />预计 {plan.minutes} 分钟 · {plan.level === 'beginner' ? '从原句开始' : '先做预测'}</div>
+    </header>
+    <footer>
+      <button type="button" className="chat-primary" disabled={disabled} onClick={() => practice(plan)}>
+        {confirmed ? '已完成 · 再练一次' : '开始短练习'}<ArrowRight size={16} aria-hidden />
+      </button>
+      <button type="button" onClick={() => edit({ ...plan, topic: undefined })}>改看阅读路线</button>
+    </footer>
+  </div>
   return <div className={`study-card ${styles.card}`} onKeyDown={event => {
     if (adjusting && event.key === 'Escape') { event.preventDefault(); setMinutes(undefined) }
   }}>
@@ -119,6 +133,9 @@ export function StudyCard({ plan, study, index, edit, messageId, disabled, apply
           <SlidersHorizontal size={16} aria-hidden />调整路线
         </button>
         {current && <button type="button" onClick={() => edit(plan)}>查看学习进度</button>}
+        {plan.target === diagnosisTarget && <button type="button" disabled={disabled} onClick={() => practice(plan)}>
+          {confirmed ? '再练一次' : '单独练习'} · 核对引用
+        </button>}
       </>}
     </footer>
   </div>

@@ -38,8 +38,8 @@ export function Experiment({ children }: { children: ReactNode }) {
   return <div className="js-experiment" data-knowledge-exclude="" hidden={useContext(lessonMode) === 'read'}>{children}</div>
 }
 
-export function Lab({ title, children, activity }: { title: string; children: ReactNode; activity?: 'likes' | 'loop' }) {
-  return <section data-reading-activity={activity} className={'lesson-panel ' + styles.lab} aria-label={title} hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude>
+export function Lab({ title, children, activity, id }: { id?: string; title: string; children: ReactNode; activity?: 'likes' | 'loop' }) {
+  return <section id={id} data-lab-anchor={id ? '' : undefined} data-reading-activity={activity} className={'lesson-panel ' + styles.lab} aria-label={title} hidden={useContext(lessonMode) === 'read'} data-knowledge-exclude>
     <strong>{title}</strong>
     {children}
   </section>

@@ -4,6 +4,15 @@ import { createUIMessageStreamResponse, type UIMessageChunk } from 'ai'
 import { z } from 'zod'
 import { contractVersion, knowledgeIndexSchema, knowledgeSchema, knowledgeShardSchema } from '../../shared/ai/contracts'
 
+// The linked article may fetch the index again during navigation. Reuse the same simulated release.
+export async function simulateKnowledgeUpdate(page: Page) {
+  const response = await page.request.get('/reading-index.json')
+  expect(response.ok()).toBe(true)
+  const current = await response.json()
+  const json = { ...current, version: current.version + '-next' }
+  await page.route('**/reading-index.json', route => route.fulfill({ json }))
+}
+
 export async function openExplorer(page: Page) {
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const nav = page.getByRole('navigation', { name: '主导航' })
@@ -47,12 +56,13 @@ async function fixtureResponse(pathname: string, body: unknown) {
   return { status: 200, headers, body: await response.text() }
 }
 
-export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; expectedChatStatus: number | undefined }>({
+export const test = base.extend<{ browserDiagnostics: void; mockApi: boolean; expectedChatPath: string; expectedChatStatus: number | undefined }>({
   mockApi: [process.env.E2E_REAL_API !== '1', { option: true }],
+  expectedChatPath: ['/api/chat', { option: true }],
   expectedChatStatus: [undefined, { option: true }],
-  browserDiagnostics: [async ({ baseURL, page, mockApi, expectedChatStatus }, use, testInfo) => {
+  browserDiagnostics: [async ({ baseURL, page, mockApi, expectedChatPath, expectedChatStatus }, use, testInfo) => {
     const errors: string[] = []
-    const isChatEndpoint = (url: string) => !!url && new URL(url).pathname === '/api/chat' && new URL(url).origin === baseURL
+    const isChatEndpoint = (url: string) => !!url && new URL(url).pathname === expectedChatPath && new URL(url).origin === baseURL
     page.on('pageerror', error => errors.push(`pageerror: ${error.message}`))
     page.on('console', message => {
       if (expectedChatStatus && isChatEndpoint(message.location().url) &&

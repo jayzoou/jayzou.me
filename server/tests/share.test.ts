@@ -16,8 +16,7 @@ test('public snapshots round-trip and omit the surrounding query and fragment', 
     { kind: 'guide', steps: ['eyes', 'guard'], start: 1 },
     { kind: 'stream', ending: '意外断流', display: '按句', count: 5 },
     { kind: 'agent', name: 'recommendArticles', mode: '执行失败', step: 2, cursor: 2 },
-    { kind: 'rag', limit: 1, minimum: 4, ranking: { scanned: 4, matched: 1, groups: 1, required: 1,
-      candidates: [{ path: article.path + '/', title: 12, heading: 4, description: 0, body: 2, score: 18, related: true, section: 2 }] } },
+    { kind: 'rag', limit: 1, minimum: 4 }, { kind: 'rag', sample: 'restore' },
   ]
   for (const data of inputs) {
     const url = new URL(shareUrl(data, homepage))
@@ -46,6 +45,9 @@ test('malformed, incompatible or executable states cannot be imported', () => {
     { kind: 'guide', steps: ['eyes'], start: 0, goal: 'personal' },
     { kind: 'stream', ending: '意外断流', display: '按句', count: 6 },
     { kind: 'agent', name: 'showResumeSection', mode: '成功', step: 3, cursor: 1 },
+    { kind: 'rag', sample: 'cat', limit: 1 }, { kind: 'rag', sample: 'private-question' },
+    { kind: 'rag', limit: 1, minimum: 4, ranking: { scanned: 4, matched: 1, groups: 1, required: 1,
+      candidates: [{ path: article.path + '/', title: 12, heading: 4, description: 0, body: 2, score: 18, related: true, section: 2 }] } },
     { kind: 'rag', minimum: 100, limit: 1 }, { ...article, anchor: '#foo' },
   ]) {
     const hash = '#explore=1.' + Buffer.from(JSON.stringify(data)).toString('base64url')

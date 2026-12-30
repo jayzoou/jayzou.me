@@ -1,6 +1,6 @@
 import { chapterSets, studyChapter, studyPath } from '../../../shared/ai/chapters.js'
 import { readingLinks } from '../../../shared/ai/readingLinks.js'
-import { type Study, bridges, lessonFor, terms, vueTopic } from '../../../shared/ai/study.js'
+import { type Study, bridges, diagnosisGoal, diagnosisTarget, lessonFor, terms, vueTopic } from '../../../shared/ai/study.js'
 import { readingPages, getArticle, getArticleEntry, type Article } from '../../content/catalog.ts'
 
 export const published = (path: string) => {
@@ -17,6 +17,8 @@ export type Step = { article: Article; relation: string; reason: string; task: s
 export function stepsFor(plan: Study): Step[] {
   const target = published(plan.target)
   if (!target) return []
+  if (plan.topic === 'diagnosis' && plan.target === diagnosisTarget)
+    return [{ article: target, relation: '练习', reason: '', task: diagnosisGoal, anchor: 'rag-number' }]
   const steps: Step[] = []
   const limit = Math.min(5, Math.max(1, Math.floor(plan.minutes / 5)))
   const add = (path: string, relation: string, reason: string) => {
@@ -96,7 +98,25 @@ export function samePlan(a: Study, b?: Study) {
     && a.omit.join(',') === b.omit.join(',')
 }
 
+// Keep ordinary explanations, explicit reading plans and existing experiments on their own paths.
+function wantsDiagnosis(text: string, focus?: string) {
+  const q = text.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+  if (/不要|不想|不用|别给|只讲|只要文字|只用文字|纯文字|学习路线|学习计划|阅读路线|练习路线|导览|只看原文|只看文章|只想读|打开.*实验|(?:推荐|找|有哪些).*文章/.test(q)) return false
+  const practice = /短练|练习|练一练|做题|出[一两道个]*题|测一测|考考我|怎么练/.test(q)
+  const citation = /引用|错引|漏召回|编号|原文没找到|没找到原文/.test(q)
+  const rag = /\brag\b|检索增强/.test(q) || (/召回|图书馆/.test(q) && citation) || (focus === diagnosisTarget && !targetFor(text))
+  const confused = /分不清|搞不清|总是?混|容易混|弄混|搞混|区分不了/.test(q)
+  const contrast = /(?:没|未|找不|漏|缺).{0,6}(?:找到|原文|资料|召回)|漏召回/.test(q) && /错引|引错|引用|编号/.test(q)
+  if ((confused || practice) && (contrast || (rag && citation))) return true
+  return practice && rag && !/向量|入库|切分|重排|混合检索|embedding|智能体|agent|召回率|精确率/.test(q)
+}
+
 export function studyRequest(text: string, focus?: string, prior?: Study, previous?: Study) {
+  if (wantsDiagnosis(text, focus) && published(diagnosisTarget)) {
+    const plan = preference(diagnosisTarget, text)
+    if (/知道.*流程|了解.*流程|懂.*流程/.test(text) && !/零基础|新手|不知|不了解|不懂/.test(text)) plan.level = 'familiar'
+    return { plan: { ...plan, topic: 'diagnosis' as const, minutes: plan.minutes < 10 ? 5 : 10, practice: true }, intent: 'diagnosis' }
+  }
   const intent = studyIntent(text)
   if (!intent && !previous) return
   const named = targetFor(text)
@@ -111,6 +131,13 @@ export function studyRequest(text: string, focus?: string, prior?: Study, previo
     if (/太长/.test(text)) plan.minutes = Math.min(5, plan.minutes)
     if (change.practice) plan.practice = true
     if (/先理解|先看原理/.test(text)) plan.practice = false
+    if (plan.topic === 'diagnosis') {
+      if (/先理解|先看原理/.test(text)) plan.topic = undefined
+      else {
+        plan.minutes = plan.minutes < 10 ? 5 : 10
+        plan.practice = true
+      }
+    }
     if (!samePlan(plan, previous) && stepsFor(plan).length) return { plan, intent: 'adjust' }
   }
   if (!intent) return

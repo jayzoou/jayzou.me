@@ -1,37 +1,27 @@
 import { useState } from 'react'
 import { Choices, Lab, Results } from './Reading'
-import { createCounter } from './counter'
+import { cats as names, counterModes, createCounters, eventLimit } from '../../../../shared/ai/likeLab'
+import { verifications } from '../../../../shared/ai/activities'
+import { ExperimentButton } from '../../ai/Verification'
 
-const names = { A: '阿橘', B: '芝麻' }
-
-function counters() {
-  const a = createCounter()
-  const b = createCounter()
-  return { A: a, B: b }
-}
-const modes = ['每次重建', '共用一个', '各自保存'] as const
+const modes = ['每次重建', ...counterModes] as const
 
 export function Counters() {
   const [mode, setMode] = useState<typeof modes[number]>('各自保存')
-  const [pair, create] = useState(counters)
-  const [values, display] = useState({ A: 0, B: 0 })
+  const [hit, create] = useState(createCounters)
+  const [{ counts: values, events }, display] = useState<ReturnType<typeof hit>>({ counts: verifications.counter.fixed, events: [] })
   const [ended, end] = useState(false)
   function restart(next: typeof mode) {
-    create(counters())
-    display({ A: 0, B: 0 })
+    create(() => createCounters())
+    display({ counts: verifications.counter.fixed, events: [] })
     setMode(next)
     end(false)
   }
-  function hit(id: 'A' | 'B') {
-    const counter = mode === modes[0] ? createCounter() : mode === modes[1] ? pair.A : pair[id]
-    const n = counter()
-    display(mode === modes[1] ? { A: n, B: n } : { ...values, [id]: n })
-  }
-  return <Lab activity="likes" title="两只猫，各点几次">
+  return <Lab id={verifications.counter.labAnchor} activity="likes" title="两只猫，各点几次">
     <Choices label="计数器" options={modes} value={mode} onChange={restart} />
     <div className="js-path">{(['A', 'B'] as const).map(id => <span key={id}>
       <b>{names[id]} · {values[id]} 赞</b>
-      <button onClick={() => hit(id)}>给{names[id]}点赞</button>
+      <button onClick={() => display(hit(mode, id))}>给{names[id]}点赞</button>
     </span>)}</div>
     <p role="status">{mode === modes[0] ? '每点一次都从 0 开始，结果总是 1。' : mode === modes[1] ?
       '两个按钮使用同一个 count。' : ended ? '创建函数已离开调用栈。再点一下，两个闭包仍能访问各自的 count。' : '两只猫各有自己的 like，试试给阿橘多点几次。'}</p>
@@ -39,6 +29,9 @@ export function Counters() {
       {mode === modes[2] && <button onClick={() => end(!ended)}>{ended ? '收起引用关系' : '看函数返回后'}</button>}
       <button onClick={() => restart(mode)}>重置计数</button>
     </div>
+    {events.length > eventLimit && <small>操作超过 {eventLimit} 步，重置计数后再对照。</small>}
+    {mode !== '每次重建' && events.length > 0 && events.length <= eventLimit &&
+      <ExperimentButton key={events.length} target={verifications.counter} seed={{ id: 'counter', before: mode, current: mode, events }} />}
     {ended && <div className="js-source">调用栈 createCounter 已返回<br />阿橘的按钮 → like → count = {values.A}<br />芝麻的按钮 → like → count = {values.B}</div>}
   </Lab>
 }

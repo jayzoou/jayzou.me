@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { Copy, Heart, Link2, List, RotateCcw } from 'lucide-react'
 import HandwrittenName from '../HandwrittenName'
 import CatFace from '../CatFace'
-import { createCounter } from '../posts/js-core/counter'
+import { createCounter } from '../../../shared/ai/counter'
 import Scene, { type ExampleProps } from './Scene'
 import s from './Guide.module.css'
 

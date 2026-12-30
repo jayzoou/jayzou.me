@@ -1,37 +1,46 @@
+import { comparesSiteRetrieval, explainedTopic, ragOverview, recoveryLabels, requestedTopic, situation, situations } from '../../../shared/ai/discovery'
+import { compareLinks } from '../../lib/ai/compareLinks'
+import { ComparisonEvidence } from './ComparisonEvidence'
+import { DecisionEvidence } from './DecisionEvidence'
 import { askPath } from '../../lib/pageRoutes'
 import { useComposer } from './useComposer'
 import { useKeyboardViewport } from '../../lib/useKeyboardViewport'
 import './chat.css'
 import { studyKeyFor, studyPath } from '../../../shared/ai/chapters'
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, FolderGit2, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpLeft, BookOpen, CirclePlay, FlaskConical, GitCompare, Lightbulb, ChevronDown, FolderGit2, Layers, Pencil, ShieldAlert, ShieldCheck, ShieldOff, SquarePen, Undo2, UserRound, X } from 'lucide-react'
 import { ExploreEntry } from '../../lib/explore/entry'
 import { useChat } from '@ai-sdk/react'
 import { generateId } from 'ai'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { publicSource, useReadingIndex } from '../../lib/ai/readingIndex'
 import { getArticle } from '../../content/catalog'
+import { replyReplay } from '../../content/projects'
 import { ChatRequestError, createChatTransport, messageArticles, messageSchemas } from '../../lib/ai/client'
 import { isPrivateChat, setPrivateChat } from '../../lib/ai/chatPrivacy'
 import { chatTurns, emptyChatSession, saveChatSession, type ChatIssue, type ChatSession } from '../../lib/ai/chatSession'
 import { useChatSession } from '../../lib/ai/useChatSession'
 import { useChatFollow } from '../../lib/ai/useChatFollow'
 import { useChatUndo } from '../../lib/ai/useChatUndo'
-import { contractVersion, sourceReferenceSchema, type PortfolioMessage, type SourceReference } from '../../../shared/ai/contracts'
-import { createChatTrace, homeChat, type ChatTrace } from '../../lib/ai/chatTrace'
+import { contractVersion, sourceReference, sourceReferenceSchema, type DecisionRef, type RecoveryCard, type RecoveryChoice, type CompareEdit, type PortfolioMessage, type SourceReference } from '../../../shared/ai/contracts'
+import { createChatTrace, homeChat, type ChatTrace, type TurnTrace } from '../../lib/ai/chatTrace'
+import { auditIntent, type AuditIntent } from '../../lib/ai/replyAudit'
 import { useGuideActivity } from '../../lib/ai/guideActivity'
 import HomeSkills from '../skills/HomeSkills'
 import type { Study } from '../../../shared/ai/study'
 import { preference, published, stepsFor, studyRequest } from '../../lib/ai/learning'
-import { nextStep, useStudy } from '../../lib/ai/useStudy'
+import { nextStep, useDiagnosisProgress, useStudy } from '../../lib/ai/useStudy'
 import StudyPanel, { StudyCard } from './StudyPanel'
 import ReplyProgress from './ReplyProgress'
 import ToolCard from './ToolCard'
+import { VerificationCard } from '../ai/Verification'
 import ChatDecision from './ChatDecision'
 import CopyReply from './CopyReply'
 import ReplyStatus from './ReplyStatus'
 
 const StreamingMarkdown = lazy(() => import('./StreamingMarkdown'))
+const RagPractice = lazy(() => import('./RagPractice'))
+const ReplyAudit = lazy(() => import('./ReplyAudit'))
 
 // Plain text may appear before the Markdown chunk loads on the first request.
 // Its length is counted once, even when Markdown subsequently takes its place.
@@ -40,6 +49,46 @@ function PlainReply({ trace, id, part, text }: { trace?: ChatTrace; id: string; 
     if (text) trace?.committed(id, false, part, text.length)
   }, [trace, id, part, text])
   return <p>{text}</p>
+}
+
+const examples = [
+  { label: '理解代码', text: '为什么两个点赞按钮会一起变？', icon: Lightbulb },
+  { label: '动手验证', text: '打开图书馆引用实验', icon: FlaskConical },
+  { label: '对照原文', text: '阿橘和教程分别怎样检索？', icon: GitCompare },
+]
+
+function RecoveryOptions({ card, index, disabled, choose }: {
+  card: RecoveryCard
+  index: ReturnType<typeof useReadingIndex>
+  disabled: boolean
+  choose: (choice: RecoveryChoice) => void
+}) {
+  if (index === undefined) return null
+  const { path, anchor } = situations.restore
+  if (index?.version !== card.version || !index.anchors[path]?.includes(anchor))
+    return <small>暂时无法核对这组入口，请重新提问。</small>
+  const options = <div className="recovery-options" role="group" aria-label="选择断线问题的目标">
+    {(Object.keys(recoveryLabels) as RecoveryChoice['target'][]).map(target => target !== card.target &&
+      <button type="button" key={target} disabled={disabled} onClick={() => choose({ target, version: card.version })}>
+        {recoveryLabels[target]}
+      </button>)}
+  </div>
+  return card.target === 'choose' ? options : <details className="recovery-change">
+    <summary>换个目标，保留原问题</summary>
+    {options}
+  </details>
+}
+
+function PublicReplay() {
+  const inspect = useContext(ExploreEntry)
+  const { key } = useLocation()
+  return <Link className="chat-replay" to={replyReplay.href} preventScrollReset state={{ insidePanel: key }}
+    onClick={event => {
+      if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+        inspect(event.currentTarget, 'replay')
+    }}>
+    <CirclePlay size={16} aria-hidden />看一次回复拆解 · 公开回放
+  </Link>
 }
 
 const prompts = [
@@ -54,10 +103,19 @@ function studyReferences(plan: Study, version?: string) {
 
 const ChatWorkspace = () => {
   const [trace] = useState(createChatTrace)
+  const [audit, setAudit] = useState<{ intent: AuditIntent; target?: TurnTrace }>()
+  const auditButton = useRef<HTMLButtonElement>(null)
   const inspect = useContext(ExploreEntry)
   const activeId = useSyncExternalStore(trace.subscribe, trace.activeId, trace.activeId)
   const form = useRef<HTMLFormElement>(null)
-  useEffect(() => trace.clear, [trace])
+  useEffect(() => {
+    const forget = () => { trace.clear(); setAudit(undefined) }
+    window.addEventListener('pagehide', forget)
+    return () => {
+      window.removeEventListener('pagehide', forget)
+      trace.clear()
+    }
+  }, [trace])
   const transport = useMemo(() => createChatTransport('/api/chat', {}, trace), [trace])
   const saved = useRef(emptyChatSession)
   const [privateChat, setPrivate] = useState(false)
@@ -67,6 +125,8 @@ const ChatWorkspace = () => {
     if (saved !== undefined) setStorageError(saved ? '' : '浏览器未能保存最新内容，刷新前请复制需要保留的文字。')
   }, [])
   const study = useStudy(privateChat)
+  const completion = useDiagnosisProgress(privateChat)
+  const [practice, setPractice] = useState<Study>()
   const [preview, setPreview] = useState<Study>()
   const currentPlan = study.progress?.plan
   const openStudy = (path?: string) => {
@@ -77,7 +137,9 @@ const ChatWorkspace = () => {
   const [session, setSession] = useState(emptyChatSession)
   const [retrySnapshot, setRetrySnapshot] = useState<PortfolioMessage[]>()
   const attempt = useRef<{ id: string; previous?: PortfolioMessage[]; issue?: ChatIssue; stopped?: boolean } | undefined>(undefined)
-  const [suggestion, setSuggestion] = useState('')
+  const [directExperiment, setDirectExperiment] = useState<string>()
+  const [suggestion, setSuggestion] = useState<{ text: string; standalone: boolean }>()
+  const replaceReference = suggestion?.standalone && session.reference
   const updateSession = useCallback((next: ChatSession, snapshot?: PortfolioMessage[]) => {
     saved.current = next
     setSession(next)
@@ -97,6 +159,7 @@ const ChatWorkspace = () => {
           : result.isError || result.isDisconnect || result.finishReason === 'interrupted' || result.finishReason === 'length' || result.finishReason === 'error'
             ? { kind: 'interrupted' } : undefined)
       trace.finish(current.id, issue)
+      if (!issue && result.message.metadata?.direct && !result.message.metadata.comparison && result.message.metadata.verification) setDirectExperiment(result.message.id)
       const snapshot = issue && current.previous ? current.previous : result.messages
       if (issue && current.previous) setMessages(snapshot)
       const issues = { ...saved.current.issues }
@@ -115,7 +178,7 @@ const ChatWorkspace = () => {
   const displayed = retrySnapshot ?? messages
   const conversation = displayed.length > 0
   const turns = chatTurns(displayed)
-  const readingIndex = useReadingIndex(!!preview || displayed.some(m => !!m.metadata?.study || m.parts.some(p => p.type === 'tool-recommendArticles')))
+  const readingIndex = useReadingIndex(!!preview || displayed.some(m => !!m.metadata?.recovery || !!m.metadata?.comparison || !!m.metadata?.decision || !!m.metadata?.verification || !!m.metadata?.study || m.parts.some(p => p.type === 'tool-recommendArticles')))
   const lastQuestionId = turns[turns.length - 1]?.question.id
   const lastReply = displayed.slice().reverse().find(message => message.role === 'assistant')
   useEffect(() => {
@@ -194,15 +257,21 @@ const ChatWorkspace = () => {
     }
   }, [resetting, messages, textarea])
 
-  const actions = useRef<{ suggest: (text: string) => void; readReply: () => string | undefined }>(null)
+  const actions = useRef<{ suggest: (text: string, standalone?: boolean) => void; readReply: () => string | undefined }>(null)
   const location = useLocation()
   const navigate = useNavigate()
   useEffect(() => {
     const state: unknown = location.state
     if (!ready || !state || typeof state !== 'object') return
+    const askCross = 'askCrossReference' in state && state.askCrossReference === true
+    if (askCross || ('askLookup' in state && state.askLookup === true)) {
+      actions.current?.suggest(askCross ? '阿橘补查时，模型判断和始终查找有什么区别？' : '为什么换个语序，阿橘就多调了一次模型？', true)
+      void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
+      return
+    }
     if ('articleQuery' in state && typeof state.articleQuery === 'string') {
       const query = state.articleQuery.trim()
-      const question = '有哪些关于' + query + '的文章？'
+      const question = situation(query) || requestedTopic(query) || explainedTopic(query) || ragOverview(query) || comparesSiteRetrieval(query) ? query : '有哪些关于' + query + '的文章？'
       if (query && question.length <= 2000) actions.current?.suggest(question)
       void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
       return
@@ -224,16 +293,17 @@ const ChatWorkspace = () => {
     void navigate(askPath, { replace: true, state: null, preventScrollReset: true })
   }, [location.state, navigate, ready, updateSession, currentPlan, textarea])
 
-  const fillDraft = (text: string) => {
-    setSuggestion('')
-    updateSession({ ...saved.current, draft: text }, displayed)
+  const fillDraft = (text: string, standalone = false) => {
+    setSuggestion(undefined)
+    const topic = standalone ? { reference: undefined, newTopic: true } : {}
+    updateSession({ ...saved.current, ...topic, draft: text }, displayed)
     textarea.current?.focus()
   }
-  const suggest = (text: string) => {
-    if (input && input !== text) {
-      setSuggestion(text)
+  const suggest = (text: string, standalone = false) => {
+    if ((input && input !== text) || (standalone && saved.current.reference)) {
+      setSuggestion({ text, standalone })
       textarea.current?.focus()
-    } else fillDraft(text)
+    } else fillDraft(text, standalone)
   }
   // Borrow the existing bubble only while it belongs to the observed attempt.
   // A failed retry can put a different answer back under the same question.
@@ -253,27 +323,42 @@ const ChatWorkspace = () => {
     if (form.current) return homeChat.mount({ trace, form: form.current, conversation,
       suggest: text => actions.current?.suggest(text), readReply: () => actions.current?.readReply() })
   }, [trace, conversation])
-  const selectSource = ({ path, anchor, title, heading, version }: SourceReference & { title: string; heading?: string }) => {
-    updateSession({ ...saved.current, reference: { path, anchor, title, heading, version } }, displayed)
+  const selectSource = ({ title, heading, ...ref }: SourceReference & { title: string; heading?: string }) => {
+    updateSession({ ...saved.current, reference: { ...sourceReference(ref), title, heading } }, displayed)
     textarea.current?.focus()
   }
 
-  const submit = (text: string) => {
+  const submit = (text: string, correction?: DecisionRef | CompareEdit | RecoveryChoice) => {
     if (!ready || busy || resetting || attempt.current || !text.trim()) return
     setDecision(undefined)
     const { reference, newTopic } = saved.current
-    const metadata = { contractVersion, newTopic, reference: reference && { path: reference.path, anchor: reference.anchor, version: reference.version } }
+    // Inspect the last attempt before source resolution or trace.begin can replace it.
+    // Keep this view outside useChat, session storage and the next model's history.
+    const intent = !correction && auditIntent(text)
+    if (intent) {
+      const target = trace.activeId() === lastQuestionId && trace.snapshot()
+      setAudit({ intent, target: target && target.outcome ? target : undefined })
+      setSuggestion(undefined)
+      updateSession({ ...saved.current, draft: '' }, displayed)
+      textarea.current?.blur()
+      return
+    }
+    setAudit(undefined)
+    const metadata = correction ? { contractVersion, newTopic: true,
+      ...('target' in correction ? { redirectGoal: correction } : 'picks' in correction ? { reselect: correction } : { correction }) }
+      : { contractVersion, newTopic, reference: reference && sourceReference(reference) }
     const question: PortfolioMessage = { id: generateId(), role: 'user', metadata, parts: [{ type: 'text', text: text.trim() }] }
     const previous = !newTopic && lastReply ? lastReply.metadata?.references ?? messageArticles(lastReply) : undefined
     const previousPlan = newTopic || reference ? undefined : lastReply?.metadata?.study
     const focus = reference ? studyKeyFor(reference.path, reference.anchor) : previousPlan?.target
       ?? (previous?.length === 1 ? studyKeyFor(previous[0].path, previous[0].anchor) : undefined)
-    const request = studyRequest(text.trim(), focus, currentPlan, previousPlan)
+    const request = !correction && studyRequest(text.trim(), focus, currentPlan, previousPlan)
     if (request) {
       const { plan, intent } = request
       const next = plan && nextStep(plan, study.progress)
       const answer = !plan ? (intent === 'resume' ? '还没有开始的路线。可以先选一个学习目标。'
         : '你想学哪一部分？可以从本站已发布的文章里选一个目标。')
+        : plan.topic === 'diagnosis' ? '拿一条图书馆回答试试。先猜哪里会出错，再动手改编号，最后换一组资料自己判断。'
         : intent === 'resume' ? next ? '上次的路线可以从《' + next.article.title + '》继续。' : '这条路线已完成。可以复习，或选择新的目标。'
           : intent === 'related' ? '可以沿着这条线索继续读，留意每一步之间的联系。'
             : plan.topic === 'ssr' ? '看见商品时，为什么还点不了加号？可以在首屏实验里试试。'
@@ -288,7 +373,7 @@ const ChatWorkspace = () => {
       const snapshot = [...messages, { ...question, metadata: { contractVersion, localStudy: true } }, reply]
       trace.clear()
       setMessages(snapshot)
-      setSuggestion('')
+      setSuggestion(undefined)
       setUndo(undefined)
       clearError()
       resumeFollow()
@@ -299,14 +384,15 @@ const ChatWorkspace = () => {
     }
     trace.begin(question.id, text.trim().length, false)
     attempt.current = { id: question.id }
-    setSuggestion('')
+    setSuggestion(undefined)
     resumeFollow()
     if (matchMedia('(pointer: coarse)').matches) textarea.current?.blur()
     else textarea.current?.focus()
     setUndo(undefined)
     setNotice('')
     clearError()
-    updateSession({ ...saved.current, draft: '', reference: undefined, newTopic: false, pending: question.id }, [...messages, question])
+    updateSession({ ...saved.current, ...(correction ? {} : { draft: '', reference: undefined, newTopic: false }),
+      pending: question.id }, [...messages, question])
     void sendMessage(question)
   }
 
@@ -314,6 +400,7 @@ const ChatWorkspace = () => {
     if (attempt.current || busy || resetting) return
     const previous = messages.some((message, index) => message.id === questionId && messages[index + 1]?.role === 'assistant') ? messages : undefined
     const question = messages.find(item => item.id === questionId)
+    setAudit(undefined)
     trace.begin(questionId, question?.parts.reduce((total, part) => total + (part.type === 'text' ? part.text.length : 0), 0) ?? 0, true)
     attempt.current = { id: questionId, previous }
     resumeFollow()
@@ -333,9 +420,10 @@ const ChatWorkspace = () => {
     const position = getPosition()
     focusAfterReset.current = !matchMedia('(pointer: coarse)').matches
     trace.clear()
+    setAudit(undefined)
     setResetting(true)
     attempt.current = undefined
-    setSuggestion('')
+    setSuggestion(undefined)
     try {
       await stop()
       if (!mounted.current) return
@@ -353,8 +441,9 @@ const ChatWorkspace = () => {
 
   const restoreChat = (draft: string) => {
     if (!undo) return
+    setAudit(undefined)
     setDecision(undefined)
-    setSuggestion('')
+    setSuggestion(undefined)
     restorePosition(undo.position)
     setMessages(undo.messages)
     updateSession({ ...undo.session, draft }, undo.messages)
@@ -390,15 +479,22 @@ const ChatWorkspace = () => {
 
   const PrivacyIcon = storageError ? ShieldAlert : privateChat ? ShieldOff : ShieldCheck
   const firstReply = displayed.find(message => message.role === 'assistant')
-  const observe = <button type="button" className="inspect-reply" onClick={event =>
+  const observe = <>
+    {!busy && <button type="button" ref={auditButton} className="inspect-reply" aria-expanded={!!audit?.target}
+      onClick={() => {
+        const target = trace.snapshot()
+        setAudit(!audit && target?.outcome ? { intent: 'route', target } : undefined)
+      }}>这次怎么答的</button>}
+    <button type="button" className="inspect-reply" onClick={event =>
     inspect(event.currentTarget, undefined, { kind: 'observe', target: { kind: 'trace', view: 'stream' } })}>
     <Layers size={15} aria-hidden />{busy ? '观察这次回复' : '拆开这条回复'}
-  </button>
+    </button>
+  </>
   return <section id="explore=reply" className={`chat-workspace${conversation ? ' is-conversation' : ''}`} aria-label="Jay 的数字助手">
     <div className="chat-body">
       {!displayed.length && <div className="chat-welcome">
         <h1>问阿橘</h1>
-        <p>找文章、试作品，或是了解 Jay。</p>
+        <p>读文章时，选一句问我。也可以一起动手验证。</p>
       </div>}
       <div className={`chat-log${displayed.length ? ' has-messages' : ''}`} ref={log} role="log" aria-label="对话记录" aria-live="off" onScroll={onScroll}>
         {turns.map(({ question, replies }) => {
@@ -418,11 +514,15 @@ const ChatWorkspace = () => {
               const observer = !restored && activeId === question.id ? trace : undefined
               const text = message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n')
               const sources = messageArticles(message)
+              const comparison = message.metadata?.comparison
               const evidence = message.metadata?.references?.map((ref, i) => {
                 const source = sources?.[i]
-                return source && ref.path === source.path && ref.anchor === source.anchor && source.version === ref.version
+                return source && ref.path === source.path && ref.anchor === source.anchor && source.version === ref.version && source.chunkId === ref.chunkId
                   && publicSource(source, readingIndex) ? source : undefined
               })
+              const experiment = !streaming && message.metadata?.verification &&
+                <VerificationCard reference={message.metadata.verification} source={message.metadata.references?.[0]}
+                  originalQuestion={questionText} index={readingIndex} auto={directExperiment === message.id} />
               const plan = message.metadata?.localStudy && message.metadata.study
               const steps = plan ? stepsFor(plan) : []
               const copy = [text, ...steps.map(({ article, reason, task }, i) => (i + 1) + '. ' + article.title + ' · ' + (reason || task))].join('\n')
@@ -431,11 +531,25 @@ const ChatWorkspace = () => {
                 {message.parts.map((part, index) => ({ part, index })).sort((a, b) =>
                   Number(b.part.type === 'text') - Number(a.part.type === 'text')).map(({ part, index }) => part.type === 'text'
                   ? <Suspense key={index} fallback={<PlainReply trace={observer} id={question.id} part={index} text={part.text}/>}>
-                    <StreamingMarkdown evidence={evidence} text={part.text} part={index} trace={observer} questionId={question.id} final={!streaming} />
+                    <StreamingMarkdown evidence={evidence} links={comparison && compareLinks(comparison, readingIndex)} text={part.text} part={index} trace={observer} questionId={question.id} final={!streaming} />
+                    {/* Keep the evidence controls in the same layout as the formatted answer, even on a cold load. */}
+                    {!streaming && comparison && index === message.parts.findIndex(p => p.type === 'text') &&
+                      <>
+                        <ComparisonEvidence card={comparison} index={readingIndex}
+                          disabled={busy || resetting} retry={edit => submit(questionText, edit)} />
+                        {experiment}
+                      </>}
+                    {!streaming && message.metadata?.decision && index === message.parts.findIndex(p => p.type === 'text') &&
+                      <DecisionEvidence card={message.metadata.decision} index={readingIndex}
+                        disabled={busy || resetting} retry={ref => submit(questionText, ref)} />}
                   </Suspense>
                   : <ToolCard key={index} onStudy={openStudy} index={readingIndex} part={part} pending={streaming} onReference={selectSource} />)}
+                {!streaming && message.metadata?.recovery && <RecoveryOptions card={message.metadata.recovery}
+                  index={readingIndex} disabled={busy || resetting} choose={choice => submit(questionText, choice)} />}
+                {!comparison && experiment}
                 {message.metadata?.localStudy && (plan && steps.length
                   ? <StudyCard plan={plan} study={study} index={readingIndex} onReference={selectSource} edit={setPreview} messageId={message.id}
+                      practice={setPractice} confirmed={!!completion.progress}
                       disabled={busy || resetting} apply={value => adjustPlan(message.id, value)} />
                   : <button type="button" onClick={() => openStudy()}>选择学习目标</button>)}
                 {!streaming && <div className="reply-actions">
@@ -452,8 +566,16 @@ const ChatWorkspace = () => {
                 </div>}
               </article>
             })}
+            {ready && !activeId && !busy && !issue && question.id === lastQuestionId && replies.length > 0 &&
+              !replies.at(-1)?.metadata?.localStudy && <div className="chat-replay-note">
+                <span>这条回复的处理过程没有保存。</span><PublicReplay />
+              </div>}
             {issue && <ReplyStatus issue={issue} onRetry={!busy && lastQuestionId === question.id ? () => retry(question.id) : undefined} />}
             {activeId === question.id && (busy || issue) && observe}
+            {activeId === question.id && audit?.target && <Suspense fallback={<p>正在读取本轮记录…</p>}>
+              <ReplyAudit key={audit.target.turn + audit.intent} trace={audit.target} recorder={trace} intent={audit.intent}
+                close={() => { setAudit(undefined); auditButton.current?.focus() }} />
+            </Suspense>}
           </div>
         })}
         {busy && <ReplyProgress trace={trace} />}
@@ -461,6 +583,10 @@ const ChatWorkspace = () => {
       {showLatest && <button className="chat-latest" type="button" aria-label="回到最新消息" onClick={scrollToLatest}><ArrowDown size={18} aria-hidden /></button>}
     </div>
     <div className="chat-input-area">
+      {audit && !audit.target && <div role="status" className="draft-context">
+        <span>本页没有这条回复的观测记录，无法核实。请先在这里提问。</span>
+        <button type="button" aria-label="收起说明" onClick={() => setAudit(undefined)}><X size={16} aria-hidden /></button>
+      </div>}
       {session.reference && <div className="draft-context">
         <BookOpen size={16} aria-hidden />
         <span title={session.reference.title + (session.reference.heading ? ' · ' + session.reference.heading : '')}>
@@ -472,10 +598,11 @@ const ChatWorkspace = () => {
         }}><X size={16} aria-hidden /></button>
       </div>}
       {suggestion && <div className="draft-choice" role="group" aria-label="保留当前草稿">
-        <span>已有草稿，要加入「{suggestion}」吗？</span>
-        <button type="button" disabled={input.length + suggestion.length >= 2000} onClick={() => fillDraft(input + '\n' + suggestion)}>追加</button>
-        <button type="button" onClick={() => fillDraft(suggestion)}>替换</button>
-        <button type="button" onClick={() => { setSuggestion(''); textarea.current?.focus() }}>保留原文</button>
+        <span>{replaceReference ? '移除当前引用，改问' : '已有草稿，要加入'}「{suggestion.text}」吗？</span>
+        {!replaceReference && <button type="button" disabled={input.length + suggestion.text.length >= 2000}
+          onClick={() => fillDraft(input + '\n' + suggestion.text)}>追加</button>}
+        <button type="button" onClick={() => fillDraft(suggestion.text, suggestion.standalone)}>替换</button>
+        <button type="button" onClick={() => { setSuggestion(undefined); textarea.current?.focus() }}>保留原文</button>
       </div>}
       <form ref={form} className="chat-composer" onSubmit={event => { event.preventDefault(); submit(input) }}>
         <label className="sr-only" htmlFor="chat-input">向 Jay 的助手提问</label>
@@ -522,6 +649,18 @@ const ChatWorkspace = () => {
         {storageError && <span role="alert">{storageError}</span>}
         {privateChat && '刷新或离开助手页后对话将消失。'}提问和上下文可能发给 AI，请勿填写隐私信息。
       </p>
+      {!conversation && !session.reference && <div className="chat-examples" role="group" aria-label="试试这些问题">
+        <div className="chat-examples-header">
+          <span>选一句填入草稿</span>
+          <PublicReplay />
+        </div>
+        {examples.map(({ text, label, icon: Icon }) =>
+          <button type="button" key={text} disabled={!ready || resetting} onClick={() => suggest(text)}>
+            <span><Icon size={16} aria-hidden /><span className="example-label">{label}</span></span>
+            {text}
+            <ArrowUpLeft size={15} aria-hidden />
+          </button>)}
+      </div>}
       {!conversation && <div className="chat-prompts" role="group" aria-label="快捷入口">
         {prompts.map(({ text, icon: Icon }) => <button type="button" key={text} disabled={!ready || resetting}
           onClick={() => suggest(text)}>
@@ -531,6 +670,9 @@ const ChatWorkspace = () => {
       {!conversation && <HomeSkills />}
     </div>
     <span className="sr-only" role="status">{notice}</span>
+    {practice && <Suspense fallback={<span role="status" className="sr-only">正在打开短练习…</span>}>
+      <RagPractice plan={practice} completion={completion} index={readingIndex} close={() => setPractice(undefined)} suggest={suggest} />
+    </Suspense>}
     {preview && <StudyPanel plan={preview} study={study} index={readingIndex} close={() => setPreview(undefined)} />}
   </section>
 }

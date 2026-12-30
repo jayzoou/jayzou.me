@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Element, ElementContent, Root } from 'hast'
 import { visit } from 'unist-util-visit'
 
@@ -24,9 +25,17 @@ function headingWords(text: string): ElementContent[] {
 }
 
 export default function rehypeReading() {
-  return (tree: Root) => {
-    if (!tree.children.some(node => node.type === 'element' && node.tagName === 'article-tools')) return
+  return (tree: Root, file?: { value?: unknown }) => {
+    const toolbar = tree.children.find(node => node.type === 'element' && node.tagName === 'article-tools')
+    if (toolbar?.type !== 'element') return
+    // A cached page must not silently select block N of a newer MDX document.
+    const revision = createHash('sha256').update(String(file?.value ?? '')).digest('hex').slice(0, 10)
+    let block = 0
     visit(tree, 'element', node => {
+      if (node.tagName === 'p' || node.tagName === 'pre') {
+        toolbar.properties['data-inline'] = 'yes'
+        node.properties['data-aju'] = (node.tagName === 'pre' ? 'c' : 'p') + (++block) + '-' + revision
+      }
       const first = node.children[0]
       if (node.children.length !== 1) return
       // :only-child also matches a single strong surrounded by plain text.

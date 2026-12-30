@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessionCommit } from '../../shared/ai/sessionCommit'
 import { getArticle } from '../content/catalog'
+import { askPath } from '../lib/pageRoutes'
 import { publicQuestion, publicReply, publicText } from '../lib/ai/publicReply'
 import { useHydrated } from '../lib/useHydrated'
 import s from './Projects.module.css'
@@ -66,6 +67,7 @@ export function ReplyCase({ visit, origin }: { visit: string; origin: { fromProj
         <strong>命中 {search?.paths.length} 篇 · 调用模型 {models} 次</strong>
         <p>只想找文章时，我让阿橘直接返回索引里的标题和链接。即使模型在线，也省去一次生成。</p>
         <p>这次 BM25 检索查了当时的 {search?.ranking?.scanned} 篇内容，推荐文章的标题和正文都包含 RAG。没有匹配就提示换词。</p>
+        <Link to={askPath} state={{ askLookup: true }}>问阿橘，为什么换个语序会多调一次模型？ →</Link>
       </>}
     </div>
   </>

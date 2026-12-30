@@ -271,7 +271,7 @@ export const parts: Part[] = [
     title: '同一篇文章怎么进知识库', answer: 'export-knowledge 通过 parse5 提取逻辑从已发布 HTML 按章节取文本，过滤操作控件，再分片、版本化。',
     files: ['scripts/export-knowledge.mjs', 'scripts/lib/knowledge.mjs'] },
   { no: 'G03', id: 'bm25', target: 'assistant', tags: 'BM25,Intl.Segmenter',
-    title: '用中文问代码怎么找段落', answer: '检索器结合 Intl.Segmenter、技术标识符、倒排索引与 BM25，部分查询走关键词匹配。',
+    title: '用中文问代码怎么找段落', answer: '检索器结合 Intl.Segmenter、技术标识符、倒排索引与 BM25，部分查询走关键词匹配。本站查文章没有使用向量数据库。',
     files: ['server/src/retrieval.ts', 'server/src/knowledge.ts'] },
   { no: 'G04', id: 'context', tags: 'TypeScript,上下文',
     target: { kind: '拆开看看', panel: 'reply', title: '追问列表里的第二篇', hint: '选「有哪些关于闭包的文章？」并发送。拿到列表后追问「第二篇讲了什么？」，核对两次回复的出处。' },

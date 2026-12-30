@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, FileCode2, ListChecks, MessageSquareMore, MessagesSquare, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { crossAnchors, crossFacts, crossScores } from '../../shared/ai/crossReferenceStudy'
 import { getArticle } from '../content/catalog'
 import { earlyProjects, projectProfiles, workflow, type Project } from '../content/projects'
 import { featuredProjects, projectGroups } from '../content/projectGroups'
@@ -147,6 +148,28 @@ function ProjectList({ projects, targetId }: { projects: readonly Project[]; tar
   </ul>
 }
 
+function CrossReferenceStudy({ target }: { target: string }) {
+  const [head, ...scores] = crossScores
+  return <section className={styles.study} aria-label="阿橘补查实验" data-knowledge-exclude>
+    <h3>找到了更多依据，为什么补查还默认关闭？</h3>
+    <p>从固定分解到沿引用补查，多答全了 4 题。让模型决定要不要查，与每次都查的结果相同。</p>
+    <table aria-label="本机三种方法答全题数">
+      <thead><tr>{head.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+      <tbody>{scores.map(([group, ...values]) => <tr key={group}>
+        <th scope="row">{group}</th>{values.map((value, i) => <td key={i}>{value}</td>)}
+      </tr>)}</tbody>
+    </table>
+    <dl>
+      {Object.values(crossFacts).map(({ anchor, label, quote }) =>
+        <div key={anchor} id={anchor} tabIndex={-1} data-target={target === anchor || undefined}>
+          <dt>{label}</dt>
+          <dd>{quote}</dd>
+        </div>)}
+    </dl>
+    <Link to="/ask/" state={{ askCrossReference: true }}>问阿橘，模型判断和始终查找有什么区别？ →</Link>
+  </section>
+}
+
 const showcases = {
   'interview-coach': { Icon: MessageSquareMore, Case: CoachCase },
   jayzou: { Icon: MessagesSquare, Case: ReplyCase },
@@ -167,7 +190,8 @@ function ProjectCase({ project, targetId }: {
   const { Icon, Case } = showcases[project.id]
   const origin = { fromProject: project.id, projectVisit }
   const visit = projectVisit + ':' + project.id
-  const active = targetId === entryId || project.more.some(link => 'id' in link && link.id === targetId)
+  const study = project.id === 'jayzou'
+  const active = targetId === entryId || (study && crossAnchors.includes(targetId)) || project.more.some(link => 'id' in link && link.id === targetId)
 
   return <article id={entryId} tabIndex={-1} aria-labelledby={titleId} className={styles.featureCard}>
     <div className={styles.featureHead}>
@@ -191,6 +215,7 @@ function ProjectCase({ project, targetId }: {
         <ProjectLinks links={project.more} titleId={titleId} origin={origin} />
         <RelatedTools kind="project" id={project.id} />
       </div>
+      {study && <CrossReferenceStudy target={targetId} />}
     </details>
   </article>
 }

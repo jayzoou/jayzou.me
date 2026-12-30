@@ -5,7 +5,7 @@ import { readingLinks } from './readingLinks.js'
 const path = z.string().regex(/^\/posts\/[\w/-]+$/).max(256)
 export const studySchema = z.object({
   target: path,
-  topic: z.enum(['ssr', 'nextTick', 'backtracking', 'dp']).optional(),
+  topic: z.enum(['ssr', 'nextTick', 'backtracking', 'dp', 'diagnosis']).optional(),
   minutes: z.int().min(1).max(60),
   level: z.enum(['beginner', 'familiar']),
   practice: z.boolean(),
@@ -18,6 +18,9 @@ export const studySchema = z.object({
   return plan
 })
 export type Study = z.infer<typeof studySchema>
+
+export const diagnosisTarget = '/posts/ai/rag-knowledge-base'
+export const diagnosisGoal = '对照候选、编号和时间，找出回答错在哪一步。'
 
 // Edges describe how to transfer a concept. Titles, availability and category order come from the catalog.
 type Edge = readonly [string, string, string]

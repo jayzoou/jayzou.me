@@ -22,7 +22,7 @@ export interface ToolEvent {
 }
 
 // Correlate SDK events inside one receiver. Never copy opaque IDs or payloads to the trace.
-export function toolTracker() {
+export function toolTracker(onOverflow: () => void) {
   const pending = new Map<string, ToolEvent>()
   let calls = 0
   let step = 0
@@ -33,7 +33,7 @@ export function toolTracker() {
     let call = pending.get(id)
     if (chunk.type === 'tool-input-start' || chunk.type === 'tool-input-available' || chunk.type === 'tool-input-error') {
       if (!call) {
-        if (calls >= 8) return
+        if (calls >= 8) { onOverflow(); return }
         call = { stage: 'tool', name: known(chunk.toolName) ? chunk.toolName : 'unknown',
           number: ++calls, step, phase: 'start' }
         pending.set(id, call)

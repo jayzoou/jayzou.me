@@ -118,7 +118,7 @@ export function messagePairs(e:State) {
   ][e.pair] }
 }
 
-export function probe(e:State) {
+export function probe(e:Pick<State,'timeout'|'cancel'>) {
   const elapsed=Math.min(e.cancel ? 100 : Infinity,e.timeout,2000)
   const result=e.cancel && elapsed===100 ? 'cancelled' : elapsed<2000 ? 'TOOL_TIMEOUT' : '成功'
   return { elapsed,result,waitOnly:2000,canContinue:result!=='cancelled' }

@@ -1,3 +1,4 @@
+import ReaderAsk from './ReaderAsk'
 import { ArrowLeft, ArrowUpToLine, X } from 'lucide-react'
 import changes from 'virtual:recent-articles'
 import { articleHeadingsContext } from '../articleHeadingsContext'
@@ -24,7 +25,7 @@ const articleDate = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
 })
 
-const ArticleAssistant = () => {
+const ArticleAssistant = (props: { 'data-inline'?: string }) => {
   const { pathname, state } = useLocation()
   const entry = getArticleEntry(pathname)
   const category = entry?.category
@@ -93,6 +94,7 @@ const ArticleAssistant = () => {
         <TableOfContents compact />
         <Button ref={trigger} className="article-action" aria-expanded={open} aria-controls={panelId}
           onClick={() => setOpen(value => !value)}>{open ? '收起导读' : 'AI 导读'}</Button>
+        {props['data-inline'] && <ReaderAsk path={pathname.replace(/\/?$/, '/')} />}
         {category && category.section !== 'work' && <div className="article-byline" data-knowledge-exclude="">
           <Link to="/" rel="author"><span className="sr-only">作者 </span>{siteMetadata.name}</Link>
           <span> · {category.label}</span>

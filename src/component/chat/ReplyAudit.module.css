@@ -1,0 +1,33 @@
+.audit {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: .9rem;
+  padding: .8rem 1rem; margin: .6rem 0; font-size: .9rem; line-height: 1.65; overflow-wrap: anywhere;
+}
+.audit:focus { outline: none; }
+.audit:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.audit header { display: flex; gap: .6rem; align-items: center; margin: -.25rem -.35rem .3rem 0; }
+.audit header, .audit small, .audit footer, .matches { font-size: .82rem; color: var(--color-muted); }
+.audit header span:first-child { color: var(--color-brand); }
+.audit header button {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; margin-left: auto; color: inherit; background: none; border: none;
+}
+.audit strong { font-size: 1.04rem; color: var(--color-bright); }
+.audit p { margin: .3rem 0; }
+.audit summary, .audit a, .audit header button:hover { color: var(--color-brand); cursor: pointer; }
+.audit summary { padding-block: .4rem; }
+.audit h4 { font-size: .88rem; margin: .55rem 0 .15rem; }
+.audit footer { border-top: 1px solid var(--color-border); padding-top: .55rem; margin-top: .4rem; }
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .4rem; margin: .75rem 0; }
+.flow div { background: var(--color-raised); padding: .5rem .6rem; border-radius: .55rem; }
+.flow dt { color: var(--color-muted); font-size: .79rem; }
+.flow dd { margin: .15rem 0 0; font-size: 1.08rem; color: var(--color-bright); font-weight: 600; }
+@media (max-width: 600px) { .flow { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.launch {
+  display: block; background: var(--color-mark); color: var(--color-brand); border: 0;
+  border-radius: var(--radius-control); padding: .5rem .8rem; margin-block: .65rem; min-height: 40px;
+  cursor: pointer; font: inherit; font-weight: 550;
+}
+.matches b { color: var(--color-bright); font-weight: 500; }
+.matches div, .passage { margin: .35rem 0; }
+.passage a { text-decoration: none; }
+.passage a:hover, .audit summary:hover { text-decoration: underline; }
+.passage small { display: block; font-variant-numeric: tabular-nums; }

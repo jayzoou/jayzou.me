@@ -1,14 +1,22 @@
-import { Experiment, Reading } from '../../../src/component/posts/js-core/Reading'
+import { Reading } from '../../../src/component/posts/js-core/Reading'
 import { PoolLab } from '../../../src/component/posts/frontend/pool/Labs'
 
 # 同时发出 100 个请求，怎样保证最多只有 3 个在执行？
 
 <Reading>
 
-## 01　同时发出 100 个请求，怎样保证最多只有 3 个在执行？
+## 01　Promise.all 为什么限不住并发？
+
+如果先用 `photos.map(upload)` 发出 100 个请求，再把结果交给 `Promise.all`，等到它接手时，100 次 `upload` 都已经调用了。它能等这些 Promise 一起完成，却管不到请求什么时候启动。
+
+要限制并发，先把发请求的动作留在任务函数里。让三个执行者各领一张照片，谁先处理完，谁就去领下一张。哪怕第一张还没传完，第三张空出来的名额也能用来传第四张。
 
 <PoolLab />
 
+名额什么时候才算空出来？下面的模拟请求里，前三份各要 600 ms。用 `Promise.race` 等到 150 ms 就超时，调用方不再等了，底下的任务却还在跑。这时补上三份，实际并发就可能达到 6。
+
 <PoolLab race />
+
+切到「先取消再补位」，超时后先通知慢任务取消，等它确实结束再领下一份。这个实验里的定时器会响应取消，换成真实请求，还得看底层操作能不能停下来。
 
 </Reading>
