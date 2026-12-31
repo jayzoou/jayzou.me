@@ -25,6 +25,13 @@ pre code { display: block; font-family: var(--font-code); font-size: .95rem; lin
 }
 .code-block > pre:focus-visible { outline-offset: -2px; }
 .code-block > pre code { font-size: var(--text-code); line-height: 1.65; }
+.code-block[data-fold] > pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-fold {
+  min-height: 36px; min-width: 44px; margin-left: auto; white-space: nowrap; border: 0;
+  background: transparent; color: inherit; font: inherit; border-radius: var(--radius-control);
+}
+.code-fold:is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--color-brand); background: var(--color-mark); }
+.code-bar .code-fold + button { margin-left: 0; }
 .page-content.prose .code-block[data-wrap] > pre code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -65,8 +72,9 @@ pre code { display: block; font-family: var(--font-code); font-size: .95rem; lin
 .code-copy[data-copy-state="copied"] { color: var(--color-success); }
 .code-copy[data-copy-state="failed"] { color: var(--color-danger); }
 @media (hover: none), (pointer: coarse) {
-  .code-copy { min-height: var(--control-height); }
+  .code-bar :is(.code-copy, .code-fold, .code-ask) { min-height: var(--control-height); }
 }
-@container (width < 15rem) {
+@container (width < 22rem) {
+  .code-bar { gap: .25rem; flex-wrap: wrap; }
   .code-scroll { display: none; }
 }

@@ -1,6 +1,6 @@
 import '../../lab/lab.css'
 import { useContext, useLayoutEffect, useState, type ReactNode } from 'react'
-import { lessonMode, seriesMode } from '../event-loop/lessonMode'
+import { lessonMode, seriesMode, switchReadingMode } from '../event-loop/lessonMode'
 import Button from '../../ui/Button'
 import styles from './Reading.module.css'
 
@@ -18,17 +18,10 @@ export function Reading({ children }: { children: ReactNode }) {
     })
     return () => cancelAnimationFrame(frame)
   }, [setEnabled])
-  function switchMode(value: boolean) {
-    const url = new URL(window.location.href)
-    if (value) url.searchParams.delete('mode')
-    else url.searchParams.set('mode', 'read')
-    window.history.replaceState(window.history.state, '', url)
-    setEnabled(value)
-  }
   return <lessonMode.Provider value={enabled ? 'interactive' : 'read'}>
     <div className={styles.mode} role="group" aria-label="阅读模式" data-knowledge-exclude>
-      <Button aria-pressed={enabled} onClick={() => switchMode(true)}>交互阅读</Button>
-      <Button aria-pressed={!enabled} onClick={() => switchMode(false)}>直接阅读</Button>
+      <Button aria-pressed={enabled} onClick={() => switchReadingMode(true, setEnabled)}>交互阅读</Button>
+      <Button aria-pressed={!enabled} onClick={() => switchReadingMode(false, setEnabled)}>直接阅读</Button>
     </div>
     {children}
   </lessonMode.Provider>

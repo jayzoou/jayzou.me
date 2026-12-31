@@ -9,7 +9,7 @@ export default function RelatedTools({ kind, id }: Reference) {
   const links = tools.filter(tool => toolRelations[tool.id]?.[kind] === id)
     .map(tool => <Link key={tool.id} to={toolPath(tool.id)}>{tool.name}</Link>)
   if (!links.length) return null
-  return <div className={styles.tools} data-knowledge-exclude="">
+  return <div className={styles.tools} data-related-tools="" data-knowledge-exclude="">
     <span>相关工具</span>{links}
   </div>
 }

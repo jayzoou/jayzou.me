@@ -1,5 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
-import { lessonMode } from '../../event-loop/lessonMode'
+import { useEffect, useState } from 'react'
 import { Lab } from '../Lab'
 import s from './Labs.module.css'
 
@@ -24,7 +23,6 @@ function Experiments({ paused }: { paused: boolean }) {
 }
 
 export function StreamLab({ paused = false }: { paused?: boolean }) {
-  if (useContext(lessonMode) === 'read') return null
   return <Lab title={paused ? '回复停住了，输入还会带动它吗' : '同一份回复，三种更新节奏'} kind="本机排版 · 固定文本">
     <Experiments paused={paused} />
   </Lab>

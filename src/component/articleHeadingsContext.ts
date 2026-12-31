@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { useArticleBookmark } from '../lib/useArticleBookmark'
 
 export interface Heading {
   id: string
@@ -7,7 +8,10 @@ export interface Heading {
   level: 2 | 3
 }
 
-export const articleHeadingsContext = createContext<{ headings: Heading[]; activeId: string; showTop: boolean }>({ headings: [], activeId: '', showTop: false })
+export const articleHeadingsContext = createContext<{
+  headings: Heading[]; activeId: string; showTop: boolean; remember: () => void
+  bookmark?: ReturnType<typeof useArticleBookmark>
+}>({ headings: [], activeId: '', showTop: false, remember: () => undefined })
 
 // Only include query parameters explicitly shared by the lesson.
 export const headingLinkSearch = createContext('')

@@ -39,6 +39,6 @@ export default function ArticleDiagram({ children, label, style }: { children: s
       const source = new XMLSerializer().serializeToString(svg)
       setPreview({ src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`, trigger: event.currentTarget })
     }}>放大图表</Button>}
-    {preview && <MediaPreview {...preview} label={label} onClose={() => setPreview(undefined)} />}
+    {preview && <MediaPreview {...preview} fitWidth label={label} onClose={() => setPreview(undefined)} />}
   </div>
 }

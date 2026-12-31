@@ -15,8 +15,8 @@ function imageBounds(image: HTMLImageElement, fitted: boolean) {
   return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height }
 }
 
-export default function MediaPreview({ src, label, onClose, trigger, fitToScreen = false }: {
-  src: string; label: string; onClose: () => void; trigger: HTMLButtonElement; fitToScreen?: boolean
+export default function MediaPreview({ src, label, onClose, trigger, fitToScreen = false, fitWidth = false }: {
+  src: string; label: string; onClose: () => void; trigger: HTMLButtonElement; fitToScreen?: boolean; fitWidth?: boolean
 }) {
   const ref = useModalDialog(trigger)
   const canvas = useRef<HTMLDivElement>(null)
@@ -25,13 +25,20 @@ export default function MediaPreview({ src, label, onClose, trigger, fitToScreen
   const pinch = useRef<{ distance: number; scale: number; anchorX: number; anchorY: number } | null>(null)
   const pinchFrame = useRef(0)
   const restorePinchAnchor = useRef<(() => void) | null>(null)
-  const [scale, setScale] = useState(() => !fitToScreen && matchMedia('(pointer: coarse)').matches ? 1.25 : 1)
+  const [scale, setScale] = useState(() => !fitWidth && !fitToScreen && matchMedia('(pointer: coarse)').matches ? 1.25 : 1)
   useEffect(() => {
     const element = canvas.current
     if (!element) return
     const onWheel = (event: WheelEvent) => {
+      const picture = image.current
+      if (!picture?.naturalWidth || !(event.ctrlKey || event.metaKey)) return
       event.preventDefault()
-      setScale(current => clampScale(current * Math.exp(-event.deltaY * 0.002)))
+      const before = imageBounds(picture, !element.hasAttribute('data-zoomed'))
+      const x = (event.clientX - before.x) / before.width
+      const y = (event.clientY - before.y) / before.height
+      flushSync(() => setScale(current => clampScale(current * Math.exp(-event.deltaY * .002))))
+      const after = imageBounds(picture, !element.hasAttribute('data-zoomed'))
+      element.scrollBy(after.x + after.width * x - event.clientX, after.y + after.height * y - event.clientY)
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => {

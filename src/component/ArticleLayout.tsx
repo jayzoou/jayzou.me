@@ -26,7 +26,8 @@ function ArticleAnchor({ href, children, ...props }: ComponentPropsWithoutRef<'a
   if (href?.startsWith('/posts/') && getArticle(href.split('#')[0])?.status === 'published' && !Object.keys(props).length) {
     return <SeriesLink to={href}>{children}</SeriesLink>
   }
-  return <a href={href} {...props}>{children}</a>
+  // WebKit can otherwise skip every inline link after a history restore.
+  return <a href={href} tabIndex={href ? 0 : undefined} {...props}>{children}</a>
 }
 
 const mdxComponents = { a: ArticleAnchor, pre: CodeBlock, table: ArticleTable, ArticleTable, 'article-tools': ArticleAssistant, h2: Heading2, h3: Heading3 }
@@ -49,7 +50,7 @@ export default function ArticleLayout({ article, category, children }: {
   useLayoutEffect(() => {
     setInteractive(new URLSearchParams(search).get('mode') !== 'read')
   }, [search, setInteractive])
-  return <seriesMode.Provider value={article.series || category.section === 'work' ? mode : null}>
+  return <seriesMode.Provider value={mode}>
     <ArticleHeadings path={article.path}>
       <div className="content-with-toc">
         <TableOfContents />

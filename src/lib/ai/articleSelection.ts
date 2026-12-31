@@ -2,7 +2,10 @@ import type { ArticleSelection, Source } from '../../../shared/ai/contracts'
 
 export type PageScope = { path: string; version: string; anchors: string[] }
 export type Focus = { node: HTMLElement; selection?: ArticleSelection; notice?: string }
-export const codeEvent = 'aju:code'
+export const askEvent = 'aju:ask-in-article'
+export function askInArticle(node: HTMLElement | null, initiator: HTMLElement, question?: string) {
+  node?.dispatchEvent(new CustomEvent(askEvent, { bubbles: true, detail: { initiator, question } }))
+}
 export const blockText = (node: HTMLElement) => node.textContent?.replace(/\n$/, '') ?? ''
 
 export function chapter(node: HTMLElement, scope: PageScope) {

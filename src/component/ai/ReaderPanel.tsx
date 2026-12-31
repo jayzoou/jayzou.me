@@ -1,5 +1,5 @@
 import { useChat } from '@ai-sdk/react'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowUpLeft, ArrowUpRight, ChevronDown, MessageCircle, Send, Square, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PortfolioMessage, Source } from '../../../shared/ai/contracts'
@@ -10,15 +10,19 @@ import StreamingMarkdown from '../chat/StreamingMarkdown'
 import { VerificationCard } from './Verification'
 import './ReaderPanel.css'
 
+export type Conversation = { focus: Focus; draft: string; messages: PortfolioMessage[] }
 type Props = {
   scope: PageScope
-  focus: Focus
+  session: Conversation
+  revision: number
+  latest: RefObject<Conversation | undefined>
+  undo?: () => void
   collapsed: boolean
   change: (target: Focus) => void
   finish: (keep: boolean, source?: Focus) => void
 }
 
-const Picker = memo(function Picker({ scope, focus, change }: Pick<Props, 'scope' | 'focus' | 'change'>) {
+const Picker = memo(function Picker({ scope, focus, change }: Pick<Props, 'scope' | 'change'> & { focus: Focus }) {
   const options = Array.from(document.querySelectorAll<HTMLElement>('main [data-aju], main [data-reading-activity]'))
     .filter(node => !node.closest('[hidden]') && (node.dataset.readingActivity || !node.closest('[data-knowledge-exclude]')))
   const title = chapter(focus.node, scope)
@@ -41,7 +45,7 @@ const Picker = memo(function Picker({ scope, focus, change }: Pick<Props, 'scope
       {title && selection?.kind !== 'section' && <button onClick={() => change(pick(title, scope))}>改问整节</button>}
       {selection && <button onClick={() => change({ node: focus.node })}>移除引用</button>}
     </div>
-    {selection?.kind === 'code' && <div className="reader-lines">
+    {selection?.kind === 'code' && blockText(focus.node).includes('\n') && <div className="reader-lines">
       {(['start', 'end'] as const).map((key, i) => <label key={key}>{i ? '到' : '从'}
         <select aria-label={i ? '结束行' : '起始行'} value={selection[key]} onChange={event => {
           const line = Number(event.target.value)
@@ -63,13 +67,13 @@ function suggestedQuestion(focus: Focus) {
   }
 }
 
-function Thread({ scope, focus, collapsed, finish, draft, setDraft }: Omit<Props, 'change'> & {
-  draft: string; setDraft: (value: string) => void
-}) {
+function Thread({ scope, session, latest, collapsed, finish }: Omit<Props, 'change' | 'undo' | 'revision'>) {
+  const { focus } = session
+  const [draft, setDraft] = useState(session.draft)
   const transport = useMemo(() => createChatTransport(), [])
   const [direct, setDirect] = useState<string>()
   const { messages, sendMessage, stop, status, error, clearError } = useChat<PortfolioMessage>({
-    transport, ...messageSchemas,
+    transport, ...messageSchemas, messages: session.messages,
     onFinish({ message, finishReason }) {
       if (finishReason === 'stop' && message.metadata?.direct) setDirect(message.id)
     },
@@ -83,10 +87,13 @@ function Thread({ scope, focus, collapsed, finish, draft, setDraft }: Omit<Props
   const enabled = !!selection && !notice
   const example = enabled && !messages.length && !draft && suggestedQuestion(focus)
 
+  useLayoutEffect(() => {
+    latest.current = { focus, draft, messages }
+  }, [focus, draft, messages, latest])
   useEffect(() => () => { void stop() }, [stop])
   useEffect(() => {
     // Keep native keyboard navigation and type-ahead inside the picker across context changes.
-    if (!collapsed && enabled && !document.activeElement?.closest('.reader-context select'))
+    if (!collapsed && enabled && !document.activeElement?.closest('.reader-context select, .reader-panel header'))
       input.current?.focus({ preventScroll: true })
   }, [collapsed, enabled])
   useEffect(() => {
@@ -121,7 +128,7 @@ function Thread({ scope, focus, collapsed, finish, draft, setDraft }: Omit<Props
         : '选中正文，或从「更换原文」里选择段落、代码或实验。'}</p>}
       {example && <button className="reader-example" type="button" onClick={() => {
         setDraft(example)
-        input.current?.focus()
+        input.current?.focus({ preventScroll: true })
       }}><ArrowUpLeft size={15} aria-hidden />填入问题 · {example}</button>}
       {messages.map((message, i) => {
         const previous = messages[i - 1]
@@ -161,39 +168,65 @@ function Thread({ scope, focus, collapsed, finish, draft, setDraft }: Omit<Props
   </>
 }
 
-export default function ReaderPanel({ scope, focus, collapsed, finish, change }: Props) {
-  const [draft, setDraft] = useState('')
-  const [reset, setReset] = useState(0)
+export default function ReaderPanel({ scope, session, latest, revision, undo, collapsed, finish, change }: Props) {
+  const { focus } = session
   const { selection, notice } = focus
   const title = selection ? chapter(focus.node, scope) : undefined
   const heading = title?.textContent
   const panel = useRef<HTMLElement>(null)
+  const dock = useRef<HTMLDivElement>(null)
+  const minimize = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (collapsed) return
+    // Opening by touch should not summon the soft keyboard or pan the document.
+    if (matchMedia('(pointer: coarse)').matches && !document.activeElement?.matches(':focus-visible')) {
+      minimize.current?.focus({ preventScroll: true })
+    }
+    const viewport = window.visualViewport
+    const element = dock.current
+    if (!viewport || !element) return
+    const fit = () => {
+      if (viewport.scale !== 1) return
+      element.style.height = viewport.height + 'px'
+      element.style.top = viewport.offsetTop + 'px'
+    }
+    fit()
+    viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
+    }
+  }, [collapsed])
   useEffect(() => {
     if (collapsed || (selection && !notice)) return
     panel.current?.querySelector('select')?.focus({ preventScroll: true })
-  }, [collapsed, selection, notice, reset])
-  return <aside hidden={collapsed} ref={panel} aria-label="阿橘陪读" className="reader-panel" onKeyDown={event => {
-    if (event.key === 'Escape') { event.preventDefault(); finish(true) }
-  }}>
-    <header>
-      <MessageCircle size={17} aria-hidden /><strong>问阿橘</strong>
-      <button type="button" onClick={() => { change({ node: focus.node }); setDraft(''); setReset(n => n + 1) }}>新对话</button>
-      <button type="button" aria-label="收起问答" onClick={() => finish(true)}><ChevronDown size={19} /></button>
-      <button type="button" aria-label="关闭问答" onClick={() => finish(false)}><X size={18} /></button>
-    </header>
-    <div className="reader-context">
-      {selection && <>
-        <strong>{selection.kind === 'code' ? '代码 · 第 ' + selection.start + (selection.end === selection.start ? '' : '–' + selection.end) + ' 行'
-          : selection.kind === 'paragraph' ? '选中原文' : selection.kind === 'activity' ? '当前实验' : '整节'}</strong>
-        <div className={selection.kind === 'code' ? 'reader-snippet' : ''}>{preview(focus)}</div>
-      </>}
-      {notice && <span role="alert">{notice}</span>}
-      <Picker focus={focus} scope={scope} change={change} />
-    </div>
-    <Thread key={reset + JSON.stringify(selection)} {...{ scope, focus, collapsed, finish, draft, setDraft }} />
-    <footer>仅本页有效
-      <Link to={askPath} state={title ? { askSection: { path: scope.path, anchor: title.id, version: scope.version }, heading } : undefined}>
-        {title ? '带整节去独立对话' : '去独立对话'}<ArrowUpRight size={14} aria-hidden /></Link>
-    </footer>
-  </aside>
+  }, [collapsed, selection, notice, revision])
+  return <div className="reader-dock" ref={dock} hidden={collapsed}>
+    <aside hidden={collapsed} ref={panel} aria-label="阿橘陪读" className="reader-panel" onKeyDown={event => {
+      if (event.key === 'Escape') { event.preventDefault(); finish(true) }
+    }}>
+      <header>
+        <MessageCircle size={17} aria-hidden /><strong>问阿橘</strong>
+        {undo && <button type="button" onClick={undo}>撤销切换</button>}
+        <button type="button" onClick={() => change({ node: focus.node })}>新对话</button>
+        <button type="button" ref={minimize} aria-label="收起问答，保留对话" title="收起，保留对话" onClick={() => finish(true)}><ChevronDown size={19} /></button>
+        <button type="button" aria-label="关闭问答并清空" title="关闭并清空" onClick={() => finish(false)}><X size={18} /></button>
+      </header>
+      <div className="reader-context">
+        {selection && <>
+          <strong>{selection.kind === 'code' ? '代码 · 第 ' + selection.start + (selection.end === selection.start ? '' : '–' + selection.end) + ' 行'
+            : selection.kind === 'paragraph' ? '选中原文' : selection.kind === 'activity' ? '当前实验' : '整节'}</strong>
+          <div className={selection.kind === 'code' ? 'reader-snippet' : ''}>{preview(focus)}</div>
+        </>}
+        {notice && <span role="alert">{notice}</span>}
+        <Picker focus={focus} scope={scope} change={change} />
+      </div>
+      <Thread key={revision} {...{ scope, session, latest, collapsed, finish }} />
+      <footer>仅本页有效
+        <Link to={askPath} state={title ? { askSection: { path: scope.path, anchor: title.id, version: scope.version }, heading } : undefined}>
+          {title ? '带整节去独立对话' : '去独立对话'}<ArrowUpRight size={14} aria-hidden /></Link>
+      </footer>
+    </aside>
+  </div>
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { latestArticles } from '../../src/content/catalog'
 import { expect, test } from './fixtures'
 
+const habitsTitle = '如果 AI 再聪明十倍，我还会这样用它吗？'
 const frontendTitles = [
   '模型已经把文字发来了，为什么聊天框还在卡？',
   '同时发出 100 个请求，怎样保证最多只有 3 个在执行？',
@@ -20,7 +21,8 @@ test('exploring a shared method crosses categories and searching it finds the sa
   await method.press('Enter')
   await expect(page).toHaveURL('/posts/?topic=experiment')
   await expect(space.getByRole('list').getByRole('heading')).toHaveText([
-    '上下文越长，第一段回答就来得越晚吗？', ...frontendTitles, 'React 怎样让输入框先响应，再慢慢更新列表？', '按钮已经出现在屏幕上了，为什么点了还要等？', '我已经写了 await，为什么页面还是卡住了？', '聊天里的星号，为什么过一会儿才变成粗体？', '跟 AI 说话，有必要这么小心吗？', '猫门认的是阿橘，还是坐垫？', '资料能全部放进上下文，还需要检索吗？', '浏览器缓存省掉了哪一步？',
+    '上下文越长，第一段回答就来得越晚吗？', ...frontendTitles, 'React 怎样让输入框先响应，再慢慢更新列表？', '按钮已经出现在屏幕上了，为什么点了还要等？', '我已经写了 await，为什么页面还是卡住了？', '聊天里的星号，为什么过一会儿才变成粗体？', '跟 AI 说话，有必要这么小心吗？',
+    habitsTitle, '猫门认的是阿橘，还是坐垫？', '资料能全部放进上下文，还需要检索吗？', '浏览器缓存省掉了哪一步？',
     '我和 Codex 追查消失的 2 px', '我试着晚一点告诉 Codex 我的猜测',
     '「鱼」在两层注意力里绕了个弯', '换个语序，阿橘就多调了一次模型',
   ])
@@ -31,7 +33,7 @@ test('exploring a shared method crosses categories and searching it finds the sa
   await expect(browse).toBeFocused()
   await page.getByRole('searchbox').fill('对照实验')
   await expect(page.getByRole('button', { name: `全部 ${latestArticles.length} 篇`, exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('main .article-row')).toHaveCount(17)
+  await expect(page.locator('main .article-row')).toHaveCount(18)
   await expect(page.getByRole('link', { name: /^浏览器缓存省掉/ })).toBeVisible()
   await page.getByRole('button', { name: '话题空间', exact: true }).click()
   await expect(page.getByRole('searchbox')).toHaveValue('')
@@ -78,7 +80,7 @@ test('每个话题列出全部文章，旧称可以搜索但不成为地图入�
   const labels = await field.getByRole('button').allTextContents()
   expect(labels).toEqual([...new Set(labels)])
   for (const old of ['猫门', '星号', '订单', '首段', '对照实验', '核对证据']) expect(labels).not.toContain(old)
-  for (const [name, id, count] of [['Codex', 'codex', 5], ['RAG', 'rag', 3], ['AI 编程', 'coding', 5]] as const) {
+  for (const [name, id, count] of [['Codex', 'codex', 6], ['RAG', 'rag', 3], ['AI 编程', 'coding', 6]] as const) {
     const button = field.getByRole('button', { name: name + '，' + count + ' 篇' })
     await button.press('Enter')
     await expect(page).toHaveURL('/posts/?topic=' + id)
@@ -313,6 +315,7 @@ test('home and archive serve reading links without loading the assistant or arti
   const rows = page.locator('main .article-row')
   await expect(rows).toHaveCount(latestArticles.length)
   const firstTitles = [
+    habitsTitle,
     ...frontendTitles,
     'React 怎样让输入框先响应，再慢慢更新列表？',
     '按钮已经出现在屏幕上了，为什么点了还要等？',
@@ -420,7 +423,7 @@ test('RSS 和全部文章顺序一致，地址可复制，拒绝剪贴板时仍�
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
   await toggle.click()
   await page.locator('.latest-list a').first().click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(frontendTitles[0])
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(habitsTitle)
   await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')) })
   await toggle.click()
   await page.getByRole('button', { name: '复制地址' }).click()
@@ -578,7 +581,7 @@ test('article filters survive refresh, single-page tutorials and empty results',
   await expect(search).toBeFocused()
   await expect(search).toHaveValue('')
   await filters.getByRole('button', { name: /^AI 通识/ }).click()
-  await expect(page.locator('main .article-row')).toHaveCount(5)
+  await expect(page.locator('main .article-row')).toHaveCount(6)
   await search.fill('鱼 QKV')
   await expect(page.getByRole('link', { name: /^「鱼」/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -595,7 +598,7 @@ test('series and individual articles share a category without sharing pagination
   await page.goto('/posts/')
   await page.getByRole('button', { name: `全部 ${latestArticles.length} 篇`, exact: true }).click()
   await page.getByText('按分类筛选', { exact: true }).click()
-  await page.getByRole('button', { name: 'AI 通识 5' }).click()
+  await page.getByRole('button', { name: 'AI 通识 6' }).click()
   const group = page.getByRole('region', { name: 'AI 通识', exact: true })
   await expect(group.getByText(description, { exact: true })).toBeVisible()
   const chapters = group.getByRole('list', { name: 'AI 答对了，靠的是什么？' })
@@ -603,7 +606,7 @@ test('series and individual articles share a category without sharing pagination
     '猫门认的是阿橘，还是坐垫？',
     '「鱼」在两层注意力里绕了个弯', 'AI 写完代码，谁来运行和改错？',
   ])
-  await expect(group.getByRole('list', { name: '独立文章' }).getByRole('link')).toHaveCount(2)
+  await expect(group.getByRole('list', { name: '独立文章' }).getByRole('link')).toHaveCount(3)
   await expect(group.getByRole('link', { name: 'AI 通识目录' })).toHaveCount(0)
   await page.goto('/posts/ai-basics/')
   await expect(page.getByRole('navigation', { name: '文章分类' }).getByRole('link', { name: 'AI 通识' }))
@@ -850,7 +853,8 @@ test('跨分类搜索优先展示标题与站内名称，分类筛选后也保�
   await search.fill('Agent')
   const rows = page.locator('main .article-row')
   await expect(rows.nth(3)).toContainText('RAG')
-  await expect(rows.nth(4)).toContainText('晚一点告诉 Codex')
+  await expect(rows.nth(4)).toContainText(habitsTitle)
+  await expect(rows.nth(5)).toContainText('晚一点告诉 Codex')
   await search.fill('验收')
   await expect(rows.getByRole('heading')).toHaveText([/2 px/, /工作流/, /订单系统/])
   await search.fill('长上下文')

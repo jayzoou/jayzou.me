@@ -2,6 +2,31 @@ import { test, expect } from './fixtures'
 
 test.use({ reducedMotion: 'reduce' })
 
+test('休息一天后重测两种日期写法，切换阅读模式保留选择', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/posts/ai/rethinking-ai-habits/')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const lab = page.getByRole('region', { name: /给日期留/ })
+  const result = lab.getByRole('status')
+  const widths = async () => [...(await result.innerText()).matchAll(/([\d.]+) px/g)].map(match => Number(match[1]))
+  await expect.poll(widths).toHaveLength(2)
+  const [list, range] = await widths()
+  expect(list).toBeGreaterThan(range)
+  await lab.getByRole('button', { name: '6 日休息' }).click()
+  await expect(result).toContainText('6 月 3 日至 5 日、7 日至 9 日')
+  await expect.poll(async () => {
+    const [shorter, longer] = await widths()
+    return shorter < list && longer > range
+  }).toBe(true)
+  await page.getByRole('button', { name: '直接阅读' }).click()
+  await expect(lab).toBeHidden()
+  await page.getByRole('button', { name: '交互阅读' }).click()
+  await expect(lab.getByRole('button', { name: '6 日休息' })).toHaveAttribute('aria-pressed', 'true')
+  await lab.getByRole('button', { name: '每天开放' }).click()
+  await expect.poll(widths).toEqual([list, range])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
 test('文章里的对照句成组呈现，行内加粗保留正文字号', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/posts/ai/growing-with-ai/')
@@ -52,6 +77,7 @@ test('section steps keep the reading mode and project navigation, even from a su
   await page.getByText('两只猫为什么会用同一个方法？').click()
   const menu = page.getByRole('navigation', { name: '文章目录' })
   const trigger = page.locator('.toc-compact summary')
+  if (!isMobile) await menu.getByRole('button', { name: '展开目录' }).click()
   async function openMenu() {
     if (isMobile) await trigger.click()
     await expect(menu).toBeVisible()

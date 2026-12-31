@@ -14,7 +14,9 @@ export function useChapterJump() {
   const navigate = useNavigate()
 
   const scrollFrame = useRef<number>(0)
+  const clearArrival = useRef<() => void>(undefined)
   useEffect(() => () => {
+    clearArrival.current?.()
     if (!scrollFrame.current) return
     cancelAnimationFrame(scrollFrame.current)
     delete document.documentElement.dataset.shortAnchorScroll
@@ -41,5 +43,17 @@ export function useChapterJump() {
     // Lessons can update the reading mode in the address bar without a router navigation.
     if (location.hash === hash) target.scrollIntoView()
     else void navigate({ hash, search: location.search }, { state })
+    // A router push doesn't reliably update :target. Mark only a deliberate jump.
+    clearArrival.current?.()
+    const timer = window.setTimeout(() => {
+      if (document.activeElement === target) target.dataset.arrived = ''
+    }, document.documentElement.dataset.shortAnchorScroll && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 260 : 0)
+    const clear = () => {
+      clearTimeout(timer)
+      delete target.dataset.arrived
+      target.removeEventListener('blur', clear)
+    }
+    clearArrival.current = clear
+    target.addEventListener('blur', clear)
   }
 }

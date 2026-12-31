@@ -449,7 +449,7 @@ test('math renders and grammar interactions fit the mobile page', async ({ page 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
 })
 
-test('article images and flowcharts open readable previews and return focus', async ({ page, isMobile }, testInfo) => {
+test('article images and flowcharts open readable previews and return focus', async ({ page }, testInfo) => {
   await openPage(page, '/posts/frontend/rendering/')
   await expect(page.locator('main img').first()).toBeVisible()
   const image = page.getByRole('button', { name: '放大：浏览器从 HTML 和 CSS 到布局、绘制与合成的过程', exact: true })
@@ -466,7 +466,8 @@ test('article images and flowcharts open readable previews and return focus', as
   const diagram = page.getByRole('dialog', { name: '组件树与两种遍历顺序' })
   await expect.poll(() => diagram.getByRole('img').evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
   const canvas = diagram.getByRole('region', { name: '图片预览区域' })
-  if (!isMobile) await diagram.getByRole('button', { name: '放大', exact: true }).click()
+  await expect.poll(() => canvas.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
+  await diagram.getByRole('button', { name: '放大', exact: true }).click()
   await expect.poll(() => canvas.evaluate(element => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)
   await diagram.getByRole('button', { name: '适应宽度', exact: true }).click()
   await expect.poll(() => canvas.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)

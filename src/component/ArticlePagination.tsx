@@ -41,7 +41,7 @@ export default function ArticlePagination({ article, category }: { article: Arti
     </div>}
     {suggestion && continuation?.status === 'published' && <div className="article-neighbors" data-independent="">
       <SeriesLink to={readingLink(continuation)}>
-        <span>接着读</span><strong>{continuation.title}<small>{suggestion[2]}</small></strong>
+        <span>接着读</span><strong>{suggestion[2]}<small>{continuation.title}</small></strong>
       </SeriesLink>
     </div>}
     {point && related.length > 0 && <details key={point.id} className="article-related" data-knowledge-exclude="">

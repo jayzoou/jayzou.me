@@ -1,5 +1,5 @@
 import Button from '../ui/Button'
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { Link } from 'react-router-dom'
 import { createChatTransport, messageSchemas } from '../../lib/ai/client'
@@ -9,8 +9,9 @@ import type { Insight, PortfolioMessage } from '../../../shared/ai/contracts'
 import { articleHeadingsContext } from '../articleHeadingsContext'
 import Mindmap from './Mindmap'
 
-const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
+const ArticleInsight = ({ articlePath, cachedInsight, onComplete, onJump }: {
   articlePath: string; cachedInsight?: Insight; onComplete: (insight: Insight) => void
+  onJump: (event: MouseEvent<HTMLAnchorElement>, id: string) => void
 }) => {
   const transport = useMemo(() => createChatTransport('/api/articles/insights', { articlePath }), [articlePath])
   const { messages, sendMessage, stop, status, error, clearError, setMessages } = useChat<PortfolioMessage>({ transport, ...messageSchemas })
@@ -38,7 +39,8 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
       <p role="status">AI 暂停生成，先从原文章节开始阅读。</p>
       {reading.data[0]?.description && <p>{reading.data[0].description}</p>}
       <ul>{reading.data.map(({ title, heading, anchor }, index) =>
-        <li key={index}><Link to={anchor ? '#' + anchor : articlePath}>{headings.find(item => item.id === anchor)?.text || heading || title}</Link></li>)}</ul>
+        <li key={index}><a href={anchor ? '#' + anchor : articlePath} onClick={event => anchor && onJump(event, anchor)}>
+          {headings.find(item => item.id === anchor)?.text || heading || title}</a></li>)}</ul>
     </>}
     {!busy && !insight && !reading && <Button onClick={() => { clearError(); setMessages([]); void sendMessage({ text: '重新生成文章导读' }) }}>重试导读</Button>}
     {insight && <>
@@ -50,7 +52,10 @@ const ArticleInsight = ({ articlePath, cachedInsight, onComplete }: {
           const sameArticle = normalizeRoute(articlePath) === normalizeRoute(source.path)
           const label = sameArticle ? headings.find(heading => heading.id === source.anchor)?.text || source.title : source.title
           const fragment = source.anchor ? `#${source.anchor}` : ''
-          return <li key={index}><Link to={sameArticle && fragment ? fragment : `${source.path}${fragment}`}>{label}</Link></li>
+          const anchor = source.anchor
+          return <li key={index}>{sameArticle && anchor
+            ? <a href={fragment} onClick={event => onJump(event, anchor)}>{label}</a>
+            : <Link to={source.path + fragment}>{label}</Link>}</li>
         })}</ul>
       </nav>}
       <details className="insight-mindmap" onToggle={event => {

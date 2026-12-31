@@ -1,4 +1,5 @@
 .reader-start { color: var(--color-brand); }
+.article-actions .article-action.reader-start[data-resume] { color: var(--color-brand); background: var(--color-mark); }
 .code-ask {
   margin-left: auto; border: 0; background: transparent; color: var(--color-brand); white-space: nowrap;
   font: inherit; min-height: 36px; padding-inline: 4px;
@@ -7,10 +8,17 @@
 .code-ask:hover { color: var(--color-bright); }
 .reader-bubble, .reader-resume {
   position: fixed; z-index: 36; display: flex; align-items: center; justify-content: center; gap: .45rem;
-  min-height: 42px; border: 1px solid #efcea2; padding: .45rem 1rem; border-radius: 99px;
+  min-height: 44px; border: 1px solid #efcea2; padding: .45rem 1rem; border-radius: 99px;
   background: #e9c28e; color: #31200f; font: 600 .9rem/1.3 var(--font-body); box-shadow: 0 4px 18px #0005;
 }
 .reader-resume { bottom: max(18px, env(safe-area-inset-bottom)); right: 4.75rem; }
+.reader-bubble { width: 110px; padding-inline: .3rem; }
+@media (max-width: 1024px) {
+  .reader-resume { right: max(1rem, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-bubble, .reader-resume { animation: panel-in var(--motion-tap) ease-out; }
+}
 .reader-bubble:hover, .reader-resume:hover { background: #fbd7a8; }
 ::highlight(aju-source) { background-color: #cf962c50; color: #ffedc7; }
 @media (max-width: 640px) {
@@ -21,6 +29,7 @@
   .reader-start svg { display: block; }
   .reader-start span { display: none; }
   .article-actions .reader-start { padding-inline: 5px; }
+  .article-actions[data-stuck]:not(:has(.map-mobile)) .reader-start span { display: inline; }
 }
 
 /* When the date wraps, share the toolbar height between both lines. */

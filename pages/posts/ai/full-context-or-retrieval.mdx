@@ -1,4 +1,5 @@
 import EvidenceLinks from '../../../src/component/posts/ai/rag/EvidenceLinks'
+import SamplingRules from '../../../src/component/posts/ai/rag/SamplingRules'
 
 # 资料能全部放进上下文，还需要检索吗？
 
@@ -33,6 +34,8 @@ import EvidenceLinks from '../../../src/component/posts/ai/rag/EvidenceLinks'
 > 该文件明确指出生产环境默认采样 10%，大促期间调整为 100%。
 
 两句摘自同一段回答，中间省去了文件名和章节。第一句给结论，第二句把能推翻结论的原文复述了一遍。客服工作台的 10% 倒是答对了。
+
+<SamplingRules />
 
 **检索改变了模型读到的材料。材料支持哪一个结论，还得把<em>问题里的条件</em>带回原句。**
 

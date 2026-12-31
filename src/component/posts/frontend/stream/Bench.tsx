@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useContext, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { lessonMode } from '../../event-loop/lessonMode'
 import StreamingMarkdown from '../../../chat/StreamingMarkdown'
 import { Pick } from '../Lab'
 import { answer } from './answer'
@@ -138,6 +139,7 @@ function Stream({ strategy, size, save }: {
 }
 
 function Playback() {
+  const reading = useContext(lessonMode) === 'read'
   const [length, resize] = useState<typeof lengths[number]>('50 段')
   const [mode, select] = useState<typeof strategies[number]>('逐片更新')
   const [run, start] = useState(0)
@@ -154,21 +156,37 @@ function Playback() {
     start(0)
     save(null)
   }
+  // The lab stays mounted for its controls and results. Unmounting Stream
+  // terminates its worker and cancels any pending flush, without replaying it.
+  useLayoutEffect(() => { if (reading) reset() }, [reading])
+  const [latest, previous] = record
+  const delta = previous ? latest.commits - previous.commits : 0
   return <>
-    <Pick label="输出长度" options={lengths} value={length} onPick={n => { reset(); resize(n); setRecord([]) }} />
+    <Pick label="输出长度" options={lengths} value={length} onPick={n => {
+      if (n !== length) { reset(); resize(n); setRecord([]) }
+    }} />
     <Pick label="更新策略" options={strategies} value={mode} onPick={n => { reset(); select(n) }} />
     <div className="br-row">
-      <button className="br-action" disabled={busy} onClick={() => { setBusy(true); start(n => n + 1) }}>播放回复</button>
-      <button disabled={!run} onClick={reset}>{busy ? '停止' : '收起回复'}</button>
+      <button className="br-action" onClick={() => {
+        if (busy) reset()
+        else { setBusy(true); start(n => n + 1) }
+      }}>{busy ? '停止播放' : '播放回复'}</button>
+      <button disabled={!run || busy} onClick={reset}>收起回复</button>
     </div>
-    {run > 0 && <Stream key={run} size={parseInt(length)} strategy={mode} save={save} />}
     <div aria-live="polite">
+      {previous && <div className={s.compare}>本机 · {latest.strategy}与{previous.strategy}相比，
+        {delta ? `${delta > 0 ? '多' : '少'}提交 ${Math.abs(delta)} 次` : '提交次数相同'}，首批提交
+        {Math.abs(latest.first - previous.first) < .05 ? '时间相同' :
+          `${latest.first > previous.first ? '晚' : '早'} ${Math.abs(latest.first - previous.first).toFixed(1)} ms`}</div>}
       {record.map(row => <div key={row.strategy} className={s.result}>
         <b>{row.strategy} · {row.count} 片 · {row.commits} 次正文提交</b>
-        <div>首批提交 {row.first.toFixed(1)} ms · 全文提交 {row.total.toFixed(1)} ms</div>
-        <div>最大送达间隔 {row.gap.toFixed(1)} ms · {row.correct ? '与一次排版相同' : '请核对末尾'}</div>
+        <details>
+          <summary>首批 {row.first.toFixed(1)} ms · 全文 {row.total.toFixed(1)} ms</summary>
+          <div>最大送达间隔 {row.gap.toFixed(1)} ms · {row.correct ? '与一次排版相同' : '请核对末尾'}</div>
+        </details>
       </div>)}
     </div>
+    {!reading && run > 0 && <Stream key={run} size={parseInt(length)} strategy={mode} save={save} />}
     <small>Worker 每 8 ms 尝试发一片。策略切换会停止播放，保留同一长度的记录。更换长度清空记录。</small>
   </>
 }

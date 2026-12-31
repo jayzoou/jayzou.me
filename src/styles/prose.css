@@ -10,19 +10,20 @@
 }
 .prose span[data-lab-anchor] { display: block; }
 .prose :is(h1, h2, h3, [data-lab-anchor]) { scroll-margin-top: var(--article-anchor-offset, 1rem); }
-.prose :is(h1, h2, h3):target { border-radius: var(--radius-sm); animation: anchor-highlight 900ms ease-out both; }
+.prose :is(h1, h2, h3):is(:target, [data-arrived]) { border-radius: var(--radius-sm); animation: anchor-highlight 900ms ease-out both; }
 @keyframes anchor-highlight {
   from { background-color: var(--color-press); box-shadow: 0 0 0 .25rem var(--color-press); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .prose :is(h1, h2, h3):target { animation: none; color: var(--color-brand); }
+  .prose :is(h1, h2, h3):is(:target:focus, [data-arrived]) { animation: none; color: var(--color-brand); }
 }
 .prose :is(h2, h3):has(> .heading-tools) {
   display: flex; align-items: center; gap: var(--space-xs);
   text-wrap: balance; overflow-wrap: anywhere;
 }
-/* Reserve both targets while the reading index loads. */
+/* Reserve the targets while the reading index loads. */
 .heading-tools {
+  position: relative;
   --anchor-size: 32px;
   display: inline-grid;
   flex: none; margin-left: auto;
@@ -31,7 +32,7 @@
 }
 .heading-options {
   display: grid;
-  grid-template-columns: var(--anchor-size) max(var(--anchor-size), calc(3 * var(--text-caption) + var(--space-xs)));
+  grid-template-columns: var(--anchor-size) max(var(--anchor-size), calc(3 * var(--text-caption) + var(--space-xs))) var(--anchor-size);
 }
 .heading-anchor {
   display: inline-grid; place-items: center;
@@ -42,7 +43,12 @@
 }
 .heading-ask { font-size: var(--text-caption); }
 .heading-more { display: none; }
-.heading-ask::after { content: '问阿橘'; }
+.heading-ask::after { content: '问本节'; }
+.heading-manual {
+  position: absolute; right: 0; top: 100%; width: min(18rem, 85vw); z-index: 2;
+  background: var(--color-raised); border: 1px solid var(--color-border); color: var(--color-text);
+  padding: .5rem; font: var(--text-control)/1.5 var(--font-body);
+}
 .heading-anchor:is(:hover, :focus-visible) { color: var(--color-brand); background: var(--color-mark); }
 .heading-anchor[data-copy-state="copied"] { color: var(--color-success); }
 .heading-anchor[data-copy-state="failed"] { color: var(--color-danger); }
@@ -70,7 +76,8 @@
     font: 500 var(--text-control)/1.5 var(--font-body);
   }
   .heading-copy::after { content: attr(aria-label); }
-  .heading-ask::after { content: attr(aria-label); }
+  .heading-independent::after { content: '去独立对话'; }
+  .heading-manual { position: static; width: 9rem; max-width: 76vw; }
 }
 .content-with-toc .prose > h1 { margin-block: 0 var(--space-sm); text-wrap: balance; }
 .prose > h1 .title-part { display: inline-block; max-width: 100%; }
@@ -130,6 +137,14 @@
 .page-content.prose > :is(p, ul, ol, blockquote) a:is(:hover, :focus-visible) { color: var(--color-brand); text-decoration-color: currentColor; }
 .prose > :is(h2, h3) { color: var(--color-bright); }
 .prose > h2 { margin-block: 2.15em var(--space-sm); font-size: var(--text-section); line-height: 1.45; }
+/* The one-section lessons begin with the mode switch and a single question. */
+.prose[data-post]:has(> .article-actions .lab-toggle) {
+  & > [aria-label="阅读模式"] { display: none; }
+  & > h1 .title-part { display: inline; }
+  & > h1, & > .article-actions { margin-bottom: var(--space-xs); }
+  & > h2 { margin-top: .75em; }
+  & > h2 + p { margin-top: .7em; }
+}
 .prose > h3 { margin-block: 1.8em var(--space-xs); font-size: var(--text-subheading); line-height: 1.45; }
 .prose hr { border: 0; border-top: 1px solid var(--color-border); margin-block: 1.65rem; }
 .prose > :is(p, ul, ol, blockquote) a, .prose .article-table a {
@@ -199,7 +214,23 @@
   font-size: .75rem; line-height: 1.25; color: var(--color-muted);
 }
 .prose table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }
-.page-content.prose > .article-table table:has(th:nth-child(4)) { min-width: 33rem; line-height: 1.65; }
+.page-content.prose > .article-table table:has(th:nth-child(4)):not([data-compact-numbers]) { min-width: 33rem; line-height: 1.65; }
+.page-content.prose > .article-table table[data-compact-numbers] {
+  min-width: 17rem; font-variant-numeric: tabular-nums; line-height: 1.65;
+}
+.prose table[data-compact-numbers] :is(th, td) { padding-inline: clamp(.25rem, 2vw, .75rem); }
+.prose table[data-compact-numbers] :is(th, td):is(:nth-child(2), :nth-child(3)) { text-align: right; }
+.prose table[data-compact-numbers] td:is(:nth-child(2), :nth-child(3)) { white-space: nowrap; }
+.prose table[data-compact-numbers] th:first-child { min-width: 6.25em; }
+.prose table[data-compact-numbers] td { text-wrap: balance; }
+@container article-layout (width < 26rem) {
+  .prose table[data-compact-numbers] :is(th, td) { font-size: .875rem; padding-inline: .32rem; }
+  .prose table[data-compact-numbers] th:is(:nth-child(2), :nth-child(3)) { width: 4.2em; }
+}
+.prose .table-scroll[data-pin] tr > :first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--color-surface);
+  box-shadow: 1px 0 var(--color-border), 4px 0 8px #0002;
+}
 .prose :is(th, td) { padding: 0.6rem var(--space-sm); border: 1px solid var(--color-border); text-align: left; vertical-align: top; font-size: 0.95rem; }
 .prose thead th { background: var(--color-surface); font-weight: 700; }
 .prose tbody tr:nth-child(odd) td { background: rgba(255, 255, 255, 0.02); }
@@ -245,7 +276,7 @@
   background: transparent;
   text-align: start;
 }
-.article-neighbors[data-independent] span { flex: none; color: var(--color-muted); }
+.article-neighbors[data-independent] span { flex: none; color: var(--color-brand); }
 .article-neighbors[data-independent] strong { font-weight: 500; text-wrap: balance; }
 .article-neighbors[data-independent] small {
   display: block; margin-top: var(--space-2xs); font-size: var(--text-caption);

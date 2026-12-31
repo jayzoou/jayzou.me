@@ -124,6 +124,17 @@ export const categories: readonly Category[] = [
     "navigation": true,
     "articles": [
       {
+        "path": "/posts/ai/rethinking-ai-habits",
+        "publicationOrder": 26,
+        "title": "如果 AI 再聪明十倍，我还会这样用它吗？",
+        "topics": { "codex": 3, "coding": 1 },
+        "methods": { "principles": 3, "experiment": 2, "practice": 2 },
+        "teaser": "补一句要求，八组日期全写对了。连例子一起删掉，也全对了。",
+        "description": "让 AI 先给计划、照着示例写、每一步等我确认，哪些习惯值得保留？从两款模型写的文案和代码，到给 Codex 留下的项目约定，看看每一步究竟解决了什么问题。",
+        "searchTerms": ["AI 使用技巧", "提示词", "模型升级", "任务拆解", "上下文", "AGENTS.md", "Skill", "一步一步思考", "Qwen"],
+        "status": "published"
+      },
+      {
         "path": "/posts/ai/codex-independent-judgment",
         "publicationOrder": 8,
         "title": "我试着晚一点告诉 Codex 我的猜测",

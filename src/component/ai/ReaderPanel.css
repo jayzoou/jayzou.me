@@ -1,7 +1,13 @@
+.reader-dock {
+  position: fixed; inset: 0; z-index: 34; pointer-events: none;
+  container: reader-dock / inline-size;
+}
 .reader-panel:not([hidden]) {
-  position: fixed; z-index: 34; display: flex; flex-direction: column;
-  top: 1rem; bottom: 1rem; right: 1rem; width: min(350px, 32vw); padding: 0 16px;
+  position: absolute; pointer-events: auto; display: flex; flex-direction: column;
+  bottom: 0; inset-inline: 0; margin-inline: auto; width: min(100%, 680px);
+  height: min(100%, 580px, max(64dvh, 25rem)); padding: 0 16px env(safe-area-inset-bottom);
   background: #242422; color: #ece9e3; border-radius: 18px; border: 1px solid #ffffff20;
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0;
   box-shadow: 0 16px 60px #0003; overflow: auto; overscroll-behavior: contain;
   font: .9rem/1.62 var(--font-body); --color-brand: #e5b982; --color-muted: #bcbab5;
 }
@@ -10,10 +16,22 @@
 .reader-panel :is(header, footer), .reader-context-actions, .reader-lines, .reader-panel header button {
   display: flex; align-items: center; gap: 8px;
 }
-.reader-panel header { min-height: 56px; color: var(--color-brand); }
-.reader-panel header strong { margin-right: auto; font-size: 1rem; color: #fff7ed; }
-.reader-panel header button { font-size: .83rem; color: var(--color-muted); padding: 5px; min-height: 34px; justify-content: center; }
-.reader-panel header button + button { width: 32px; }
+.reader-panel header {
+  min-height: 48px; color: var(--color-brand); gap: .2rem;
+  position: sticky; top: 0; background: inherit; z-index: 1;
+}
+.reader-panel header strong { margin: 0 auto 0 .25rem; font-size: 1rem; color: #fff7ed; }
+.reader-panel header button { font-size: .83rem; color: var(--color-muted); padding: 5px; min-height: 44px; justify-content: center; }
+.reader-panel header button[aria-label] { width: 44px; flex-shrink: 0; }
+.reader-panel header button:not([aria-label]) { flex-shrink: 0; }
+@container reader-dock (width < 21rem) {
+  .reader-panel header:has(button:nth-of-type(4)) > svg { display: none; }
+  .reader-panel header button:not([aria-label]) { padding-inline: 3px; font-size: .78rem; }
+}
+@container reader-dock (width < 17rem) {
+  .reader-panel header { flex-wrap: wrap; flex-shrink: 0; }
+  .reader-panel header strong { font-size: .85rem; }
+}
 .reader-context {
   padding: 10px 12px; background: #ffffff08; border-radius: 9px; border-left: 2px solid var(--color-brand);
   font-size: .85rem; overflow-wrap: anywhere; flex-shrink: 0;
@@ -51,20 +69,20 @@
 .reader-form button { display: grid; place-items: center; width: 36px; height: 36px; background: var(--color-brand); color: #24190d; border-radius: 50%; }
 .reader-form button:disabled { opacity: .45; cursor: default; }
 .reader-form button:not(:disabled):hover { color: #24190d; background: #f6d19f; }
-.reader-panel footer { justify-content: space-between; padding-block: 10px; font-size: .78rem; color: var(--color-muted); }
+.reader-panel footer { justify-content: space-between; padding-block: 6px; font-size: .78rem; color: var(--color-muted); }
 .reader-panel footer a { display: flex; align-items: center; gap: 2px; }
-@media (min-width: 1025px) {
-  body:has(.reader-panel:not([hidden])) .content-with-toc { margin-right: calc(min(350px, 32vw) + 2rem); }
-  body:has(.reader-panel:not([hidden])) .back-to-top { display: none; }
-}
-@media (min-width: 1025px) and (max-width: 1399px) {
-  body:has(.reader-panel:not([hidden])) .content-with-toc > .toc { display: none; }
-}
-@media (max-width: 1024px) {
+/* Leave a gap on both sides of the panel. Never reserve that space in the article. */
+@container reader-dock (width >= 78rem) {
   .reader-panel:not([hidden]) {
-    width: min(100%, 680px); top: auto; right: 0; left: 0; margin-inline: auto; bottom: 0;
-    height: min(64dvh, 580px); border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom);
+    inset: 1rem max(1rem, env(safe-area-inset-right)) 1rem auto;
+    width: min(350px, (100% - var(--article-reading-width)) / 2 - 2rem);
+    height: auto; border-radius: 18px; padding-bottom: 0;
   }
-  .reader-panel header { min-height: 46px; }
-  .reader-panel footer { padding-block: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reader-panel:not([hidden]) { animation: reader-in var(--motion-release) ease-out backwards; }
+  @keyframes reader-in { from { opacity: 0; translate: 0 8px; } }
+}
+@media (min-width: 1025px) {
+  body:has(.reader-panel:not([hidden])) .back-to-top { visibility: hidden; }
 }

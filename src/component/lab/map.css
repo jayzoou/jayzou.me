@@ -21,7 +21,16 @@
 }
 .map-shortcut:is(:hover, :focus-visible) { background: var(--color-raised); border-color: var(--color-brand); }
 .map-shortcut:active { background: var(--color-press); }
+.toc[data-marks] .map-shortcut {
+  width: fit-content; max-width: 100%; margin-left: auto; background: transparent; border-color: transparent;
+}
+.toc[data-marks] .map-shortcut strong { font-size: .8125rem; font-weight: 500; color: var(--color-muted); }
+.toc[data-marks] .map-shortcut:is(:hover, :focus-visible) strong { color: var(--color-brand); }
+.toc[data-marks] .map-shortcut > span { display: none; }
 .article-actions .map-mobile { display: none; }
+@container article-layout (width < 60rem) {
+  .article-actions .map-mobile { display: inline-flex; }
+}
 @media (max-width: 1024px) {
   .article-actions .map-mobile { display: inline-flex; }
 }

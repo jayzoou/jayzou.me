@@ -3,4 +3,6 @@
 .reply { max-height: 13em; overflow: auto; }
 .reply :global(.chat-markdown) p { font-size: var(--text-control); margin: 0 0 .8em; line-height: 1.75; }
 .result b { color: var(--leaf); font-weight: 550; }
+.result summary { cursor: pointer; padding-block: .35em; color: var(--color-muted); }
+.compare { margin-block: .7em; color: var(--gold); font-variant-numeric: tabular-nums; }
 .panel [role=status] { color: var(--gold); }

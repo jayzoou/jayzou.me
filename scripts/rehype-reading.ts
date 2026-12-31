@@ -31,7 +31,9 @@ export default function rehypeReading() {
     // A cached page must not silently select block N of a newer MDX document.
     const revision = createHash('sha256').update(String(file?.value ?? '')).digest('hex').slice(0, 10)
     let block = 0
+    let sections = 0
     visit(tree, 'element', node => {
+      if (node.tagName === 'h2' || node.tagName === 'h3') sections++
       if (node.tagName === 'p' || node.tagName === 'pre') {
         toolbar.properties['data-inline'] = 'yes'
         node.properties['data-aju'] = (node.tagName === 'pre' ? 'c' : 'p') + (++block) + '-' + revision
@@ -64,5 +66,8 @@ export default function rehypeReading() {
         node.children.push(span('reading-tail', [{ type: 'text', value: tail }]))
       }
     })
+    if (sections === 1 && tree.children.some(node => 'name' in node && node.name === 'Reading')) {
+      toolbar.properties['data-short'] = 'yes'
+    }
   }
 }
