@@ -85,7 +85,7 @@ export const tasks: Record<string, Lesson> = {
   'algorithm': [2, 1, '把话剧换成魔术，看看哪一场也能看了。'],
   'algorithm/binary_search': [3, 4, '先找重复价格的左边界，再试一个空区间。'],
   'algorithm/tree': [1, 3, '换两种走法读第三个节点，再找离根最近的错误。'],
-  'english/grammar': [1, 6, '把阿橘吃鱼改成被动语态，看看时态有没有变。'],
+  'english/grammar': [2, 6, '把阿橘吃鱼改成被动语态，看看时态有没有变。'],
   'frontend/rendering': [1, 8, '找出改动元素尺寸后需要重做的步骤。'],
   'frontend/click-to-screen': [1, 4, '让顾客看见「结算中」，比较数据、DOM 和画面。'],
   'frontend/react-for-vue': [1, 6, '修好流式回复丢字的问题，再试试等待和生成时的停止按钮。'],

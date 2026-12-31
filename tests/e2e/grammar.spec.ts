@@ -26,7 +26,9 @@ test('the details fade in place while ate gains emphasis, and undo interrupts th
         details: details.map(node => ({ text: node.dataset.text, opacity: Number(getComputedStyle(node).opacity) })),
       }
     }
-    return [sample(0), sample(350), sample(800)]
+    const exit = line.querySelector('[aria-hidden] [data-text]')?.getAnimations()[0]
+    const fade = Number(exit?.effect?.getComputedTiming().endTime)
+    return [sample(0), sample(fade / 2), sample(fade + 100)]
   })
   const [first, middle, last] = frames
   expect(first.details.map(detail => detail.text)).toEqual(['sleeping on the sofa', 'while I was out.'])
@@ -48,7 +50,8 @@ test('the details fade in place while ate gains emphasis, and undo interrupts th
     if (!fish || !time) throw new Error('Missing the restored phrases')
     const animations = line.getAnimations({ subtree: true })
     animations.forEach(animation => animation.pause())
-    for (let ms = 0; ms <= 900; ms += 50) {
+    const end = Math.max(...animations.map(animation => Number(animation.effect?.getComputedTiming().endTime)))
+    for (let ms = 0; ms <= end; ms += 50) {
       animations.forEach(animation => { animation.currentTime = ms })
       if (Number(getComputedStyle(time).opacity) < .2) continue
       const a = fish.getBoundingClientRect()
@@ -62,6 +65,96 @@ test('the details fade in place while ate gains emphasis, and undo interrupts th
   await collapse.click()
   await expect(sentence).toHaveText('I know that the cat ate my fish.')
   expect(await sentence.evaluate(line => line.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('the explanation appears with the new phrase and reversing mid-flight leaves only the latest reading', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const card = page.getByRole('region', { name: '少一个 is' })
+  const first = card.getByRole('button', { name: '拿掉 is' })
+  await first.click()
+  const live = card.locator('[aria-live]')
+  const samples = await live.evaluate(result => {
+    const line = result.querySelector('[lang=en]')
+    const mark = Array.from(line?.querySelectorAll('span') ?? []).find(word => word.textContent === '…')
+    const caption = line?.nextElementSibling
+    const entry = mark?.getAnimations()[0]?.effect?.getTiming()
+    if (!mark || !caption || !entry || typeof entry.duration !== 'number') throw new Error('Expected the ellipsis to ease in')
+    const [current, old] = Array.from(caption.children)
+    const start = entry.delay ?? 0
+    const animations = result.getAnimations({ subtree: true })
+    return [0, start + entry.duration * .45, start + entry.duration * 1.5].map(time => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      const opacity = (el: Element) => Number(getComputedStyle(el).opacity)
+      return { word: opacity(mark), note: opacity(current), prior: opacity(old) }
+    })
+  })
+  expect(samples[0]).toEqual({ word: 0, note: 0, prior: 1 })
+  expect(samples[1].word).toBeGreaterThan(0)
+  expect(samples[1].word).toBeLessThan(1)
+  expect(samples[1].note).toBeGreaterThan(0)
+  expect(samples[1].note).toBeLessThanOrEqual(samples[1].word)
+  expect(samples[2]).toEqual({ word: 1, note: 1, prior: 0 })
+  await expect(live).not.toContainText('猫正在沙发上睡觉')
+  const undo = card.getByRole('button', { name: '退一步' })
+  await undo.click()
+  await first.click()
+  await undo.click()
+  await expect(live).toContainText('猫正在沙发上睡觉。话说完了。')
+  await expect(live.locator('[data-text]')).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await first.click()
+  await expect(live).toContainText('它怎么了？')
+  expect(await live.evaluate(result => result.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('the selected very and its target light up with the matching words in the explanation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson + '#heading-2')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const card = page.getByRole('region', { name: '修饰关系' })
+  await card.getByRole('button', { name: '后一个 very' }).click()
+  const live = card.locator('[aria-live]')
+  const frames = await live.evaluate(result => {
+    const [sentence, caption] = Array.from(result.children)
+    const source = sentence.querySelector('[aria-pressed=true]')
+    const other = sentence.querySelector('[aria-label="前一个 very"]')
+    const target = sentence.querySelector('[data-lit=true]')
+    const label = caption.firstElementChild?.querySelector('em')
+    const detail = caption.firstElementChild?.querySelector('strong')
+    if (!source || !other || !target || !label || !detail) throw new Error('Missing linked words')
+    const timing = label.getAnimations()[0]?.effect?.getComputedTiming()
+    if (!timing) throw new Error('Missing emphasis in explanation')
+    const animations = result.getAnimations({ subtree: true })
+    return [0, .4, 1].map(fraction => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = (timing.delay ?? 0) + Number(timing.duration) * fraction
+      }
+      return [source, label, target, detail, other].map(word => ({
+        text: word.textContent, color: getComputedStyle(word).color, highlight: getComputedStyle(word).backgroundSize,
+      }))
+    })
+  })
+  const [start, middle, end] = frames
+  expect(middle[0].text).toBe('very')
+  expect(middle[2].text).toBe('slowly')
+  expect(middle[0]).toEqual(middle[1])
+  expect(middle[2]).toEqual(middle[3])
+  expect(middle[0].color).not.toBe(middle[2].color)
+  for (const index of [0, 2]) {
+    expect(middle[index].highlight).not.toBe(start[index].highlight)
+    expect(middle[index].highlight).not.toBe(end[index].highlight)
+  }
+  expect(middle[4].highlight).toBe(start[4].highlight)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await card.getByRole('button', { name: 'slowly', exact: true }).click()
+  await expect(live.locator('strong')).toHaveText('ate')
+  expect(await live.evaluate(result => result.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
 test('take the sentence apart, then put back the detail that identifies the cat', async ({ page }) => {
@@ -103,7 +196,7 @@ test('take the sentence apart, then put back the detail that identifies the cat'
   const add = (name: string) => detail.getByRole('button', { name }).click()
   await add('while I was out')
   await expect(line).toHaveText('The cat ate my fish while I was out.')
-  await expect(detail).toContainText('三只猫里到底要抱哪只')
+  await expect(detail).toContainText('三只猫里到底是哪只')
   await add('sleeping on the sofa')
   await expect(line).toHaveText('The cat sleeping on the sofa ate my fish while I was out.')
   await add('while I was out')
@@ -113,14 +206,16 @@ test('take the sentence apart, then put back the detail that identifies the cat'
   await expect(line).toHaveText('The cat ate my fish.')
 })
 
-test('optional sentence patterns, modifiers and clause roles expand in place', async ({ page }) => {
+test('follow two modifiers and put a whole clause into each role', async ({ page }) => {
   await page.goto(lesson + '#heading-1')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const click = async (name: string) => page.getByRole('button', { name, exact: true }).click()
-  const demo = (name: string) => page.getByRole('region', { name })
+  const demo = (name: string) => page.getByRole('region', { name, exact: true })
   const sentence = (name: string) => demo(name).locator('[lang=en]')
-  await expect(demo('五种句型')).toBeHidden()
-  await page.locator('summary').filter({ hasText: '五种基本句型' }).click()
+  await expect(demo('五种句型')).toBeVisible()
+  await demo('五种句型').getByRole('button', { name: 'ate', exact: true }).click()
+  await click('把话说完')
+  await expect(demo('五种句型').locator('[lang=en]')).toHaveText(['The cat', 'ate', 'my fish'])
   await click('gives')
   const words = demo('五种句型').locator('[lang=en]')
   await expect(words).toHaveText(['The cat', 'gives'])
@@ -136,32 +231,48 @@ test('optional sentence patterns, modifiers and clause roles expand in place', a
   await click('把话说完')
   await expect(demo('五种句型')).toContainText('I am happy')
   await expect(demo('五种句型')).toContainText('宾语补足语')
-  await page.locator('summary').filter({ hasText: 'black 是形容词' }).click()
-  await click('slowly')
-  await expect(demo('修饰关系')).toContainText('怎么吃')
-  await click('只看骨架')
-  await expect(sentence('修饰关系')).toHaveText('The cat eats fish.')
+  const sentenceParts = sentence('修饰关系')
+  await expect(sentenceParts).toHaveText('The very hungry cat ate my fish very slowly.')
+  for (const [word, target] of [
+    ['后一个 very', 'slowly'], ['slowly', 'ate'], ['前一个 very', 'hungry'], ['hungry', 'cat'],
+  ]) {
+    await click(word)
+    await expect(sentenceParts.locator('[data-lit=true]')).toHaveText(target)
+    await expect(demo('修饰关系')).toContainText('修饰 ' + target)
+  }
+  await click('只看主干')
+  await expect(sentenceParts).toHaveText('The cat ate my fish.')
   await click('放回细节')
-  await click('哪只小黑猫')
-  await expect(sentence('修饰关系')).toHaveText('I found the little black cat that was sleeping on the sofa.')
+  await expect(sentenceParts).toHaveText('The very hungry cat ate my fish very slowly.')
+  await click('换成沙发上的猫')
+  await expect(sentenceParts).toHaveText('The cat on the sofa ate my fish.')
   await click('换成 it')
-  await expect(sentence('修饰关系')).toHaveText('I found it.')
+  await expect(sentenceParts).toHaveText('It ate my fish.')
   await click('展开 it')
-  await expect(sentence('修饰关系')).toHaveText('I found the little black cat that was sleeping on the sofa.')
-  await click('回到吃鱼那句')
+  await expect(sentenceParts).toHaveText('The cat on the sofa ate my fish.')
+  await click('回到饿猫那句')
+  await expect(sentenceParts.locator('[data-lit=true]')).toHaveText('cat')
   await page.locator('summary').filter({ hasText: '移动 only' }).click()
   await click('把 only 移到 the fish 前面')
   await expect(sentence('移动 only')).toHaveText('Aju ate only the fish.')
-  await page.locator('summary').filter({ hasText: '三种从句' }).click()
+  await expect(sentence('三种从句')).toHaveText('I know this.')
   await click('用一句话回答')
   await expect(sentence('三种从句')).toHaveText('I know that the cat ate my fish.')
   await click('哪只猫')
-  await expect(sentence('三种从句')).toHaveText('I found the black cat.')
+  await expect(sentence('三种从句')).toHaveText('I know the hungry cat.')
   await click('用一句话回答')
-  await expect(sentence('三种从句')).toHaveText('I found the cat that ate my fish.')
+  await expect(sentence('三种从句')).toHaveText('I know the cat that ate my fish.')
+  await expect(sentence('三种从句').locator('b')).toHaveText('that ate my fish.')
   await click('看看怎么接起来的')
-  await click('什么时候')
-  await expect(sentence('三种从句')).toHaveText('The cat ate my fish yesterday.')
+  await expect(sentence('三种从句')).toHaveText('I know the cat. The cat ate my fish.')
+  await click('为何点外卖')
+  await expect(sentence('三种从句')).toHaveText('I ordered takeout for that reason.')
+  await click('用一句话回答')
+  await expect(sentence('三种从句')).toHaveText('I ordered takeout because the cat ate my fish.')
+  await click('看看怎么接起来的')
+  await expect(sentence('三种从句')).toHaveText('I ordered takeout. The cat ate my fish.')
+  await click('什么时候吃')
+  await expect(sentence('三种从句')).toHaveText('The cat ate my fish then.')
   await click('用一句话回答')
   await expect(sentence('三种从句')).toHaveText('The cat ate my fish while I was out.')
   await click('看看怎么接起来的')
@@ -184,16 +295,6 @@ test('restore missing subjects and fix the sentence that makes the cat wash up',
   const demo = (name: string) => page.getByRole('region', { name })
   const sentence = (name: string) => demo(name).locator('[lang=en]')
   const act = async (region: string, name: string) => demo(region).getByRole('button', { name, exact: true }).click()
-  await page.locator('summary').filter({ hasText: '两句都只补一个 that' }).click()
-  await act('简化关系从句', '试着简化')
-  await expect(sentence('简化关系从句')).toHaveText('The cat sleeping on the sofa is Aju.')
-  await act('简化关系从句', '鱼被钓起')
-  await expect(sentence('简化关系从句')).toHaveText('The fish caught by Dad is gone.')
-  await act('简化关系从句', '还原从句')
-  await expect(sentence('简化关系从句')).toHaveText('The fish that was caught by Dad is gone.')
-  await act('简化关系从句', '试着简化')
-  await expect(sentence('简化关系从句')).toHaveText('The fish caught by Dad is gone.')
-  await page.locator('summary').filter({ hasText: 'where to hide' }).click()
   await act('简化名词性从句', '我藏鱼')
   await expect(sentence('简化名词性从句')).toHaveText("I don't know where I should hide the fish.")
   await act('简化名词性从句', '试着简化')
@@ -216,15 +317,14 @@ test('restore missing subjects and fix the sentence that makes the cat wash up',
   await expect(demo('谁洗了碗')).toContainText('我洗碗，猫吃鱼')
   await act('谁洗了碗', '再想一次')
   await expect(demo('谁洗了碗').getByRole('button', { pressed: true })).toHaveCount(0)
-  const explanation = page.locator('details').filter({ hasText: '为什么换了后半句' })
-  await expect(explanation).toHaveJSProperty('open', false)
-  await explanation.locator('summary').click()
-  await expect(explanation.getByText(/轮到主语 the cat/)).toBeVisible()
+  await expect(page.locator('main p').filter({ hasText: '轮到主语 the cat' })).toBeVisible()
 })
 
 test('read in chunks and distinguish the different jobs of sleep', async ({ page }) => {
-  await page.goto(lesson + '#heading-2')
+  await page.goto(lesson + '#heading-3')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  await page.locator('summary').filter({ hasText: '拆成两句' }).click()
+  await expect(page.locator('details p').filter({ hasText: 'I found the cat that ate the fish that I bought yesterday.' })).toBeVisible()
   const read = page.getByRole('region', { name: '顺着英语读' })
   const line = read.locator('[lang=en]')
   const advance = async (name: string) => read.getByRole('button', { name, exact: true }).click()
@@ -327,9 +427,23 @@ test('combine two sentences and keep the same when clause in three different rol
 })
 
 test('compare the two fish before revealing which words can be restored', async ({ page }) => {
-  await page.goto(lesson + '#heading-4')
+  await page.goto(lesson + '#heading-6')
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const fish = page.locator('main p').filter({ hasText: 'The fish I bought yesterday is gone.' })
+  const exercise = page.getByRole('region', { name: '还原买鱼的两句话' })
+  const click = (name: string) => exercise.getByRole('button', { name, exact: true }).click()
+  const line = exercise.locator('[lang=en]')
+  await expect(line).toHaveText('The fish I bought yesterday is gone.')
+  await click('还原从句')
+  await expect(line).toHaveText('The fish that I bought yesterday is gone.')
+  await click('没有 I')
+  await expect(line).toHaveText('The fish bought yesterday is gone.')
+  await click('还原从句')
+  await expect(line).toHaveText('The fish that was bought yesterday is gone.')
+  await click('试着简化')
+  await expect(line).toHaveText('The fish bought yesterday is gone.')
+  await click('有 I')
+  await expect(line).toHaveText('The fish I bought yesterday is gone.')
   await expect(fish).toBeVisible()
   await expect(fish).toContainText('The fish bought yesterday is gone.')
   const reveal = page.locator('summary').filter({ hasText: '两句都只补一个 that' })
@@ -452,11 +566,30 @@ test('the reader connects both subjects before shrinking the email and checking 
   await vocabulary.locator('summary').click()
   await expect(vocabulary).toContainText('canceled 取消')
   await expect(passage.locator('button, b, span')).toHaveCount(0)
-  await click('周五')
-  await expect(passage.locator('b[data-lit=true]')).toHaveText('planned for Friday')
-  await click('那是哪天取消的？')
+  await expect(email).toContainText('会议是哪天被取消的')
+  const evidence = passage.locator('b[data-lit=true]')
   await click('邮件没说')
-  await expect(passage.locator('b[data-lit=true]')).toHaveText('has been canceled')
+  await expect(evidence).toHaveText('has been canceled')
+  await expect(email).toContainText('没说会究竟是哪天取消的')
+  await click('昨天')
+  await expect(evidence).toHaveText('you sent me yesterday')
+  await click('周五')
+  await expect(evidence).toHaveText('planned for Friday')
+  await expect(email).toContainText('周五是原定开会的日子')
+  await click('再看开会日期')
+  await expect(evidence).toHaveCount(0)
+  await expect(email).toContainText('取消的是原定哪天开的会')
+  await click('昨天')
+  await expect(evidence).toHaveText('you sent me yesterday')
+  await click('邮件没说')
+  await expect(evidence).toHaveText('planned for Friday')
+  await expect(email).toContainText('找找 planned for')
+  await click('周五')
+  await expect(evidence).toHaveText('planned for Friday')
+  await expect(email).toContainText('周五是原定开会的日子')
+  await click('回到取消日期')
+  await expect(evidence).toHaveCount(0)
+  await expect(email).toContainText('会议是哪天被取消的')
   await click('我读完了，看看怎么拆')
   await click('sent')
   await expect(email).toContainText('发邮件的是你')
@@ -508,36 +641,12 @@ test('the reader connects both subjects before shrinking the email and checking 
   await expect(passage).toHaveText('It says this.')
   await passage.getByRole('button', { name: 'this' }).press('Enter')
   await expect(passage).toHaveText('The meeting has been canceled.')
-  await click('回原句找日期')
-  await expect(passage).toHaveText(fullMail)
-  const evidence = passage.locator('b[data-lit=true]')
-  await expect(evidence).toHaveCount(0)
-  await expect(email).toContainText('取消的是原定哪天开的会')
-  await click('昨天')
-  await expect(evidence).toHaveText('you sent me yesterday')
-  await click('邮件没说')
-  await expect(evidence).toHaveText('planned for Friday')
-  await expect(email).toContainText('找找 planned for')
-  await click('周五')
-  await expect(evidence).toHaveText('planned for Friday')
-  await expect(email).toContainText('周五是原定开会的日子')
-  await click('那是哪天取消的？')
-  await expect(email).toContainText('会议是哪天被取消的')
-  await expect(evidence).toHaveCount(0)
-  await expect(email).not.toContainText('昨天买的鱼')
-  await click('昨天')
-  await expect(evidence).toHaveText('you sent me yesterday')
-  await click('周五')
-  await expect(evidence).toHaveText('planned for Friday')
-  await click('邮件没说')
-  await expect(evidence).toHaveText('has been canceled')
-  await expect(email).toContainText('昨天买的鱼，未必是昨天吃的')
-  await click('再看开会日期')
-  await expect(evidence).toHaveCount(0)
-  await expect(email).not.toContainText('昨天买的鱼')
+  await expect(email).toContainText('没说哪天取消')
+  await expect(email.getByRole('button', { name: '邮件没说' })).toHaveCount(0)
   await click('回到邮件')
   await expect(passage).toHaveText(fullMail)
-  await expect(email.getByRole('button', { name: '补回去看看' })).toBeVisible()
+  await expect(email).toContainText('会议是哪天被取消的')
+  await expect(evidence).toHaveCount(0)
   await page.getByRole('navigation', { name: '语法回看' }).getByRole('link', { name: /修饰/ }).click()
   await expect(page.locator('#heading-2')).toBeInViewport()
 })
@@ -547,33 +656,31 @@ test('write a reply to the train message before looking at hints or the sample',
   await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
   const plain = 'The train we usually take at eight will leave at seven tomorrow.'
   const train = page.locator('main blockquote').filter({ hasText: plain })
-  await expect(train).toBeVisible()
-  await expect(train.locator('button, b, strong, span')).toHaveCount(0)
+  await expect(train).toBeHidden()
   const draft = page.getByRole('textbox', { name: /用英语回他一句/ })
   const sample = page.getByText("We'll miss it! It leaves at seven tomorrow.", { exact: true })
-  const exercise = page.getByRole('region', { name: '自己读一句' })
+  const exercise = page.getByRole('region', { name: '选出发车消息的主干' })
   await expect(sample).toBeHidden()
   await expect(exercise).toBeHidden()
   await draft.fill("Let's meet at 6:30 instead.")
-  await page.locator('summary').filter({ hasText: '先选一句中文' }).press('Enter')
+  await page.locator('summary').filter({ hasText: '先挑出主干' }).press('Enter')
   const sentence = exercise.locator('[lang=en]')
-  await expect(sentence).toHaveText(plain)
-  await expect(sentence.locator('button, b, span')).toHaveCount(0)
   const click = async (name: string) => exercise.getByRole('button', { name, exact: true }).click()
-  await click('放心，七点开的是另一趟。')
-  await expect(exercise).toContainText('再放回去，开的是哪趟车')
-  await expect(exercise).not.toContainText('It leaves at')
-  await click('得早起了，七点开的就是咱们那趟。')
-  await expect(exercise).toContainText('还是咱们平时八点坐的那趟车')
-  await expect(exercise).toContainText('It leaves at')
-  await expect(sentence.locator('b')).toHaveText(['The train', 'will leave at seven tomorrow'])
-  await click('自己再读一遍')
-  await expect(sentence).toHaveText(plain)
-  await expect(sentence.locator('button, b, span')).toHaveCount(0)
+  await click('We usually take the train at eight.')
+  await expect(exercise).toContainText('平时的习惯')
+  await expect(sentence.locator('b')).toHaveText('at eight.')
+  await click('The train will leave at seven tomorrow.')
+  await expect(sentence).toHaveText('The train … will leave at seven tomorrow.')
+  await expect(exercise).toContainText('take 后面不用重复写')
+  await click('自己再想想')
+  await expect(sentence).toHaveCount(0)
+  await expect(train).toBeHidden()
   await expect(exercise.getByRole('button', { pressed: true })).toHaveCount(0)
   await expect(sample).toBeHidden()
   await page.locator('summary').filter({ hasText: '写好了' }).click()
   await expect(sample).toBeVisible()
+  await expect(train).toBeVisible()
+  await expect(train.locator('strong')).toHaveText('we usually take at eight')
   await expect(draft).toHaveValue("Let's meet at 6:30 instead.")
   await expect(page).toHaveURL(lesson + '#heading-7')
   await page.reload()
@@ -586,9 +693,13 @@ test('direct reading includes the key contrasts and preserves in-page practice o
   await expect(page.locator('#heading-3')).toBeInViewport()
   await expect(page.getByRole('button', { name: '收起两个细节' })).toBeHidden()
   await expect(page.getByRole('textbox')).toHaveCount(0)
+  await page.locator('summary').filter({ hasText: '有几个词不认识' }).click()
+  await expect(page.locator('main details').filter({ hasText: 'canceled 取消' })).toBeVisible()
   const visibleText = await page.locator('main').innerText()
   for (const piece of [
-    'I found the cat that ate the fish that I bought yesterday.',
+    'The very hungry cat ate my fish very slowly.', 'I ordered takeout because the cat ate my fish.',
+    'The cat that is sleeping on the sofa ate my fish.', 'The cat that ate my fish is sleeping on the sofa.',
+    'After I washed the dishes, the cat ate my fish.', 'My fish was eaten by the cat.',
     'I know that the cat ate my fish.', 'I know the cat that ate my fish.',
     'The email you sent me yesterday says that the meeting planned for Friday has been canceled.',
     'The train we usually take at eight will leave at seven tomorrow.',
@@ -608,8 +719,150 @@ test('direct reading includes the key contrasts and preserves in-page practice o
   await expect(page.getByRole('region', { name: '移动 that' }).locator('[lang=en]')).toHaveText('I know the cat that ate my fish.')
 })
 
+test('卡片居中时英文落笔，中文跟随浮起，例句和正文不移位', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const card = page.getByRole('figure', { name: '饿的是猫，慢的是吃鱼的动作' })
+  const quote = card.locator('blockquote')
+  const text = 'The very hungry cat ate my fish very slowly.'
+  await expect(quote).toHaveText(text)
+  await expect(card.locator('figcaption')).toContainText('形容词可以修饰名词')
+  await card.evaluate(async node => {
+    const { top, height } = node.getBoundingClientRect()
+    window.scrollBy({ top: top + height / 2 - innerHeight * .7, behavior: 'instant' })
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  await expect(quote).toBeInViewport({ ratio: 1 })
+  expect(await card.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+  await card.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await expect.poll(() => quote.evaluate(node => node.getAnimations({ subtree: true }).length)).toBeGreaterThan(0)
+  const frames = await card.evaluate(figure => {
+    const node = figure.querySelector('blockquote')!
+    const animations = figure.getAnimations({ subtree: true })
+    const marks = Array.from(node.querySelectorAll('em, strong'))
+    const notes = Array.from(figure.querySelectorAll('figcaption :is(em, strong)'))
+    const position = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [x, y, width, height]
+    }
+    return [0, 2400, 4750, 6800, 9600].map(time => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      return {
+        text: node.textContent,
+        positions: [...marks, figure, figure.nextElementSibling!].map(position),
+        strokes: marks.map(mark => parseFloat(getComputedStyle(mark, '::after').maskPosition)),
+        colors: marks.map(mark => getComputedStyle(mark).color),
+        noteColors: notes.map(word => getComputedStyle(word).color),
+        noteY: notes.map(word => word.getBoundingClientRect().y),
+        noteText: notes.map(word => word.textContent),
+      }
+    })
+  })
+  for (const frame of frames) {
+    expect(frame.text).toBe(text)
+    expect(frame.positions).toEqual(frames[0].positions)
+    expect(frame.noteText).toEqual(['很饿', '猫', '吃', '很慢'])
+    expect(frame.noteColors).toEqual(frame.colors)
+  }
+  expect(frames[1].noteY[0]).toBeLessThan(frames[0].noteY[0])
+  expect(frames[1].noteY[0]).toBeLessThan(frames[4].noteY[0])
+  expect(frames[1].noteColors[0]).not.toBe(frames[0].noteColors[0])
+  expect(frames[1].noteColors[3]).toBe(frames[0].noteColors[3])
+  // At the midpoint, even the last stroke is moving before the first finishes.
+  for (const [index, position] of frames[2].strokes.entries()) {
+    expect(position).toBeLessThan(frames[1].strokes[index])
+    expect(position).toBeGreaterThan(frames[3].strokes[index])
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => card.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect(quote).toHaveText(text)
+})
+
+test('右上角的环形箭头能重播本卡，中途再按也能从头看', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson)
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const cards = page.locator('main figure:has(blockquote[lang=en])')
+  const buttons = cards.getByRole('button', { name: /^重播/ })
+  await expect(buttons).toHaveCount(7)
+  await expect(buttons).toHaveText(Array(7).fill(''))
+  const card = cards.nth(2)
+  const replay = card.getByRole('button', { name: '重播一条鱼，三种说法' })
+  const icon = replay.locator('svg')
+  await card.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const quote = card.locator('blockquote')
+  await expect.poll(() => quote.evaluate(node => node.getAnimations({ subtree: true }).length)).toBeGreaterThan(0)
+  const strokes = () => card.evaluate(node =>
+    Array.from(node.querySelectorAll('em'), word => parseFloat(getComputedStyle(word, '::after').maskPosition)))
+  const state = await card.evaluate(node => {
+    const animations = node.getAnimations({ subtree: true })
+    const duration = Math.max(...animations.map(a => Number(a.effect?.getComputedTiming().endTime)))
+    animations.forEach(a => a.finish())
+    return { duration, top: node.getBoundingClientRect().top }
+  })
+  expect(state.duration).toBe(13000)
+  expect(await strokes()).toEqual([0, 0, 0, 0, 0, 0])
+  await expect(replay).toHaveCSS('border-width', '0px')
+  await expect(icon).toHaveCSS('width', '16px')
+  await expect(icon).toHaveCSS('rotate', '0deg')
+  await replay.click()
+  expect((await strokes()).every(position => position > 90)).toBe(true)
+  await expect.poll(() => icon.evaluate(svg => {
+    const angle = parseFloat(getComputedStyle(svg).rotate)
+    return angle > 0 && angle < 360
+  })).toBe(true)
+  await card.evaluate(node => node.getAnimations({ subtree: true }).forEach(a => { a.currentTime = 6500 }))
+  expect((await strokes())[0]).toBe(0)
+  await expect(icon).toHaveCSS('rotate', '360deg')
+  await replay.press('Enter')
+  await expect(replay).toBeFocused()
+  expect((await strokes()).every(position => position > 90)).toBe(true)
+  await expect.poll(async () => (await strokes())[0]).toBeLessThan(90)
+  await expect(icon).toHaveCSS('rotate', '720deg')
+  expect(await card.evaluate(node => node.getBoundingClientRect().top)).toBe(state.top)
+  expect(await cards.last().evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('直接阅读和减少动态效果都保留文中的完整例句', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(lesson + '?mode=read#heading-2')
+  await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')
+  const cards = page.locator('main figure').filter({ has: page.locator('blockquote[lang=en]') })
+  const quotes = cards.locator('blockquote')
+  await expect(quotes).toHaveCount(7)
+  await expect(cards.locator('figcaption')).toHaveText([
+    /副词能修饰动词/, /作表语/, /名词性从句.*定语从句.*状语从句/,
+    /洗碗的是我/, /过去进行时.*过去完成时/, /现在分词.*过去分词/, /我昨天买的.*被吃了.*我出门那会儿/,
+  ])
+  await expect(page.locator('main')).not.toContainText(/本节小结|全文小结/)
+  await expect(quotes.locator('button, input')).toHaveCount(0)
+  await expect(quotes.last()).toHaveText('I know that the fish I bought yesterday was eaten while I was out.')
+  const sentences = await quotes.allTextContents()
+  const verify = async () => {
+    await expect(cards.getByRole('button', { name: /^重播/ })).toHaveCount(0)
+    for (const card of await cards.all()) {
+      await card.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await expect(card.locator('figcaption')).toBeInViewport()
+      const colors = (selector: string) => card.locator(selector + ' :is(em, strong)')
+        .evaluateAll(words => words.map(word => getComputedStyle(word).color))
+      expect(await colors('figcaption')).toEqual(await colors('blockquote'))
+      expect(await card.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1)
+      expect(await card.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+    }
+    expect(await quotes.allTextContents()).toEqual(sentences)
+  }
+  await verify()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: '交互阅读', exact: true }).click()
+  await verify()
+})
+
 test('old bookmarks lead to the matching chapter and have one canonical article', async ({ page }) => {
-  for (const [alias, chapter] of [['grammar/tenses', 5], ['grammar-theater/active-passive-voice', 6], ['grammar-essence/clause-reduction', 4]]) {
+  for (const [alias, chapter] of [['grammar/part-of-speech', 2], ['grammar-essence/simple-sentence', 1], ['grammar/tenses', 5], ['grammar-theater/active-passive-voice', 6], ['grammar-essence/clause-reduction', 4]]) {
     await page.goto('/posts/english/' + alias + '/')
     await expect(page).toHaveURL(lesson + '#heading-' + chapter)
     await expect(page.locator('#root')).toHaveAttribute('data-hydrated', 'true')

@@ -215,11 +215,13 @@
 
 ## 把英语长句拆开读，再合起来写
 
-从「文章 → 英语语法」打开[单页教程](/posts/english/grammar/)。先拿掉 is，看看读到 sofa 能不能停下来。再[加回一段话](/posts/english/grammar/#heading-2)，让室友知道三只猫里该抱哪只。试试[移动 that](/posts/english/grammar/#heading-3)，对比「我知道这件事」和「我认识这只猫」。在[第四章](/posts/english/grammar/#heading-4)写一句英文问室友谁买的鱼，替阿橘改掉那句让猫洗碗的话。
+从「文章 → 英语语法」打开[单页教程](/posts/english/grammar/)。先点[两个 very](/posts/english/grammar/#heading-2)，看看哪个词说猫饿，哪个词说吃得慢。再[换动词](/posts/english/grammar/#heading-1)，试试同一只猫能写出哪五种简单句。把「猫吃了我的鱼」[放进三句话](/posts/english/grammar/#heading-3)，移动 that，对比知道一件事和认识一只猫。[简化从句](/posts/english/grammar/#heading-4)时留心谁在洗碗。
 
-在[厨房监控](/posts/english/grammar/#heading-5)里把直播切成回放，对照 is eating 和 was eating。点带下划线的动词看每个词的作用。换成[从鱼说起](/posts/english/grammar/#heading-6)，试试怎样保留时间。最后[搭回长句](/posts/english/grammar/#heading-7)，先判断会议日期，按需拆解邮件。读完乘车通知，自己写一句英文回朋友，再展开参考说法。
+在[厨房监控](/posts/english/grammar/#heading-5)里把直播切成回放，对照 is eating 和 was eating。点带下划线的动词看每个词的作用。换成[从鱼说起](/posts/english/grammar/#heading-6)，试试怎样保留时间，比较两条只差一个 I 的消息。最后[搭回长句](/posts/english/grammar/#heading-7)，判断邮件有没有写清会议取消的日期。根据平时和明天的发车时间，自己写一句英文回朋友，再展开提示或参考说法。
 
-也可以[直接阅读](/posts/english/grammar/?mode=read)。选读区保留句型、从句和动词表。练习草稿只留在当前页面，切换模式可以接着写，刷新或离开文章后不保留。练习不会发送、保存到服务器或自动评分。实现和旧链接迁移见[架构说明](./docs/architecture.md#把英语长句拆开读再合起来写)。
+文中穿插了七张带阿橘插图的例句卡片。滚动到卡片居中时，英文笔迹缓缓铺开，下面对应的中文说明轻轻浮起，关键词同步着色。点卡片右上角的环形箭头可以随时从头再看。中英文始终可读，开启减少动态效果后直接显示标记。
+
+也可以[直接阅读](/posts/english/grammar/?mode=read)。例句保留静态标记，选读区保留句型、从句和动词表。练习草稿只留在当前页面，切换模式可以接着写，刷新或离开文章后不保留。练习不会发送、保存到服务器或自动评分。实现和旧链接迁移见[架构说明](./docs/architecture.md#把英语长句拆开读再合起来写)。
 
 <a id="ai-为什么这么聪明"></a>
 

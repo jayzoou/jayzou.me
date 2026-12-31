@@ -441,7 +441,7 @@ export const categories: readonly Category[] = [
     id: 'english/grammar',
     path: '/posts/english/grammar',
     label: '英语语法',
-    description: '先找出谁做了什么，再看从句补充了什么，时态和语态又改变了哪层意思。',
+    description: '从词与词的修饰关系出发，读懂简单句、三大从句和从句简化，再看时态与语态怎样改变说法。',
     section: 'english',
     navigation: false,
     articles: [{
@@ -450,9 +450,9 @@ export const categories: readonly Category[] = [
       title: '把英语长句拆开读，再合起来写',
       methods: { practice: 3 },
       topics: { english: 3 },
-      teaser: '挪动一个 that，句子里的意思跟着变了。',
-      description: '只挪动一个 that，「我知道猫吃了我的鱼」就变成了「我认识那只吃了我的鱼的猫」。分清从句的两种用法，再给朋友写一句话，说清明天哪班车改了时间。',
-      searchTerms: ['英语学习', '英语长句怎么拆，又怎么写？', '英语语法的逻辑', '英语语法的底层逻辑', '定语从句', '时态', '被动语态'],
+      teaser: '睡在沙发上的猫吃了我的鱼，吃了我的鱼的猫正在沙发上睡觉。',
+      description: '阿橘吃了我的鱼，正在沙发上睡觉。哪件事用来认猫，哪件事写进主干？从修饰关系和简单句读懂三大从句、非谓语、时态与语态，再动手给朋友写一条乘车提醒。',
+      searchTerms: ['英语学习', '英语长句怎么拆，又怎么写？', '英语语法的逻辑', '英语语法的底层逻辑', '五种句型', '名词性从句', '定语从句', '状语从句', '从句简化', '非谓语动词', '时态', '被动语态'],
       status: 'published',
     }],
   }
